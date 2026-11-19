@@ -1,0 +1,72 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+		B20000000000000000000001 /* RigorousKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = B30000000000000000000001; };
+		B20000000000000000000002 /* P2ScreensTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B30000000000000000000002; };
+		B20000000000000000000003 /* P3ConversationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B30000000000000000000003; };
+		B20000000000000000000004 /* P4ItemTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B30000000000000000000004; };
+		B20000000000000000000006 /* NetworkLedgerItemTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B30000000000000000000006; };
+		B20000000000000000000007 /* InlyDoctorItemTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B30000000000000000000007; };
+		B20000000000000000000008 /* WeeklyCheckInItemTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B30000000000000000000008; };
+		B20000000000000000000009 /* WorkFocusItemTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B30000000000000000000009; };
+		B20000000000000000000005 /* P5to7Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B30000000000000000000005; };
+		B30000000000000000000001 /* RigorousKit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RigorousKit.swift; sourceTree = "<group>"; };
+		B30000000000000000000002 /* P2ScreensTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = P2ScreensTests.swift; sourceTree = "<group>"; };
+		B30000000000000000000003 /* P3ConversationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = P3ConversationTests.swift; sourceTree = "<group>"; };
+		B30000000000000000000004 /* P4ItemTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = P4ItemTests.swift; sourceTree = "<group>"; };
+		B30000000000000000000006 /* NetworkLedgerItemTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkLedgerItemTests.swift; sourceTree = "<group>"; };
+		B30000000000000000000007 /* InlyDoctorItemTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InlyDoctorItemTests.swift; sourceTree = "<group>"; };
+		B30000000000000000000008 /* WeeklyCheckInItemTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeeklyCheckInItemTests.swift; sourceTree = "<group>"; };
+		B30000000000000000000009 /* WorkFocusItemTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkFocusItemTests.swift; sourceTree = "<group>"; };
+		B30000000000000000000005 /* P5to7Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = P5to7Tests.swift; sourceTree = "<group>"; };
+		B40000000000000000000001 /* RigorousUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RigorousUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		B40000000000000000000002 = {isa = PBXGroup; children = (B30000000000000000000001, B30000000000000000000002, B30000000000000000000003, B30000000000000000000004, B30000000000000000000005, B30000000000000000000006, B30000000000000000000007, B30000000000000000000008, B30000000000000000000009, B40000000000000000000003); sourceTree = "<group>"; };
+		B40000000000000000000003 /* Products */ = {isa = PBXGroup; children = (B40000000000000000000001); name = Products; sourceTree = "<group>"; };
+		B40000000000000000000004 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (B20000000000000000000001, B20000000000000000000002, B20000000000000000000003, B20000000000000000000004, B20000000000000000000005, B20000000000000000000006, B20000000000000000000007, B20000000000000000000008, B20000000000000000000009); runOnlyForDeploymentPostprocessing = 0; };
+		B40000000000000000000005 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		B40000000000000000000006 /* RigorousUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B40000000000000000000009;
+			buildPhases = (B40000000000000000000004, B40000000000000000000005);
+			buildRules = ();
+			dependencies = ();
+			name = RigorousUITests;
+			productName = RigorousUITests;
+			productReference = B40000000000000000000001;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		B40000000000000000000007 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 2700; };
+			buildConfigurationList = B4000000000000000000000A;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base);
+			mainGroup = B40000000000000000000002;
+			productRefGroup = B40000000000000000000003;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (B40000000000000000000006);
+		};
+		B4000000000000000000000B /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {
+			CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = YES; IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+			PRODUCT_BUNDLE_IDENTIFIER = com.inly.hub.rigorous; PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = iphoneos;
+			SWIFT_VERSION = 6.0; TARGETED_DEVICE_FAMILY = "1,2"; USES_XCTRUNNER = YES; ENABLE_TESTABILITY = YES;
+		}; name = Debug; };
+		B4000000000000000000000C /* Release */ = {isa = XCBuildConfiguration; buildSettings = {
+			CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = YES; IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+			PRODUCT_BUNDLE_IDENTIFIER = com.inly.hub.rigorous; PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = iphoneos;
+			SWIFT_VERSION = 6.0; TARGETED_DEVICE_FAMILY = "1,2"; USES_XCTRUNNER = YES;
+		}; name = Release; };
+		B4000000000000000000000D /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {SDKROOT = iphoneos; ALWAYS_SEARCH_USER_PATHS = NO; }; name = Debug; };
+		B4000000000000000000000E /* Release */ = {isa = XCBuildConfiguration; buildSettings = {SDKROOT = iphoneos; ALWAYS_SEARCH_USER_PATHS = NO; }; name = Release; };
+		B40000000000000000000009 = {isa = XCConfigurationList; buildConfigurations = (B4000000000000000000000B, B4000000000000000000000C); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		B4000000000000000000000A = {isa = XCConfigurationList; buildConfigurations = (B4000000000000000000000D, B4000000000000000000000E); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+	};
+	rootObject = B40000000000000000000007;
+}

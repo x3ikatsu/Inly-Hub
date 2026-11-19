@@ -1,0 +1,1 @@
+Logic tests for pub-network-ledger. `./run.sh` runs the InlySICore cases that cover the ledger (no payloads, persist, erase) and the live-bar math (determinate, shimmer, Reduce Motion still bar, ease-out). No simulator, no install.

@@ -1,0 +1,340 @@
+#include <metal_stdlib>
+using namespace metal;
+
+struct BBUniforms {
+    float2 uRes;
+    float uTime;
+    float uDepth;
+    float uSeed;
+    float uPass;
+    float uKind;
+    float uTear;
+    float uFil;
+    float uHold;
+    float uRed;
+    float uCore;
+};
+
+struct Ctx {
+    BBUniforms u;
+    float2 frag;
+};
+
+struct VertOut {
+    float4 position [[position]];
+};
+
+vertex VertOut bloodbook_vertex(uint vid [[vertex_id]]) {
+    float2 pos[3] = { float2(-1.0, -1.0), float2(3.0, -1.0), float2(-1.0, 3.0) };
+    VertOut o;
+    o.position = float4(pos[vid], 0.0, 1.0);
+    return o;
+}
+
+static inline float bb_fwidth(float x) {
+    return abs(dfdx(x)) + abs(dfdy(x));
+}
+
+float hash(thread Ctx& c, float2 p) {
+  float3 p3 = fract(float3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+float noise(thread Ctx& c, float2 p) {
+  float2 i = floor(p);
+  float2 f = fract(p);
+  float2 u = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(hash(c, i), hash(c, i + float2(1.0, 0.0)), u.x),
+    mix(hash(c, i + float2(0.0, 1.0)), hash(c, i + float2(1.0, 1.0)), u.x),
+    u.y
+  );
+}
+float fbm(thread Ctx& c, float2 p) {
+  float v = 0.0;
+  float a = 0.5;
+  for (int i = 0; i < 4; i++) {
+    v += a * noise(c, p);
+    p = p * 2.05 + 1.7;
+    a *= 0.5;
+  }
+  return v;
+}
+float3 storm(thread Ctx& c, float2 p, float t) {
+  float sea = p.y + 0.08 + sin(p.x * 7.0 + t * 0.8) * 0.025 + fbm(c, float2(p.x * 2.0, p.y * 6.0 + t * 0.15)) * 0.07;
+  float water = smoothstep(0.03, -0.04, sea);
+  float cloud = fbm(c, float2(p.x * 1.3 + t * 0.04, p.y * 1.8));
+  float burn = smoothstep(0.32, 0.78, cloud) * smoothstep(0.15, -0.55, p.y);
+  float3 sky = float3(0.015, 0.008, 0.01) + float3(0.92, 0.1, 0.02) * burn * burn;
+  float flick = step(0.82, hash(c, float2(floor(t * 2.5), 2.0)));
+  float bolt = smoothstep(0.012, 0.0, abs(p.x + 0.05 - sin(p.y * 9.0) * 0.18)) * flick * burn;
+  sky += float3(1.0, 0.72, 0.45) * bolt;
+  float moon = smoothstep(0.055, 0.0, length(p - float2(-0.62, 0.02)));
+  sky += float3(0.85, 0.78, 0.62) * moon * (1.0 - water);
+  float3 wet = float3(0.012, 0.014, 0.012) + sky * 0.35;
+  return mix(sky, wet, water);
+}
+float3 mist(thread Ctx& c, float2 p, float t) {
+  float fog = fbm(c, p * 1.1 + t * 0.03);
+  float3 col = float3(0.16, 0.14, 0.15) * (0.35 + fog);
+  float limb = smoothstep(0.03, 0.0, abs(p.y - sin(p.x * 2.2) * 0.18 + 0.05) - 0.01);
+  limb += smoothstep(0.02, 0.0, abs(p.y + 0.25 - sin(p.x * 3.0 + 1.0) * 0.12));
+  col = mix(col, float3(0.02, 0.015, 0.018), clamp(limb, 0.0, 1.0));
+  float bloom = smoothstep(0.62, 0.86, fbm(c, p * 7.0 + float2(t * 0.02, 0.0)));
+  bloom *= smoothstep(0.2, 0.0, abs(p.y - sin(p.x * 2.2) * 0.18));
+  col += float3(0.55, 0.32, 0.34) * bloom;
+  return col;
+}
+float3 hush(thread Ctx& c, float2 p, float t) {
+  float2 q = p - float2(0.0, 0.08);
+  float plane = step(abs(q.x), 0.42) * step(abs(q.y), 0.28);
+  float3 col = float3(0.05, 0.05, 0.052);
+  col = mix(col, float3(0.62, 0.62, 0.6), plane);
+  float fig = smoothstep(0.045, 0.01, length(p - float2(sin(t * 0.15) * 0.02, -0.42)));
+  col = mix(col, float3(0.02), fig);
+  float ref = smoothstep(0.05, 0.0, length(float2(p.x, -0.72 - p.y) - float2(0.0, -0.42)));
+  col = mix(col, float3(0.08), ref * step(p.y, -0.5));
+  return col;
+}
+float3 wood(thread Ctx& c, float2 p, float t) {
+  float n = fbm(c, float2(p.x * 2.0, p.y + t * 0.05));
+  float trunks = smoothstep(0.16, 0.02, abs(fract(p.x * 2.4 + n * 0.25) - 0.5));
+  float glow = smoothstep(0.2, -0.6, p.y) * (0.35 + 0.65 * fbm(c, p * 2.0 - t * 0.04));
+  float3 col = float3(0.01) + float3(0.85, 0.05, 0.02) * glow * (1.0 - trunks);
+  float flare = exp(-dot(p - float2(0.0, -0.35), p - float2(0.0, -0.35)) / 0.08);
+  col += float3(0.9, 0.12, 0.08) * flare * 0.45;
+  col = mix(col, float3(0.0), trunks * 0.85);
+  return col;
+}
+float3 stair(thread Ctx& c, float2 p, float t) {
+  float2 q = p - float2(0.15, -0.05);
+  float steps = smoothstep(0.08, 0.0, abs(fract(q.x * 3.2 - q.y * 4.5) - 0.35) - 0.12);
+  steps *= step(q.y, 0.35) * step(-0.2, q.x);
+  float pool = exp(-length(p - float2(-0.35, -0.25)) * 2.2) * (0.6 + 0.4 * sin(t * 0.7));
+  float3 col = float3(0.03, 0.008, 0.006) + float3(0.9, 0.08, 0.03) * pool;
+  col = mix(col, float3(0.12, 0.03, 0.02), steps);
+  float fig = smoothstep(0.04, 0.0, length(p - float2(0.22, 0.12 + sin(t * 0.2) * 0.01)));
+  col = mix(col, float3(0.02, 0.0, 0.0), fig);
+  return col;
+}
+float3 stain(thread Ctx& c, float2 p, float t) {
+  float3 paper = float3(0.78, 0.74, 0.66);
+  float blot = fbm(c, p * 2.4 + t * 0.02);
+  paper = mix(paper, float3(0.38, 0.08, 0.05), smoothstep(0.45, 0.8, blot));
+  float mark = smoothstep(0.02, 0.0, abs(p.x - p.y * 0.4 + 0.1));
+  mark += smoothstep(0.015, 0.0, abs(p.x + 0.38)) * step(abs(p.y), 0.22);
+  paper = mix(paper, float3(0.04, 0.02, 0.02), clamp(mark, 0.0, 1.0));
+  return paper;
+}
+float3 filament(thread Ctx& c, float2 p, float t) {
+  float slat = smoothstep(0.04, 0.0, abs(fract(p.y * 7.0 + t * 0.08) - 0.5) - 0.28);
+  float gap = step(0.55, fract(p.x * 3.0 + sin(p.y + t * 0.2) * 0.15));
+  float3 col = float3(0.01, 0.004, 0.003);
+  col += float3(0.55, 0.04, 0.02) * slat * (1.0 - gap);
+  col += float3(0.12, 0.01, 0.008) * fbm(c, float2(p.x * 2.0, p.y + t * 0.05));
+  return col;
+}
+float3 amber(thread Ctx& c, float2 p, float t) {
+  float3 col = float3(0.22, 0.07, 0.03) * (0.4 + fbm(c, p * 1.5 + t * 0.03));
+  float a = exp(-dot(p - float2(-0.15, 0.05), p - float2(-0.15, 0.05)) / 0.12);
+  float b = exp(-dot(p - float2(0.22, -0.12), p - float2(0.22, -0.12)) / 0.08);
+  col += float3(0.85, 0.32, 0.12) * a;
+  col += float3(0.55, 0.16, 0.08) * b;
+  return col;
+}
+float3 fold(thread Ctx& c, float2 p, float t) {
+  float sheet = smoothstep(0.02, -0.02, p.x + sin(p.y * 5.0 + t * 0.3) * 0.08);
+  float3 left = float3(0.02, 0.006, 0.004) + float3(0.35, 0.03, 0.015) * fbm(c, p * 2.2 + t * 0.04);
+  float3 right = float3(0.08, 0.01, 0.008) * (0.4 + fbm(c, float2(p.y * 3.0, t * 0.1)));
+  return mix(left, right, sheet);
+}
+float chan(thread Ctx& c, float n) {
+  return hash(c, float2(c.u.uSeed * 19.13, n * 7.17 + 1.3));
+}
+float3 shot(thread Ctx& c, float2 p, float t, int which) {
+  if (which == 0) return storm(c, p, t);
+  if (which == 1) return mist(c, p, t);
+  if (which == 2) return hush(c, p, t);
+  if (which == 3) return wood(c, p, t);
+  if (which == 4) return stair(c, p, t);
+  if (which == 5) return stain(c, p, t);
+  if (which == 6) return filament(c, p, t);
+  if (which == 7) return amber(c, p, t);
+  return fold(c, p, t);
+}
+float3 frame(thread Ctx& c, float2 p, float t, int which) {
+  int variant = int(fmod(floor(chan(c, 25.0) * 8.0) + floor(c.u.uKind / 9.0), 8.0));
+  float2 q = p * mix(0.38, 2.45, chan(c, 20.0));
+  q += (float2(chan(c, 21.0), chan(c, 22.0)) - 0.5) * 1.2;
+  if (chan(c, 23.0) > 0.5) q.x = -q.x;
+  if (variant == 1 || variant == 6) q = float2(q.y, -q.x);
+  else if (variant == 3) q *= 1.85;
+  else if (variant == 4) q.x = -q.x;
+  else if (variant == 5) q *= 0.45;
+  else if (variant == 7) q = q.yx;
+  return shot(c, q, t + chan(c, 24.0) * 20.0, which);
+}
+float2 slamWarp(thread Ctx& c, float2 p, float t, float k) {
+  float row = floor(p.y * (14.0 + k * 36.0));
+  float cut = step(0.36, hash(c, float2(row, floor(t * (5.0 + k * 8.0)))));
+  p.x += (hash(c, float2(row, k + 2.0)) - 0.5) * cut * (0.42 + k * 0.55);
+  float col = floor(p.x * (8.0 + k * 18.0));
+  float drop = step(0.7, hash(c, float2(col, floor(t * 3.0 + k))));
+  p.y += (hash(c, float2(col, 9.0)) - 0.5) * drop * 0.34 * k;
+  p += float2(sin(p.y * 26.0 + t * 4.0), cos(p.x * 18.0 - t * 3.1)) * 0.05 * k;
+  return p;
+}
+float2 ground(thread Ctx& c, float2 p, float t, float fam, float k) {
+  if (fam < 0.5) {
+    float g = 6.0 + k * 5.0;
+    float2 slab = floor(p * g) / g;
+    p = mix(p, slab, 0.28 + k * 0.34);
+    p.x += step(0.5, fract(p.y * 3.0)) * 0.04 * k;
+    return p;
+  }
+  if (fam < 1.5) {
+    p.x += sin(p.y * 2.4 + t * 0.15) * (0.06 + k * 0.14);
+    p.y = mix(p.y, p.y * 0.42 - 0.2, 0.45 + k * 0.15);
+    return p;
+  }
+  if (fam < 2.5) {
+    return (p - float2(0.0, -0.08)) * mix(1.25, 2.15, clamp(k * 0.45, 0.0, 1.0));
+  }
+  p += (float2(fbm(c, p * 1.8 + t * 0.04), fbm(c, p.yx * 1.8 - t * 0.03)) - 0.5) * (0.1 + k * 0.2);
+  return p;
+}
+float3 film(thread Ctx& c, float2 p, float held, float clock, float depth) {
+  float fam = fmod(floor(chan(c, 50.0) * 4.0 + c.u.uKind), 4.0);
+  float k0 = clamp(depth, 0.0, 2.0);
+  int which = int(fmod(floor(chan(c, 51.0) * 9.0) + c.u.uKind, 9.0));
+  int other = int(fmod(float(which) + 1.0 + floor(chan(c, 52.0) * 7.0), 9.0));
+  float2 pa = ground(c, p, clock, fam, k0);
+  float2 pb = ground(c, float2(-p.y, p.x) * mix(0.5, 1.9, chan(c, 54.0)), clock * 1.7, fmod(fam + 1.0 + floor(chan(c, 61.0) * 2.0), 4.0), k0);
+  float3 base = frame(c, pa, held, which);
+  float3 alt = frame(c, pb, held * mix(0.35, 2.8, chan(c, 55.0)) + chan(c, 62.0) * 12.0, other);
+  float split = chan(c, 53.0);
+  float edge = mix(-0.6, 0.6, chan(c, 56.0));
+  float mask = step(edge, p.x);
+  if (split < 0.34) mask = step(edge, p.y);
+  else if (split < 0.67) mask = step(chan(c, 58.0), fract(p.y * mix(2.0, 12.0, chan(c, 59.0)) + chan(c, 63.0)));
+  float3 col = mix(base, alt, mask);
+  if (depth < 0.4) return col;
+  float k = k0;
+  float fam2 = fmod(fam + 1.0, 4.0);
+  int third = int(fmod(float(other) + 2.0 + floor(chan(c, 15.0) * 6.0), 9.0));
+  int fourth = int(fmod(float(third) + 3.0 + floor(chan(c, 19.0) * 5.0), 9.0));
+  float slam = floor(clock * (4.0 + k * 6.0));
+  float3 b = frame(c, ground(c, slamWarp(c, float2(-p.x, p.y), clock * 1.6, k), clock, fam2, k), held * 1.8 + slam, other);
+  float3 layerC = frame(c, ground(c, slamWarp(c, p.yx * (1.1 + k * 0.35), clock * 0.85 + 1.7, k), clock, fam, k), held * 0.4 - slam * 0.35, third);
+  float slice = floor(p.y * (8.0 + k * 22.0) + clock * (3.0 + k * 7.0));
+  float pick = hash(c, float2(slice, slam));
+  col = mix(base, b, step(0.33, pick));
+  col = mix(col, layerC, step(0.72, pick));
+  if (k > 1.2) {
+    float3 d = frame(c, ground(c, slamWarp(c, float2(p.x * 0.65, -p.y), clock * 2.4, k), clock, fmod(fam + 2.0, 4.0), k), held + hash(c, float2(slam, 3.0)) * 8.0, fourth);
+    float strip = floor(p.x * 20.0 + clock * 9.0);
+    col = mix(col, d, step(0.8, hash(c, float2(strip, slam))));
+    col = mix(col, b, step(0.88, hash(c, float2(slice + strip, slam + 1.0))));
+  }
+  float hit = step(0.9, hash(c, float2(slam, 5.0)));
+  col = mix(col, float3(col.r * 1.4, col.g * 0.15, col.b * 0.05), hit);
+  return col;
+}
+float3 painted(thread Ctx& c, float2 p, float index) {
+  float id = index + 1.0;
+  float u = index / 22.0;
+  float2 subject = float2(
+    mix(-0.22, 0.02, chan(c, 3.0)) + sin(u * 6.28318 + chan(c, 4.0) * 6.28318) * 0.1,
+    mix(-0.02, 0.16, chan(c, 5.0)) + cos(u * 6.28318) * 0.07
+  );
+  float2 q = (p - subject) * float2(0.78, 1.2);
+  float face = exp(-dot(q, q) / 0.11);
+  float cheek = exp(-dot(q - float2(-0.05, 0.03), q - float2(-0.05, 0.03)) / 0.04);
+  float2 handAt = subject + float2(0.0, -0.26) + float2(chan(c, 20.0 + id) - 0.5, chan(c, 30.0 + id) - 0.5) * 0.08;
+  float hands = exp(-dot(p - handAt, p - handAt) / 0.045);
+  float3 col = float3(0.012, 0.004, 0.004);
+  col = mix(col, float3(0.52, 0.08, 0.06), face * 0.9);
+  col = mix(col, float3(0.95, 0.28, 0.18), cheek * 0.8);
+  col = mix(col, float3(0.88, 0.18, 0.12), hands * 0.62);
+  col += float3(0.75, 0.14, 0.08) * exp(-dot(q, q) / 0.28) * 0.28;
+  float edge = mix(-0.05, 0.35, chan(c, 7.0)) + sin(u * 3.14159) * 0.14;
+  float ink = smoothstep(edge, edge + 0.42, p.x + fbm(c, p * 1.4 + id * 0.07) * 0.28);
+  col = mix(col, float3(0.01, 0.0, 0.0), ink * 0.94);
+  float wash = smoothstep(-0.05, -0.62, p.x);
+  wash *= 0.35 + 0.65 * fbm(c, p * 2.4 + id * 0.05);
+  col = mix(col, float3(0.78, 0.2, 0.14), wash * (0.25 + chan(c, 8.0) * 0.55));
+  float g = hash(c, c.frag + float2(id * 17.0, floor(c.u.uSeed * 997.0))) - 0.5;
+  col += g * 0.11;
+  col *= 0.88 + fbm(c, p * 6.0 + id) * 0.16;
+  return col;
+}
+float2 torn(thread Ctx& c, float2 p, float t) {
+  float rad = length(p);
+  float rip = sin(rad * 34.0 - t * 2.4) * exp(-rad * 1.15);
+  float2 q = p + p / max(rad, 0.08) * rip * 0.018;
+  float row = floor(p.y * 120.0);
+  float cut = step(0.84, hash(c, float2(row, floor(t * 7.0))));
+  q.x += cut * (hash(c, float2(row, 4.0)) - 0.5) * 0.24 * c.u.uTear;
+  return q;
+}
+float3 strands(thread Ctx& c, float2 uv, float t) {
+  float3 acc = float3(0.0);
+  float g = 0.42;
+  float ang = t * 0.18;
+  float ca = cos(ang);
+  float sa = sin(ang);
+  for (int i = 0; i < 12; i++) {
+    float2 spun = float2x2(float2(ca, sa), float2(-sa, ca)) * uv;
+    float3 z = float3(spun * g, 0.5 * g);
+    z.z -= exp2(cos(t * 0.2)) * 0.12;
+    float3 dir = z;
+    float d = 10.0;
+    for (int j = 0; j < 4; j++) {
+      float R = length(z);
+      if (R >= 1.8) break;
+      z += dir + sin(z / max(R, 0.001) * 6.28318) * R * R * R;
+      d *= R * 2.4;
+    }
+    float e = length(z) / max(d, 0.001);
+    acc += float3(0.82, 0.06, 0.03) * (0.055 / exp(e * 22.0));
+    g += 0.04 + e * 0.18;
+  }
+  return acc;
+}
+float3 treated(thread Ctx& c, float3 col, float2 p, float t, float depth) {
+  float luma = dot(col, float3(0.25, 0.5, 0.25));
+  float crush = mix(0.04, 0.5, chan(c, 40.0));
+  col = mix(col, float3(luma * 0.92, luma * 0.1, luma * 0.035), crush);
+  col *= 0.76 + 0.24 * sin(c.frag.y * 1.7);
+  float2 block = floor(c.frag / 3.0);
+  float pix = step(0.9, hash(c, block + floor(t * 5.0)));
+  col = mix(col, float3(min(col.r * 1.35, 1.0), 0.0, 0.0), pix * 0.6);
+  float streak = step(0.7, hash(c, float2(floor(p.y * 150.0), floor(t * 11.0))));
+  col.r += streak * col.r * 0.4;
+  col.g *= 1.0 - streak * 0.45;
+  col.b *= 1.0 - streak * 0.45;
+  col.g *= mix(1.0, 0.35, c.u.uRed);
+  col.b *= mix(1.0, 0.2, c.u.uRed);
+  return col;
+}
+fragment float4 bloodbook_fragment(VertOut in [[stage_in]], constant BBUniforms& u [[buffer(0)]]) {
+  Ctx c;
+  c.u = u;
+  c.frag = float2(in.position.x, u.uRes.y - in.position.y);
+
+  float2 p = (c.frag - 0.5 * c.u.uRes) / min(c.u.uRes.x, c.u.uRes.y);
+  float depth = clamp(c.u.uDepth, 0.0, 2.0);
+  float pace = mix(0.32, 2.5, chan(c, 70.0));
+  float reel = c.u.uTime * pace * (9.09 + depth * 16.0) / max(c.u.uHold, 0.4);
+  float i0 = floor(fmod(reel, 23.0));
+  float i1 = fmod(i0 + 1.0, 23.0);
+  float hop = smoothstep(0.8, 1.0, fract(reel));
+  float2 q = torn(c, p + float2(sin(p.y * 40.0 + c.u.uTime * depth * 6.0), 0.0) * depth * 0.04, c.u.uTime * (1.0 + depth));
+  float held0 = i0 * 0.55 + c.u.uSeed * 9.0;
+  float held1 = i1 * 0.55 + c.u.uSeed * 9.0;
+  float3 a = film(c, q, held0, c.u.uTime, depth);
+  float3 b = film(c, q, held1, c.u.uTime, depth);
+  float3 col = treated(c, mix(a, b, hop), p, c.u.uTime, depth);
+  return float4(max(col, float3(0.0)), 1.0);
+}
+

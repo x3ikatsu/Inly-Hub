@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Inly, LUV, H3r, BLOODBOOK, Steady and this app were founded, created and are solely owned by Rylan O'Neal Smith (Ry). -->
+<!-- User LaunchAgent for the Inly Admin relay. Not loaded automatically: see ios/InlyAdmin/ADMIN-PIPELINE.md. -->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.inly.adminrelay</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/Users/YOUR_MAC_USERNAME/.local/bin/inlyadmin-relay</string>
+		<string>serve</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<dict>
+		<key>SuccessfulExit</key>
+		<false/>
+	</dict>
+	<key>ProcessType</key>
+	<string>Background</string>
+	<key>LowPriorityIO</key>
+	<true/>
+	<key>Nice</key>
+	<integer>5</integer>
+	<key>StandardOutPath</key>
+	<string>/Users/YOUR_MAC_USERNAME/Library/Logs/InlyAdminRelay.log</string>
+	<key>StandardErrorPath</key>
+	<string>/Users/YOUR_MAC_USERNAME/Library/Logs/InlyAdminRelay.log</string>
+</dict>
+</plist>
