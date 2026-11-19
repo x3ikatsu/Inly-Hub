@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "inly-sync-messages.v1.schema.json",
+  "title": "Inly Sync messages, v1",
+  "description": "Handshake frames (plain JSON, binary fields base64) and sealed messages (JSON inside AES-256-GCM frames). See INLY-SYNC-PROTOCOL.md sections 5-7.",
+  "$defs": {
+    "b64": { "type": "string", "contentEncoding": "base64" },
+    "handshake": {
+      "type": "object", "required": ["t"],
+      "properties": {
+        "t": { "enum": ["pair1", "pair2", "pc", "pn", "pok", "hello", "hello2", "fail"] },
+        "v": { "const": 1 }, "id": { "type": "string" }, "name": { "type": "string" }, "kind": { "type": "string" },
+        "pk": { "$ref": "#/$defs/b64", "description": "X25519 public key, 32 bytes" },
+        "nonce": { "$ref": "#/$defs/b64", "description": "32 bytes (hello, hello2)" },
+        "value": { "$ref": "#/$defs/b64", "description": "commit (32), reveal nonce (16) or HMAC proof (32)" },
+        "round": { "type": "integer", "minimum": 0, "maximum": 5 },
+        "ts": { "type": "number", "description": "hello only: Unix seconds; rejected if 120 s or more off" },
+        "reason": { "type": "string" }
+      }
+    },
+    "presence": {
+      "type": "object", "required": ["device", "at"],
+      "properties": { "device": { "$ref": "inly-sync-state.v1.schema.json#/$defs/device" }, "screen": { "type": "string" }, "at": { "type": "integer" } }
+    },
+    "sealed": {
+      "type": "object", "required": ["t"],
+      "properties": {
+        "t": { "enum": ["hello", "delta", "presence", "bye", "webpair-open", "webpair-code"], "description": "Unknown values are ignored." },
+        "v": { "const": 1 },
+        "device": { "$ref": "inly-sync-state.v1.schema.json#/$defs/device" },
+        "vector": { "type": "object", "additionalProperties": { "type": "integer" } },
+        "entries": { "type": "array", "maxItems": 300, "items": { "$ref": "inly-sync-state.v1.schema.json#/$defs/entry" } },
+        "presence": { "type": "array", "maxItems": 16, "items": { "$ref": "#/$defs/presence" } },
+        "code": { "type": "string", "pattern": "^[0-9]{6}$" },
+        "note": { "type": "string" },
+        "url": { "type": "string", "description": "webpair-code: local address of the web app (localhost or <name>.local only)" }
+      }
+    }
+  },
+  "oneOf": [ { "$ref": "#/$defs/handshake" }, { "$ref": "#/$defs/sealed" } ]
+}

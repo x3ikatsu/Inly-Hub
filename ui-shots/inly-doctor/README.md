@@ -1,0 +1,1 @@
+Design still for admin-inly-doctor. doctor-mixed.png is a layout still (not a live simulator screenshot): the Mac was under 4 GB free with a rigorous run going, so no Admin build was started. Re-shoot on the simulator with `-inlyAdminDoctor YES -inlyDoctorDemo YES` once disk allows.

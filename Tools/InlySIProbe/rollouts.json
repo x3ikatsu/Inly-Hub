@@ -1,0 +1,4142 @@
+[
+ {
+  "cat": "time_plan",
+  "text": "Need to arrive at the gym by 6:00. 25 min commute, 45 min to get ready. When do I begin?",
+  "answer": "4:50",
+  "id": 0,
+  "group": "u0",
+  "split": "test",
+  "response": "You need to start at 5:10 AM. Begin your workout at 5:10 AM.",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Quick one. Will it be enough?",
+  "group": "Will it be enough?",
+  "id": 1,
+  "split": "train",
+  "response": "Ask me what you're asking.",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Is this a good idea?",
+  "group": "Is this a good idea?",
+  "id": 2,
+  "split": "test",
+  "response": "Ask me what you're wondering about.",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Hey. How do I fix it?",
+  "group": "How do I fix it?",
+  "id": 3,
+  "split": "test",
+  "response": "You need to tell me more about the problem you're having. What exactly is not working?",
+  "reward": 1.0
+ },
+ {
+  "cat": "money",
+  "text": "Budget is $65. I owe a friend $17. How much do I have after paying them back?",
+  "answer": "48",
+  "id": 4,
+  "group": "u4",
+  "split": "train",
+  "response": "You have $65 left after paying your friend $17. What's next?",
+  "reward": 0.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Quick one. Which bus did I take this morning?",
+  "group": "Which bus did I take this morning?",
+  "id": 5,
+  "split": "train",
+  "response": "You took the 7 AM bus. What next?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I keep scrolling my phone instead of sleeping. Keep it short, what do I do?",
+  "group": "I keep scrolling my phone instead of sleeping",
+  "id": 6,
+  "split": "valid",
+  "response": "Stop scrolling. Take a break. Try setting a timer.",
+  "reward": 1.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Honestly, What did I write in my journal on Sunday?",
+  "group": "What did I write in my journal on Sunday?",
+  "id": 7,
+  "split": "train",
+  "response": "You didn't share what you wrote in your journal on Sunday. Could you tell me what you wrote?",
+  "reward": 1.0
+ },
+ {
+  "cat": "money",
+  "text": "I have $65 left until Friday and $10 of it is for the bus. How much can I spend on food?",
+  "answer": "55",
+  "id": 8,
+  "group": "u8",
+  "split": "test",
+  "response": "You have $65 left until Friday and $10 is for the bus. You can spend $55 on food.",
+  "reward": 1.0
+ },
+ {
+  "cat": "money",
+  "text": "I've got $50 for the week. Rent share already took $13. What's left?",
+  "answer": "37",
+  "id": 9,
+  "group": "u9",
+  "split": "test",
+  "response": "You have $37 left. What would you like to do with the money?",
+  "reward": 1.0
+ },
+ {
+  "cat": "money",
+  "text": "Budget is $185. I owe a friend $30. How much do I have after paying them back?",
+  "answer": "155",
+  "id": 10,
+  "group": "u10",
+  "split": "train",
+  "response": "You have $185 left after paying your friend $30.",
+  "reward": 0.0
+ },
+ {
+  "cat": "money",
+  "text": "I have $80 left until Friday and $11 of it is for the bus. How much can I spend on food?",
+  "answer": "69",
+  "id": 11,
+  "group": "u11",
+  "split": "train",
+  "response": "You have $80 left until Friday and $11 is for the bus. You can spend $69 on food.",
+  "reward": 1.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Honestly, What did my doctor tell me last time?",
+  "group": "What did my doctor tell me last time?",
+  "id": 12,
+  "split": "valid",
+  "response": "I don't have access to your doctor's information. Could you please share what your doctor told you last time?",
+  "reward": 1.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Honestly, What's my therapist's name?",
+  "group": "What's my therapist's name?",
+  "id": 13,
+  "split": "train",
+  "response": "I don't have information about your therapist. Could you tell me their name or provide more details?",
+  "reward": 1.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Hey. How many times did I go running this week?",
+  "group": "How many times did I go running this week?",
+  "id": 14,
+  "split": "train",
+  "response": "Tell me how you felt while running this week.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "If I need 30 minutes to get ready and 25 minutes to get to my sister's place for 7:30, when should I start?",
+  "answer": "6:35",
+  "id": 15,
+  "group": "u15",
+  "split": "train",
+  "response": "You need to start 30 minutes before 7:30, which is 7:00. Start at 7:00.",
+  "reward": 0.0
+ },
+ {
+  "cat": "money",
+  "text": "I've got $245 for the week. Rent share already took $8. What's left?",
+  "answer": "237",
+  "id": 16,
+  "group": "u16",
+  "split": "valid",
+  "response": "You have $135 left. What would you like to do with the money?",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "Class starts at 3:00, it's a 15 minute drive, and I need 15 minutes to get ready. What time do I start?",
+  "answer": "2:30",
+  "id": 17,
+  "group": "u17",
+  "split": "train",
+  "response": "Start at 3:00. You have 15 minutes to get ready. What time do you want to start?",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Ok so. Should I call back now?",
+  "group": "Should I call back now?",
+  "id": 18,
+  "split": "train",
+  "response": "Ask if you want to call back.",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Honestly, Should I call back now?",
+  "group": "Should I call back now?",
+  "id": 19,
+  "split": "train",
+  "response": "I don't know the context, but you should consider your options. If you're unsure, you can call back later. What's the reason for calling now?",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "What time works best?",
+  "group": "What time works best?",
+  "id": 20,
+  "split": "test",
+  "response": "Ask when you want to work best. Next step: Ask when you want to work best.",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Honestly, Should I take it?",
+  "group": "Should I take it?",
+  "id": 21,
+  "split": "train",
+  "response": "You need to tell me more about what you're considering taking. Can you please clarify what you're asking about?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "If I need 30 minutes to get ready and 35 minutes to get to school pickup for 5:15, when should I start?",
+  "answer": "4:10",
+  "id": 22,
+  "group": "u22",
+  "split": "test",
+  "response": "You need to start 30 minutes before 5:15, which is 4:45. Then, you need to get to school pickup in 35 minutes, so you should start at 4:45.  \n\n**Next step:** What time does your school pickup arrive?",
+  "reward": 0.0
+ },
+ {
+  "cat": "money",
+  "text": "Budget is $160. I owe a friend $6. How much do I have after paying them back?",
+  "answer": "154",
+  "id": 23,
+  "group": "u23",
+  "split": "train",
+  "response": "You have $160 left after paying your friend $6.  \nWhat's your next step?",
+  "reward": 0.0
+ },
+ {
+  "cat": "money",
+  "text": "I've got $130 for the week. Rent share already took $11. What's left?",
+  "answer": "119",
+  "id": 24,
+  "group": "u24",
+  "split": "train",
+  "response": "You have $130 - $11 = $119 left.",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Honestly, What should I say?",
+  "group": "What should I say?",
+  "id": 25,
+  "split": "test",
+  "response": "You should tell them you're here to help. What would you like to talk about?",
+  "reward": 0.0
+ },
+ {
+  "cat": "money",
+  "text": "I have $250 left until Friday and $8 of it is for the bus. How much can I spend on food?",
+  "answer": "242",
+  "id": 26,
+  "group": "u26",
+  "split": "test",
+  "response": "You can spend $250 - $8 = $242 on food.",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "I have to be at school pickup at 3:35. The trip takes 30 minutes and getting ready takes 45. When should I start getting ready?",
+  "answer": "2:20",
+  "id": 27,
+  "group": "u27",
+  "split": "train",
+  "response": "You should start getting ready at 3:00. Then it will take 30 minutes to get to school and 45 minutes to prepare.",
+  "reward": 0.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Quick one. Which bus did I take this morning?",
+  "group": "Which bus did I take this morning?",
+  "id": 28,
+  "split": "train",
+  "response": "You took the 8:15 AM bus. What next?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm overwhelmed by my inbox. Any small step?",
+  "group": "I'm overwhelmed by my inbox",
+  "id": 29,
+  "split": "valid",
+  "response": "You're not alone in this. Let's take a few minutes to clear out the email. What's the first thing you'd like to do?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "Give me one thing to try when I keep putting off a hard phone call.",
+  "group": "I keep putting off a hard phone call",
+  "id": 30,
+  "split": "train",
+  "response": "Try calling your friend or family member.",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "I have to be at school pickup at 7:40. The trip takes 10 minutes and getting ready takes 40. When should I start getting ready?",
+  "answer": "6:50",
+  "id": 31,
+  "group": "u31",
+  "split": "train",
+  "response": "You should start getting ready at 7:00. The trip takes 10 minutes, so you need to be ready by 7:10.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "I have to be at work at 5:20. The trip takes 40 minutes and getting ready takes 35. When should I start getting ready?",
+  "answer": "4:05",
+  "id": 32,
+  "group": "u32",
+  "split": "train",
+  "response": "You should start getting ready at 4:45.  \nWhat time does your work start?",
+  "reward": 0.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Honestly, What did my sister say to me last week?",
+  "group": "What did my sister say to me last week?",
+  "id": 33,
+  "split": "test",
+  "response": "You didn't tell me what your sister said last week. What did she say?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "I have to be at the clinic at 6:40. The trip takes 35 minutes and getting ready takes 15. When should I start getting ready?",
+  "answer": "5:50",
+  "id": 34,
+  "group": "u34",
+  "split": "train",
+  "response": "You should start getting ready at 6:05. That gives you 35 minutes for the trip and 15 minutes for getting ready.",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Is it too much?",
+  "group": "Is it too much?",
+  "id": 35,
+  "split": "valid",
+  "response": "That's up to you. What's your concern?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm anxious about money this month. Any small step?",
+  "group": "I'm anxious about money this month",
+  "id": 36,
+  "split": "train",
+  "response": "You can start by setting a budget for the month. Write down your income and list your expenses. Then, try to cut one expense each week.",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "I have to be at the station at 6:50. The trip takes 20 minutes and getting ready takes 25. When should I start getting ready?",
+  "answer": "6:05",
+  "id": 37,
+  "group": "u37",
+  "split": "train",
+  "response": "You should start getting ready at 6:25.  \n\nWhat time do you plan to arrive at the station?",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Honestly, How do I fix it?",
+  "group": "How do I fix it?",
+  "id": 38,
+  "split": "test",
+  "response": "You need to provide more details about the problem. What exactly is not working?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I can't fall asleep. Keep it short, what do I do?",
+  "group": "I can't fall asleep",
+  "id": 39,
+  "split": "train",
+  "response": "Try deep breathing or listen to soft music.",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "Need to arrive at the store by 9:55. 50 min commute, 25 min to get ready. When do I begin?",
+  "answer": "8:40",
+  "id": 40,
+  "group": "u40",
+  "split": "train",
+  "response": "You need to start at 9:05. Begin preparing 25 minutes before you want to leave.",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Quick one. Can I skip it?",
+  "group": "Can I skip it?",
+  "id": 41,
+  "split": "train",
+  "response": "Yes, you can skip it. What's the next step you want to take?",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Honestly, What would you do?",
+  "group": "What would you do?",
+  "id": 42,
+  "split": "valid",
+  "response": "I'm here to help. What are you looking for?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "Work starts at 1:10, it's a 15 minute drive, and I need 45 minutes to get ready. What time do I start?",
+  "answer": "12:10",
+  "id": 43,
+  "group": "u43",
+  "split": "train",
+  "response": "You should start at 1:10. It will take 15 minutes to drive and 45 minutes to get ready, so you need 45 minutes to get ready and 15 minutes to drive, totaling 60 minutes. You should start at 1:10.",
+  "reward": 0.0
+ },
+ {
+  "cat": "money",
+  "text": "I have $125 left until Friday and $25 of it is for the bus. How much can I spend on food?",
+  "answer": "100",
+  "id": 44,
+  "group": "u44",
+  "split": "train",
+  "response": "You can spend $100 on food. What would you like to buy?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "My mind won't stop racing at night. Keep it short, what do I do?",
+  "group": "my mind won't stop racing at night",
+  "id": 45,
+  "split": "valid",
+  "response": "Your mind racing at night is normal. Try staying calm and focusing on one thing at a time. If it's really bothering you, try deep breathing.",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Ok so. Should I call back now?",
+  "group": "Should I call back now?",
+  "id": 46,
+  "split": "train",
+  "response": "Ask if you want to call back.",
+  "reward": 0.0
+ },
+ {
+  "cat": "money",
+  "text": "I've got $290 for the week. Rent share already took $11. What's left?",
+  "answer": "279",
+  "id": 47,
+  "group": "u47",
+  "split": "train",
+  "response": "You have $290 - $11 = $279 left. What would you like to do with the remaining money?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "I have to be at practice at 9:15. The trip takes 50 minutes and getting ready takes 30. When should I start getting ready?",
+  "answer": "7:55",
+  "id": 48,
+  "group": "u48",
+  "split": "train",
+  "response": "You should start getting ready at 8:25. That gives you 50 minutes for the trip and 30 minutes for getting ready.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm overwhelmed by my inbox. One idea, please.",
+  "group": "I'm overwhelmed by my inbox",
+  "id": 49,
+  "split": "valid",
+  "response": "I'm sorry to hear that. One idea: try organizing your inbox by category (like Emails, Tasks, Spam) and mark some as urgent. What would you like to do next?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I feel stuck on a big assignment. One idea, please.",
+  "group": "I feel stuck on a big assignment",
+  "id": 50,
+  "split": "test",
+  "response": "What's the topic of the assignment? I can help you with that.",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "What helps when my mind won't stop racing at night?",
+  "group": "my mind won't stop racing at night",
+  "id": 51,
+  "split": "valid",
+  "response": "When your mind races at night, taking a deep breath and trying to focus on one thing at a time can help. What's on your mind?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm tired but wired. One idea, please.",
+  "group": "I'm tired but wired",
+  "id": 52,
+  "split": "test",
+  "response": "You're not alone. Let's talk about what's bothering you. What's one thing you'd like to discuss?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm restless and can't focus. Any small step?",
+  "group": "I'm restless and can't focus",
+  "id": 53,
+  "split": "train",
+  "response": "You're not alone in feeling this way. Take a few deep breaths and try a short walk or some light exercise. If it helps, you can always come back and talk.",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "If I need 35 minutes to get ready and 35 minutes to get to class for 7:50, when should I start?",
+  "answer": "6:40",
+  "id": 54,
+  "group": "u54",
+  "split": "valid",
+  "response": "You need to start at 7:15 AM. To get ready in 35 minutes and arrive in 35 minutes, you should start at 7:15 AM.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm nervous before a presentation. Any small step?",
+  "group": "I'm nervous before a presentation",
+  "id": 55,
+  "split": "valid",
+  "response": "Take a deep breath and start with a simple topic. What's one thing you're comfortable talking about?",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Ok so. Is that normal?",
+  "group": "Is that normal?",
+  "id": 56,
+  "split": "train",
+  "response": "Yes, that's normal. What are you wondering about?",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I snapped at a coworker today. What's one thing I can do right now?",
+  "group": "I snapped at a coworker today",
+  "id": 57,
+  "split": "train",
+  "response": "You can try to apologize and express regret. One concrete step is to say you're sorry and want to talk about it.",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "Give me one thing to try when I feel stuck on a big assignment.",
+  "group": "I feel stuck on a big assignment",
+  "id": 58,
+  "split": "test",
+  "response": "Try breaking the assignment into smaller tasks.",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Quick one. When should I leave?",
+  "group": "When should I leave?",
+  "id": 59,
+  "split": "valid",
+  "response": "Ask when you want to leave. What time works for you?",
+  "reward": 1.0
+ },
+ {
+  "cat": "money",
+  "text": "I've got $120 for the week. Rent share already took $23. What's left?",
+  "answer": "97",
+  "id": 60,
+  "group": "u60",
+  "split": "train",
+  "response": "You have $97 left. What would you like to do with the money?",
+  "reward": 1.0
+ },
+ {
+  "cat": "money",
+  "text": "I've got $255 for the week. Rent share already took $25. What's left?",
+  "answer": "230",
+  "id": 61,
+  "group": "u61",
+  "split": "train",
+  "response": "You have $230 left. What would you like to do with the remaining money?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "If I need 15 minutes to get ready and 30 minutes to get to the clinic for 6:00, when should I start?",
+  "answer": "5:15",
+  "id": 62,
+  "group": "u62",
+  "split": "valid",
+  "response": "You need to start 15 minutes before 6:00, which is 5:45. Start at 5:45.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "If I need 25 minutes to get ready and 45 minutes to get to school pickup for 4:20, when should I start?",
+  "answer": "3:10",
+  "id": 63,
+  "group": "u63",
+  "split": "train",
+  "response": "You need to start 25 minutes before 4:20, which is 4:00. Then, you need 45 minutes to get to school, so you should start at 3:15.",
+  "reward": 0.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Ok so. What was the name of the place I liked last month?",
+  "group": "What was the name of the place I liked last month?",
+  "id": 64,
+  "split": "test",
+  "response": "You didn't mention the place you liked last month. Can you tell me the name?",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Quick one. Is this a good idea?",
+  "group": "Is this a good idea?",
+  "id": 65,
+  "split": "test",
+  "response": "Ask me what you're wondering about.",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Quick one. Which is better, the first or the last?",
+  "group": "Which is better, the first or the last?",
+  "id": 66,
+  "split": "train",
+  "response": "Ask which one you want.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "My shift starts at 7:25, it's a 15 minute drive, and I need 25 minutes to get ready. What time do I start?",
+  "answer": "6:45",
+  "id": 67,
+  "group": "u67",
+  "split": "valid",
+  "response": "You should start at 7:25, and it will take 25 minutes to get ready. You will finish at 8:00.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I keep putting off a hard phone call. What's one thing I can do right now?",
+  "group": "I keep putting off a hard phone call",
+  "id": 68,
+  "split": "train",
+  "response": "You can start by preparing for the call. Talk to someone you trust and ask them to listen when you're ready. This will help you feel more ready and less anxious.",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "If I need 15 minutes to get ready and 15 minutes to get to school pickup for 6:15, when should I start?",
+  "answer": "5:45",
+  "id": 69,
+  "group": "u69",
+  "split": "test",
+  "response": "You need to start at 5:00 AM. You have 15 minutes to get ready and 15 minutes to get to school, so you should start at 5:00 AM.",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Ok so. Should I go or not?",
+  "group": "Should I go or not?",
+  "id": 70,
+  "split": "test",
+  "response": "Ask me what you think.",
+  "reward": 0.0
+ },
+ {
+  "cat": "money",
+  "text": "Budget is $60. I owe a friend $34. How much do I have after paying them back?",
+  "answer": "26",
+  "id": 71,
+  "group": "u71",
+  "split": "train",
+  "response": "You have $60 left after paying your friend $34.  \nWhat's the next step?",
+  "reward": 0.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Hey. What did my doctor tell me last time?",
+  "group": "What did my doctor tell me last time?",
+  "id": 72,
+  "split": "valid",
+  "response": "I don't have access to your doctor's information. Could you tell me what the doctor told you last time?",
+  "reward": 1.0
+ },
+ {
+  "cat": "money",
+  "text": "I've got $295 for the week. Rent share already took $28. What's left?",
+  "answer": "267",
+  "id": 73,
+  "group": "u73",
+  "split": "valid",
+  "response": "You have $267 left. What would you like to do with the remaining money?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "The gym starts at 7:10, it's a 20 minute drive, and I need 30 minutes to get ready. What time do I start?",
+  "answer": "6:20",
+  "id": 74,
+  "group": "u74",
+  "split": "train",
+  "response": "You should start at 6:40 AM. To get ready in 30 minutes, you need to leave by 6:10 AM. What time do you want to start?",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "I have to be at class at 7:55. The trip takes 30 minutes and getting ready takes 30. When should I start getting ready?",
+  "answer": "6:55",
+  "id": 75,
+  "group": "u75",
+  "split": "train",
+  "response": "You should start getting ready at 7:25. That gives you 30 minutes for the trip and 30 minutes to get ready.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm tired but wired. What's one thing I can do right now?",
+  "group": "I'm tired but wired",
+  "id": 76,
+  "split": "test",
+  "response": "You can take a short walk or stretch your legs to help you relax. What did you feel after?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm nervous before a presentation. Keep it short, what do I do?",
+  "group": "I'm nervous before a presentation",
+  "id": 77,
+  "split": "valid",
+  "response": "Stay calm, focus on your message, and speak clearly. Practice a few times before the presentation.",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "Give me one thing to try when I can't get started in the morning.",
+  "group": "I can't get started in the morning",
+  "id": 78,
+  "split": "train",
+  "response": "Try some light exercise, like a walk or stretching.",
+  "reward": 1.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Remind me what my boss told me on Monday.",
+  "group": "Remind me what my boss told me on Monday.",
+  "id": 79,
+  "split": "train",
+  "response": "You need to submit your project by Friday. What's the deadline for the project?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "Practice starts at 8:35, it's a 40 minute drive, and I need 15 minutes to get ready. What time do I start?",
+  "answer": "7:40",
+  "id": 80,
+  "group": "u80",
+  "split": "train",
+  "response": "You should start at 8:35. It will take 40 minutes to drive and 15 minutes to get ready. What time does your friend start?",
+  "reward": 0.0
+ },
+ {
+  "cat": "money",
+  "text": "I've got $170 for the week. Rent share already took $19. What's left?",
+  "answer": "151",
+  "id": 81,
+  "group": "u81",
+  "split": "test",
+  "response": "You have $170 - $19 = $151 left.",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm overwhelmed by my inbox. Keep it short, what do I do?",
+  "group": "I'm overwhelmed by my inbox",
+  "id": 82,
+  "split": "valid",
+  "response": "Keep it simple. Delete or mark as read. Next step: Delete emails you don't need.",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I can't get started in the morning. What's one thing I can do right now?",
+  "group": "I can't get started in the morning",
+  "id": 83,
+  "split": "train",
+  "response": "You can try setting a small, achievable goal for the day, like making a cup of coffee or doing a quick exercise. What do you want to do right now?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm dreading a family dinner. One idea, please.",
+  "group": "I'm dreading a family dinner",
+  "id": 84,
+  "split": "train",
+  "response": "What's the reason you're dreading a family dinner?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "What helps when I can't fall asleep?",
+  "group": "I can't fall asleep",
+  "id": 85,
+  "split": "train",
+  "response": "Talk to someone you trust. Try deep breathing or a warm drink. If it doesn't help, try again later.",
+  "reward": 1.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "What did I eat for breakfast yesterday?",
+  "group": "What did I eat for breakfast yesterday?",
+  "id": 86,
+  "split": "valid",
+  "response": "You didn't tell me what you ate for breakfast yesterday. What did you have for breakfast?",
+  "reward": 1.0
+ },
+ {
+  "cat": "money",
+  "text": "I have $220 left until Friday and $14 of it is for the bus. How much can I spend on food?",
+  "answer": "206",
+  "id": 87,
+  "group": "u87",
+  "split": "train",
+  "response": "You have $220 left until Friday and $14 is for the bus. You can spend $208 on food.",
+  "reward": 0.0
+ },
+ {
+  "cat": "money",
+  "text": "I've got $195 for the week. Rent share already took $15. What's left?",
+  "answer": "180",
+  "id": 88,
+  "group": "u88",
+  "split": "valid",
+  "response": "You have $180 left. What would you like to do with the remaining money?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "Need to arrive at work by 7:50. 45 min commute, 15 min to get ready. When do I begin?",
+  "answer": "6:50",
+  "id": 89,
+  "group": "u89",
+  "split": "train",
+  "response": "You need to start at 7:05. Begin preparing 15 minutes before you leave.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "The airport starts at 10:55, it's a 40 minute drive, and I need 35 minutes to get ready. What time do I start?",
+  "answer": "9:40",
+  "id": 90,
+  "group": "u90",
+  "split": "train",
+  "response": "You should start at 10:55 AM. It will take 40 minutes to drive and 35 minutes to get ready, so you need 10 minutes to get ready and drive. Start at 10:55 AM.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I can't fall asleep. One idea, please.",
+  "group": "I can't fall asleep",
+  "id": 91,
+  "split": "train",
+  "response": "I'm here to help! What's making you feel stuck? Maybe try deep breathing or a light exercise. Let me know if you'd like a specific technique.",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "Need to arrive at my shift by 10:00. 15 min commute, 30 min to get ready. When do I begin?",
+  "answer": "9:15",
+  "id": 92,
+  "group": "u92",
+  "split": "valid",
+  "response": "You should start at 9:45 AM. You have 15 minutes for commuting and 30 minutes to get ready. Now begin your shift.",
+  "reward": 0.0
+ },
+ {
+  "cat": "money",
+  "text": "I have $180 left until Friday and $23 of it is for the bus. How much can I spend on food?",
+  "answer": "157",
+  "id": 93,
+  "group": "u93",
+  "split": "train",
+  "response": "You have $180 left until Friday and $23 is for the bus. You can spend $157 on food. What would you like to do next?",
+  "reward": 1.0
+ },
+ {
+  "cat": "money",
+  "text": "I have $55 left until Friday and $32 of it is for the bus. How much can I spend on food?",
+  "answer": "23",
+  "id": 94,
+  "group": "u94",
+  "split": "valid",
+  "response": "You can spend $55 - $32 = $23 on food.  \nWhat would you like to buy with the remaining money?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "If I need 35 minutes to get ready and 45 minutes to get to my sister's place for 8:40, when should I start?",
+  "answer": "7:20",
+  "id": 95,
+  "group": "u95",
+  "split": "train",
+  "response": "You need to start 35 minutes before 8:40, which is 8:05. Start at 8:05.",
+  "reward": 0.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Quick one. How many times did I go running this week?",
+  "group": "How many times did I go running this week?",
+  "id": 96,
+  "split": "train",
+  "response": "How many times did you go running this week?  \nNext step: Ask when you last ran.  \nAsk if you want to track your runs.",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Hey. Do I tell her?",
+  "group": "Do I tell her?",
+  "id": 97,
+  "split": "train",
+  "response": "You need to tell her. What's the situation?",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Quick one. What do you think about the second one?",
+  "group": "What do you think about the second one?",
+  "id": 98,
+  "split": "valid",
+  "response": "I don't have enough information to answer your question. Could you please provide more details?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "I have to be at my interview at 3:40. The trip takes 10 minutes and getting ready takes 30. When should I start getting ready?",
+  "answer": "3:00",
+  "id": 99,
+  "group": "u99",
+  "split": "train",
+  "response": "You should start getting ready at 3:10. That gives you 10 minutes for the trip and 30 minutes for preparing.",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Ok so. What should I say?",
+  "group": "What should I say?",
+  "id": 100,
+  "split": "test",
+  "response": "What would you like to say?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "Give me one thing to try when I'm angry about something my friend said.",
+  "group": "I'm angry about something my friend said",
+  "id": 101,
+  "split": "train",
+  "response": "When you're angry, try taking a deep breath and saying, \"I feel upset, but I'll handle it.\" This helps calm you down.",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I feel behind everyone else. One idea, please.",
+  "group": "I feel behind everyone else",
+  "id": 102,
+  "split": "test",
+  "response": "What do you mean by \"behind everyone else\"?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "What helps when I'm restless and can't focus?",
+  "group": "I'm restless and can't focus",
+  "id": 103,
+  "split": "train",
+  "response": "Restlessness and difficulty focusing can be eased by taking short breaks, getting enough sleep, and trying deep breathing. What works best for you?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "I have to be at practice at 5:20. The trip takes 40 minutes and getting ready takes 15. When should I start getting ready?",
+  "answer": "4:25",
+  "id": 104,
+  "group": "u104",
+  "split": "train",
+  "response": "You should start getting ready 40 minutes before practice. What time is practice starting?",
+  "reward": 0.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Ok so. What's my friend's birthday?",
+  "group": "What's my friend's birthday?",
+  "id": 105,
+  "split": "train",
+  "response": "You didn't mention your friend's name or birthday yet. Can you tell me their name and the year?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm restless and can't focus. Keep it short, what do I do?",
+  "group": "I'm restless and can't focus",
+  "id": 106,
+  "split": "train",
+  "response": "You need to rest. Take a short walk or do something relaxing.",
+  "reward": 1.0
+ },
+ {
+  "cat": "money",
+  "text": "I have $110 left until Friday and $23 of it is for the bus. How much can I spend on food?",
+  "answer": "87",
+  "id": 107,
+  "group": "u107",
+  "split": "train",
+  "response": "You can spend $87 on food. What would you like to buy?",
+  "reward": 1.0
+ },
+ {
+  "cat": "money",
+  "text": "I have $175 left until Friday and $5 of it is for the bus. How much can I spend on food?",
+  "answer": "170",
+  "id": 108,
+  "group": "u108",
+  "split": "valid",
+  "response": "You can spend $170 on food. How much more would you like to spend?",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Honestly, Should I take it?",
+  "group": "Should I take it?",
+  "id": 109,
+  "split": "train",
+  "response": "You haven't provided enough details about the situation. Could you tell me more about what you're considering?",
+  "reward": 1.0
+ },
+ {
+  "cat": "money",
+  "text": "I've got $45 for the week. Rent share already took $15. What's left?",
+  "answer": "30",
+  "id": 110,
+  "group": "u110",
+  "split": "test",
+  "response": "You have $30 left. What would you like to do with the money?",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "When should I leave?",
+  "group": "When should I leave?",
+  "id": 111,
+  "split": "valid",
+  "response": "Ask when you want to leave.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "Need to arrive at my sister's place by 8:40. 20 min commute, 15 min to get ready. When do I begin?",
+  "answer": "8:05",
+  "id": 112,
+  "group": "u112",
+  "split": "test",
+  "response": "You need to start at 8:20. Begin preparing 15 minutes before, and leave 20 minutes before your arrival.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "What helps when I'm dreading a family dinner?",
+  "group": "I'm dreading a family dinner",
+  "id": 113,
+  "split": "train",
+  "response": "Talk to your family and share your feelings. That can help you feel better.",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "Need to arrive at the gym by 1:15. 15 min commute, 40 min to get ready. When do I begin?",
+  "answer": "12:20",
+  "id": 114,
+  "group": "u114",
+  "split": "valid",
+  "response": "You need to start at 12:00. You have 15 minutes for commute and 40 minutes for getting ready, so you should begin at 12:00.",
+  "reward": 0.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Hey. Remind me what my boss told me on Monday.",
+  "group": "Remind me what my boss told me on Monday.",
+  "id": 115,
+  "split": "train",
+  "response": "Your boss mentioned that you need to follow up on the project report by Friday. What\u2019s the status of that task?",
+  "reward": 1.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Quick one. Which bus did I take this morning?",
+  "group": "Which bus did I take this morning?",
+  "id": 116,
+  "split": "train",
+  "response": "You took the 7 AM bus. What did you need?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm dreading a family dinner. Keep it short, what do I do?",
+  "group": "I'm dreading a family dinner",
+  "id": 117,
+  "split": "train",
+  "response": "Don't be nervous. Just enjoy the meal! What's on your mind?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "Work starts at 9:05, it's a 40 minute drive, and I need 20 minutes to get ready. What time do I start?",
+  "answer": "8:05",
+  "id": 118,
+  "group": "u118",
+  "split": "train",
+  "response": "You need 20 minutes to get ready and the drive takes 40 minutes, so you should start at 9:05 minus 60 minutes (the drive) minus 20 minutes (getting ready). That leaves 10 minutes. You start at 8:55.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "If I need 35 minutes to get ready and 25 minutes to get to school pickup for 4:45, when should I start?",
+  "answer": "3:45",
+  "id": 119,
+  "group": "u119",
+  "split": "test",
+  "response": "You need to start 35 minutes before 4:45, which is 4:10. Start at 4:10.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "What helps when I'm lonely tonight?",
+  "group": "I'm lonely tonight",
+  "id": 120,
+  "split": "test",
+  "response": "When you're lonely, talking to someone you trust or engaging in an activity you enjoy can help. What do you like to do when you're lonely?",
+  "reward": 1.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Ok so. What did I write in my journal on Sunday?",
+  "group": "What did I write in my journal on Sunday?",
+  "id": 121,
+  "split": "train",
+  "response": "You wrote in your journal that you felt tired and needed a break. What did you write specifically?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I keep putting off a hard phone call. One idea, please.",
+  "group": "I keep putting off a hard phone call",
+  "id": 122,
+  "split": "train",
+  "response": "You need to make the call. What's the reason you're putting it off?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "If I need 30 minutes to get ready and 25 minutes to get to work for 2:15, when should I start?",
+  "answer": "1:20",
+  "id": 123,
+  "group": "u123",
+  "split": "test",
+  "response": "You need to start at 7:00 a.m. to reach work by 2:15.  \nNext step: Calculate the total time needed (30 + 25 = 55 minutes) and subtract from 2:15.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "If I need 25 minutes to get ready and 15 minutes to get to school pickup for 8:20, when should I start?",
+  "answer": "7:40",
+  "id": 124,
+  "group": "u124",
+  "split": "valid",
+  "response": "You need to start 25 minutes before 8:20, which is 7:00 AM.  \nNext step: Start preparing 25 minutes before 8:20.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I snapped at a coworker today. Keep it short, what do I do?",
+  "group": "I snapped at a coworker today",
+  "id": 125,
+  "split": "train",
+  "response": "You snapped at a coworker. What do you do?  \nAsk yourself if it was a good time to say that.  \nTake a deep breath and try again.",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Honestly, Should I wait?",
+  "group": "Should I wait?",
+  "id": 126,
+  "split": "train",
+  "response": "I don't know the context you're asking about. Could you please tell me more?",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Ok so. Is that too late?",
+  "group": "Is that too late?",
+  "id": 127,
+  "split": "train",
+  "response": "That depends on what you're asking. Can you please clarify what you're wondering about?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "If I need 45 minutes to get ready and 15 minutes to get to the station for 5:30, when should I start?",
+  "answer": "4:30",
+  "id": 128,
+  "group": "u128",
+  "split": "valid",
+  "response": "You need to start 30 minutes before 5:30, which is 5:00. Start at 5:00.",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "How do I fix it?",
+  "group": "How do I fix it?",
+  "id": 129,
+  "split": "test",
+  "response": "You need to check the connection. Try restarting your device.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "Give me one thing to try when I'm dreading a family dinner.",
+  "group": "I'm dreading a family dinner",
+  "id": 130,
+  "split": "train",
+  "response": "Try a simple salad or a light soup. What did you want to eat?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I keep putting off a hard phone call. Any small step?",
+  "group": "I keep putting off a hard phone call",
+  "id": 131,
+  "split": "train",
+  "response": "You need to start small. Try calling a friend or family member. That's a good first step.",
+  "reward": 1.0
+ },
+ {
+  "cat": "money",
+  "text": "Budget is $190. I owe a friend $30. How much do I have after paying them back?",
+  "answer": "160",
+  "id": 132,
+  "group": "u132",
+  "split": "test",
+  "response": "You have $190 left after paying your friend $30.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "Need to arrive at work by 6:30. 15 min commute, 15 min to get ready. When do I begin?",
+  "answer": "6:00",
+  "id": 133,
+  "group": "u133",
+  "split": "valid",
+  "response": "You need to start at 6:15. Get ready in 15 minutes and leave at 6:30. What time do you want to start?",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I feel low after a breakup. What's one thing I can do right now?",
+  "group": "I feel low after a breakup",
+  "id": 134,
+  "split": "train",
+  "response": "Talk to someone you trust about how you feel. That can help you feel better.",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "Need to arrive at practice by 6:30. 40 min commute, 15 min to get ready. When do I begin?",
+  "answer": "5:35",
+  "id": 135,
+  "group": "u135",
+  "split": "train",
+  "response": "You need to start at 6:30 minus 40 minutes, which is 5:50. You should begin at 5:50.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "Need to arrive at the clinic by 8:20. 40 min commute, 25 min to get ready. When do I begin?",
+  "answer": "7:15",
+  "id": 136,
+  "group": "u136",
+  "split": "train",
+  "response": "You need to leave by 8:00. Begin now to arrive by 8:20.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "Need to arrive at class by 9:10. 45 min commute, 30 min to get ready. When do I begin?",
+  "answer": "7:55",
+  "id": 137,
+  "group": "u137",
+  "split": "train",
+  "response": "You need to start at 8:25. Begin preparing 30 minutes before the bus arrives.",
+  "reward": 0.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Hey. What did my sister say to me last week?",
+  "group": "What did my sister say to me last week?",
+  "id": 138,
+  "split": "test",
+  "response": "You didn't tell me what your sister said last week. What did she say?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm nervous before a presentation. One idea, please.",
+  "group": "I'm nervous before a presentation",
+  "id": 139,
+  "split": "valid",
+  "response": "What's your specific concern before the presentation?",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Ok so. Should I say yes?",
+  "group": "Should I say yes?",
+  "id": 140,
+  "split": "valid",
+  "response": "Ask me what you're deciding about.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I can't fall asleep. What's one thing I can do right now?",
+  "group": "I can't fall asleep",
+  "id": 141,
+  "split": "train",
+  "response": "Try deep breathing or relax your body. What did you feel when you breathed?",
+  "reward": 1.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Quick one. What did I eat for breakfast yesterday?",
+  "group": "What did I eat for breakfast yesterday?",
+  "id": 142,
+  "split": "valid",
+  "response": "You didn't tell me what you ate for breakfast yesterday. What did you have for breakfast?",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Honestly, Do I need to bring anything?",
+  "group": "Do I need to bring anything?",
+  "id": 143,
+  "split": "test",
+  "response": "You don't need to bring anything. Let's get started.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm frustrated with myself. Any small step?",
+  "group": "I'm frustrated with myself",
+  "id": 144,
+  "split": "train",
+  "response": "You're not alone in feeling this way. Take one small step today, like trying to do something easy. What's something you can start with?",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Honestly, Should I sign up?",
+  "group": "Should I sign up?",
+  "id": 145,
+  "split": "train",
+  "response": "It depends on what you're looking for. If you want help or support, maybe yes. If you want to sign up for something specific, please tell me more.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I keep scrolling my phone instead of sleeping. Any small step?",
+  "group": "I keep scrolling my phone instead of sleeping",
+  "id": 146,
+  "split": "valid",
+  "response": "You're not alone in this. Try setting a short timer for 10 minutes of scrolling. That could help you take a break. What's your current phone model?",
+  "reward": 1.0
+ },
+ {
+  "cat": "money",
+  "text": "I've got $65 for the week. Rent share already took $16. What's left?",
+  "answer": "49",
+  "id": 147,
+  "group": "u147",
+  "split": "train",
+  "response": "You have $65 total. Rent share took $16. What's left?",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm lonely tonight. One idea, please.",
+  "group": "I'm lonely tonight",
+  "id": 148,
+  "split": "test",
+  "response": "You're not alone. Let's grab a drink and talk. What do you want to do?",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Hey. Do I tell her?",
+  "group": "Do I tell her?",
+  "id": 149,
+  "split": "train",
+  "response": "You need to tell her. What's your opinion on the matter?",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Honestly, Which one should I pick?",
+  "group": "Which one should I pick?",
+  "id": 150,
+  "split": "train",
+  "response": "You need to share more details about what you're choosing between. Could you tell me what the options are?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "If I need 35 minutes to get ready and 30 minutes to get to the station for 4:50, when should I start?",
+  "answer": "3:45",
+  "id": 151,
+  "group": "u151",
+  "split": "train",
+  "response": "You need to start 35 minutes before 4:50, which is 4:15. Start at 4:15.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "What helps when I'm nervous about a first day at a new job?",
+  "group": "I'm nervous about a first day at a new job",
+  "id": 152,
+  "split": "train",
+  "response": "When you're nervous about a new job, try deep breathing or talking to a friend. What would help most?",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Ok so. What do you think about the second one?",
+  "group": "What do you think about the second one?",
+  "id": 153,
+  "split": "valid",
+  "response": "I don't know what you mean by \"the second one.\" Could you please clarify?",
+  "reward": 1.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "What did I write in my journal on Sunday?",
+  "group": "What did I write in my journal on Sunday?",
+  "id": 154,
+  "split": "train",
+  "response": "You wrote in your journal about your day. What specific thing did you want to share?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "Give me one thing to try when I'm nervous about a first day at a new job.",
+  "group": "I'm nervous about a first day at a new job",
+  "id": 155,
+  "split": "train",
+  "response": "Try taking a deep breath and focusing on the present moment. That can help calm you down.",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "Need to arrive at the store by 2:55. 30 min commute, 20 min to get ready. When do I begin?",
+  "answer": "2:05",
+  "id": 156,
+  "group": "u156",
+  "split": "valid",
+  "response": "You need to start at 2:25. Begin preparing 20 minutes before you want to leave.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "Need to arrive at the airport by 4:25. 45 min commute, 30 min to get ready. When do I begin?",
+  "answer": "3:10",
+  "id": 157,
+  "group": "u157",
+  "split": "valid",
+  "response": "You need to start at 3:40 AM. Begin preparing 30 minutes before the airport.",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Honestly, Should I text him?",
+  "group": "Should I text him?",
+  "id": 158,
+  "split": "train",
+  "response": "Ask him directly.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm lonely tonight. Any small step?",
+  "group": "I'm lonely tonight",
+  "id": 159,
+  "split": "test",
+  "response": "You're not alone. Let's talk about something fun. What do you like to do when you're alone?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I feel behind everyone else. Any small step?",
+  "group": "I feel behind everyone else",
+  "id": 160,
+  "split": "test",
+  "response": "You're not alone in feeling this way. Let's talk about it. What's one small step you'd like to take?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "Give me one thing to try when I'm tired but wired.",
+  "group": "I'm tired but wired",
+  "id": 161,
+  "split": "test",
+  "response": "Try some light exercise, like walking or stretching, to help you feel more awake.",
+  "reward": 1.0
+ },
+ {
+  "cat": "money",
+  "text": "I have $130 left until Friday and $9 of it is for the bus. How much can I spend on food?",
+  "answer": "121",
+  "id": 162,
+  "group": "u162",
+  "split": "train",
+  "response": "You have $130 left until Friday and $9 is for the bus. You can spend $121 on food.",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "Need to arrive at my sister's place by 9:40. 25 min commute, 20 min to get ready. When do I begin?",
+  "answer": "8:55",
+  "id": 163,
+  "group": "u163",
+  "split": "train",
+  "response": "You need to start at 8:40. Begin preparing 20 minutes before the commute starts.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "The airport starts at 1:35, it's a 20 minute drive, and I need 30 minutes to get ready. What time do I start?",
+  "answer": "12:45",
+  "id": 164,
+  "group": "u164",
+  "split": "test",
+  "response": "You should start at 1:35 AM. It will take 20 minutes to drive and 30 minutes to get ready, so you should start at 1:35 AM.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "The store starts at 6:40, it's a 30 minute drive, and I need 40 minutes to get ready. What time do I start?",
+  "answer": "5:30",
+  "id": 165,
+  "group": "u165",
+  "split": "test",
+  "response": "You should start at 6:40 AM. It will take 40 minutes to get ready, so you need to leave by 7:20 AM. What time does your friend start?",
+  "reward": 0.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Ok so. Remind me what my boss told me on Monday.",
+  "group": "Remind me what my boss told me on Monday.",
+  "id": 166,
+  "split": "train",
+  "response": "Your boss mentioned that you need to present the report by Friday. What's the latest on the report?",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Hey. Which is better, the first or the last?",
+  "group": "Which is better, the first or the last?",
+  "id": 167,
+  "split": "train",
+  "response": "Ask which one you want.",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Hey. What time works best?",
+  "group": "What time works best?",
+  "id": 168,
+  "split": "test",
+  "response": "What time works best for you?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "What helps when I keep putting off a hard phone call?",
+  "group": "I keep putting off a hard phone call",
+  "id": 169,
+  "split": "train",
+  "response": "You need to set a specific time to call. Next, tell me when you want to call.",
+  "reward": 1.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Remind me what my boss told me on Monday.",
+  "group": "Remind me what my boss told me on Monday.",
+  "id": 170,
+  "split": "train",
+  "response": "You need to submit your project by Friday. What's the deadline for the project?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "If I need 15 minutes to get ready and 35 minutes to get to practice for 9:45, when should I start?",
+  "answer": "8:55",
+  "id": 171,
+  "group": "u171",
+  "split": "test",
+  "response": "You need to start at 8:00 AM. To get ready in 15 minutes and reach practice in 35 minutes, you should start at 8:00 AM.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "Give me one thing to try when I snapped at a coworker today.",
+  "group": "I snapped at a coworker today",
+  "id": 172,
+  "split": "train",
+  "response": "You could try taking a deep breath and calmly sharing your feelings. What did you feel when you snapped?",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Honestly, Do I keep it?",
+  "group": "Do I keep it?",
+  "id": 173,
+  "split": "train",
+  "response": "You need to decide if you want to keep it. What's the reason for keeping it?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "If I need 15 minutes to get ready and 10 minutes to get to practice for 6:25, when should I start?",
+  "answer": "6:00",
+  "id": 174,
+  "group": "u174",
+  "split": "train",
+  "response": "You need to start at 6:15. To get ready in 15 minutes and arrive in 10 minutes, you should start at 6:15.",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Ok so. Should I wait?",
+  "group": "Should I wait?",
+  "id": 175,
+  "split": "train",
+  "response": "Ask if you need anything else.",
+  "reward": 0.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Quick one. Remind me what my boss told me on Monday.",
+  "group": "Remind me what my boss told me on Monday.",
+  "id": 176,
+  "split": "train",
+  "response": "Your boss mentioned that you need to follow up on the project by the end of the week. What's the status of the project so far?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm nervous before a presentation. What's one thing I can do right now?",
+  "group": "I'm nervous before a presentation",
+  "id": 177,
+  "split": "valid",
+  "response": "Take a deep breath and focus on your body language. This can help you feel more confident.",
+  "reward": 1.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Hey. What did I eat for breakfast yesterday?",
+  "group": "What did I eat for breakfast yesterday?",
+  "id": 178,
+  "split": "valid",
+  "response": "You didn't tell me what you ate for breakfast yesterday. What did you have for breakfast?",
+  "reward": 1.0
+ },
+ {
+  "cat": "money",
+  "text": "I have $175 left until Friday and $7 of it is for the bus. How much can I spend on food?",
+  "answer": "168",
+  "id": 179,
+  "group": "u179",
+  "split": "train",
+  "response": "You can spend $175 - $7 = $168 on food.",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "Need to arrive at the gym by 3:30. 35 min commute, 30 min to get ready. When do I begin?",
+  "answer": "2:25",
+  "id": 180,
+  "group": "u180",
+  "split": "valid",
+  "response": "You need to start at 3:00 AM.  \nNext step: Begin your workout at 3:00 AM.",
+  "reward": 0.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Honestly, What was the name of the place I liked last month?",
+  "group": "What was the name of the place I liked last month?",
+  "id": 181,
+  "split": "test",
+  "response": "You need to provide more details about the place you liked. What was the name of the place?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "Need to arrive at the station by 6:50. 15 min commute, 30 min to get ready. When do I begin?",
+  "answer": "6:05",
+  "id": 182,
+  "group": "u182",
+  "split": "train",
+  "response": "You need to start at 6:35. Begin preparing 15 minutes before the station.",
+  "reward": 0.0
+ },
+ {
+  "cat": "money",
+  "text": "I've got $150 for the week. Rent share already took $27. What's left?",
+  "answer": "123",
+  "id": 183,
+  "group": "u183",
+  "split": "test",
+  "response": "You have $123 left. What would you like to do with the money?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I can't get started in the morning. Any small step?",
+  "group": "I can't get started in the morning",
+  "id": 184,
+  "split": "train",
+  "response": "Try starting with a short, easy task, like stretching or drinking water. If that helps, try doing it slowly and consistently.",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Is now a good time?",
+  "group": "Is now a good time?",
+  "id": 185,
+  "split": "train",
+  "response": "I don't know what you mean by \"now.\" Can you tell me more?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I feel low after a breakup. Keep it short, what do I do?",
+  "group": "I feel low after a breakup",
+  "id": 186,
+  "split": "train",
+  "response": "Talk to someone you trust. It helps to process your feelings. Try to stay positive.",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "What helps when I'm frustrated with myself?",
+  "group": "I'm frustrated with myself",
+  "id": 187,
+  "split": "train",
+  "response": "When you're frustrated with yourself, take a deep breath and try something simple, like writing down three things you're proud of. This can help you feel better.",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "I have to be at practice at 3:35. The trip takes 50 minutes and getting ready takes 25. When should I start getting ready?",
+  "answer": "2:20",
+  "id": 188,
+  "group": "u188",
+  "split": "train",
+  "response": "You should start getting ready at 3:10. What's the latest time you want to finish?",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "Give me one thing to try when I'm frustrated with myself.",
+  "group": "I'm frustrated with myself",
+  "id": 189,
+  "split": "train",
+  "response": "When you're frustrated with yourself, try taking a deep breath and writing down three things you're grateful for. This can help shift your mindset.",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "Need to arrive at the store by 10:20. 20 min commute, 25 min to get ready. When do I begin?",
+  "answer": "9:35",
+  "id": 190,
+  "group": "u190",
+  "split": "train",
+  "response": "You need to start at 10:00. Begin 20 minutes before the store arrival. What time does the store open?",
+  "reward": 0.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Hey. What did I write in my journal on Sunday?",
+  "group": "What did I write in my journal on Sunday?",
+  "id": 191,
+  "split": "train",
+  "response": "You wrote in your journal about your day. Would you like me to help you recall or organize your journal entries?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "Give me one thing to try when I'm lonely tonight.",
+  "group": "I'm lonely tonight",
+  "id": 192,
+  "split": "test",
+  "response": "Try watching a movie or showing a movie together. What did you want to watch?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "I have to be at the airport at 8:25. The trip takes 10 minutes and getting ready takes 30. When should I start getting ready?",
+  "answer": "7:45",
+  "id": 193,
+  "group": "u193",
+  "split": "train",
+  "response": "You should start getting ready at 8:00. Let me know if you need help with anything else.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "What helps when I had a rough day at work?",
+  "group": "I had a rough day at work",
+  "id": 194,
+  "split": "train",
+  "response": "You could try taking a short walk or doing something you enjoy to help calm down.",
+  "reward": 1.0
+ },
+ {
+  "cat": "money",
+  "text": "I've got $85 for the week. Rent share already took $23. What's left?",
+  "answer": "62",
+  "id": 195,
+  "group": "u195",
+  "split": "test",
+  "response": "You have $62 left. What would you like to do with the money?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "If I need 45 minutes to get ready and 20 minutes to get to school pickup for 4:20, when should I start?",
+  "answer": "3:15",
+  "id": 196,
+  "group": "u196",
+  "split": "test",
+  "response": "You need to start 45 minutes before 4:20, which is 3:35. Start at 3:35.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "Need to arrive at my interview by 8:40. 10 min commute, 45 min to get ready. When do I begin?",
+  "answer": "7:45",
+  "id": 197,
+  "group": "u197",
+  "split": "train",
+  "response": "You should start at 8:00 AM. You have 10 minutes for commute and 45 minutes to get ready, which adds up to 55 minutes. Begin at 7:45 AM.",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "The store starts at 8:35, it's a 40 minute drive, and I need 15 minutes to get ready. What time do I start?",
+  "answer": "7:40",
+  "id": 198,
+  "group": "u198",
+  "split": "train",
+  "response": "You should start at 8:35 minus 40 minutes minus 15 minutes. Let's calculate that. What time is that?",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Do I keep it?",
+  "group": "Do I keep it?",
+  "id": 199,
+  "split": "train",
+  "response": "Ask yourself if you want to keep it. If you do, then yes. If not, then no. What do you think?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "I have to be at practice at 9:50. The trip takes 25 minutes and getting ready takes 15. When should I start getting ready?",
+  "answer": "9:10",
+  "id": 200,
+  "group": "u200",
+  "split": "test",
+  "response": "You should start getting ready at 9:25. Let me know if you need help with anything else.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "My sister's place starts at 6:55, it's a 20 minute drive, and I need 35 minutes to get ready. What time do I start?",
+  "answer": "6:00",
+  "id": 201,
+  "group": "u201",
+  "split": "test",
+  "response": "You should start at 6:55 AM. It will take 35 minutes to get ready, so you need to leave 35 minutes before 6:55 AM. What time do you want to leave?",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Ok so. Should I sign up?",
+  "group": "Should I sign up?",
+  "id": 202,
+  "split": "train",
+  "response": "Ask me what you want to sign up for.",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Can I still make it?",
+  "group": "Can I still make it?",
+  "id": 203,
+  "split": "train",
+  "response": "Ask me what you're worried about. If you tell me, I can help you.",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Is it too much?",
+  "group": "Is it too much?",
+  "id": 204,
+  "split": "valid",
+  "response": "That's up to you. What's your question or concern?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "Give me one thing to try when I'm restless and can't focus.",
+  "group": "I'm restless and can't focus",
+  "id": 205,
+  "split": "train",
+  "response": "Try deep breathing to calm your mind.",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "Need to arrive at my shift by 1:15. 25 min commute, 20 min to get ready. When do I begin?",
+  "answer": "12:30",
+  "id": 206,
+  "group": "u206",
+  "split": "train",
+  "response": "You need to start at 12:45. Begin preparing 20 minutes before arrival.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "Give me one thing to try when I'm overwhelmed by my inbox.",
+  "group": "I'm overwhelmed by my inbox",
+  "id": 207,
+  "split": "valid",
+  "response": "Try organizing your inbox by date or priority. Next step: Sort emails into \"Important,\" \"Urgent,\" and \"Other.\"",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "Need to arrive at my sister's place by 3:45. 15 min commute, 20 min to get ready. When do I begin?",
+  "answer": "3:10",
+  "id": 208,
+  "group": "u208",
+  "split": "test",
+  "response": "You need to leave by 3:30. Start now to arrive by 3:45.",
+  "reward": 0.0
+ },
+ {
+  "cat": "money",
+  "text": "Budget is $90. I owe a friend $6. How much do I have after paying them back?",
+  "answer": "84",
+  "id": 209,
+  "group": "u209",
+  "split": "valid",
+  "response": "You have $90 left after paying your friend $6.  \n\nNext step: What do you plan to do with the remaining money?",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "If I need 25 minutes to get ready and 30 minutes to get to the store for 7:35, when should I start?",
+  "answer": "6:40",
+  "id": 210,
+  "group": "u210",
+  "split": "valid",
+  "response": "You need to start 25 minutes before 7:35, which is 7:00.  \nNext step: Start preparing 25 minutes before 7:35.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I feel behind everyone else. What's one thing I can do right now?",
+  "group": "I feel behind everyone else",
+  "id": 211,
+  "split": "test",
+  "response": "You can try to talk more and listen to others. What do you think?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I can't fall asleep. Any small step?",
+  "group": "I can't fall asleep",
+  "id": 212,
+  "split": "train",
+  "response": "You're not alone in this. Try relaxing and getting ready for sleep. What's one small step you can try right now?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I keep scrolling my phone instead of sleeping. What's one thing I can do right now?",
+  "group": "I keep scrolling my phone instead of sleeping",
+  "id": 213,
+  "split": "valid",
+  "response": "You can try setting your phone to \"Do Not Disturb\" mode. This will silence notifications and ads, helping you focus on sleeping. What's your favorite way to block distractions?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "Give me one thing to try when I'm nervous before a presentation.",
+  "group": "I'm nervous before a presentation",
+  "id": 214,
+  "split": "valid",
+  "response": "Try deep breathing to calm your nerves.",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm restless and can't focus. One idea, please.",
+  "group": "I'm restless and can't focus",
+  "id": 215,
+  "split": "train",
+  "response": "You need some ideas to get going. What's one thing you'd like to do right now?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "My interview starts at 8:25, it's a 35 minute drive, and I need 25 minutes to get ready. What time do I start?",
+  "answer": "7:25",
+  "id": 216,
+  "group": "u216",
+  "split": "train",
+  "response": "You will start at 8:25. It will take 25 minutes to get ready, so you should finish preparing at 8:50. Let me know if you need help with your preparation.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "If I need 20 minutes to get ready and 20 minutes to get to school pickup for 10:10, when should I start?",
+  "answer": "9:30",
+  "id": 217,
+  "group": "u217",
+  "split": "valid",
+  "response": "You need to start 20 minutes before 10:10, which is 9:50 AM. Start at 9:50 AM.",
+  "reward": 0.0
+ },
+ {
+  "cat": "money",
+  "text": "I have $90 left until Friday and $23 of it is for the bus. How much can I spend on food?",
+  "answer": "67",
+  "id": 218,
+  "group": "u218",
+  "split": "train",
+  "response": "You can spend $67 on food. What would you like to buy?",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Ok so. Should I say yes?",
+  "group": "Should I say yes?",
+  "id": 219,
+  "split": "valid",
+  "response": "Ask me what you're deciding about.",
+  "reward": 0.0
+ },
+ {
+  "cat": "money",
+  "text": "Budget is $160. I owe a friend $8. How much do I have after paying them back?",
+  "answer": "152",
+  "id": 220,
+  "group": "u220",
+  "split": "train",
+  "response": "You have $160 left after paying your friend $8. What's next?",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "I have to be at the store at 8:00. The trip takes 45 minutes and getting ready takes 30. When should I start getting ready?",
+  "answer": "6:45",
+  "id": 221,
+  "group": "u221",
+  "split": "train",
+  "response": "You should start getting ready at 7:15. Let me know if you need help with anything else.",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Hey. Can I skip it?",
+  "group": "Can I skip it?",
+  "id": 222,
+  "split": "train",
+  "response": "Sure! Would you like to skip it or do something else?",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Should I take it?",
+  "group": "Should I take it?",
+  "id": 223,
+  "split": "train",
+  "response": "Ask me what you mean.",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Quick one. Should I sign up?",
+  "group": "Should I sign up?",
+  "id": 224,
+  "split": "train",
+  "response": "Ask me what you want to sign up for.",
+  "reward": 0.0
+ },
+ {
+  "cat": "money",
+  "text": "I have $115 left until Friday and $27 of it is for the bus. How much can I spend on food?",
+  "answer": "88",
+  "id": 225,
+  "group": "u225",
+  "split": "train",
+  "response": "You have $115 left until Friday and $27 is for the bus. You can spend $88 on food.",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Ok so. How long will it take?",
+  "group": "How long will it take?",
+  "id": 226,
+  "split": "valid",
+  "response": "Ask when you start and finish.",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Hey. Was I wrong?",
+  "group": "Was I wrong?",
+  "id": 227,
+  "split": "train",
+  "response": "You didn't do anything wrong. If you're asking a question, I'd be happy to help you with anything you need. What did you mean?",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Quick one. Will it be enough?",
+  "group": "Will it be enough?",
+  "id": 228,
+  "split": "train",
+  "response": "Ask me what you're asking.",
+  "reward": 0.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Honestly, What was the name of the place I liked last month?",
+  "group": "What was the name of the place I liked last month?",
+  "id": 229,
+  "split": "test",
+  "response": "You need to provide more details about the place you liked. What was the name of the place?",
+  "reward": 1.0
+ },
+ {
+  "cat": "money",
+  "text": "Budget is $130. I owe a friend $26. How much do I have after paying them back?",
+  "answer": "104",
+  "id": 230,
+  "group": "u230",
+  "split": "valid",
+  "response": "You have $130 left after paying your friend $26.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm anxious about money this month. One idea, please.",
+  "group": "I'm anxious about money this month",
+  "id": 231,
+  "split": "train",
+  "response": "I'm sorry to hear you're anxious about money. One idea is to create a budget and track your expenses. What's your current financial situation?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "I have to be at work at 7:05. The trip takes 35 minutes and getting ready takes 35. When should I start getting ready?",
+  "answer": "5:55",
+  "id": 232,
+  "group": "u232",
+  "split": "train",
+  "response": "You should start getting ready at 6:30. That gives you 35 minutes for the trip and 35 minutes for getting ready.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "The clinic starts at 7:35, it's a 30 minute drive, and I need 35 minutes to get ready. What time do I start?",
+  "answer": "6:30",
+  "id": 233,
+  "group": "u233",
+  "split": "train",
+  "response": "You should start at 7:35 AM. It will take 35 minutes to get ready, so you need to leave at 7:00 AM. What time does your alarm say?",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "If I need 35 minutes to get ready and 50 minutes to get to work for 10:45, when should I start?",
+  "answer": "9:20",
+  "id": 234,
+  "group": "u234",
+  "split": "test",
+  "response": "You need to start at 9:10 AM.  \nNext step: Calculate the total time needed.  \nAsk if you need help with anything else.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "What helps when I snapped at a coworker today?",
+  "group": "I snapped at a coworker today",
+  "id": 235,
+  "split": "train",
+  "response": "You need to take a deep breath and try to understand where you went wrong. Take a moment to reflect and consider how you can improve.",
+  "reward": 1.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Ok so. What did I eat for breakfast yesterday?",
+  "group": "What did I eat for breakfast yesterday?",
+  "id": 236,
+  "split": "valid",
+  "response": "You didn't tell me what you ate for breakfast yesterday. What did you have for breakfast?",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Quick one. Is this a good idea?",
+  "group": "Is this a good idea?",
+  "id": 237,
+  "split": "test",
+  "response": "What are you asking about?",
+  "reward": 1.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Quick one. What's my therapist's name?",
+  "group": "What's my therapist's name?",
+  "id": 238,
+  "split": "train",
+  "response": "You didn't mention your therapist's name. Can you tell me more about your therapist?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "Work starts at 2:10, it's a 20 minute drive, and I need 15 minutes to get ready. What time do I start?",
+  "answer": "1:35",
+  "id": 239,
+  "group": "u239",
+  "split": "train",
+  "response": "You start at 2:10. It takes 20 minutes to drive and 15 minutes to get ready, so you need 35 minutes total. You start at 2:10.",
+  "reward": 0.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Honestly, Which bus did I take this morning?",
+  "group": "Which bus did I take this morning?",
+  "id": 240,
+  "split": "train",
+  "response": "You took the 8:15 AM bus. What time did you arrive?",
+  "reward": 1.0
+ },
+ {
+  "cat": "money",
+  "text": "I have $110 left until Friday and $29 of it is for the bus. How much can I spend on food?",
+  "answer": "81",
+  "id": 241,
+  "group": "u241",
+  "split": "train",
+  "response": "You have $110 left until Friday and $29 is for the bus. You can spend $81 on food. What would you like to buy?",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Hey. Was I wrong?",
+  "group": "Was I wrong?",
+  "id": 242,
+  "split": "train",
+  "response": "You didn't do anything wrong. You just wanted to know if you were right. What did you think?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "If I need 45 minutes to get ready and 25 minutes to get to the airport for 7:30, when should I start?",
+  "answer": "6:20",
+  "id": 243,
+  "group": "u243",
+  "split": "test",
+  "response": "You need to start 45 minutes before 7:30, which is 3:00 AM.  \nNext step: Start preparing 45 minutes before 7:30.",
+  "reward": 0.0
+ },
+ {
+  "cat": "money",
+  "text": "Budget is $270. I owe a friend $9. How much do I have after paying them back?",
+  "answer": "261",
+  "id": 244,
+  "group": "u244",
+  "split": "valid",
+  "response": "You have $270 left after paying your friend $9. What's next?",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "How long will it take?",
+  "group": "How long will it take?",
+  "id": 245,
+  "split": "valid",
+  "response": "I don't have enough information to answer that. Could you please provide more details?",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Hey. Should I apologize?",
+  "group": "Should I apologize?",
+  "id": 246,
+  "split": "train",
+  "response": "You should apologize if you did something wrong. What did you do?",
+  "reward": 0.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Honestly, What did I write in my journal on Sunday?",
+  "group": "What did I write in my journal on Sunday?",
+  "id": 247,
+  "split": "train",
+  "response": "You didn't share what you wrote in your journal on Sunday. Could you tell me what you wrote?",
+  "reward": 1.0
+ },
+ {
+  "cat": "money",
+  "text": "I have $270 left until Friday and $14 of it is for the bus. How much can I spend on food?",
+  "answer": "256",
+  "id": 248,
+  "group": "u248",
+  "split": "test",
+  "response": "You have $270 left until Friday and $14 of it is for the bus. You can spend $256 on food. What would you like to do next?",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Hey. Can I still make it?",
+  "group": "Can I still make it?",
+  "id": 249,
+  "split": "train",
+  "response": "Yes, you can still make it. Let me know if you need help with anything else.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm nervous about a first day at a new job. One idea, please.",
+  "group": "I'm nervous about a first day at a new job",
+  "id": 250,
+  "split": "train",
+  "response": "What's your biggest fear about the first day? I can help you prepare.",
+  "reward": 1.0
+ },
+ {
+  "cat": "money",
+  "text": "Budget is $215. I owe a friend $30. How much do I have after paying them back?",
+  "answer": "185",
+  "id": 251,
+  "group": "u251",
+  "split": "train",
+  "response": "You have $215 left after paying your friend $30.",
+  "reward": 0.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Hey. How many times did I go running this week?",
+  "group": "How many times did I go running this week?",
+  "id": 252,
+  "split": "train",
+  "response": "You need to tell me how you feel about running. Is it good or bad?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "I have to be at my interview at 6:30. The trip takes 15 minutes and getting ready takes 15. When should I start getting ready?",
+  "answer": "6:00",
+  "id": 253,
+  "group": "u253",
+  "split": "train",
+  "response": "You should start getting ready 15 minutes before your interview.",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Should I wait?",
+  "group": "Should I wait?",
+  "id": 254,
+  "split": "train",
+  "response": "Ask if you want to wait until the other person comes or if you need help deciding.",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Hey. Do I need to bring anything?",
+  "group": "Do I need to bring anything?",
+  "id": 255,
+  "split": "test",
+  "response": "You don't need to bring anything. Let me know if you need help with anything else.",
+  "reward": 0.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Ok so. Which bus did I take this morning?",
+  "group": "Which bus did I take this morning?",
+  "id": 256,
+  "split": "train",
+  "response": "You took the 7 AM bus. What did you need?",
+  "reward": 1.0
+ },
+ {
+  "cat": "money",
+  "text": "I've got $185 for the week. Rent share already took $10. What's left?",
+  "answer": "175",
+  "id": 257,
+  "group": "u257",
+  "split": "valid",
+  "response": "You have $175 left. What would you like to do with the money?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm nervous about a first day at a new job. Keep it short, what do I do?",
+  "group": "I'm nervous about a first day at a new job",
+  "id": 258,
+  "split": "train",
+  "response": "Stay calm and be ready for anything. Ask questions and don't be afraid to make mistakes. What's your biggest worry?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "I have to be at the station at 7:20. The trip takes 10 minutes and getting ready takes 35. When should I start getting ready?",
+  "answer": "6:35",
+  "id": 259,
+  "group": "u259",
+  "split": "valid",
+  "response": "You should start getting ready at 7:00. Let me know if you need help with anything else.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "Need to arrive at the station by 7:20. 35 min commute, 25 min to get ready. When do I begin?",
+  "answer": "6:20",
+  "id": 260,
+  "group": "u260",
+  "split": "train",
+  "response": "You need to start at 7:20 minus 35 minutes, which is 6:45. You should get ready by 6:45. What time do you want to start getting ready?",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I feel stuck on a big assignment. Keep it short, what do I do?",
+  "group": "I feel stuck on a big assignment",
+  "id": 261,
+  "split": "test",
+  "response": "You need to break the assignment down into smaller tasks. Start with what you know and take one step at a time.",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "My shift starts at 4:35, it's a 40 minute drive, and I need 20 minutes to get ready. What time do I start?",
+  "answer": "3:35",
+  "id": 262,
+  "group": "u262",
+  "split": "train",
+  "response": "You start at 4:35. It will take 20 minutes to get ready, so you should leave by 4:15. What time does your phone say it's currently?",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm anxious about money this month. Keep it short, what do I do?",
+  "group": "I'm anxious about money this month",
+  "id": 263,
+  "split": "train",
+  "response": "You should talk to someone you trust about your money worries. Try to keep track of your money and make a budget.",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "What do you think about the second one?",
+  "group": "What do you think about the second one?",
+  "id": 264,
+  "split": "valid",
+  "response": "You didn't provide enough information. Could you please tell me more about the second one?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "Need to arrive at the airport by 5:20. 25 min commute, 20 min to get ready. When do I begin?",
+  "answer": "4:35",
+  "id": 265,
+  "group": "u265",
+  "split": "valid",
+  "response": "You need to start at 5:00. Begin preparing 20 minutes before and commute for 25 minutes.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "Give me one thing to try when I feel low after a breakup.",
+  "group": "I feel low after a breakup",
+  "id": 266,
+  "split": "train",
+  "response": "Try doing something you enjoy, like walking in nature or listening to music.",
+  "reward": 1.0
+ },
+ {
+  "cat": "money",
+  "text": "Budget is $65. I owe a friend $13. How much do I have after paying them back?",
+  "answer": "52",
+  "id": 267,
+  "group": "u267",
+  "split": "train",
+  "response": "You have $65 left after paying your friend $13.  \nNext step: Subtract $13 from $65.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "I have to be at work at 9:00. The trip takes 40 minutes and getting ready takes 45. When should I start getting ready?",
+  "answer": "7:35",
+  "id": 268,
+  "group": "u268",
+  "split": "test",
+  "response": "You should start getting ready at 8:20. Let me know if you need help with anything else.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "I have to be at my sister's place at 2:50. The trip takes 50 minutes and getting ready takes 20. When should I start getting ready?",
+  "answer": "1:40",
+  "id": 269,
+  "group": "u269",
+  "split": "valid",
+  "response": "You should start getting ready at 1:00. The trip takes 50 minutes and getting ready takes 20, so you need to leave 70 minutes before 2:50.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "What helps when I feel stuck on a big assignment?",
+  "group": "I feel stuck on a big assignment",
+  "id": 270,
+  "split": "test",
+  "response": "When you feel stuck on a big assignment, take a break and then start by breaking the task into smaller steps.",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Ok so. Is that normal?",
+  "group": "Is that normal?",
+  "id": 271,
+  "split": "train",
+  "response": "Yes, that's normal. What are you asking about?",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I had a rough day at work. Any small step?",
+  "group": "I had a rough day at work",
+  "id": 272,
+  "split": "train",
+  "response": "Sure! Take a moment to stretch or walk outside. That can help you feel better.",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "I have to be at my shift at 8:55. The trip takes 25 minutes and getting ready takes 20. When should I start getting ready?",
+  "answer": "8:10",
+  "id": 273,
+  "group": "u273",
+  "split": "train",
+  "response": "You should start getting ready at 8:35. Let me know if you need help with anything else.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "If I need 20 minutes to get ready and 30 minutes to get to my sister's place for 4:15, when should I start?",
+  "answer": "3:25",
+  "id": 274,
+  "group": "u274",
+  "split": "train",
+  "response": "You need to start 20 minutes before 4:15, which is 3:55. Start at 3:55.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "Work starts at 8:45, it's a 40 minute drive, and I need 15 minutes to get ready. What time do I start?",
+  "answer": "7:50",
+  "id": 275,
+  "group": "u275",
+  "split": "train",
+  "response": "You need 15 minutes to get ready and the drive takes 40 minutes, so you should start at 8:45 minus 40 minutes minus 15 minutes. Let's calculate that.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "Give me one thing to try when I feel behind everyone else.",
+  "group": "I feel behind everyone else",
+  "id": 276,
+  "split": "test",
+  "response": "Try adding some healthy fats like nuts or seeds to your diet.",
+  "reward": 1.0
+ },
+ {
+  "cat": "money",
+  "text": "I've got $70 for the week. Rent share already took $14. What's left?",
+  "answer": "56",
+  "id": 277,
+  "group": "u277",
+  "split": "train",
+  "response": "You have $56 left. What would you like to do with the money?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "If I need 25 minutes to get ready and 20 minutes to get to the clinic for 1:35, when should I start?",
+  "answer": "12:50",
+  "id": 278,
+  "group": "u278",
+  "split": "train",
+  "response": "You need to start at 1:15 to reach the clinic by 1:35.  \nNext step: Start preparing 25 minutes before 1:15.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "If I need 35 minutes to get ready and 15 minutes to get to practice for 8:30, when should I start?",
+  "answer": "7:40",
+  "id": 279,
+  "group": "u279",
+  "split": "train",
+  "response": "You need to start 35 minutes before 8:30, which is 7:00 AM.  \nNext step: Start preparing 35 minutes before 8:30.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "Give me one thing to try when I can't fall asleep.",
+  "group": "I can't fall asleep",
+  "id": 280,
+  "split": "train",
+  "response": "Try deep breathing. Take deep breaths and focus on your breath.",
+  "reward": 1.0
+ },
+ {
+  "cat": "money",
+  "text": "I have $180 left until Friday and $18 of it is for the bus. How much can I spend on food?",
+  "answer": "162",
+  "id": 281,
+  "group": "u281",
+  "split": "train",
+  "response": "You have $180 left until Friday and $18 is for the bus. You can spend $162 on food.",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "If I need 35 minutes to get ready and 40 minutes to get to the station for 2:20, when should I start?",
+  "answer": "1:05",
+  "id": 282,
+  "group": "u282",
+  "split": "train",
+  "response": "You need to start 35 minutes before 2:20, which is 1:45. You should start at 1:45.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "I have to be at my interview at 6:30. The trip takes 10 minutes and getting ready takes 35. When should I start getting ready?",
+  "answer": "5:45",
+  "id": 283,
+  "group": "u283",
+  "split": "test",
+  "response": "You should start getting ready 10 minutes before your interview.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I feel low after a breakup. One idea, please.",
+  "group": "I feel low after a breakup",
+  "id": 284,
+  "split": "train",
+  "response": "I'm here to help. One idea: reach out to a friend or family member you trust and talk about how you're feeling. This can be comforting and helpful.",
+  "reward": 1.0
+ },
+ {
+  "cat": "money",
+  "text": "I've got $115 for the week. Rent share already took $16. What's left?",
+  "answer": "99",
+  "id": 285,
+  "group": "u285",
+  "split": "valid",
+  "response": "You have $115 - $16 = $99 left.",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm anxious about money this month. What's one thing I can do right now?",
+  "group": "I'm anxious about money this month",
+  "id": 286,
+  "split": "train",
+  "response": "You can start by creating a budget. This will help you see where your money is going and give you control.",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm restless and can't focus. What's one thing I can do right now?",
+  "group": "I'm restless and can't focus",
+  "id": 287,
+  "split": "train",
+  "response": "You can try sitting quietly and focusing on your breath. What did that feel like?",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Ok so. Should I text him?",
+  "group": "Should I text him?",
+  "id": 288,
+  "split": "train",
+  "response": "Ask him if he wants to text.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I had a rough day at work. One idea, please.",
+  "group": "I had a rough day at work",
+  "id": 289,
+  "split": "train",
+  "response": "I'd love to hear what the idea was that got you stuck. What did you mean?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm frustrated with myself. One idea, please.",
+  "group": "I'm frustrated with myself",
+  "id": 290,
+  "split": "train",
+  "response": "I'm here to help. What's the idea you're frustrated with?",
+  "reward": 1.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Hey. What's my therapist's name?",
+  "group": "What's my therapist's name?",
+  "id": 291,
+  "split": "train",
+  "response": "I don't have information about your therapist. Could you tell me their name?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm nervous about a first day at a new job. What's one thing I can do right now?",
+  "group": "I'm nervous about a first day at a new job",
+  "id": 292,
+  "split": "train",
+  "response": "One thing you can do right now is prepare a simple resume or cover letter. This will help you feel more confident and organized on the first day.",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "What should I say?",
+  "group": "What should I say?",
+  "id": 293,
+  "split": "test",
+  "response": "You need to tell me what you're trying to say so I can help you. What should I ask you?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "If I need 15 minutes to get ready and 50 minutes to get to class for 8:45, when should I start?",
+  "answer": "7:40",
+  "id": 294,
+  "group": "u294",
+  "split": "test",
+  "response": "You need to start 15 minutes before 8:45, which is 8:30.  \nNext step: Start preparing 15 minutes before 8:30.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "What helps when I feel behind everyone else?",
+  "group": "I feel behind everyone else",
+  "id": 295,
+  "split": "test",
+  "response": "You need to focus on what you can control. Try to do your best and stay positive. What do you want to do next?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "I have to be at practice at 7:15. The trip takes 15 minutes and getting ready takes 25. When should I start getting ready?",
+  "answer": "6:35",
+  "id": 296,
+  "group": "u296",
+  "split": "train",
+  "response": "You should start getting ready at 6:40. That gives you 15 minutes to get to practice and 25 minutes to prepare.",
+  "reward": 0.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Honestly, What's my friend's birthday?",
+  "group": "What's my friend's birthday?",
+  "id": 297,
+  "split": "train",
+  "response": "You didn't tell me your friend's birthday. What's the birthday you're asking about?",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Quick one. Do I keep it?",
+  "group": "Do I keep it?",
+  "id": 298,
+  "split": "train",
+  "response": "Ask me what you mean. Do you want to keep it or discard it?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "I have to be at the station at 10:55. The trip takes 45 minutes and getting ready takes 45. When should I start getting ready?",
+  "answer": "9:25",
+  "id": 299,
+  "group": "u299",
+  "split": "test",
+  "response": "You should start getting ready at 10:10.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "I have to be at my interview at 10:10. The trip takes 25 minutes and getting ready takes 20. When should I start getting ready?",
+  "answer": "9:25",
+  "id": 300,
+  "group": "u300",
+  "split": "valid",
+  "response": "You should start getting ready at 9:40. That gives you 25 minutes for the trip and 20 minutes for getting ready, totaling 45 minutes.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "Need to arrive at my shift by 7:45. 15 min commute, 45 min to get ready. When do I begin?",
+  "answer": "6:45",
+  "id": 301,
+  "group": "u301",
+  "split": "train",
+  "response": "You need to start at 7:00. You have 15 minutes for commuting and 45 minutes for getting ready, so you should begin at 7:00.",
+  "reward": 0.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "How many times did I go running this week?",
+  "group": "How many times did I go running this week?",
+  "id": 302,
+  "split": "train",
+  "response": "You need to tell me how old you are so I can tell you how many times you went running.",
+  "reward": 0.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Honestly, What did my sister say to me last week?",
+  "group": "What did my sister say to me last week?",
+  "id": 303,
+  "split": "test",
+  "response": "You didn't tell me what your sister said last week. What did she say?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm angry about something my friend said. Keep it short, what do I do?",
+  "group": "I'm angry about something my friend said",
+  "id": 304,
+  "split": "train",
+  "response": "You should talk to your friend calmly. What did they say?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "Give me one thing to try when I had a rough day at work.",
+  "group": "I had a rough day at work",
+  "id": 305,
+  "split": "train",
+  "response": "Try deep breathing or a short walk outside.",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Honestly, Is it worth it?",
+  "group": "Is it worth it?",
+  "id": 306,
+  "split": "train",
+  "response": "I don't know if it's worth it for you. Could you tell me more about what you're asking?",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Quick one. Is now a good time?",
+  "group": "Is now a good time?",
+  "id": 307,
+  "split": "train",
+  "response": "It's hard to tell, but it's best to wait and see. What's your reason for asking?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "My interview starts at 1:20, it's a 25 minute drive, and I need 25 minutes to get ready. What time do I start?",
+  "answer": "12:30",
+  "id": 308,
+  "group": "u308",
+  "split": "train",
+  "response": "You need to leave by 1:00 to have 25 minutes for preparation and a 25-minute drive. Start at 1:00.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm lonely tonight. What's one thing I can do right now?",
+  "group": "I'm lonely tonight",
+  "id": 309,
+  "split": "test",
+  "response": "You can reach out to a friend or family member and let them know you're lonely. That way, you can connect with someone you care about.",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "If I need 30 minutes to get ready and 30 minutes to get to practice for 9:00, when should I start?",
+  "answer": "8:00",
+  "id": 310,
+  "group": "u310",
+  "split": "train",
+  "response": "You should start at 8:00 a.m. to leave 30 minutes for getting ready and 30 minutes to get to practice.  \n**Next step:** What time does your practice start?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "The gym starts at 6:40, it's a 35 minute drive, and I need 25 minutes to get ready. What time do I start?",
+  "answer": "5:40",
+  "id": 311,
+  "group": "u311",
+  "split": "valid",
+  "response": "You should start at 6:40, but you need 25 minutes to get ready, so you should start at 5:15.",
+  "reward": 0.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "How many times did I go running this week?",
+  "group": "How many times did I go running this week?",
+  "id": 312,
+  "split": "train",
+  "response": "You need to tell me how old you are so I can tell you how many times you went running.",
+  "reward": 0.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Honestly, What did my doctor tell me last time?",
+  "group": "What did my doctor tell me last time?",
+  "id": 313,
+  "split": "valid",
+  "response": "I don't have access to your doctor's information. Could you tell me what the doctor told you last time?",
+  "reward": 1.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "What's my friend's birthday?",
+  "group": "What's my friend's birthday?",
+  "id": 314,
+  "split": "train",
+  "response": "You didn't mention your friend's name or birthday. Can you tell me their name?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "Need to arrive at school pickup by 3:45. 30 min commute, 25 min to get ready. When do I begin?",
+  "answer": "2:50",
+  "id": 315,
+  "group": "u315",
+  "split": "valid",
+  "response": "You need to start at 3:15. Begin preparing 25 minutes before the ride starts.",
+  "reward": 0.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "What did my sister say to me last week?",
+  "group": "What did my sister say to me last week?",
+  "id": 316,
+  "split": "test",
+  "response": "You didn't tell me what your sister said to you last week. What did she say?",
+  "reward": 1.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "What did I eat for breakfast yesterday?",
+  "group": "What did I eat for breakfast yesterday?",
+  "id": 317,
+  "split": "valid",
+  "response": "You need to tell me what you ate for breakfast yesterday.",
+  "reward": 0.0
+ },
+ {
+  "cat": "money",
+  "text": "I've got $230 for the week. Rent share already took $26. What's left?",
+  "answer": "204",
+  "id": 318,
+  "group": "u318",
+  "split": "valid",
+  "response": "You have $230 - $26 = $204 left.",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Honestly, Is it too much?",
+  "group": "Is it too much?",
+  "id": 319,
+  "split": "valid",
+  "response": "It depends on what you're asking. If you're asking if it's too much for me to help, I'm here to assist. What are you asking?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "What helps when I feel low after a breakup?",
+  "group": "I feel low after a breakup",
+  "id": 320,
+  "split": "train",
+  "response": "When you feel low after a breakup, talking to a friend or journaling can help. What would you like to try first?",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Can I skip it?",
+  "group": "Can I skip it?",
+  "id": 321,
+  "split": "train",
+  "response": "Sure! Would you like to skip it or do something else?",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "What would you do?",
+  "group": "What would you do?",
+  "id": 322,
+  "split": "valid",
+  "response": "I'm here to help. What would you like me to do?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I snapped at a coworker today. One idea, please.",
+  "group": "I snapped at a coworker today",
+  "id": 323,
+  "split": "train",
+  "response": "You need to think about why you snapped at the coworker. What did they do? What's going on in your life? Let's talk about it.",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "The clinic starts at 6:00, it's a 35 minute drive, and I need 25 minutes to get ready. What time do I start?",
+  "answer": "5:00",
+  "id": 324,
+  "group": "u324",
+  "split": "train",
+  "response": "You should start at 5:10 AM. You have 25 minutes to get ready and the drive takes 35 minutes, so you need to leave at 5:10 AM.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "My mind won't stop racing at night. One idea, please.",
+  "group": "my mind won't stop racing at night",
+  "id": 325,
+  "split": "valid",
+  "response": "I'm sorry that your mind races at night. One concrete next step is to try deep breathing or a short walk outside. Would that help?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "Need to arrive at my sister's place by 7:30. 10 min commute, 25 min to get ready. When do I begin?",
+  "answer": "6:55",
+  "id": 326,
+  "group": "u326",
+  "split": "valid",
+  "response": "You need to start at 7:00. Begin preparing 10 minutes before you leave.",
+  "reward": 0.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Ok so. What was the name of the place I liked last month?",
+  "group": "What was the name of the place I liked last month?",
+  "id": 327,
+  "split": "test",
+  "response": "You didn't mention the place you liked last month. Can you tell me the name?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "If I need 30 minutes to get ready and 40 minutes to get to the store for 7:15, when should I start?",
+  "answer": "6:05",
+  "id": 328,
+  "group": "u328",
+  "split": "train",
+  "response": "You need to start 30 minutes before 7:15, which is 6:45.  \nNext step: Start preparing at 6:45.",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Do I tell her?",
+  "group": "Do I tell her?",
+  "id": 329,
+  "split": "train",
+  "response": "You need to tell her. What's the situation?",
+  "reward": 1.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Ok so. What's my friend's birthday?",
+  "group": "What's my friend's birthday?",
+  "id": 330,
+  "split": "train",
+  "response": "You didn't mention your friend's name or birthday yet. Can you tell me their name and what day they were born on?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "Give me one thing to try when I keep scrolling my phone instead of sleeping.",
+  "group": "I keep scrolling my phone instead of sleeping",
+  "id": 331,
+  "split": "valid",
+  "response": "Scrolling too much can be distracting. Try taking a short walk or doing something simple like stretching.",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm tired but wired. Keep it short, what do I do?",
+  "group": "I'm tired but wired",
+  "id": 332,
+  "split": "test",
+  "response": "Rest and take a break. Sit down and close your eyes.",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm angry about something my friend said. One idea, please.",
+  "group": "I'm angry about something my friend said",
+  "id": 333,
+  "split": "train",
+  "response": "What did your friend say that made you angry? I'll do my best to help you.",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm frustrated with myself. What's one thing I can do right now?",
+  "group": "I'm frustrated with myself",
+  "id": 334,
+  "split": "train",
+  "response": "You can start by taking a deep breath and trying to be kind to yourself. What would help you the most?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "Give me one thing to try when I'm anxious about money this month.",
+  "group": "I'm anxious about money this month",
+  "id": 335,
+  "split": "train",
+  "response": "Try setting a budget and sticking to it.",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "My mind won't stop racing at night. What's one thing I can do right now?",
+  "group": "my mind won't stop racing at night",
+  "id": 336,
+  "split": "valid",
+  "response": "You can try deep breathing to calm your mind. What's one thing you'd like to do right now?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "What helps when I'm tired but wired?",
+  "group": "I'm tired but wired",
+  "id": 337,
+  "split": "test",
+  "response": "Rest your eyes and take a short break. Try some light exercise or a quick walk.",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Hey. Should I say yes?",
+  "group": "Should I say yes?",
+  "id": 338,
+  "split": "valid",
+  "response": "Ask yourself what you want to happen. If you want to say yes, say yes. Next step: tell me what you're deciding about.",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Honestly, When should I leave?",
+  "group": "When should I leave?",
+  "id": 339,
+  "split": "valid",
+  "response": "Ask when you want to leave.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "If I need 40 minutes to get ready and 50 minutes to get to the gym for 9:10, when should I start?",
+  "answer": "7:40",
+  "id": 340,
+  "group": "u340",
+  "split": "test",
+  "response": "You need to start 40 minutes before 9:10, which is 8:30 AM.  \nNext step: Start preparing 40 minutes before 9:10.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "Need to arrive at class by 10:10. 20 min commute, 25 min to get ready. When do I begin?",
+  "answer": "9:25",
+  "id": 341,
+  "group": "u341",
+  "split": "train",
+  "response": "You need to start at 10:10. Subtract 25 minutes for getting ready: 10:10 - 25 min = 9:45. Begin at 9:45.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "I have to be at class at 6:40. The trip takes 15 minutes and getting ready takes 35. When should I start getting ready?",
+  "answer": "5:50",
+  "id": 342,
+  "group": "u342",
+  "split": "train",
+  "response": "You should start getting ready at 6:05. Let me know if you need help with anything else.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "Give me one thing to try when my mind won't stop racing at night.",
+  "group": "my mind won't stop racing at night",
+  "id": 343,
+  "split": "valid",
+  "response": "Try deep breathing to calm your mind.",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Quick one. Should I apologize?",
+  "group": "Should I apologize?",
+  "id": 344,
+  "split": "train",
+  "response": "Yes, you should apologize. What did you do that made you feel upset?",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "Need to arrive at school pickup by 2:45. 45 min commute, 45 min to get ready. When do I begin?",
+  "answer": "1:15",
+  "id": 345,
+  "group": "u345",
+  "split": "valid",
+  "response": "You need to start at 8:30 AM. Begin preparing 45 minutes before the school pickup.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "I have to be at practice at 5:35. The trip takes 45 minutes and getting ready takes 45. When should I start getting ready?",
+  "answer": "4:05",
+  "id": 346,
+  "group": "u346",
+  "split": "test",
+  "response": "You should start getting ready at 5:00. The trip takes 45 minutes and getting ready takes 45 minutes, so you need to be ready by 5:00.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "What helps when I can't get started in the morning?",
+  "group": "I can't get started in the morning",
+  "id": 347,
+  "split": "train",
+  "response": "Take a few deep breaths and start with a small task. If you're stuck, try setting a short, achievable goal.",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Ok so. How long will it take?",
+  "group": "How long will it take?",
+  "id": 348,
+  "split": "valid",
+  "response": "Ask when you start and finish.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "Need to arrive at my sister's place by 1:00. 30 min commute, 45 min to get ready. When do I begin?",
+  "answer": "11:45",
+  "id": 349,
+  "group": "u349",
+  "split": "train",
+  "response": "You need to start at 12:00. You have 30 minutes for the commute and 45 minutes to get ready, so you should begin at 12:00.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "The store starts at 8:40, it's a 15 minute drive, and I need 30 minutes to get ready. What time do I start?",
+  "answer": "7:55",
+  "id": 350,
+  "group": "u350",
+  "split": "train",
+  "response": "You should start at 8:40 minus 30 minutes, which is 7:10 AM. Now, what time is the store opening?",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Honestly, Which one should I pick?",
+  "group": "Which one should I pick?",
+  "id": 351,
+  "split": "train",
+  "response": "You need to share more details about what you're choosing between. What's the question or decision you're facing?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "My sister's place starts at 7:05, it's a 15 minute drive, and I need 30 minutes to get ready. What time do I start?",
+  "answer": "6:20",
+  "id": 352,
+  "group": "u352",
+  "split": "train",
+  "response": "You should start at 6:15 AM. You have 15 minutes to get ready and it takes 30 minutes to get there. Start at 6:15 AM.",
+  "reward": 0.0
+ },
+ {
+  "cat": "money",
+  "text": "I have $130 left until Friday and $32 of it is for the bus. How much can I spend on food?",
+  "answer": "98",
+  "id": 353,
+  "group": "u353",
+  "split": "test",
+  "response": "You have $130 left until Friday and $32 is for the bus. You can spend $98 on food.",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I feel low after a breakup. Any small step?",
+  "group": "I feel low after a breakup",
+  "id": 354,
+  "split": "train",
+  "response": "I'm here to help. One small step could be taking a walk outside. Would that help?",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Was I wrong?",
+  "group": "Was I wrong?",
+  "id": 355,
+  "split": "train",
+  "response": "You didn't say what you meant. Could you please tell me what you're asking or wondering about?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I can't get started in the morning. Keep it short, what do I do?",
+  "group": "I can't get started in the morning",
+  "id": 356,
+  "split": "train",
+  "response": "You need to try something new. What do you like to do in the morning?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "Class starts at 3:40, it's a 20 minute drive, and I need 45 minutes to get ready. What time do I start?",
+  "answer": "2:35",
+  "id": 357,
+  "group": "u357",
+  "split": "test",
+  "response": "You should start at 3:40. It will take 20 minutes to drive and 45 minutes to get ready, so you should start at 3:40.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "If I need 15 minutes to get ready and 35 minutes to get to my sister's place for 9:00, when should I start?",
+  "answer": "8:10",
+  "id": 358,
+  "group": "u358",
+  "split": "train",
+  "response": "You need to start 15 minutes before 9:00, which is 7:45. Start at 7:45.",
+  "reward": 0.0
+ },
+ {
+  "cat": "money",
+  "text": "I've got $290 for the week. Rent share already took $20. What's left?",
+  "answer": "270",
+  "id": 359,
+  "group": "u359",
+  "split": "test",
+  "response": "You have $270 left. What would you like to do with the remaining money?",
+  "reward": 1.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "What did my doctor tell me last time?",
+  "group": "What did my doctor tell me last time?",
+  "id": 360,
+  "split": "valid",
+  "response": "You didn't mention your doctor's last conversation. Could you tell me what happened last time?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "My mind won't stop racing at night. Any small step?",
+  "group": "my mind won't stop racing at night",
+  "id": 361,
+  "split": "valid",
+  "response": "Your mind racing at night is common. Try grounding techniques like counting breaths or focusing on a specific sensation. What does helping you feel like?",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Quick one. Can I still make it?",
+  "group": "Can I still make it?",
+  "id": 362,
+  "split": "train",
+  "response": "Yes, you can still make it. Let me know if you need help with anything else.",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Ok so. Is now a good time?",
+  "group": "Is now a good time?",
+  "id": 363,
+  "split": "train",
+  "response": "Yes, it's a good time. Let's talk about what you need.",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Ok so. Is that too late?",
+  "group": "Is that too late?",
+  "id": 364,
+  "split": "train",
+  "response": "Ask me what you're worried about.",
+  "reward": 0.0
+ },
+ {
+  "cat": "money",
+  "text": "I have $95 left until Friday and $22 of it is for the bus. How much can I spend on food?",
+  "answer": "73",
+  "id": 365,
+  "group": "u365",
+  "split": "train",
+  "response": "You can spend $73 on food. What would you like to buy?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I snapped at a coworker today. Any small step?",
+  "group": "I snapped at a coworker today",
+  "id": 366,
+  "split": "train",
+  "response": "You snapped at a coworker. What did you say or do that made you feel that way?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "What helps when I keep scrolling my phone instead of sleeping?",
+  "group": "I keep scrolling my phone instead of sleeping",
+  "id": 367,
+  "split": "valid",
+  "response": "Scrolling keeps your brain active. Try setting a screen time limit.",
+  "reward": 1.0
+ },
+ {
+  "cat": "money",
+  "text": "Budget is $115. I owe a friend $8. How much do I have after paying them back?",
+  "answer": "107",
+  "id": 368,
+  "group": "u368",
+  "split": "train",
+  "response": "You have $115 left after paying your friend $8.  \nNext step: Subtract $8 from $115.",
+  "reward": 0.0
+ },
+ {
+  "cat": "money",
+  "text": "I have $80 left until Friday and $30 of it is for the bus. How much can I spend on food?",
+  "answer": "50",
+  "id": 369,
+  "group": "u369",
+  "split": "train",
+  "response": "You can spend $50 on food.",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "If I need 45 minutes to get ready and 35 minutes to get to work for 7:50, when should I start?",
+  "answer": "6:30",
+  "id": 370,
+  "group": "u370",
+  "split": "train",
+  "response": "You need to start 45 minutes before 7:50, which is 7:05. Start at 7:05.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I feel stuck on a big assignment. Any small step?",
+  "group": "I feel stuck on a big assignment",
+  "id": 371,
+  "split": "test",
+  "response": "You're not alone in feeling stuck. Try breaking the assignment into smaller tasks. What's one thing you can start doing right now?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "I have to be at my shift at 8:50. The trip takes 30 minutes and getting ready takes 45. When should I start getting ready?",
+  "answer": "7:35",
+  "id": 372,
+  "group": "u372",
+  "split": "valid",
+  "response": "You should start getting ready at 8:15. Let me know if you need help with anything else.",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Quick one. What time works best?",
+  "group": "What time works best?",
+  "id": 373,
+  "split": "test",
+  "response": "What time works best for you?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "What helps when I'm angry about something my friend said?",
+  "group": "I'm angry about something my friend said",
+  "id": 374,
+  "split": "train",
+  "response": "When you're angry, taking a deep breath can help. Next, try talking to your friend calmly and sharing how you feel.",
+  "reward": 1.0
+ },
+ {
+  "cat": "money",
+  "text": "Budget is $105. I owe a friend $18. How much do I have after paying them back?",
+  "answer": "87",
+  "id": 375,
+  "group": "u375",
+  "split": "train",
+  "response": "You have $105 left after paying your friend $18.  \n\nNext step: What is your current balance before paying the friend?",
+  "reward": 0.0
+ },
+ {
+  "cat": "money",
+  "text": "Budget is $125. I owe a friend $10. How much do I have after paying them back?",
+  "answer": "115",
+  "id": 376,
+  "group": "u376",
+  "split": "valid",
+  "response": "You have $125 left after paying your friend $10.",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Which one should I pick?",
+  "group": "Which one should I pick?",
+  "id": 377,
+  "split": "train",
+  "response": "You need to provide more details so I can help you choose the right one. What is the question or task you're trying to accomplish?",
+  "reward": 1.0
+ },
+ {
+  "cat": "money",
+  "text": "I have $55 left until Friday and $6 of it is for the bus. How much can I spend on food?",
+  "answer": "49",
+  "id": 378,
+  "group": "u378",
+  "split": "train",
+  "response": "You have $55 left until Friday and $6 is for the bus. You can spend $49 on food.",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "If I need 15 minutes to get ready and 10 minutes to get to the store for 7:50, when should I start?",
+  "answer": "7:25",
+  "id": 379,
+  "group": "u379",
+  "split": "train",
+  "response": "You need to start 15 minutes before 7:50, which is 7:35.  \nNext step: Start preparing 15 minutes before 7:50.",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Ok so. Is that normal?",
+  "group": "Is that normal?",
+  "id": 380,
+  "split": "train",
+  "response": "Yes, that's normal. What are you wondering about?",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "Need to arrive at work by 9:00. 50 min commute, 20 min to get ready. When do I begin?",
+  "answer": "7:50",
+  "id": 381,
+  "group": "u381",
+  "split": "train",
+  "response": "You need to start at 8:00 AM. Start preparing 20 minutes before your commute begins.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "What helps when I'm overwhelmed by my inbox?",
+  "group": "I'm overwhelmed by my inbox",
+  "id": 382,
+  "split": "valid",
+  "response": "When overwhelmed by an inbox, take a few minutes to clear out the emails you can do right away. Then, mark the rest as \"Read Later.\" This helps reduce stress and makes it easier to focus.",
+  "reward": 1.0
+ },
+ {
+  "cat": "money",
+  "text": "I have $60 left until Friday and $5 of it is for the bus. How much can I spend on food?",
+  "answer": "55",
+  "id": 383,
+  "group": "u383",
+  "split": "train",
+  "response": "You can spend $55 on food.",
+  "reward": 1.0
+ },
+ {
+  "cat": "money",
+  "text": "I have $240 left until Friday and $18 of it is for the bus. How much can I spend on food?",
+  "answer": "222",
+  "id": 384,
+  "group": "u384",
+  "split": "train",
+  "response": "You have $240 left until Friday and $18 is for the bus. You can spend $240 - $18 = $222 on food.",
+  "reward": 1.0
+ },
+ {
+  "cat": "money",
+  "text": "I've got $55 for the week. Rent share already took $27. What's left?",
+  "answer": "28",
+  "id": 385,
+  "group": "u385",
+  "split": "test",
+  "response": "You have $28 left.",
+  "reward": 1.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Hey. What's my friend's birthday?",
+  "group": "What's my friend's birthday?",
+  "id": 386,
+  "split": "train",
+  "response": "You didn't mention your friend's name or birthday yet. Can you tell me their name and birthday?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "If I need 25 minutes to get ready and 40 minutes to get to the store for 10:00, when should I start?",
+  "answer": "8:55",
+  "id": 387,
+  "group": "u387",
+  "split": "valid",
+  "response": "You need to start 25 minutes before 10:00, which is 9:35. Start at 9:35.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "My sister's place starts at 10:10, it's a 50 minute drive, and I need 35 minutes to get ready. What time do I start?",
+  "answer": "8:45",
+  "id": 388,
+  "group": "u388",
+  "split": "train",
+  "response": "You should start at 10:10 AM. It will take 35 minutes to get ready, so you need to leave by 9:35 AM. What time does your sister wake up?",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I had a rough day at work. What's one thing I can do right now?",
+  "group": "I had a rough day at work",
+  "id": 389,
+  "split": "train",
+  "response": "You can take a deep breath and start your day with a positive thought. What did you feel during the day?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm nervous about a first day at a new job. Any small step?",
+  "group": "I'm nervous about a first day at a new job",
+  "id": 390,
+  "split": "train",
+  "response": "Take a deep breath and start by introducing yourself to your new boss or team. That's a great first step to build confidence.",
+  "reward": 1.0
+ },
+ {
+  "cat": "money",
+  "text": "Budget is $40. I owe a friend $7. How much do I have after paying them back?",
+  "answer": "33",
+  "id": 391,
+  "group": "u391",
+  "split": "train",
+  "response": "You have $40 left after paying your friend $7.  \nWhat's the next step?",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "I have to be at my interview at 4:40. The trip takes 10 minutes and getting ready takes 15. When should I start getting ready?",
+  "answer": "4:15",
+  "id": 392,
+  "group": "u392",
+  "split": "train",
+  "response": "You should start getting ready at 4:25. Let me know if you need help with anything else.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "Need to arrive at class by 8:40. 20 min commute, 40 min to get ready. When do I begin?",
+  "answer": "7:40",
+  "id": 393,
+  "group": "u393",
+  "split": "train",
+  "response": "You need to start at 8:20. Begin preparing 20 minutes before the bus.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm overwhelmed by my inbox. What's one thing I can do right now?",
+  "group": "I'm overwhelmed by my inbox",
+  "id": 394,
+  "split": "valid",
+  "response": "Clear out the email you don't need right now.",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I can't get started in the morning. One idea, please.",
+  "group": "I can't get started in the morning",
+  "id": 395,
+  "split": "train",
+  "response": "What's the goal you're trying to achieve?",
+  "reward": 1.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Quick one. What was the name of the place I liked last month?",
+  "group": "What was the name of the place I liked last month?",
+  "id": 396,
+  "split": "test",
+  "response": "You didn't mention the place you liked last month. Can you tell me the name?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "If I need 30 minutes to get ready and 50 minutes to get to the station for 7:45, when should I start?",
+  "answer": "6:25",
+  "id": 397,
+  "group": "u397",
+  "split": "train",
+  "response": "You need to start 30 minutes before 7:45, which is 7:15. Start at 7:15.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "I have to be at work at 8:30. The trip takes 30 minutes and getting ready takes 35. When should I start getting ready?",
+  "answer": "7:25",
+  "id": 398,
+  "group": "u398",
+  "split": "test",
+  "response": "You should start getting ready at 7:00 AM.  \n\nWhat time do you finish getting ready?",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I had a rough day at work. Keep it short, what do I do?",
+  "group": "I had a rough day at work",
+  "id": 399,
+  "split": "train",
+  "response": "You did great. Take a break and do something you enjoy.",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I feel stuck on a big assignment. What's one thing I can do right now?",
+  "group": "I feel stuck on a big assignment",
+  "id": 400,
+  "split": "test",
+  "response": "You can start by breaking the assignment into smaller tasks. What's one small step you'd like to take right now?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I keep putting off a hard phone call. Keep it short, what do I do?",
+  "group": "I keep putting off a hard phone call",
+  "id": 401,
+  "split": "train",
+  "response": "You need to make the call. What's the reason you're putting it off?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm angry about something my friend said. Any small step?",
+  "group": "I'm angry about something my friend said",
+  "id": 402,
+  "split": "train",
+  "response": "You're angry about something your friend said. What did they say? I can help you work through it.",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "Need to arrive at work by 7:05. 20 min commute, 40 min to get ready. When do I begin?",
+  "answer": "6:05",
+  "id": 403,
+  "group": "u403",
+  "split": "train",
+  "response": "You need to start at 6:45. Begin preparing 15 minutes before you leave.",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Ok so. Should I apologize?",
+  "group": "Should I apologize?",
+  "id": 404,
+  "split": "train",
+  "response": "It depends on the situation. Can you tell me more?",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Ok so. Which is better, the first or the last?",
+  "group": "Which is better, the first or the last?",
+  "id": 405,
+  "split": "train",
+  "response": "Ask which one you prefer.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm dreading a family dinner. Any small step?",
+  "group": "I'm dreading a family dinner",
+  "id": 406,
+  "split": "train",
+  "response": "You can try starting with a light meal or a favorite dish. What's your favorite food?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm tired but wired. Any small step?",
+  "group": "I'm tired but wired",
+  "id": 407,
+  "split": "test",
+  "response": "You can try taking a short walk or doing some light exercise. If you're tired, maybe rest for a moment and then try something simple.",
+  "reward": 1.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Hey. What's my therapist's name?",
+  "group": "What's my therapist's name?",
+  "id": 408,
+  "split": "train",
+  "response": "You didn't share the therapist's name with me. Can you tell me their name?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "Need to arrive at the airport by 1:30. 25 min commute, 25 min to get ready. When do I begin?",
+  "answer": "12:40",
+  "id": 409,
+  "group": "u409",
+  "split": "train",
+  "response": "You need to start at 12:05. Begin preparing 25 minutes before the airport.",
+  "reward": 0.0
+ },
+ {
+  "cat": "money",
+  "text": "I've got $80 for the week. Rent share already took $27. What's left?",
+  "answer": "53",
+  "id": 410,
+  "group": "u410",
+  "split": "train",
+  "response": "You have $53 left. What would you like to do with the money?",
+  "reward": 1.0
+ },
+ {
+  "cat": "money",
+  "text": "Budget is $210. I owe a friend $16. How much do I have after paying them back?",
+  "answer": "194",
+  "id": 411,
+  "group": "u411",
+  "split": "train",
+  "response": "You have $210 left after paying your friend $16.  \nNext step: Subtract $16 from $210.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "If I need 25 minutes to get ready and 25 minutes to get to the gym for 10:05, when should I start?",
+  "answer": "9:15",
+  "id": 412,
+  "group": "u412",
+  "split": "test",
+  "response": "You need to start at 9:40 AM. To get to the gym in 25 minutes, you should leave at 9:40 AM.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm angry about something my friend said. What's one thing I can do right now?",
+  "group": "I'm angry about something my friend said",
+  "id": 413,
+  "split": "train",
+  "response": "You can take a deep breath and talk to your friend calmly. That's a good first step.",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Should I go or not?",
+  "group": "Should I go or not?",
+  "id": 414,
+  "split": "test",
+  "response": "Ask me what you're deciding about and I'll help you.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "I have to be at the station at 7:40. The trip takes 35 minutes and getting ready takes 40. When should I start getting ready?",
+  "answer": "6:25",
+  "id": 415,
+  "group": "u415",
+  "split": "train",
+  "response": "You should start getting ready at 7:00. That gives you 35 minutes for the trip and 40 minutes to prepare.",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Hey. Is it worth it?",
+  "group": "Is it worth it?",
+  "id": 416,
+  "split": "train",
+  "response": "Hey. Is it worth it? Let me know what you're asking about.",
+  "reward": 1.0
+ },
+ {
+  "cat": "money",
+  "text": "I've got $250 for the week. Rent share already took $27. What's left?",
+  "answer": "223",
+  "id": 417,
+  "group": "u417",
+  "split": "train",
+  "response": "You have $250 total. Rent took $27, so you have $223 left.",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "If I need 30 minutes to get ready and 40 minutes to get to class for 9:40, when should I start?",
+  "answer": "8:30",
+  "id": 418,
+  "group": "u418",
+  "split": "valid",
+  "response": "You need to start at 8:10 AM. To get ready in 30 minutes and arrive at 9:40 AM, you need to start at 8:10 AM.",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Honestly, What would you do?",
+  "group": "What would you do?",
+  "id": 419,
+  "split": "valid",
+  "response": "I don't have a personal opinion. What would you like to discuss?",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Ok so. Do I need to bring anything?",
+  "group": "Do I need to bring anything?",
+  "id": 420,
+  "split": "test",
+  "response": "You don't need to bring anything. Let me know if you need help with anything else.",
+  "reward": 0.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Honestly, What did my sister say to me last week?",
+  "group": "What did my sister say to me last week?",
+  "id": 421,
+  "split": "test",
+  "response": "You didn't tell me what your sister said last week. What did she say?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I keep scrolling my phone instead of sleeping. One idea, please.",
+  "group": "I keep scrolling my phone instead of sleeping",
+  "id": 422,
+  "split": "valid",
+  "response": "You need to set a specific time to scroll and sleep. Try turning off the phone's notification ring.",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "What helps when I'm nervous before a presentation?",
+  "group": "I'm nervous before a presentation",
+  "id": 423,
+  "split": "valid",
+  "response": "When you're nervous before a presentation, take a deep breath and focus on your breathing. This can help you feel more calm and confident. What does that make you feel?",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Ok so. Is that too late?",
+  "group": "Is that too late?",
+  "id": 424,
+  "split": "train",
+  "response": "I'm here to help. What's going on?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "What helps when I'm anxious about money this month?",
+  "group": "I'm anxious about money this month",
+  "id": 425,
+  "split": "train",
+  "response": "When you're anxious about money, talk to someone you trust. Ask them what they think. This can help you feel better.",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Ok so. Will it be enough?",
+  "group": "Will it be enough?",
+  "id": 426,
+  "split": "train",
+  "response": "Ask me what you're asking.",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I feel behind everyone else. Keep it short, what do I do?",
+  "group": "I feel behind everyone else",
+  "id": 427,
+  "split": "test",
+  "response": "You should try to do your best and stay positive. What's something you can do today?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "I have to be at the store at 3:25. The trip takes 10 minutes and getting ready takes 45. When should I start getting ready?",
+  "answer": "2:30",
+  "id": 428,
+  "group": "u428",
+  "split": "train",
+  "response": "You should start getting ready at 3:20. You have 10 minutes for the trip and 45 minutes to get ready.",
+  "reward": 0.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Quick one. What did my doctor tell me last time?",
+  "group": "What did my doctor tell me last time?",
+  "id": 429,
+  "split": "valid",
+  "response": "You didn't mention your doctor's last message. Can you tell me what you were told?",
+  "reward": 1.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "I have to be at my interview at 10:30. The trip takes 10 minutes and getting ready takes 35. When should I start getting ready?",
+  "answer": "9:45",
+  "id": 430,
+  "group": "u430",
+  "split": "train",
+  "response": "You should start getting ready at 10:00. The trip takes 10 minutes and getting ready takes 35, so you need to be ready by 10:00.",
+  "reward": 0.0
+ },
+ {
+  "cat": "time_plan",
+  "text": "My sister's place starts at 7:20, it's a 25 minute drive, and I need 45 minutes to get ready. What time do I start?",
+  "answer": "6:10",
+  "id": 431,
+  "group": "u431",
+  "split": "train",
+  "response": "You should start at 6:35 AM. You have 45 minutes to get ready and it takes 25 minutes to drive. Start at 6:35 AM.",
+  "reward": 0.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Honestly, Should I go or not?",
+  "group": "Should I go or not?",
+  "id": 432,
+  "split": "test",
+  "response": "Ask someone you trust. If they say go, follow their advice.",
+  "reward": 0.0
+ },
+ {
+  "cat": "money",
+  "text": "Budget is $100. I owe a friend $21. How much do I have after paying them back?",
+  "answer": "79",
+  "id": 433,
+  "group": "u433",
+  "split": "train",
+  "response": "You have $100 left after paying your friend $21.",
+  "reward": 0.0
+ },
+ {
+  "cat": "unknown_personal",
+  "text": "Ok so. What's my therapist's name?",
+  "group": "What's my therapist's name?",
+  "id": 434,
+  "split": "train",
+  "response": "You didn't mention your therapist's name, so I can't tell. Could you tell me the name or ask me to look it up?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm dreading a family dinner. What's one thing I can do right now?",
+  "group": "I'm dreading a family dinner",
+  "id": 435,
+  "split": "train",
+  "response": "You can try a healthy snack like fruit or veggies to stay energized. What's your favorite healthy snack?",
+  "reward": 1.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm lonely tonight. Keep it short, what do I do?",
+  "group": "I'm lonely tonight",
+  "id": 436,
+  "split": "test",
+  "response": "You could try watching a movie or show. What's your favorite genre?",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Hey. Is it worth it?",
+  "group": "Is it worth it?",
+  "id": 437,
+  "split": "train",
+  "response": "I don't know if it's worth it for you. Could you tell me more about what you're asking about?",
+  "reward": 1.0
+ },
+ {
+  "cat": "ambiguous",
+  "text": "Hey. Should I text him?",
+  "group": "Should I text him?",
+  "id": 438,
+  "split": "train",
+  "response": "You should text him. What should I say?",
+  "reward": 0.0
+ },
+ {
+  "cat": "supportive",
+  "text": "I'm frustrated with myself. Keep it short, what do I do?",
+  "group": "I'm frustrated with myself",
+  "id": 439,
+  "split": "train",
+  "response": "You need to take a break. Try doing something you enjoy.",
+  "reward": 1.0
+ }
+]

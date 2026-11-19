@@ -1,0 +1,1 @@
+Inly Doctor Mac collector. Run `python3 Tools/InlyDoctor/collect.py` from the ios folder (or anywhere; it finds the project). Writes TESTING/reports/doctor/latest.json. Read-only besides that file. Does not start, stop, or reinstall the relay.

@@ -1,0 +1,187 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A10000000000000000000010 /* ScreenSearchPreviewApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000001 /* ScreenSearchPreviewApp.swift */; };
+		A10000000000000000000011 /* HeaderStub.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000002 /* HeaderStub.swift */; };
+		A10000000000000000000012 /* AdminTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000003 /* AdminTheme.swift */; };
+		A10000000000000000000013 /* SpaceSearchDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000004 /* SpaceSearchDetector.swift */; };
+		A10000000000000000000014 /* ScreenSearchSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000005 /* ScreenSearchSession.swift */; };
+		A10000000000000000000015 /* ScreenSearchChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000006 /* ScreenSearchChrome.swift */; };
+		A10000000000000000000016 /* Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000007 /* Info.plist */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		A10000000000000000000001 /* ScreenSearchPreviewApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenSearchPreviewApp.swift; sourceTree = "<group>"; };
+		A10000000000000000000002 /* HeaderStub.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HeaderStub.swift; sourceTree = "<group>"; };
+		A10000000000000000000003 /* AdminTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AdminTheme.swift; path = ../../../InlyAdmin/InlyAdmin/AdminPipeline/AdminTheme.swift; sourceTree = "<group>"; };
+		A10000000000000000000004 /* SpaceSearchDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SpaceSearchDetector.swift; path = ../../../InlyAdmin/InlyAdmin/AdminPipeline/ScreenSearch/SpaceSearchDetector.swift; sourceTree = "<group>"; };
+		A10000000000000000000005 /* ScreenSearchSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ScreenSearchSession.swift; path = ../../../InlyAdmin/InlyAdmin/AdminPipeline/ScreenSearch/ScreenSearchSession.swift; sourceTree = "<group>"; };
+		A10000000000000000000006 /* ScreenSearchChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ScreenSearchChrome.swift; path = ../../../InlyAdmin/InlyAdmin/AdminPipeline/ScreenSearch/ScreenSearchChrome.swift; sourceTree = "<group>"; };
+		A10000000000000000000007 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A10000000000000000000008 /* ScreenSearchPreview.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ScreenSearchPreview.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A10000000000000000000020 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A10000000000000000000030 = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000001 /* ScreenSearchPreviewApp.swift */,
+				A10000000000000000000002 /* HeaderStub.swift */,
+				A10000000000000000000003 /* AdminTheme.swift */,
+				A10000000000000000000004 /* SpaceSearchDetector.swift */,
+				A10000000000000000000005 /* ScreenSearchSession.swift */,
+				A10000000000000000000006 /* ScreenSearchChrome.swift */,
+				A10000000000000000000007 /* Info.plist */,
+				A10000000000000000000031 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A10000000000000000000031 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A10000000000000000000008 /* ScreenSearchPreview.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A10000000000000000000040 /* ScreenSearchPreview */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000000062 /* Build configuration list for PBXNativeTarget "ScreenSearchPreview" */;
+			buildPhases = (
+				A10000000000000000000050 /* Sources */,
+				A10000000000000000000020 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ScreenSearchPreview;
+			productName = ScreenSearchPreview;
+			productReference = A10000000000000000000008 /* ScreenSearchPreview.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A10000000000000000000070 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2600;
+				LastUpgradeCheck = 2600;
+			};
+			buildConfigurationList = A10000000000000000000060 /* Build configuration list for PBXProject "ScreenSearchPreview" */;
+			compatibilityVersion = "Xcode 16.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = A10000000000000000000030;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = A10000000000000000000031 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A10000000000000000000040 /* ScreenSearchPreview */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A10000000000000000000050 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000000000000000000010 /* ScreenSearchPreviewApp.swift in Sources */,
+				A10000000000000000000011 /* HeaderStub.swift in Sources */,
+				A10000000000000000000012 /* AdminTheme.swift in Sources */,
+				A10000000000000000000013 /* SpaceSearchDetector.swift in Sources */,
+				A10000000000000000000014 /* ScreenSearchSession.swift in Sources */,
+				A10000000000000000000015 /* ScreenSearchChrome.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		A10000000000000000000080 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG INLY_ADMIN";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		A10000000000000000000081 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGNING_ALLOWED = NO;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = com.inly.screensearch.preview;
+				PRODUCT_NAME = ScreenSearchPreview;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphonesimulator iphoneos";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG INLY_ADMIN";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A10000000000000000000060 /* Build configuration list for PBXProject "ScreenSearchPreview" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A10000000000000000000080 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A10000000000000000000062 /* Build configuration list for PBXNativeTarget "ScreenSearchPreview" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A10000000000000000000081 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = A10000000000000000000070 /* Project object */;
+}

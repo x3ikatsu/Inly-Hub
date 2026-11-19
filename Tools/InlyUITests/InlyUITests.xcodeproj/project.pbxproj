@@ -1,0 +1,56 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+		A1000000000000000000000A /* InlySIUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000B; };
+		A1000000000000000000000B /* InlySIUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InlySIUITests.swift; sourceTree = "<group>"; };
+		A1000000000000000000000C /* InlyUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = InlyUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1000000000000000000000D = {isa = PBXGroup; children = (A1000000000000000000000B, A1000000000000000000000E); sourceTree = "<group>"; };
+		A1000000000000000000000E /* Products */ = {isa = PBXGroup; children = (A1000000000000000000000C); name = Products; sourceTree = "<group>"; };
+		A1000000000000000000000F /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A1000000000000000000000A); runOnlyForDeploymentPostprocessing = 0; };
+		A10000000000000000000010 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A10000000000000000000011 /* InlyUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000000014;
+			buildPhases = (A1000000000000000000000F, A10000000000000000000010);
+			buildRules = ();
+			dependencies = ();
+			name = InlyUITests;
+			productName = InlyUITests;
+			productReference = A1000000000000000000000C;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		A10000000000000000000012 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {BuildIndependentTargetsInParallel = 1; LastUpgradeCheck = 2700; };
+			buildConfigurationList = A10000000000000000000015;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base);
+			mainGroup = A1000000000000000000000D;
+			productRefGroup = A1000000000000000000000E;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (A10000000000000000000011);
+		};
+		A10000000000000000000016 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {
+			CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = YES; IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+			PRODUCT_BUNDLE_IDENTIFIER = com.inly.hub.uitests; PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = iphoneos;
+			SWIFT_VERSION = 6.0; TARGETED_DEVICE_FAMILY = "1,2"; USES_XCTRUNNER = YES; ENABLE_TESTABILITY = YES;
+		}; name = Debug; };
+		A10000000000000000000017 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {
+			CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = YES; IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+			PRODUCT_BUNDLE_IDENTIFIER = com.inly.hub.uitests; PRODUCT_NAME = "$(TARGET_NAME)"; SDKROOT = iphoneos;
+			SWIFT_VERSION = 6.0; TARGETED_DEVICE_FAMILY = "1,2"; USES_XCTRUNNER = YES;
+		}; name = Release; };
+		A10000000000000000000018 /* Debug */ = {isa = XCBuildConfiguration; buildSettings = {SDKROOT = iphoneos; ALWAYS_SEARCH_USER_PATHS = NO; }; name = Debug; };
+		A10000000000000000000019 /* Release */ = {isa = XCBuildConfiguration; buildSettings = {SDKROOT = iphoneos; ALWAYS_SEARCH_USER_PATHS = NO; }; name = Release; };
+		A10000000000000000000014 = {isa = XCConfigurationList; buildConfigurations = (A10000000000000000000016, A10000000000000000000017); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		A10000000000000000000015 = {isa = XCConfigurationList; buildConfigurations = (A10000000000000000000018, A10000000000000000000019); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+	};
+	rootObject = A10000000000000000000012;
+}

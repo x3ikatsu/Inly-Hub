@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "inly-sync-state.v1.schema.json",
+  "title": "Inly Sync state, v1",
+  "description": "One sync field (SyncEntry) and the JSON shapes held in its value. Values travel as JSON text in `v`. See INLY-SYNC-PROTOCOL.md sections 2 and 8.",
+  "$defs": {
+    "deviceId": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,80}$" },
+    "key": { "type": "string", "maxLength": 160, "pattern": "^(nav\\.|si\\.|bb\\.|rr\\.|goals\\.|device\\.)[A-Za-z0-9._:-]*$" },
+    "ms": { "type": "integer", "description": "Unix time in milliseconds." },
+    "stamp": {
+      "type": "object", "required": ["ms", "c", "d"], "additionalProperties": false,
+      "properties": { "ms": { "$ref": "#/$defs/ms" }, "c": { "type": "integer", "minimum": 0 }, "d": { "$ref": "#/$defs/deviceId" } }
+    },
+    "entry": {
+      "type": "object", "required": ["k", "s", "q"],
+      "properties": {
+        "k": { "$ref": "#/$defs/key" },
+        "v": { "type": ["string", "null"], "maxLength": 524288, "description": "JSON text; absent or null is a delete (tombstone)." },
+        "s": { "$ref": "#/$defs/stamp" },
+        "q": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "device": {
+      "type": "object", "required": ["id", "name", "kind"],
+      "properties": {
+        "id": { "$ref": "#/$defs/deviceId" }, "name": { "type": "string", "maxLength": 60 },
+        "kind": { "enum": ["iphone", "ipad", "mac", "web", "android"] }, "app": { "type": "string", "maxLength": 40 }
+      }
+    },
+    "screen": { "enum": ["home", "si", "bloodbook", "rr", "goals", "luv", "settings", "other"] },
+    "focus": {
+      "description": "nav.focus: where the device you are using is.",
+      "type": "object", "required": ["screen", "by", "at"],
+      "properties": {
+        "screen": { "$ref": "#/$defs/screen" }, "tab": { "type": "string" }, "her": { "type": "string" }, "luv": { "type": "string" },
+        "sheet": { "type": "string" }, "chatOpen": { "type": "boolean" }, "chat": { "type": "string" },
+        "by": { "$ref": "#/$defs/deviceId" }, "byName": { "type": "string" }, "at": { "$ref": "#/$defs/ms" }
+      }
+    },
+    "handoff": {
+      "description": "nav.handoff: open a screen on one named device now.",
+      "type": "object", "required": ["screen", "to", "by", "at"],
+      "properties": {
+        "screen": { "$ref": "#/$defs/screen" }, "chat": { "type": "string" }, "goal": { "type": "string" },
+        "to": { "$ref": "#/$defs/deviceId" }, "by": { "$ref": "#/$defs/deviceId" }, "byName": { "type": "string" }, "at": { "$ref": "#/$defs/ms" }
+      }
+    },
+    "chat": {
+      "description": "si.chat.<id>",
+      "type": "object", "required": ["id", "title", "startedAt", "lastAt"],
+      "properties": { "id": { "type": "string" }, "title": { "type": "string", "maxLength": 120 }, "startedAt": { "$ref": "#/$defs/ms" }, "lastAt": { "$ref": "#/$defs/ms" } }
+    },
+    "message": {
+      "description": "si.msg.<id>",
+      "type": "object", "required": ["id", "chat", "role", "text", "at"],
+      "properties": {
+        "id": { "type": "string" }, "chat": { "type": "string" }, "role": { "enum": ["me", "inly"] },
+        "text": { "type": "string", "maxLength": 16000 }, "at": { "$ref": "#/$defs/ms" }, "notice": { "type": "boolean" }
+      }
+    },
+    "ask": {
+      "description": "si.ask.<uuid>: a message typed where Inly SI does not run. A device with Inly SI answers it on-device and sets state answered, answeredBy and chat.",
+      "type": "object", "required": ["id", "text", "by", "at", "state"],
+      "properties": {
+        "id": { "type": "string" }, "chat": { "type": "string" }, "text": { "type": "string", "maxLength": 16000 },
+        "by": { "$ref": "#/$defs/deviceId" }, "byName": { "type": "string" }, "at": { "$ref": "#/$defs/ms" },
+        "state": { "enum": ["pending", "answered", "declined"] }, "answeredBy": { "$ref": "#/$defs/deviceId" }
+      }
+    },
+    "stay": {
+      "description": "bb.stay / rr.stay: the exact frame you chose Stay on.",
+      "type": "object", "required": ["by", "savedAt", "data"],
+      "properties": { "by": { "$ref": "#/$defs/deviceId" }, "savedAt": { "$ref": "#/$defs/ms" }, "depth": { "type": "integer" }, "data": { "type": "string", "contentEncoding": "base64" } }
+    },
+    "goalItem": {
+      "type": "object", "required": ["id", "text", "state"],
+      "properties": { "id": { "type": "string" }, "text": { "type": "string" }, "state": { "enum": ["done", "held", "blocked", "next", "running"] }, "holdReason": { "type": "string" } }
+    },
+    "goalsSnapshot": {
+      "description": "goals.snapshot, written by the Mac.",
+      "type": "object", "required": ["goals"],
+      "properties": {
+        "lastRun": { "type": "string" },
+        "goals": { "type": "array", "items": {
+          "type": "object", "required": ["id", "text", "items"],
+          "properties": { "id": { "type": "string" }, "text": { "type": "string" }, "definitionOfDone": { "type": "string" }, "stepBudget": { "type": "integer" }, "createdAt": { "type": "number" }, "items": { "type": "array", "items": { "$ref": "#/$defs/goalItem" } } } } }
+      }
+    },
+    "goalsReview": {
+      "description": "goals.review",
+      "type": "object", "required": ["open", "by", "at"],
+      "properties": { "open": { "type": "boolean" }, "goal": { "type": "string" }, "by": { "$ref": "#/$defs/deviceId" }, "at": { "$ref": "#/$defs/ms" } }
+    }
+  },
+  "type": "object",
+  "description": "A whole replica as stored on a device (state.json / IndexedDB 'replica').",
+  "required": ["deviceId", "last", "seq", "entries", "vector"],
+  "properties": {
+    "deviceId": { "$ref": "#/$defs/deviceId" },
+    "last": { "$ref": "#/$defs/stamp" },
+    "seq": { "type": "integer", "minimum": 0 },
+    "entries": { "type": "object", "additionalProperties": { "$ref": "#/$defs/entry" } },
+    "vector": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 } }
+  }
+}
