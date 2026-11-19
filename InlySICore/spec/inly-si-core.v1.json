@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "inly.si.core/v1",
+  "title": "Inly SI Core v1 — portable record format",
+  "description": "The one on-device core every Inly SI feature reads from and writes to. Any Inly product (iOS, the web build that seeds Android, Android, LUV, H3r, future neuromodulation or implant interfaces) that stores or exchanges Inly SI knowledge uses these shapes. Records never leave the person's own devices. Readers MUST ignore unknown fields. Stamps are identical to INLY-SYNC-PROTOCOL v1 SyncStamp {ms, c, d}.",
+  "x-inly": {
+    "schemaVersion": 1,
+    "apiVersion": "1.0.0",
+    "format": "inly.si.core",
+    "storage": "On device only. iOS: Application Support/InlySICore, Data Protection completeUntilFirstUserAuthentication, excluded from backup. Files: events.v1.jsonl (one CoreEvent per line, append-only), facts.v1.json (array of CoreFact), permissions.v1.json (CorePermissions), tidy-backup.v1.json (reversible tidy removals).",
+    "sync": {
+      "protocol": "ios/Shared/sync-protocol/INLY-SYNC-PROTOCOL.md (v1)",
+      "namespace": "si.",
+      "keyPattern": "si.core.fact:<lowercase uuid>",
+      "value": "CoreFact as JSON",
+      "rules": [
+        "Only facts with syncable=true travel, and only when permissions.syncFacts is true.",
+        "Events never sync. Crisis-sensitivity records never sync.",
+        "Facts in a domain the person does not share never sync.",
+        "Model calls never move between devices: every device assembles its own context."
+      ],
+      "conflict": "Last writer wins per key, ordered by stamp (ms, then c, then d)."
+    },
+    "defaultSharing": {
+      "conversation": true, "memory": true, "goals": true, "music": true, "usage": true, "device": true,
+      "wellbeing": false, "location": false, "calendar": false, "story": false, "voice": false
+    },
+    "walledDomains": ["wellbeing", "story"],
+    "bridges": ["story>wellbeing", "wellbeing>story"],
+    "accessRule": [
+      "A feature always sees records it wrote itself.",
+      "Otherwise: the reader declared the domain in consumes, the domain is shared, and walled domains need their bridge.",
+      "A reader that consumes wellbeing never receives story without the story>wellbeing bridge, and a story reader never receives wellbeing without wellbeing>story.",
+      "Crisis records never leave their feature. Records from a feature the person switched off are never served."
+    ]
+  },
+  "$defs": {
+    "Feature": { "type": "string", "pattern": "^[a-z0-9]+(\\.[a-z0-9-]+)+$", "examples": ["si.chat", "bb.bloodbook", "luv.match", "implant.signal"] },
+    "Domain": { "enum": ["conversation", "memory", "wellbeing", "location", "calendar", "music", "story", "goals", "usage", "voice", "device"] },
+    "Sensitivity": { "enum": ["normal", "sensitive", "crisis"] },
+    "Stamp": {
+      "type": "object", "required": ["ms", "c", "d"],
+      "properties": { "ms": { "type": "integer" }, "c": { "type": "integer", "minimum": 0 }, "d": { "type": "string" } }
+    },
+    "Value": { "oneOf": [ { "type": "string", "maxLength": 280 }, { "type": "integer" }, { "type": "number" }, { "type": "boolean" } ] },
+    "Source": {
+      "type": "object", "required": ["feature"],
+      "properties": { "feature": { "$ref": "#/$defs/Feature" }, "ref": { "type": "string" }, "eventId": { "type": "string", "format": "uuid" } }
+    },
+    "Event": {
+      "type": "object",
+      "required": ["id", "schema", "stamp", "at", "feature", "kind", "domain", "sensitivity", "values"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "schema": { "const": 1 },
+        "stamp": { "$ref": "#/$defs/Stamp" },
+        "at": { "type": "string", "format": "date-time" },
+        "feature": { "$ref": "#/$defs/Feature" },
+        "kind": { "type": "string", "description": "Must be declared in the feature's capability.produces." },
+        "domain": { "$ref": "#/$defs/Domain" },
+        "sensitivity": { "$ref": "#/$defs/Sensitivity" },
+        "summary": { "type": "string", "maxLength": 160, "description": "One plain line a person can read. Never raw chat, journal, audio or transcript text." },
+        "values": { "type": "object", "maxProperties": 24, "additionalProperties": { "$ref": "#/$defs/Value" } },
+        "sourceRef": { "type": "string", "description": "Idempotency key: the same ref is recorded once." }
+      }
+    },
+    "Fact": {
+      "type": "object",
+      "required": ["id", "schema", "key", "text", "domain", "sensitivity", "source", "confidence", "salience", "createdAt", "confirmedAt", "userConfirmed", "syncable", "stamp"],
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "schema": { "const": 1 },
+        "key": { "type": "string", "description": "<domain>:<normalized text>. Same key = same fact, reinforced instead of duplicated." },
+        "text": { "type": "string", "maxLength": 280 },
+        "domain": { "$ref": "#/$defs/Domain" },
+        "sensitivity": { "$ref": "#/$defs/Sensitivity" },
+        "source": { "$ref": "#/$defs/Source" },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1, "description": ">=0.8 sure, >=0.55 fairly sure, else unsure" },
+        "salience": { "type": "number", "minimum": 0, "maximum": 1, "description": "Halves every 30 days unless userConfirmed." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "confirmedAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time" },
+        "userConfirmed": { "type": "boolean" },
+        "syncable": { "type": "boolean" },
+        "stamp": { "$ref": "#/$defs/Stamp" }
+      }
+    },
+    "Capability": {
+      "type": "object",
+      "required": ["feature", "title", "product", "home", "produces", "consumes", "wiring"],
+      "properties": {
+        "feature": { "$ref": "#/$defs/Feature" },
+        "title": { "type": "string" },
+        "product": { "type": "string", "examples": ["hub", "admin", "relay", "web", "android", "luv", "h3r"] },
+        "home": { "$ref": "#/$defs/Domain" },
+        "produces": { "type": "array", "items": { "type": "object", "required": ["kind", "domain"], "properties": { "kind": { "type": "string" }, "domain": { "$ref": "#/$defs/Domain" } } } },
+        "consumes": { "type": "array", "items": { "$ref": "#/$defs/Domain" } },
+        "wiring": { "enum": ["wired", "partial", "pending"] },
+        "note": { "type": "string" }
+      }
+    },
+    "Permissions": {
+      "type": "object",
+      "required": ["shared", "bridges", "featureOff", "paused", "syncFacts"],
+      "properties": {
+        "shared": { "description": "Domain -> bool. Missing domains use defaultSharing.", "type": "object", "propertyNames": { "$ref": "#/$defs/Domain" }, "additionalProperties": { "type": "boolean" } },
+        "bridges": { "type": "array", "items": { "type": "string", "pattern": "^[a-z]+>[a-z]+$" } },
+        "featureOff": { "type": "array", "items": { "$ref": "#/$defs/Feature" } },
+        "paused": { "type": "boolean" },
+        "syncFacts": { "type": "boolean" }
+      }
+    },
+    "ContextLine": {
+      "type": "object", "required": ["text", "domain", "source", "confidence"],
+      "properties": { "text": { "type": "string" }, "domain": { "$ref": "#/$defs/Domain" }, "source": { "$ref": "#/$defs/Feature" }, "confidence": { "type": "number" }, "factId": { "type": "string" }, "eventId": { "type": "string" } }
+    }
+  },
+  "type": "object",
+  "description": "Export bundle: the person's own copy of everything the core knows.",
+  "required": ["format", "schema", "api", "exportedAt", "permissions", "capabilities", "facts", "events"],
+  "properties": {
+    "format": { "const": "inly.si.core" },
+    "schema": { "const": 1 },
+    "api": { "type": "string" },
+    "exportedAt": { "type": "string", "format": "date-time" },
+    "permissions": { "$ref": "#/$defs/Permissions" },
+    "capabilities": { "type": "array", "items": { "$ref": "#/$defs/Capability" } },
+    "facts": { "type": "array", "items": { "$ref": "#/$defs/Fact" } },
+    "events": { "type": "array", "items": { "$ref": "#/$defs/Event" } }
+  }
+}
