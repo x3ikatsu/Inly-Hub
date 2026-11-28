@@ -455,6 +455,27 @@ enum AdminProactiveRuntime {
             }
         }
         schedule()
+        // Heavy-run Live Activity keeper: background refresh is runtime too (HeavyRunKeeper.swift).
+        BGTaskScheduler.shared.register(forTaskWithIdentifier: heavyRunTaskId, using: nil) { task in
+            guard let task = task as? BGAppRefreshTask else { return }
+            task.expirationHandler = { task.setTaskCompleted(success: false) }
+            Task { @MainActor in
+                TestRunLiveController.shared.kick()
+                try? await Task.sleep(for: .seconds(3))
+                scheduleHeavyRunRefresh()
+                task.setTaskCompleted(success: true)
+            }
+        }
+        scheduleHeavyRunRefresh()
+    }
+
+    static let heavyRunTaskId = "com.inly.admin.heavyRunRenew"
+
+    /// iOS decides when (often 15+ min apart); this only asks.
+    static func scheduleHeavyRunRefresh() {
+        let req = BGAppRefreshTaskRequest(identifier: heavyRunTaskId)
+        req.earliestBeginDate = Date(timeIntervalSinceNow: 15 * 60)
+        BGTaskScheduler.shared.submitTaskRequest(req) { _ in }
     }
 
     static func schedule() {

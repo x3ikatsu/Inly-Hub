@@ -1,8 +1,10 @@
 // AdminNetworkGuard.swift — Inly Admin network allowlist (ADMIN PUSH: admin-network-guard, needs Face ID).
 //
-// Policy (Ry, 2026-11-18): Inly Admin on the phone never talks to Wi-Fi or the internet directly. Its only peer
-// is Ry's paired Mac (InlyAdminRelay), reached over the local network or a wired link, and only after the
-// AdminWire handshake proves it holds the pinned pair key.
+// Policy (Ry, 2026-11-18, updated 2026-11-23): Inly Admin's only peer is the paired Inly SI Mind
+// relay (or, until that move is finished, the Mac relay). The address is set in Inly Admin settings.
+// After the 23 Nov 2026 move, that address may be on the internet, not only the local network.
+// Every session still needs the AdminWire handshake with the pinned pair key. Apple online services,
+// web URLs, and outbound links stay off. Inly Admin never listens for incoming connections.
 //
 // What this guard can and can't do, honestly:
 // - An iOS app can't switch off the phone's Wi-Fi or stop other apps. This guard only decides what Inly Admin's
@@ -39,7 +41,7 @@ nonisolated enum AdminNetworkTarget: Sendable, Equatable {
     case outboundLink(URL)
 }
 
-/// What the phone remembers about the paired Mac. `relayId` and `keyFingerprint` come from AdminPairingRecord
+/// What the phone remembers about the paired relay. `relayId` and `keyFingerprint` come from AdminPairingRecord
 /// (AdminWire.fingerprint of the pair key); service name, host and port are the last verified ones.
 nonisolated struct AdminPinnedRelay: Sendable, Equatable, Codable {
     var relayId: String
@@ -60,16 +62,28 @@ nonisolated struct AdminNetworkGuard: Sendable {
     static let relayServiceType = "_inlyadmin._tcp"
 
     var pinned: AdminPinnedRelay?
-    /// True only while Ry is on the pairing screen: any local `_inlyadmin._tcp` advert may be tried, and the
+    /// True only while Ry is on the pairing screen: the configured Inly SI Mind address may be tried, and the
     /// 6-digit commit-reveal in AdminWire decides. Off the rest of the time.
     var pairingWindowOpen = false
     /// DEBUG simulator only (the `-inlyAdminHost 127.0.0.1:7788` hook). Keep false in release.
     var allowLoopbackRelay = false
+    /// Host and port Ry set in Inly Admin settings. Not a secret. Empty means nothing is configured yet.
+    /// When these match the target, a public address and cellular are allowed; the handshake still pins the key.
+    var configuredHost: String? = nil
+    var configuredPort: UInt16? = nil
 
-    init(pinned: AdminPinnedRelay?, pairingWindowOpen: Bool = false, allowLoopbackRelay: Bool = false) {
+    init(pinned: AdminPinnedRelay?, pairingWindowOpen: Bool = false, allowLoopbackRelay: Bool = false,
+         configuredHost: String? = nil, configuredPort: UInt16? = nil) {
         self.pinned = pinned
         self.pairingWindowOpen = pairingWindowOpen
         self.allowLoopbackRelay = allowLoopbackRelay
+        self.configuredHost = configuredHost
+        self.configuredPort = configuredPort
+    }
+
+    func isConfigured(_ host: String, port: UInt16) -> Bool {
+        guard let want = configuredHost, let wantPort = configuredPort, !want.isEmpty else { return false }
+        return Self.normalise(want) == Self.normalise(host) && wantPort == port
     }
 
     func check(_ target: AdminNetworkTarget, over iface: AdminNetworkInterface) -> AdminNetworkVerdict {
@@ -95,10 +109,23 @@ nonisolated struct AdminNetworkGuard: Sendable {
             return pairingWindowOpen ? .allowPendingHandshake : .deny("Not paired. Open pairing on the phone first.")
         case .hostPort(let rawHost, let port):
             let host = Self.normalise(rawHost)
+            let configured = isConfigured(host, port: port)
             let loop = Self.isLoopback(host)
-            if loop {
-                guard allowLoopbackRelay else { return .deny("Loopback is only allowed in the DEBUG simulator.") }
-            } else if let bad = interfaceProblem(iface, loopbackOK: false) {
+            if loop, !(allowLoopbackRelay || configured) {
+                return .deny("Loopback is only allowed in the DEBUG simulator.")
+            }
+            // The configured Inly SI Mind address may be used over Wi-Fi, Ethernet, or cellular.
+            // Other destinations still cannot use cellular, and public hosts are refused unless configured.
+            if configured {
+                if let bad = interfaceProblem(iface, loopbackOK: allowLoopbackRelay || configured, allowCellular: true) {
+                    return .deny(bad)
+                }
+                guard pinned != nil || pairingWindowOpen else {
+                    return .deny("Not paired. Open pairing on the phone first.")
+                }
+                return .allowPendingHandshake
+            }
+            if let bad = interfaceProblem(iface, loopbackOK: allowLoopbackRelay, allowCellular: false) {
                 return .deny(bad)
             }
             guard loop || Self.isLocalHost(host) else { return .deny("\(host) is outside your local network.") }
@@ -106,7 +133,7 @@ nonisolated struct AdminNetworkGuard: Sendable {
                 return pairingWindowOpen ? .allowPendingHandshake : .deny("Not paired. Open pairing on the phone first.")
             }
             guard let want = p.host, Self.normalise(want) == host, p.port == port else {
-                return .deny("\(host):\(port) isn't your paired Mac.")
+                return .deny("\(host):\(port) isn't your paired Inly SI Mind server.")
             }
             return .allowPendingHandshake
         }
@@ -126,11 +153,11 @@ nonisolated struct AdminNetworkGuard: Sendable {
 
     // MARK: helpers
 
-    private func interfaceProblem(_ iface: AdminNetworkInterface, loopbackOK: Bool) -> String? {
+    private func interfaceProblem(_ iface: AdminNetworkInterface, loopbackOK: Bool, allowCellular: Bool = false) -> String? {
         switch iface {
         case .wifi, .wiredEthernet: return nil
-        case .loopback: return loopbackOK ? nil : "Loopback isn't the Mac relay."
-        case .cellular: return "Admin never uses cellular."
+        case .loopback: return loopbackOK ? nil : "Loopback isn't the Inly SI Mind relay."
+        case .cellular: return allowCellular ? nil : "Admin never uses cellular."
         case .other, .unknown: return "Unknown network path, refused."
         }
     }
@@ -152,8 +179,8 @@ nonisolated struct AdminNetworkGuard: Sendable {
         host == "localhost" || host == "::1" || host.hasPrefix("127.")
     }
 
-    /// Private or link-local addresses and `.local` names only. Public addresses and other names are refused,
-    /// even if they happen to match the pinned host.
+    /// Private or link-local addresses and `.local` names only. Public addresses are refused here;
+    /// the configured Inly SI Mind host is allowed earlier, before this check.
     static func isLocalHost(_ host: String) -> Bool {
         if host.hasSuffix(".local") { return host.count > 6 }
         if let v4 = ipv4(host) {

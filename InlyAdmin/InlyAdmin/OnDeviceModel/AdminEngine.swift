@@ -60,9 +60,9 @@ final class InlySIGateDemoCompanion: CompanionModel {
     func estimateTokens(_ text: String) async -> Int { Int((Double(text.count) / 3.2).rounded(.up)) }
     func reply(to message: String, context: CompanionContext) -> AsyncThrowingStream<String, Error> {
         #if DEBUG
-        let threshold: Float = UserDefaults.standard.string(forKey: "inlySIDemoThreshold").flatMap(Float.init) ?? 0.5
+        let threshold: Float = UserDefaults.standard.string(forKey: "inlySIDemoThreshold").flatMap(Float.init) ?? 0.6558001637458801
         #else
-        let threshold: Float = 0.5
+        let threshold: Float = 0.6558001637458801
         #endif
         let d = InlySIUnsureGate.decide(message: message, score: score, threshold: threshold) { CompanionPractical.answer($0) }
         AdminEngineDiagnostics.shared.record(engine: .mlx, route: d.route, score: score, threshold: threshold, ms: 0)
@@ -124,7 +124,7 @@ extension EngineID {
     var adminName: String {
         switch self {
         case .foundationModels: return "Foundation Models"
-        case .mlx: return "MLX · Qwen3-1.7B"
+        case .mlx: return "MLX · IBM Granite 4.0 Micro"
         case .basic: return "Basic"
         }
     }

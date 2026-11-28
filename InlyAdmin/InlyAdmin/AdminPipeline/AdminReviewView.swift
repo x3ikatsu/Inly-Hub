@@ -28,6 +28,9 @@ struct AdminReviewView: View {
     var approveLabel: String = "Approve"
     var onReject: () -> Void
     var onApprove: () -> Void
+    /// Optional wording under the buttons, and an optional panel under them (push to the public app).
+    var approveNote: String? = nil
+    var footer: AnyView? = nil
 
     private var resolvedHeadline: String {
         if !headline.isEmpty { return headline }
@@ -43,7 +46,7 @@ struct AdminReviewView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 header
-                AdminHeadlineCard(headline: resolvedHeadline, needsAttention: resolvedNeedsRy, detailsTitle: "Details") {
+                AdminHeadlineCard(headline: resolvedHeadline, needsAttention: resolvedNeedsRy, detailsTitle: "Details", startsExpanded: canApprove) {
                     VStack(alignment: .leading, spacing: 18) {
                         summaryBlock
                         if let g = architecture {
@@ -54,6 +57,7 @@ struct AdminReviewView: View {
                     }
                 }
                 actions
+                if let footer { footer }
             }
             .padding(16)
             .padding(.bottom, 24)
@@ -196,7 +200,7 @@ struct AdminReviewView: View {
                 }
             }
             Text(canApprove && !held
-                 ? "Face ID confirms this item only. Nothing is uploaded to TestFlight or the App Store."
+                 ? (approveNote ?? "Face ID confirms this item only. Nothing is uploaded to TestFlight or the App Store.")
                  : "Nothing ships from here.")
                 .font(AdminTheme.text(11))
                 .foregroundStyle(AdminTheme.dim)

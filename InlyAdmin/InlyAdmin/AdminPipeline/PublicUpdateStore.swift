@@ -17,6 +17,9 @@ struct PublicUpdateItem: Codable, Identifiable, Hashable {
     var holdReason: String?
     var architecture: ArchGraph?
     var testsLine: String
+    /// Bundled review screenshots (file names in the Admin bundle, "Before · ..." / "After · ..." order). Optional so
+    /// items saved before 19 Nov 2026 still decode.
+    var screenshots: [String]? = nil
 }
 
 @MainActor
@@ -28,6 +31,7 @@ final class PublicUpdateStore {
     init() {
         load()
         mergeSeeds(Self.seeds)
+        requeueV2r2ForReviewIfNeeded()
     }
 
     var awaiting: [PublicUpdateItem] { items.filter { $0.state == "awaiting-confirm" } }
@@ -58,6 +62,7 @@ final class PublicUpdateStore {
                     items[i].files = s.files
                     items[i].architecture = s.architecture
                     items[i].testsLine = s.testsLine
+                    items[i].screenshots = s.screenshots
                 }
             } else {
                 items.append(s)
@@ -89,6 +94,22 @@ final class PublicUpdateStore {
         if let d = try? AdminCoding.encode(items) {
             UserDefaults.standard.set(d, forKey: key)
         }
+    }
+
+    /// Admin 27 added pub-v2r2-271058, then it was Face ID-confirmed 2 seconds after
+    /// the review opened — not enough time to open "Show details" and read the
+    /// changelog or before/after shots (those start collapsed, with Confirm
+    /// immediately below). Re-queue that one item once so it shows as a pending
+    /// Face ID review. Other items are left alone; a later Face ID confirm sticks.
+    private let requeueV2r2Key = "inly.admin.requeue.pub-v2r2-271058.v1"
+    private func requeueV2r2ForReviewIfNeeded() {
+        guard !UserDefaults.standard.bool(forKey: requeueV2r2Key) else { return }
+        UserDefaults.standard.set(true, forKey: requeueV2r2Key)
+        guard let i = items.firstIndex(where: { $0.id == "pub-v2r2-271058" }),
+              items[i].state == "confirmed-for-public" else { return }
+        items[i].state = "awaiting-confirm"
+        items[i].holdReason = nil
+        persist()
     }
 
     static func graph(modules: [String], views: [String], services: [String], changed: [String]) -> ArchGraph {
@@ -222,10 +243,21 @@ final class PublicUpdateStore {
             summary: "On an iPhone without Apple Intelligence, Inly SI runs a small model bundled in the app (Qwen3-1.7B, 4-bit, Apache 2.0) instead of Basic. Nothing leaves the phone and nothing is downloaded. A value probe reads the model's own signals before it answers; when it is about to be wrong, Inly SI asks you instead of guessing. Crisis help and the racism rule still come first. Adds about 1 GB to the app (the model is 968 MB); you confirmed that size.",
             publicBuild: "271054",
             files: ["InlyHub/OnDeviceModel/", "InlyHub/Hub/CompanionModel.swift", "InlyHub/Hub/CompanionSession.swift"],
-            state: "confirmed-for-public",
-            holdReason: nil,
+            state: "held",
+            holdReason: "Superseded by pub-inlysi-granite. Qwen is made by Alibaba (China). Ry ordered Inly SI off it on 18 Nov 2026. Public InlyHub build 271054 is unchanged until you confirm the Granite swap with Face ID.",
             architecture: graph(modules: ["Inly SI"], views: ["CompanionView"], services: ["EngineRouter", "InlySIUnsureGate", "InlySIValueProbe", "InlySIMLXCompanion"], changed: ["InlySIUnsureGate", "InlySIValueProbe", "InlySIMLXCompanion"]),
-            testsLine: "Confirmed by Ry in chat, Nov 17 2:53 PM ET · in public build 271054"
+            testsLine: "Held · replaced by pub-inlysi-granite · Qwen stays in build 271054 until Face ID"
+        ),
+        PublicUpdateItem(
+            id: "pub-inlysi-granite",
+            title: "Inly SI on-device model: IBM Granite 4.0 Micro (US-made)",
+            summary: "Replaces Qwen3-1.7B. On an iPhone without Apple Intelligence, Inly SI runs IBM Granite 4.0 Micro (4-bit MLX, Apache 2.0, made in the United States) bundled in the app. Nothing leaves the phone and nothing is downloaded. The \"I'm unsure\" gate is refit on this model. Crisis help and the racism rule still come first. The weights are about 1.67 GB, larger than Qwen's 923 MB, so the app will be bigger. Inly now only uses American-made products, SaaS, models and services; a test fails the build if a loadable model is not US-made. Public InlyHub does not switch until you confirm this with Face ID.",
+            publicBuild: "271054",
+            files: ["SOURCING-POLICY.md", "MODEL-PROVENANCE.json", "InlySICore/Sources/InlySICore/ModelRegistry.swift", "InlyHub/OnDeviceModel/", "InlyHub/Hub/CompanionModel.swift"],
+            state: "awaiting-confirm",
+            holdReason: nil,
+            architecture: graph(modules: ["Inly SI", "InlySICore"], views: ["CompanionView"], services: ["ModelRegistry", "InlySIUnsureGate", "InlySIValueProbe", "InlySIMLXCompanion"], changed: ["ModelRegistry", "InlySIUnsureGate", "InlySIMLXCompanion"]),
+            testsLine: "Policy and registry are in Core · Granite eval and Admin sim build waiting on a clear Mac · then your Face ID"
         ),
         PublicUpdateItem(
             id: "pub-calm-whisper",
@@ -702,6 +734,122 @@ final class PublicUpdateStore {
             holdReason: nil,
             architecture: graph(modules: ["Inly SI", "H3r", "Privacy"], views: ["WorkFocusAfterHoursView", "WorkFocusSettingsSection", "InlySettingsView"], services: ["WorkFocusState", "WorkFocusStore", "InlyWorkFocusFilter", "InlySICore"], changed: ["WorkFocusStore", "WorkFocusAfterHoursView", "ContextAssembler", "CompanionPersona"]),
             testsLine: "InlySICore WorkFocusTests · queued for the next full rigorous run · not installed on iPhone (one big push) · awaiting your Face ID"
+        ),
+        PublicUpdateItem(
+            id: "pub-nav-settings-refresh",
+            title: "Nav, chat bar, hold menus, refresh logo and Settings",
+            summary: "Inly Hub build 271056 brings seven changes to the same screens, all simulator-tested and waiting for your Face ID. The tab bar is now a smaller Photos-style glass capsule (162 x 48 pt, three tabs 54 pt apart, 64 pt tall touch area), with #690008 as the only red. The Inly SI chat bar floats: the + and the field are their own glass shapes, and the + tray takes the keyboard's place so the bar doesn't jump. Holding a tab opens its menu: Home opens your profile card, LUV's three picks moved into its hold menu (the floating slot bar is gone), and Bloodbook and RR moved into H3r's hold menu (the top switch is gone; Stay, Deeper and Enough stay). Nav fixes: no swipe-back clipping, chat-suggestion ghosting or tab-bar squish, no black flash into Bloodbook, no blank LUV or stray bar, Word and Person sheets stay in sync, and the first LUV tap after launch now opens LUV. The Home refresh logo is heavier: clean #690008 vector strokes with no sparks, dots or glow, an eased-in pull, damped springs and a soft settle tap. Settings now looks like Apple's, with live search, and What I remember and Future Self push inside Settings. New in 271056: the Inly SI chat is solid black edge to edge, so the Home feed no longer shows through under the home indicator, behind the keyboard or the + tray, or during the swipe back (the chat was clipped to the safe area; the bar spacing is unchanged). The LUV to H3r tap that stayed on LUV once in the 6:16 PM run switched correctly in two new runs (the second with touch logging); it hasn't happened again, so its cause is still open. Not installed on iPhone (one big push).",
+            publicBuild: "271056",
+            files: [
+                "InlyHub/Hub/InlyMiniTabBar.swift",
+                "InlyHub/Hub/InlyNativeTabs.swift",
+                "InlyHub/Hub/TabHoldMenu.swift",
+                "InlyHub/Hub/HubModel.swift",
+                "InlyHub/Hub/HubRootView.swift",
+                "InlyHub/Hub/Theme.swift",
+                "InlyHub/Hub/CompanionView.swift",
+                "InlyHub/Daily/DailyViews.swift",
+                "InlyHub/Hub/HomeMarkView.swift",
+                "InlyHub/Hub/HomePull.swift",
+                "InlyHub/Hub/Panes.swift",
+                "InlyHub/Hub/InlySettingsView.swift",
+                "InlyHub/Hub/MemoryNotesView.swift",
+                "InlyHub/Hub/FutureSelfView.swift",
+                "TESTING/RigorousUITests/P2ScreensTests.swift",
+                "CHANGELOG-BIGPUSH/pub-nav-settings-refresh.md"
+            ],
+            state: "awaiting-confirm",
+            holdReason: nil,
+            architecture: graph(modules: ["Nav", "Inly SI", "H3r", "Settings"], views: ["InlyMiniTabBar", "TabHoldMenu", "CompanionView", "HomeMarkView", "InlySettingsView"], services: ["HubModel", "HomePull", "InlyNativeTabs"], changed: ["InlyMiniTabBar", "TabHoldMenu", "CompanionView", "HomeMarkView", "InlySettingsView", "HomePull", "InlyNativeTabs"]),
+            testsLine: "Build 271056: NavBarBehaviorTests compact 6:48 PM: tap LUV -> LUV, tap H3r -> H3r, 18/18 edge taps, drags, minimize, hold menus pass (6:34 PM run the same); LUV to H3r miss from 6:16 PM not reproduced, cause open · ChatBarShotsTests 6:59 PM: bottom 120 px of the chat is pure black with keyboard closed and + tray open · SettingsNativeTests pass (271055) · refresh XCUITest label lookup failed, refresh visible on screen · simulator only · not installed on iPhone (one big push) · awaiting your Face ID",
+            screenshots: [
+                "review-bigpush-nsr271055-home.jpg",
+                "review-bigpush-nsr271055-home-hold-menu.jpg",
+                "review-bigpush-nsr271055-luv.jpg",
+                "review-bigpush-nsr271055-luv-hold-menu.jpg",
+                "review-bigpush-nsr271055-h3r-bloodbook.jpg",
+                "review-bigpush-nsr271055-h3r-hold-menu.jpg",
+                "review-bigpush-nsr271055-h3r-rr.jpg",
+                "review-bigpush-nsr271055-chat-keyboard.jpg",
+                "review-bigpush-nsr271055-chat-plus-tray.jpg",
+                "review-bigpush-nsr271055-chat-swipe-back.jpg",
+                "review-bigpush-nsr271055-refresh-closeup.png",
+                "review-bigpush-nsr271055-settings.jpg",
+                "review-bigpush-nsr271055-settings-what-i-remember.jpg",
+                "review-bigpush-nsr271055-settings-future-self.jpg",
+                "review-bigpush-nsr271055-settings-search.jpg"
+            ]
+        ),
+        PublicUpdateItem(
+            id: "pub-bigpush-271057",
+            title: "Inly Hub 271057: RSI v2 answers, multi-line replies and the Nov 20 screens",
+            summary: "Inly Hub build 271057 gathers everything simulator-checked since 271056, waiting for your Face ID. Inly SI's on-device model now answers the way RSI v2 was trained and scored: the same instructions (brief work, then a Final answer: line), up to 666 tokens instead of 160, temperature 0.7, top-p 0.9. The model weights are not changed in this build (v2r2 adoption is still your call). Long answers show as real multi-line text: the work keeps its line breaks and the Final answer line sits on its own line below it in semibold white, never cut off. Also in this build from Nov 20 (absorbs pub-nav-back-header): the nav bar rebuilt to match the iOS bar (273 x 62 pt glass, centre 52 pt above the bottom, darker selection pill, icon plus label, clear glass only while touching), History and Sessions, profile and info page, launch screen text, credits, 12-hour History times, the month label fix, and the Basic fallback fix (a memory warning pauses Inly SI for a short window and it comes back by itself on the next message). #690008 is the only red. Simulator only; the simulator can't run the model, so chat answers in the tests come from a DEBUG-only simulator stand-in. Not installed on iPhone (one big push).",
+            publicBuild: "271057",
+            files: [
+                "InlyHub.xcodeproj/project.pbxproj",
+                "InlyHub/OnDeviceModel/InlySIEngineCore.swift",
+                "InlyHub/OnDeviceModel/InlySIMLXCompanion.swift",
+                "InlyHub/OnDeviceModel/InlySIEngine.swift",
+                "InlyHub/Hub/CompanionView.swift",
+                "InlyHub/Hub/InlyMiniTabBar.swift",
+                "InlyHub/Hub/InlyNavButtons.swift",
+                "InlyHub/Hub/HubModel.swift",
+                "InlyHub/Hub/TabHoldMenu.swift",
+                "InlyHub/Hub/Theme.swift",
+                "InlyHub/Hub/Panes.swift",
+                "InlyHub/Hub/InlyNativeTabs.swift",
+                "InlyHub/Hub/HistoryView.swift",
+                "InlyHub/Hub/InlySessionsView.swift",
+                "InlyHub/Hub/InlySessionSwarm.swift",
+                "InlyHub/Hub/ProfileView.swift",
+                "InlyHub/Hub/InlyIntroView.swift",
+                "InlyHub/Hub/CompanionRules.swift",
+                "InlyHub/Hub/CompanionSession.swift",
+                "TESTING/RigorousUITests/P5to7Tests.swift",
+                "TESTING/run-rigorous.sh",
+                "CHANGELOG-BIGPUSH/pub-bigpush-271057.md",
+                "CHANGELOG-BIGPUSH/pub-nav-back-header.md"
+            ],
+            state: "awaiting-confirm",
+            holdReason: nil,
+            architecture: graph(modules: ["Inly SI", "Nav", "History"], views: ["CompanionView", "InlyMiniTabBar"], services: ["InlySIEngine", "InlySIEngineCore", "InlySIMLXCompanion", "CompanionSession"], changed: ["CompanionView", "InlyMiniTabBar", "InlySIEngine", "InlySIEngineCore", "InlySIMLXCompanion"]),
+            testsLine: "Build 271057, simulator only: full rigorous run 20261121-082037 (8:20-10:39 AM ET, 138 min): 77 pass, 24 fail, 1 pending, 3 timed out, 2 measured · this item's 3 tests pass (nav bar 273 x 62 pt at 52 pt; long multi-line answer with the Final answer line below the work; Basic during a memory pause, then Inly SI back by itself) · rerun 20261121-104059 after fixing out-of-date tests: 16 pass, 2 fail (profile menu 4/4, profile bar, tab icon pixels, every public screen now pass) · still failing: Admin's unlock sheet blocked 9 Admin-side tests, out-of-date Bloodbook/RR switch checks (switch removed in 271056), Settings walk test, chat bar 61 pt above the keys (limit 48), Dynamic Type audit (fixed-size text incl. new 10 pt tab labels), cold start 8.0 s (limit 4 s), iCloud switch default, widget icon tile edge, registry label · chat answers came from a DEBUG simulator stand-in, not the model · 666 tokens untested on a phone · not installed on iPhone · awaiting your Face ID",
+            screenshots: [
+                "review-bigpush-271057-nav-Home.png",
+                "review-bigpush-271057-nav-LUV.png",
+                "review-bigpush-271057-nav-H3r.png",
+                "review-bigpush-271057-closeup-nav-Home.png",
+                "review-bigpush-271057-long-answer.png",
+                "review-bigpush-271057-closeup-long-answer.png",
+                "review-bigpush-271057-fallback-1-model.png",
+                "review-bigpush-271057-fallback-2-basic.png",
+                "review-bigpush-271057-fallback-3-model-back.png",
+                "review-bigpush-271057-closeup-fallback-2-basic-header.png"
+            ]
+        ),
+        PublicUpdateItem(
+            id: "pub-v2r2-271058",
+            title: "Inly Hub 271058: Inly SI runs the RSI v2r2 adapter",
+            summary: "Inly Hub build 271058 sits on top of 271057, which you confirmed, and adds only one thing: Inly SI now answers with the RSI v2 round-2 (v2r2) adapter, which scored 84.06% on the dev set against 73.51% for the base (five-seed mean). The IBM Granite 4.0 Micro 4-bit base weights are unchanged. v2r2 is a 21 MB LoRA adapter (rank 8, attention in all 40 layers) applied at runtime, exactly as it was trained and scored. It is not merged into the 4-bit weights, because re-quantizing would have rounded away about 93% of what it learned. It ships in the model bundle's lora folder in the public app only; Inly Admin does not carry it. On the Mac, the app's own Swift code was checked against MLX with v2r2: every difference was an exact or near tie between two words. Memory at 666 tokens peaks at 2.24 GB, under the app's 2.4 GB load check (phones without that much free memory answer with Basic). Each word takes about 1.6 times as long to generate as the base. Simulator only; the simulator can't run the model. Not installed on iPhone.",
+            publicBuild: "271058",
+            files: [
+                "InlyHub.xcodeproj/project.pbxproj",
+                "InlyHub/OnDeviceModel/InlySIGraniteDense.swift",
+                "InlyHub/OnDeviceModel/InlySIModel.bundle/lora/adapters.safetensors",
+                "InlyHub/OnDeviceModel/InlySIModel.bundle/lora/adapter_config.json",
+                "InlyHub/OnDeviceModel/InlySIModel.bundle/lora/PROVENANCE.txt",
+                "InlyHub/OnDeviceModel/InlySIModel.bundle/lora/CHECKSUMS.sha256",
+                "CHANGELOG-BIGPUSH/pub-v2r2-271058.md"
+            ],
+            state: "awaiting-confirm",
+            holdReason: nil,
+            architecture: graph(modules: ["Inly SI"], views: ["CompanionView"], services: ["InlySIEngineCore", "InlySIGranite"], changed: ["InlySIGranite"]),
+            testsLine: "Build 271058, simulator plus Mac · Mac check of the app's own Swift code against MLX with v2r2: 3 of 5 fixed prompts word-for-word identical; the other 2 split at an exact or near tie between two words (margin 0.0 and 0.25), then kept following v2r2, not the base · memory at 666 tokens: 2.24 GB peak (base 2.28 GB), app loads only with 2.4 GB free · about 1.6x slower per word than the base (Mac Debug) · app bundle +20 MB, lora folder verified in the built app · rigorous run 20261121-125435 (12:54-1:33 PM ET): 29 pass, 3 fail, 1 pending · Inly SI answer tests (8) pass, shaped answers 4/4, focus on me 5/5, hold latency and relaunch pass · failed: 271057's Basic-fallback test (the chat field never got keyboard focus after a 22 s launch while the Mac was low on memory; not rerun because the Mac was low on disk), widget icon tile edge and registry label (both failing before this build) · the simulator can't run the model, so chat answers there come from a stand-in · not installed on iPhone · awaiting your Face ID",
+            screenshots: [
+                "review-v2r2-271058-before-after-plane.png",
+                "review-v2r2-271058-before-after-walk.png",
+                "review-v2r2-271058-before-after-grammar.png"
+            ]
         ),
     ]
 }

@@ -250,7 +250,7 @@ enum ShapedAppleShaper {
     }
 }
 
-// MARK: - Bundled Inly SI model (Qwen3-1.7B, MLX): JSON, then validated. Only if already loaded.
+// MARK: - Bundled Inly SI model (IBM Granite 4.0 Micro, MLX): JSON, then validated. Only if already loaded.
 
 #if canImport(MLX)
 @MainActor

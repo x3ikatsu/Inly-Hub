@@ -327,6 +327,8 @@ struct InlySICoreEntry: View {
     @State private var openBrains = false
     @State private var openWhosAsking = false
     @State private var openScorecard = false
+    @State private var openWellbeing = false
+    @State private var openBlindTest = false
     @State private var line = ""
 
     var body: some View {
@@ -336,6 +338,15 @@ struct InlySICoreEntry: View {
                 .tracking(1.2)
                 .foregroundStyle(AdminTheme.lineHot)
             Text(line).font(AdminTheme.text(13)).foregroundStyle(AdminTheme.fg).fixedSize(horizontal: false, vertical: true)
+            // Blind test (Ry, 19 Nov 2026: "I should be able to do this myself in Inly Admin"): first and full width.
+            Button { openBlindTest = true } label: {
+                Text("Ask Inly SI (blind test)").font(AdminTheme.text(14, weight: .semibold))
+                    .frame(maxWidth: .infinity).padding(.vertical, 9)
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(AdminTheme.fg)
+            .background(Capsule().stroke(AdminTheme.lineHot, lineWidth: 0.8))
+            .accessibilityIdentifier("admin.blindTest.open")
             HStack(spacing: 18) {
                 Button { open = true } label: {
                     Text("What Inly SI knows").font(AdminTheme.text(13, weight: .semibold))
@@ -366,6 +377,13 @@ struct InlySICoreEntry: View {
                 .buttonStyle(.plain)
                 .foregroundStyle(AdminTheme.lineHot)
                 .accessibilityIdentifier("admin.scorecard.open")
+                // Private behaviour check (Ry, 18 Nov 2026). Admin-only; never shown to Inly SI.
+                Button { openWellbeing = true } label: {
+                    Text("Behaviour check").font(AdminTheme.text(13, weight: .semibold))
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(AdminTheme.lineHot)
+                .accessibilityIdentifier("admin.wellbeing.open")
             }
         }
         .accessibilityIdentifier("admin.inlySICore")
@@ -380,6 +398,8 @@ struct InlySICoreEntry: View {
             if UserDefaults.standard.bool(forKey: "inlyAdminOpenThreeBrains") { openBrains = true }
             if UserDefaults.standard.bool(forKey: "inlyAdminOpenWhosAsking") { openWhosAsking = true }
             if UserDefaults.standard.bool(forKey: "inlyAdminOpenScorecard") { openScorecard = true }
+            if UserDefaults.standard.bool(forKey: "inlyAdminOpenWellbeing") { openWellbeing = true }
+            if UserDefaults.standard.bool(forKey: "inlyAdminOpenBlindTest") { openBlindTest = true }
             #endif
         }
         .onChange(of: goals) { _, g in InlySICoreRuntime.goals = g }
@@ -395,6 +415,12 @@ struct InlySICoreEntry: View {
         }
         .fullScreenCover(isPresented: $openScorecard) {
             InlySIScorecardView { openScorecard = false }
+        }
+        .fullScreenCover(isPresented: $openWellbeing) {
+            InlySIBehaviourCheckView { openWellbeing = false }
+        }
+        .fullScreenCover(isPresented: $openBlindTest) {
+            BlindTestView { openBlindTest = false }
         }
     }
 

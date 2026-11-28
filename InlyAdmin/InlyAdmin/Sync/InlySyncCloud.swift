@@ -27,7 +27,8 @@ final class InlySyncCloud {
     #if INLY_SYNC_ICLOUD
     static let containerId = "iCloud.com.inly.hub.admin"
     /// Compiled in AND signed for the container (InlySyncCloudGate). False on unsigned/Personal Team builds.
-    static let available: Bool = InlySyncCloudGate.current(containerId: containerId) != .notOnThisBuild
+    /// Always false in Inly Admin: the gate answers .routedThroughMac there (Admin talks only to the Mac).
+    static let available: Bool = { if case .ready = InlySyncCloudGate.current(containerId: containerId) { return true }; if case .noAccount = InlySyncCloudGate.current(containerId: containerId) { return true }; return false }()
     private let zone = CKRecordZone.ID(zoneName: "InlySync", ownerName: CKCurrentUserDefaultName)
     private var db: CKDatabase { CKContainer(identifier: Self.containerId).privateCloudDatabase }
     private var enabled = false
@@ -54,7 +55,10 @@ final class InlySyncCloud {
         statusText = ""
         guard on else { return }
         // Crash fix 18 Nov 2026: no CKContainer at all unless this build is signed for the container.
-        guard Self.available else { statusText = InlySyncCloudGate.unavailableText; return }
+        guard Self.available else {
+            statusText = InlySyncCloudGate.current(containerId: Self.containerId) == .routedThroughMac ? InlySyncCloudGate.viaMacText : InlySyncCloudGate.unavailableText
+            return
+        }
         pollTask = Task { @MainActor [weak self] in
             guard let self else { return }
             // On by default, but nothing is sent until this iPhone is signed in to iCloud (checked every 60 s).
@@ -95,6 +99,7 @@ final class InlySyncCloud {
     private func accountAvailable() async -> Bool {
         switch InlySyncCloudGate.current(containerId: Self.containerId) {
         case .notOnThisBuild: statusText = InlySyncCloudGate.unavailableText; return false
+        case .routedThroughMac: statusText = InlySyncCloudGate.viaMacText; return false
         case .noAccount: statusText = InlySyncCloudGate.noAccountText; return false
         case .ready: statusText = ""
         }

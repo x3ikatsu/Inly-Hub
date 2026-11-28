@@ -169,7 +169,7 @@ nonisolated enum InlySICoreDemo {
         _ = try? c.remember("In Bloodbook you most often choose Deeper", feature: .bloodbook, kind: "bb.choice-pattern", confidence: 0.72, salience: 0.4, ref: "bb:pattern", at: ago(8))
         _ = try? c.record(.calm, "calm.session", summary: "Calm session, 6 min", sourceRef: "session:d1", at: ago(2))
         _ = try? c.record(.bloodbook, "bb.session", summary: "Bloodbook, 14 min", sourceRef: "session:d2", at: ago(8))
-        _ = try? c.record(.engine, "engine.answered", summary: "MLX · Qwen3-1.7B answered", values: ["route": .string("model answered")], sourceRef: "turn:d1", at: ago(1))
+        _ = try? c.record(.engine, "engine.answered", summary: "MLX · IBM Granite 4.0 Micro answered", values: ["route": .string("model answered")], sourceRef: "turn:d1", at: ago(1))
         _ = try? c.record(.unsureGate, "gate.unsure", summary: "Inly SI wasn't sure and asked instead of guessing", sourceRef: "turn:d2", at: ago(0.5))
         _ = try? c.record(.checkInTracking, "checkin.action", summary: "Opened a public-update check-in", sourceRef: "ci:d1", at: ago(4))
         _ = try? c.record(.memoryTidy, "tidy.ran", summary: "Tidied 12 notes. Nothing needed changing.", sourceRef: "tidy:d1", at: ago(14))

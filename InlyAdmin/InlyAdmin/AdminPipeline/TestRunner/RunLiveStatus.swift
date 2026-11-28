@@ -38,6 +38,11 @@ struct RunLiveStatus: Codable, Equatable {
     var diskFreeGB: Double?
     var lastFailure: String
     var thumbnail: String
+    /// Heavy-run kind from the Mac ("big-push", "overnight-queue", "full-rigorous"); nil or unknown = a light run.
+    /// See HeavyRunKeeper.swift for what each means.
+    var heavy: String?
+
+    var heavyKind: HeavyRunKind? { HeavyRunKind.from(heavy) }
 
     var finishDate: Date { ISO8601DateFormatter().date(from: finishAt) ?? Date().addingTimeInterval(TimeInterval(etaSeconds)) }
 
@@ -89,6 +94,11 @@ struct RunETACard: View {
             if !status.lastFailure.isEmpty {
                 Text("Latest failure: \(status.lastFailure)").font(AdminTheme.text(12)).foregroundStyle(AdminTheme.lineHot).lineLimit(2)
             }
+            if let k = status.heavyKind {
+                Text(status.ended ? "Heavy run · \(k.title) · finished" : "Heavy run · \(k.title) · the Live Activity stays on your lock screen until it finishes")
+                    .font(AdminTheme.mono(10, weight: .semibold)).foregroundStyle(AdminTheme.lineHot)
+                    .accessibilityIdentifier("tests.eta.heavy")
+            }
             Text(status.estimateNote).font(AdminTheme.text(11)).foregroundStyle(AdminTheme.dim)
         }
         .padding(12)
@@ -106,7 +116,32 @@ final class TestRunLiveController {
     private var task: Task<Void, Never>?
     private var lastState: TestRunAttributes.ContentState?
 
+    /// DEBUG/UI-test hook: `-inlyDebugEndLiveActivities YES` ends every run activity at launch and keeps this
+    /// process from starting one, so a test can confirm the NEXT launch puts it back.
+    private var suppressed: Bool = {
+        #if DEBUG
+        UserDefaults.standard.bool(forKey: "inlyDebugEndLiveActivities")
+        #else
+        false
+        #endif
+    }()
+
+    /// Any moment Admin gets runtime (foreground, scene change, relay status, background refresh): check now.
+    func kick() {
+        start()
+        Task { [weak self] in
+            #if DEBUG && targetEnvironment(simulator)
+            TestRunnerStore.shared.refreshStatusFromMac()
+            #endif
+            if let s = TestRunnerStore.shared.status { await self?.apply(s) }
+        }
+    }
+
     func start() {
+        if suppressed {
+            Task { for a in Activity<TestRunAttributes>.activities { await a.end(nil, dismissalPolicy: .immediate) } }
+            return
+        }
         guard task == nil else { return }
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
         task = Task { [weak self] in
@@ -120,7 +155,16 @@ final class TestRunLiveController {
         }
     }
 
+    private var applyingHeavy = false
+
     func apply(_ s: RunLiveStatus) async {
+        if suppressed { return }
+        if s.heavyKind != nil {
+            // One decision at a time (the 5 s loop and a kick can overlap): never two requests racing.
+            guard !applyingHeavy else { return }
+            applyingHeavy = true; defer { applyingHeavy = false }
+            await applyHeavy(s); return
+        }
         let fresh = (ISO8601DateFormatter().date(from: s.updatedAt).map { Date().timeIntervalSince($0) < 600 }) ?? false
         let state = s.activityState
         let exists = Activity<TestRunAttributes>.activities.contains { $0.attributes.runId == s.runId }
@@ -143,6 +187,73 @@ final class TestRunLiveController {
             } catch {
                 // Live Activities can be off in Settings; the Tests screen still shows the same numbers.
             }
+        }
+    }
+
+    // MARK: heavy runs (HeavyRunKeeper decides, this applies)
+
+    private static let startedKey = "inly.heavyKeeper.startedAt"
+    private static var startedAt: [String: Double] {
+        get { UserDefaults.standard.dictionary(forKey: startedKey) as? [String: Double] ?? [:] }
+        set { UserDefaults.standard.set(newValue, forKey: startedKey) }
+    }
+    /// Injectable clock for the keeper (tests).
+    var now: () -> Date = { Date() }
+
+    private func applyHeavy(_ s: RunLiveStatus) async {
+        guard let kind = s.heavyKind else { return }
+        let state = s.activityState
+        let updated = ISO8601DateFormatter().date(from: s.updatedAt) ?? now()
+        // A heavy run owns the lock screen: other runs' activities end first.
+        await Self.endOthers(except: s.runId)
+        var known = Self.startedAt
+        let live = Activity<TestRunAttributes>.activities.map { a in
+            HeavyRunKeeper.Live(id: a.id, runId: a.attributes.runId, startedAt: Date(timeIntervalSince1970: known[a.id] ?? now().timeIntervalSince1970))
+        }
+        for l in live where known[l.id] == nil { known[l.id] = l.startedAt.timeIntervalSince1970 }
+        let actions = HeavyRunKeeper.decide(now: now(), status: .init(runId: s.runId, heavy: kind, ended: s.ended, updatedAt: updated), activities: live)
+        for act in actions {
+            switch act {
+            case .start(let runId):
+                if let id = requestHeavy(runId: runId, kind: kind, state: state) { known[id] = now().timeIntervalSince1970 }
+            case .renew(let oldId, let runId):
+                // New one first, then the old one goes: the lock screen is never empty.
+                if let id = requestHeavy(runId: runId, kind: kind, state: state) {
+                    known[id] = now().timeIntervalSince1970
+                    await Self.endId(oldId, final: nil, policy: .immediate)
+                    known[oldId] = nil
+                }
+            case .update(let id):
+                await Self.updateId(id, state: state, staleDate: now().addingTimeInterval(HeavyRunKeeper.staleAfter))
+            case .endExtra(let id):
+                await Self.endId(id, final: nil, policy: .immediate); known[id] = nil
+            case .endFinal(let id):
+                // Final tally, then iOS's normal dismissal.
+                var final = state; final.ended = true
+                await Self.endId(id, final: final, policy: .default); known[id] = nil
+                notifyFinished(s)
+            }
+        }
+        let alive = Set(Activity<TestRunAttributes>.activities.map(\.id))
+        Self.startedAt = known.filter { alive.contains($0.key) }
+        lastState = state
+    }
+
+    private func requestHeavy(runId: String, kind: HeavyRunKind, state: TestRunAttributes.ContentState) -> String? {
+        let content = ActivityContent(state: state, staleDate: now().addingTimeInterval(HeavyRunKeeper.staleAfter),
+                                      relevanceScore: HeavyRunKeeper.relevance)
+        return try? Activity.request(attributes: TestRunAttributes(runId: runId, job: kind.title), content: content, pushType: nil).id
+    }
+
+    nonisolated private static func endId(_ id: String, final: TestRunAttributes.ContentState?, policy: ActivityUIDismissalPolicy) async {
+        for a in Activity<TestRunAttributes>.activities where a.id == id {
+            await a.end(final.map { ActivityContent(state: $0, staleDate: nil) }, dismissalPolicy: policy)
+        }
+    }
+
+    nonisolated private static func updateId(_ id: String, state: TestRunAttributes.ContentState, staleDate: Date) async {
+        for a in Activity<TestRunAttributes>.activities where a.id == id {
+            await a.update(ActivityContent(state: state, staleDate: staleDate, relevanceScore: HeavyRunKeeper.relevance))
         }
     }
 

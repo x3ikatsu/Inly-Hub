@@ -90,6 +90,8 @@ final class TestRunnerStore {
     func ingestStatus(_ data: Data) {
         guard let s = try? JSONDecoder().decode(RunLiveStatus.self, from: data), s != status else { return }
         status = s
+        // A relay status push is runtime: let the heavy-run keeper check the Live Activity now.
+        if s.heavyKind != nil { TestRunLiveController.shared.kick() }
     }
 
     func ingestImage(name: String, jpeg: Data) {

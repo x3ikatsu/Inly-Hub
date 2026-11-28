@@ -13,12 +13,23 @@ struct AdminHeadlineCard<Details: View>: View {
     var headline: String
     var needsAttention: Bool
     var detailsTitle: String = "Details"
+    var startsExpanded: Bool = false
     @ViewBuilder var details: () -> Details
-    #if DEBUG && targetEnvironment(simulator)
-    @State private var open = UserDefaults.standard.bool(forKey: "inlyAdminExpandHeadline")
-    #else
-    @State private var open = false
-    #endif
+    @State private var open: Bool
+
+    init(headline: String, needsAttention: Bool, detailsTitle: String = "Details", startsExpanded: Bool = false, @ViewBuilder details: @escaping () -> Details) {
+        self.headline = headline
+        self.needsAttention = needsAttention
+        self.detailsTitle = detailsTitle
+        self.startsExpanded = startsExpanded
+        self.details = details
+        #if DEBUG && targetEnvironment(simulator)
+        let expandFlag = UserDefaults.standard.bool(forKey: "inlyAdminExpandHeadline")
+        _open = State(initialValue: startsExpanded || expandFlag)
+        #else
+        _open = State(initialValue: startsExpanded)
+        #endif
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
