@@ -178,6 +178,40 @@ nonisolated enum InlyBackupCrypto {
     }
 }
 
+/// Public iCloud backup choice. Off until the person opts in.
+/// Someone who already saw the notice and left backup on keeps that setting.
+nonisolated struct InlyBackupInstall: Equatable {
+    /// Nil when the setting has never been written.
+    var enabled: Bool?
+    var noticeSeen: Bool
+}
+
+nonisolated struct InlyBackupChoice: Equatable {
+    var enabled: Bool
+    var noticeSeen: Bool
+    var uploads: Bool
+}
+
+nonisolated enum InlyBackupOptIn {
+    static func migrate(_ install: InlyBackupInstall) -> InlyBackupChoice {
+        if install.noticeSeen, install.enabled != false {
+            return InlyBackupChoice(enabled: true, noticeSeen: true, uploads: true)
+        }
+        if install.noticeSeen {
+            return InlyBackupChoice(enabled: false, noticeSeen: true, uploads: false)
+        }
+        return InlyBackupChoice(enabled: false, noticeSeen: false, uploads: false)
+    }
+
+    static func optIn() -> InlyBackupChoice {
+        InlyBackupChoice(enabled: true, noticeSeen: true, uploads: true)
+    }
+
+    static func dismiss() -> InlyBackupChoice {
+        InlyBackupChoice(enabled: false, noticeSeen: true, uploads: false)
+    }
+}
+
 nonisolated enum InlyBackupDecisions {
     enum Read: Equatable { case found, notFound, failed }
     enum KeyPlan: Equatable { case useExisting, createNew, retryLater }

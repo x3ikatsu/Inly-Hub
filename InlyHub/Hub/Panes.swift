@@ -319,7 +319,7 @@ struct AboutView: View {
                     .foregroundStyle(HubTheme.fg)
                     .padding(.bottom, 10)
                 FeedBody(text: InlyModelCopy.line)
-                FeedBody(text: "Your chats stay on this iPhone. An encrypted copy can be kept in your iCloud unless you turn it off.")
+                FeedBody(text: "Your chats stay on this iPhone. An encrypted iCloud copy is off until you turn it on.")
                     .padding(.top, 22)
                 // Ry t931u: short credit, no full name (the Privacy Policy below keeps the legal wording).
                 FeedBody(text: InlyMotto.credit)

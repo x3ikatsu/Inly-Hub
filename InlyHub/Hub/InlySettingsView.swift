@@ -558,11 +558,11 @@ struct InlySettingsView: View {
                     set: { on in
                         backupSwitch = InlyBackupDecisions.reduceSwitch(backupSwitch, on ? .userOn : .userOff)
                         if on {
-                            InlyHubBackup.isEnabled = true
+                            let choice = InlyBackupOptIn.optIn()
+                            InlyHubBackup.noticeSeen = choice.noticeSeen
+                            InlyHubBackup.isEnabled = choice.enabled
                             InlyHubBackup.pendingDelete = false
-                            if InlyHubBackup.noticeSeen {
-                                Task { await InlyHubBackup.backupNow(in: context) }
-                            }
+                            Task { await InlyHubBackup.backupNow(in: context) }
                         }
                     }
                 )) {

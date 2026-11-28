@@ -230,9 +230,9 @@ enum CompanionRules: Sendable {
             return InlySIVoiceKnowledge.loadedAnswer
         case .about:
             return fill(pick([
-                "Inly is a private space on this iPhone, built around human desire, the mind, and the divine. Two houses: LUV, which is fashion, and H3r, which is horror, including Bloodbook. I run on this iPhone. Your chats and journal stay here, and an encrypted copy can be kept in your iCloud unless you turn it off. Maps, Shazam, Sign in with Apple, and Apple Music send something to Apple only if you turn them on.",
-                "A field on this iPhone. LUV is the fashion house. H3r is the horror house, and Bloodbook lives there. I run on this iPhone. An encrypted copy of your chats and journal can be kept in your iCloud unless you turn it off.",
-                "Inly is the room on this iPhone where you can check in. LUV and H3r are the two houses. I am Inly SI, and I run on this iPhone. An encrypted copy of your chats and journal can be kept in your iCloud unless you turn it off.",
+                "Inly is a private space on this iPhone, built around human desire, the mind, and the divine. Two houses: LUV, which is fashion, and H3r, which is horror, including Bloodbook. I run on this iPhone. Your chats and journal stay here. An encrypted iCloud copy is off until you turn it on in Settings. Maps, Shazam, Sign in with Apple, and Apple Music send something to Apple only if you turn them on.",
+                "A field on this iPhone. LUV is the fashion house. H3r is the horror house, and Bloodbook lives there. I run on this iPhone. An encrypted iCloud copy of your chats and journal is off until you turn it on.",
+                "Inly is the room on this iPhone where you can check in. LUV and H3r are the two houses. I am Inly SI, and I run on this iPhone. An encrypted iCloud copy of your chats and journal is off until you turn it on.",
             ], seed: seed, avoid: avoid), name: name, health: health)
         case .howAreYou:
             return fill(pick([

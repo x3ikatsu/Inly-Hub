@@ -13,7 +13,7 @@ Native SwiftUI app. Open `InlyHub.xcodeproj` in **Xcode 27**. The app on the pho
 2. Distribute App → App Store Connect
 3. Version `1.0.0` (build `271081`)
 4. Screenshots from an iPhone running iOS 27
-5. Encryption: `ITSAppUsesNonExemptEncryption` is currently `false` in `InlyHub/Info.plist`. Ry has to re-answer export compliance in App Store Connect before upload. This README does not decide that answer. The app uses CryptoKit only: AES-GCM-256 for sealed preferences, ChaCha20-Poly1305 for the public iCloud backup and for Admin sync, and AES-GCM with a Secure Enclave P-256 wrap for the public vault key. It does not ship a proprietary cipher. HTTPS and Keychain are Apple's.
+5. Encryption: `ITSAppUsesNonExemptEncryption` is currently `false` in `InlyHub/Info.plist`. Ry has to re-answer export compliance in App Store Connect before upload. This README does not decide that answer. The app uses CryptoKit only: AES-GCM-256 for sealed preferences, ChaCha20-Poly1305 for the public iCloud backup and for Admin sync, and AES-GCM with a Secure Enclave P-256 wrap for the public vault key. It does not ship a proprietary cipher. HTTPS and Keychain are Apple's. The public iCloud backup is off until the person turns it on. Nothing is uploaded before that choice.
 
 Requires **Xcode 26** or newer and **iOS 26**. The bars are the system `NavigationStack` and `.toolbar`. Liquid Glass is drawn by the system. Do not paint a custom background behind them.
 

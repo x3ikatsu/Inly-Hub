@@ -66,14 +66,23 @@ enum InlyHubBackup {
         case off, saved, needsSignIn, unavailable, offline, full, waiting, deleting, deleteFailed, needsRecovery, needsNotice
     }
 
-    static var phase: Phase = .waiting
+    static var phase: Phase = .off
 
     static var isEnabled: Bool {
         get {
-            if UserDefaults.standard.object(forKey: enabledKey) == nil { return true }
+            migrateStoredChoice()
             return UserDefaults.standard.bool(forKey: enabledKey)
         }
         set { UserDefaults.standard.set(newValue, forKey: enabledKey) }
+    }
+
+    /// New installs, and installs that never saw the notice, are off. A person who already opted in stays on.
+    static func migrateStoredChoice(_ defaults: UserDefaults = .standard) {
+        let stored = defaults.object(forKey: enabledKey) as? Bool
+        let seen = defaults.bool(forKey: noticeKey)
+        let next = InlyBackupOptIn.migrate(InlyBackupInstall(enabled: stored, noticeSeen: seen))
+        if stored != next.enabled { defaults.set(next.enabled, forKey: enabledKey) }
+        if seen != next.noticeSeen { defaults.set(next.noticeSeen, forKey: noticeKey) }
     }
 
     static var noticeSeen: Bool {
@@ -92,7 +101,8 @@ enum InlyHubBackup {
     }
 
     static var sheetToShow: InlyBackupUI.Sheet? {
-        if !noticeSeen, isEnabled { return .notice }
+        migrateStoredChoice()
+        if !noticeSeen { return .notice }
         if phase == .needsRecovery { return .restore }
         return nil
     }
@@ -109,19 +119,22 @@ enum InlyHubBackup {
         case .deleting: return "Deleting the encrypted copy…"
         case .deleteFailed: return "The copy is still in iCloud. We'll try again."
         case .needsRecovery: return "Enter your Recovery Key to bring the encrypted copy back."
-        case .needsNotice: return "On. It starts after you read the short note."
+        case .needsNotice: return "Off. Nothing is copied until you turn it on."
         }
     }
 
     static func acceptNotice() {
-        noticeSeen = true
+        let choice = InlyBackupOptIn.optIn()
+        noticeSeen = choice.noticeSeen
+        isEnabled = choice.enabled
         phase = .waiting
         InlyBackupUI.shared.sheet = nil
     }
 
     static func declineNotice() {
-        noticeSeen = true
-        isEnabled = false
+        let choice = InlyBackupOptIn.dismiss()
+        noticeSeen = choice.noticeSeen
+        isEnabled = choice.enabled
         phase = .off
         InlyBackupUI.shared.sheet = nil
     }
@@ -539,17 +552,22 @@ struct InlyBackupSheets: ViewModifier {
 }
 
 private struct InlyBackupNotice: View {
+    @Environment(\.modelContext) private var context
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Encrypted iCloud copy")
                 .font(.inly(22, weight: .semibold))
                 .foregroundStyle(HubTheme.fg)
-            Text("Inly can keep an encrypted copy of your journal, chats, and memories in your private iCloud. Your iPhone encrypts it before it leaves, with a key in iCloud Keychain. It is on unless you turn it off in Settings, under Privacy.")
+            Text("iCloud backup is off. If you turn it on, Inly keeps an encrypted copy of your journal, chats, and memories in your private iCloud. Your iPhone encrypts it before it leaves, with a key in iCloud Keychain. Nothing is uploaded until you turn it on. You can turn it off again in Settings, under Privacy.")
                 .font(.inly(15))
                 .foregroundStyle(HubTheme.muted)
-            Button("Keep the encrypted copy") { InlyHubBackup.acceptNotice() }
+            Button("Turn on iCloud backup") {
+                InlyHubBackup.acceptNotice()
+                Task { await InlyHubBackup.backupNow(in: context) }
+            }
                 .foregroundStyle(HubTheme.fg)
-            Button("Turn it off") { InlyHubBackup.declineNotice() }
+            Button("Not now") { InlyHubBackup.declineNotice() }
                 .foregroundStyle(HubTheme.fg)
         }
         .padding(24)

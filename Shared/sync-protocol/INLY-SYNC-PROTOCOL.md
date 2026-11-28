@@ -175,6 +175,8 @@ Deleting a chat writes tombstones for `si.chat.<id>` and its messages; receivers
 
 ## 9. iCloud (Admin, on by default)
 
+Admin device sync is on by default. The public Hub backup is separate, in `iCloud.com.inly.hub`, and is off until the person turns it on. Nothing is uploaded before that choice.
+
 Same entries, stored as CloudKit records in the user's **private** database, zone `InlySync`, record type
 `SyncEntry`. The record name is a keyed hash of the field key. The whole entry is sealed on the iPhone with
 ChaCha20-Poly1305 under a 256-bit key kept in the Keychain and shared only between that person's own devices

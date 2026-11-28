@@ -1,4 +1,6 @@
-# pub-sync-icloud — iCloud for your devices (on by default)
+# pub-sync-icloud — iCloud for your devices (Admin sync, on by default)
+
+Public Hub backup is a different feature, in `iCloud.com.inly.hub`. That backup is off by default and opt-in. Nothing is uploaded until the person turns it on. The "on by default" lines in this file are Admin device sync only (`iCloud.com.inly.hub.admin`), not the public backup.
 
 **State:** awaiting-confirm (signed device build verified 10:10 PM ET Nov 17) · Admin preview only · public build 271054 unchanged · **Not installed** (one big push).
 

@@ -185,13 +185,13 @@ struct CalmRow: View {
 // MARK: - Privacy Policy summary (screen 01)
 
 /// The short, calm top of the Privacy Policy. Every line is said in the full policy, which stays word for word
-/// one tap below. Chats and the journal stay on the iPhone, with an encrypted iCloud copy unless it is turned off.
+/// one tap below. Chats and the journal stay on the iPhone. An encrypted iCloud copy is off until the person turns it on.
 /// Shazam, Maps, and For you can also use the network when they are on.
 struct CalmPolicySummary: View {
     @Binding var showFull: Bool
 
     static let rows: [(String, String)] = [
-        ("lock.iphone", "Your chats and journal stay on your iPhone, with an encrypted iCloud copy unless you turn it off."),
+        ("lock.iphone", "Your chats and journal stay on your iPhone. An encrypted iCloud copy is off until you turn it on."),
         ("hand.raised", "No ads. Never sold."),
         ("heart", "Health only if you allow."),
         ("trash", "Delete your data in Settings."),
