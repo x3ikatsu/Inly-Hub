@@ -48,12 +48,16 @@ actor InlySIEngineCore {
     var isLoaded: Bool { model != nil && tokenizer != nil && probe != nil }
     var probeMeta: InlySIValueProbe.Meta? { probe?.meta }
 
-    func load(from directory: URL? = nil) -> Bool {
+    func load(from directory: URL? = nil) async -> Bool {
         if isLoaded { return true }
         guard let dir = directory ?? Self.bundleURL else { loadError = "model not bundled"; return false }
         let start = Date()
         do {
             Memory.cacheLimit = 64 * 1024 * 1024
+            #if !INLY_ADMIN
+            // v2r2 is applied only when this returns the adapter file. Otherwise the base weights load alone.
+            _ = await InlySIGraniteDense.adapterToApply(in: dir)
+            #endif
             tokenizer = try InlySITokenizer(url: dir.appendingPathComponent("tokenizer.json"))
             probe = try InlySIValueProbe(directory: dir)
             model = try InlySIQwen3.load(directory: dir)
