@@ -575,6 +575,7 @@ struct InlySettingsView: View {
                 .tint(HubTheme.control)
                 .disabled(backupSwitch.deleting)
                 Button("Recovery Key") { confirmReplaceKey = true }
+                    .disabled(!backupSwitch.on || InlyHubBackup.phase == .needsRecovery)
                     .foregroundStyle(HubTheme.fg)
                 Button("Restore with Recovery Key") { showRestore = true }
                     .foregroundStyle(HubTheme.fg)
@@ -695,7 +696,7 @@ struct InlySettingsView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Delete all my data")
-                .accessibilityHint("Asks before erasing. This is immediate and permanent, including the encrypted iCloud copy. Data in the Health app stays.")
+                .accessibilityHint("Asks before erasing what is on this iPhone. If an encrypted iCloud copy exists, it is deleted after iCloud confirms. If iCloud cannot confirm, Settings says the copy is still there. Data in the Health app stays.")
                 .accessibilityIdentifier("privacy.eraseAll")
                 if deletedAll {
                     Text("Deleted")
@@ -733,19 +734,19 @@ struct InlySettingsView: View {
         }
         .confirmationDialog("Replace the Recovery Key?", isPresented: $confirmReplaceKey, titleVisibility: .visible) {
             Button("Show a new key") {
-                if let words = InlyHubBackup.makeRecoveryKey() {
-                    recoveryWords = words
-                    showRecovery = true
-                    if InlyHubBackup.noticeSeen {
-                        Task { await InlyHubBackup.backupNow(in: context) }
+                Task {
+                    if let words = await InlyHubBackup.makeRecoveryKey() {
+                        recoveryWords = words
+                        showRecovery = true
+                        await InlyHubBackup.backupNow(in: context)
                     }
                 }
             }
             Button("Cancel", role: .cancel) {}
         } message: {
             Text(InlyHubBackup.hasRecoveryWrap
-                 ? "This replaces the Recovery Key you wrote down before. The old one will not open the copy. The copy can still be opened with iCloud Keychain. It is lost only if you lose both."
-                 : "Write the key down. It is shown only once. The copy can be opened with iCloud Keychain, or with this key. It is lost only if you lose both.")
+                 ? "This writes a new Recovery Key. The one you already wrote down still opens the copy until the next backup is saved. After that, only the new key and iCloud Keychain can open it."
+                 : "Write the key down. It is shown only once, and it is saved with the next backup. Until that backup is saved, only this iPhone can open the copy. The copy is lost only if you lose both iCloud Keychain and this key.")
         }
         .sheet(isPresented: $showRecovery, onDismiss: { recoveryWords = "" }) {
             RecoveryKeySheet(words: recoveryWords) { showRecovery = false }

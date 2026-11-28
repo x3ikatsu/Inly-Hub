@@ -23,7 +23,7 @@ struct InlyPrivacyClaimsTests {
         check("B1 recovery key round trip", !crashed)
         let sample = InlyBackupCrypto.randomKey()
         var tampered = Array(InlyBackupCrypto.displayRecoveryKey(sample))
-        if let index = tampered.firstIndex(where: { $0 != " " }) {
+        if let index = tampered.lastIndex(where: { $0 != " " }) {
             tampered[index] = tampered[index] == "0" ? "1" : "0"
         }
         check("B1 bad checksum is rejected", InlyBackupCrypto.recoveryKey(from: String(tampered)) == nil)
@@ -45,7 +45,13 @@ struct InlyPrivacyClaimsTests {
         check("M4 roles and dates survive", opened?.chats.first?.lines.first?.role == "me" && opened?.journal.first?.source == "manual")
         check("M3 prefs survive the seal", opened?.prefs == snap.prefs)
         check("wrong key does not open", InlyBackupCrypto.open(box ?? Data(), key: InlyBackupCrypto.randomKey(), revision: snap.revision) == nil)
+        check("M7 revision ignores a fast clock", InlyBackupCrypto.nextRevision(highWater: 4) == 5)
         check("M7 older revision is refused", !InlyBackupCrypto.accepts(revision: 2, highWater: 3))
+        let healthChat = InlyBackupChat(title: "Health", startedAt: Date(timeIntervalSince1970: 10), lines: [InlyBackupLine(role: "inly", text: "From Apple Health on this iPhone: slept 5 h.", date: Date(timeIntervalSince1970: 11))])
+        let plainChat = InlyBackupChat(title: "Hello", startedAt: Date(timeIntervalSince1970: 12), lines: [InlyBackupLine(role: "me", text: "hello", date: Date(timeIntervalSince1970: 13))])
+        check("health chat is left out of the backup", InlyBackupCrypto.withoutHealthChats([healthChat, plainChat]) == [plainChat])
+        let unsetSeen = InlyBackupOptIn.migrate(InlyBackupInstall(enabled: nil, noticeSeen: true))
+        check("H5 a missing setting stays off", !unsetSeen.enabled && !unsetSeen.uploads)
         check("M7 same revision is kept", InlyBackupCrypto.accepts(revision: 3, highWater: 3))
         check("H1 empty backup does not replace a record", !InlyBackupCrypto.shouldUpload(localEmpty: true, serverHasRecord: true))
         check("H1 a real backup may upload", InlyBackupCrypto.shouldUpload(localEmpty: false, serverHasRecord: true))
@@ -106,7 +112,8 @@ struct InlyPrivacyClaimsTests {
         check("29 days stays in the backup", InlyForgotten.includeInBackup(forgottenAt: now.addingTimeInterval(-29 * 24 * 60 * 60), now: now))
         check("L4 31 days leaves the backup", !InlyForgotten.includeInBackup(forgottenAt: now.addingTimeInterval(-31 * 24 * 60 * 60), now: now))
         var buffer: [UInt8] = [1, 2, 3, 4]
-        check("L1 wipe zeroes the original buffer", InlyKeyWipe.wipe(&buffer) && buffer.isEmpty)
+        let zeroed = InlyKeyWipe.zeroInPlace(&buffer)
+        check("L1 zeroes the same buffer", zeroed == [0, 0, 0, 0] && buffer == [0, 0, 0, 0])
 
         if failed == 0 { print("ALL PASS") } else { print("FAILED \(failed)"); exit(1) }
     }

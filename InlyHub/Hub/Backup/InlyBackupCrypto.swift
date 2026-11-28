@@ -65,7 +65,7 @@ nonisolated enum InlyBackupCrypto {
         return data
     }
 
-    static func nextRevision(highWater: Int, now: Int) -> Int { max(highWater + 1, now) }
+    static func nextRevision(highWater: Int) -> Int { highWater + 1 }
 
     static func accepts(revision: Int, highWater: Int) -> Bool { revision >= highWater }
 
@@ -75,6 +75,24 @@ nonisolated enum InlyBackupCrypto {
 
     static func mayUpload(enabled: Bool, noticeSeen: Bool, pendingDelete: Bool) -> Bool {
         enabled && noticeSeen && !pendingDelete
+    }
+
+    /// A chat or journal line that quotes an Apple Health reading. Those lines stay on this iPhone.
+    static func quotesHealth(_ text: String) -> Bool {
+        let markers = [
+            "Apple Health on this iPhone",
+            "From Apple Health",
+            "Here's what this iPhone has:"
+        ]
+        return markers.contains { text.localizedCaseInsensitiveContains($0) }
+    }
+
+    static func withoutHealthChats(_ chats: [InlyBackupChat]) -> [InlyBackupChat] {
+        chats.filter { chat in !chat.lines.contains { quotesHealth($0.text) } }
+    }
+
+    static func withoutHealthJournal(_ rows: [InlyBackupJournal]) -> [InlyBackupJournal] {
+        rows.filter { !quotesHealth($0.text) }
     }
 
     static func seal(_ snapshot: InlyBackupSnapshot, key: SymmetricKey) -> Data? {
@@ -144,7 +162,8 @@ nonisolated enum InlyBackupCrypto {
     }
 
     static func checksum(_ data: Data) -> Int {
-        Int(SHA256.hash(data: data).first ?? 0) & 31
+        let digest = Array(SHA256.hash(data: data))
+        return Int(digest.first ?? 0) & 31
     }
 
     private static func normalizeRecovery(_ display: String) -> String {
@@ -194,7 +213,7 @@ nonisolated struct InlyBackupChoice: Equatable {
 
 nonisolated enum InlyBackupOptIn {
     static func migrate(_ install: InlyBackupInstall) -> InlyBackupChoice {
-        if install.noticeSeen, install.enabled != false {
+        if install.noticeSeen, install.enabled == true {
             return InlyBackupChoice(enabled: true, noticeSeen: true, uploads: true)
         }
         if install.noticeSeen {
@@ -265,14 +284,19 @@ nonisolated enum InlyBackupDecisions {
     }
 }
 
-enum InlyKeyWipe {
-    /// Zeroes the caller's buffer. Returns true only when those same bytes are now zero.
+nonisolated enum InlyKeyWipe {
+    /// Zeroes this buffer in place. Returns the buffer so a test can see the zeros before it is dropped.
+    static func zeroInPlace(_ bytes: inout [UInt8]) -> [UInt8] {
+        for index in bytes.indices { bytes[index] = 0 }
+        return bytes
+    }
+
     static func wipe(_ bytes: inout [UInt8]) -> Bool {
         guard !bytes.isEmpty else { return false }
-        for index in bytes.indices { bytes[index] = 0 }
-        let cleared = bytes.allSatisfy { $0 == 0 }
+        let cleared = zeroInPlace(&bytes)
+        let ok = cleared.count == bytes.count && cleared.allSatisfy { $0 == 0 }
         bytes.removeAll()
-        return cleared
+        return ok
     }
 }
 

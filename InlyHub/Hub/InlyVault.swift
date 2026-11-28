@@ -11,7 +11,7 @@ import UIKit
 #endif
 
 /// The only in-memory copy of the vault key. `wipe` zeroes this buffer, not a copy.
-final class InlyKeyBuffer: @unchecked Sendable {
+nonisolated final class InlyKeyBuffer: @unchecked Sendable {
     private var bytes: [UInt8]
     init(_ data: Data) { bytes = [UInt8](data) }
     func copy() -> Data { Data(bytes) }

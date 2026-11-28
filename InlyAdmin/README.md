@@ -18,7 +18,7 @@ Admin-only, in this folder (never compiled into the public InlyHub target):
 | The SI · Admin chip on the home feed, `#error` guard if built without `INLY_ADMIN` | `InlyAdmin/AdminHooks.swift` |
 | Flipped app icon (`AdminAppIcon`) | `InlyAdmin/AdminAssets.xcassets` |
 | Bundle ID `com.inly.hub.admin` (+ `com.inly.hub.admin.widgets`), display name "Inly Admin", own build number, `SKIP_INSTALL = YES`, `INLY_ADMIN` compile flag | `InlyAdmin.xcodeproj` |
-| Bonjour `_inlyadmin._tcp` + Local Network text added to the public Info.plist at build time; `ITSAppUsesNonExemptEncryption` removed | "Admin Info.plist additions" build phase |
+| Bonjour `_inlyadmin._tcp` + Local Network text added to the public Info.plist at build time; `ITSAppUsesNonExemptEncryption` is left as `false` | "Admin Info.plist additions" build phase |
 
 The only hook in shared code is one `#if INLY_ADMIN` block in `InlyHub/Hub/HubRootView.swift`. The public target never
 defines `INLY_ADMIN`, so the public app compiles exactly as before.
