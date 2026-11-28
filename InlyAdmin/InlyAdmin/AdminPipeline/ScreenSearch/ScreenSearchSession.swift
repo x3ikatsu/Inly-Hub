@@ -382,6 +382,17 @@ private final class DisplayLinkProxy: NSObject {
 }
 
 enum ScreenSearchIndexer {
+    /// Every visible string on screen, taken before the Search tab covers it.
+    static func snapshot() -> [ScreenSearchHit] {
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return [] }
+        var collected: [ScreenSearchHit] = []
+        var visited = Set<ObjectIdentifier>()
+        for window in scene.windows where !window.isHidden && !(window is ScreenSearchPassthroughWindow) && !isKeyboardWindow(window) {
+            walk(window, query: "\u{0}", ignoring: nil, visited: &visited, into: &collected)
+        }
+        return dedup(collected)
+    }
+
     static func hits(query: String, ignoring ignore: UIView?) -> [ScreenSearchHit] {
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !needle.isEmpty else { return [] }
@@ -442,7 +453,7 @@ enum ScreenSearchIndexer {
         if view === ignore { return }
         if view.isHidden || view.alpha < 0.04 { return }
         if view is UITabBar || view is UINavigationBar { return }
-        if let text = extract(from: view), text.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil {
+        if let text = extract(from: view), query == "\u{0}" || text.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil {
             hits.append(ScreenSearchHit(text: text, rect: rect(of: view), view: view))
         }
         // SwiftUI often exposes visible text as accessibility elements that are not UIViews.
@@ -453,7 +464,7 @@ enum ScreenSearchIndexer {
                 } else if let obj = item as? NSObject {
                     let label = obj.accessibilityLabel ?? (obj.accessibilityValue as? String) ?? obj.accessibilityAttributedLabel?.string ?? ""
                     if !label.isEmpty, !skipLabels.contains(label),
-                       label.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil {
+                       query == "\u{0}" || label.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil {
                         let frame = obj.accessibilityFrame
                         if !frame.isNull, !frame.isEmpty {
                             hits.append(ScreenSearchHit(text: label, rect: frame, view: view))

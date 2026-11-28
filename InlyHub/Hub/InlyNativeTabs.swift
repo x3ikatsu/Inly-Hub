@@ -13,6 +13,11 @@ struct InlyTabShell<Content: View>: View {
     /// Hides the tab bar (e.g. while the companion covers the hub).
     var hideBar: Bool
     @ViewBuilder var content: () -> Content
+    #if INLY_ADMIN
+    /// 271078: the system search field for the Search tab lives on the TabView (bottom of the screen, like Apple Music).
+    @Bindable private var adminSearch = AdminSearchTab.shared
+    @FocusState private var adminSearchFocused: Bool
+    #endif
     /// nav-photos: iOS's own minimize-on-scroll state, mirrored from the (invisible) system bar.
     @State private var systemMini = false
     /// A tap on the minimized circle opens the bar until iOS changes its state again.
@@ -75,10 +80,18 @@ struct InlyTabShell<Content: View>: View {
     var body: some View {
         TabView(selection: selection) {
             #if INLY_ADMIN
-            Tab("LUV", image: "LuvTab", value: HubTab.luv) { page(.luv) }
-            Tab("Home", systemImage: "house.fill", value: HubTab.home) { page(.home) }
+            Tab(value: AdminTabID.hub(.luv)) { page(.luv) } label: { Label { Text("LUV") } icon: { adminHouseIcon(.luv, "LuvTab") } }
+            Tab("Home", systemImage: "house.fill", value: AdminTabID.hub(.home)) { page(.home) }
                 .badge(model.badge ? Text("") : nil)
-            Tab("H3r", image: "HerTab", value: HubTab.her) { page(.her) }
+            Tab(value: AdminTabID.hub(.her)) { page(.her) } label: { Label { Text("H3r") } icon: { adminHouseIcon(.her, "HerTab") } }
+            // 271078: Search is its own tab, the way Apple Music does it. The system draws the magnifier
+            // beside the tab capsule and the field at the bottom.
+            Tab("Search", systemImage: "magnifyingglass", value: AdminTabID.search, role: .search) {
+                AdminSearchScreen(ownsField: false)
+                    .toolbarVisibility(hideBar ? .hidden : .visible, for: .tabBar)
+                    .toolbarBackground(HubTheme.nav, for: .tabBar)
+                    .toolbarBackgroundVisibility(.visible, for: .tabBar)
+            }
             #else
             // Public (Ry t810u/t816u, #690008 everywhere): the glass lens lifts any tint to at least ~#8A3A3A (a
             // tint sweep from #300000 to #8B0D16 never got within ΔE2000 10 of #690008). So the SELECTED tab's icon is
@@ -90,6 +103,19 @@ struct InlyTabShell<Content: View>: View {
             #endif
         }
         .tint(Self.selectedTint)
+        #if INLY_ADMIN
+        .searchable(text: $adminSearch.query, prompt: "Find on this screen")
+        .searchFocused($adminSearchFocused)
+        .task(id: adminSearch.isOpen) {
+            guard adminSearch.isOpen else { return }
+            for delay in [0.2, 0.5, 1.0, 1.8] {
+                try? await Task.sleep(for: .seconds(delay))
+                if adminSearch.isOpen, !adminSearchFocused {
+                    adminSearchFocused = true
+                }
+            }
+        }
+        #endif
         .tabBarMinimizeBehavior(.onScrollDown)
         // pub-profile-popover (Ry, 18 Nov 18:05: "remove the section above the main nav, 'your profile' i don't like
         // it, also the home hold menu should be liquid glass"): no accessory on Home any more. Holding the Home tab
@@ -104,11 +130,18 @@ struct InlyTabShell<Content: View>: View {
                 HomeTabHold(model: model).frame(width: 0, height: 0).accessibilityHidden(true)
             }
         }
-        .background(SystemTabBarMirror(hide: !Self.useSystemBar) { mini in
+        .background(SystemTabBarMirror(hide: {
+            #if INLY_ADMIN
+            false
+            #else
+            !Self.useSystemBar
+            #endif
+        }()) { mini in
             if mini != systemMini { systemMini = mini }
             forcedOpen = false
         }.frame(width: 0, height: 0).accessibilityHidden(true))
         .overlay {
+            #if !INLY_ADMIN
             if !Self.useSystemBar, !hideBar {
                 GeometryReader { g in
                     // 271059 #10 (Ry t1008u: "remove the grey haze at the bottom of the screen in the public app"):
@@ -126,10 +159,39 @@ struct InlyTabShell<Content: View>: View {
                 .ignoresSafeArea(.keyboard)
                 .transition(.opacity)
             }
+            #endif
         }
         .onAppear { model.refreshProfile() }
     }
 
+    #if INLY_ADMIN
+    @ViewBuilder
+    private func adminHouseIcon(_ tab: HubTab, _ name: String) -> some View {
+        if model.tab == tab, !AdminSearchTab.shared.isOpen, let red = UIImage(named: name)?.withTintColor(UIColor(red: 105 / 255, green: 0, blue: 8 / 255, alpha: 1), renderingMode: .alwaysOriginal) {
+            Image(uiImage: red)
+        } else {
+            Image(name)
+        }
+    }
+
+    private var selection: Binding<AdminTabID> {
+        Binding(
+            get: { AdminSearchTab.shared.isOpen ? .search : .hub(model.tab) },
+            set: { next in
+                switch next {
+                case .search:
+                    HubHaptics.select()
+                    AdminSearchTab.shared.open()
+                case .hub(let tab):
+                    if AdminSearchTab.shared.isOpen { AdminSearchTab.shared.close("tab tapped: \(tab.rawValue)") }
+                    guard tab != model.tab || model.luvSplit != nil || model.sheet != nil else { return }
+                    HubHaptics.select()
+                    model.select(tab)
+                }
+            }
+        )
+    }
+    #else
     private var selection: Binding<HubTab> {
         Binding(
             get: { model.tab },
@@ -144,6 +206,7 @@ struct InlyTabShell<Content: View>: View {
             }
         )
     }
+    #endif
 
     /// Only the selected tab builds the hub, so hidden tabs never run a second copy of the
     /// feed or Bloodbook's Metal sky.
