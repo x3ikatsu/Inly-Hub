@@ -399,7 +399,7 @@ class RigorousCase: XCTestCase {
     /// Sends one Inly SI message in the chat and returns the newest answer text it can read.
     func ask(_ prompt: String, waitFor needle: String? = nil, timeout: TimeInterval = 45) -> String {
         let before = Set(app.staticTexts.allElementsBoundByIndex.prefix(400).map(\.label))
-        let field = app.descendants(matching: .any).matching(NSPredicate(format: "placeholderValue == %@", "Ask Inly SI")).firstMatch
+        let field = app.descendants(matching: .any).matching(NSPredicate(format: "placeholderValue == %@ OR placeholderValue == %@", "Message Inly SI", "Ask Inly SI")).firstMatch
         type(field, prompt, "Inly SI message field")
         step("tap", "Send", expect: "message sent") {
             let sends = app.buttons.matching(NSPredicate(format: "label == %@", "Send")).allElementsBoundByIndex

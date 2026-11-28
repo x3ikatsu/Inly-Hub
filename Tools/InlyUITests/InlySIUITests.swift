@@ -202,7 +202,7 @@ final class InlySIUITests: XCTestCase {
                                "-inlyForceAI", "rules", "-inlyMapsTravelTimes", "YES", "-inlyCleanChat", "YES"]
         app.launch()
         XCTAssertTrue(app.buttons["Back"].waitForExistence(timeout: 90), "chat did not open")
-        let field = app.descendants(matching: .any).matching(NSPredicate(format: "placeholderValue == %@", "Ask Inly SI")).firstMatch
+        let field = app.descendants(matching: .any).matching(NSPredicate(format: "placeholderValue == %@ OR placeholderValue == %@", "Message Inly SI", "Ask Inly SI")).firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 20), "chat field missing")
         func send(_ text: String) {
             for _ in 0..<4 {
@@ -296,7 +296,7 @@ final class InlySIUITests: XCTestCase {
                 app.tap()
             }
         }
-        let field = app.descendants(matching: .any).matching(NSPredicate(format: "placeholderValue == %@", "Ask Inly SI")).firstMatch
+        let field = app.descendants(matching: .any).matching(NSPredicate(format: "placeholderValue == %@ OR placeholderValue == %@", "Message Inly SI", "Ask Inly SI")).firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 20), "chat field missing")
         field.tap()
         field.typeText("I have work at 9, when should I leave?")
@@ -345,7 +345,7 @@ final class InlySIUITests: XCTestCase {
                 app.tap()
             }
         }
-        let field = app.descendants(matching: .any).matching(NSPredicate(format: "placeholderValue == %@", "Ask Inly SI")).firstMatch
+        let field = app.descendants(matching: .any).matching(NSPredicate(format: "placeholderValue == %@ OR placeholderValue == %@", "Message Inly SI", "Ask Inly SI")).firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 20), "chat field missing")
         field.tap()
         field.typeText("I have work at 9 am, its a 20 min walk. When should i start heading out?")
@@ -627,6 +627,28 @@ final class InlySIUITests: XCTestCase {
         XCTAssertFalse(app.searchFields.firstMatch.exists, "still on Search after tapping Home")
         bar.buttons["Search"].tap()
         XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 8), "Search did not stay available")
+    }
+
+    /// Public chat chrome: the pill, the + menu, Inly SI's bubble, and the system Photos sheet.
+    func testCompanionChatChrome() {
+        let app = launch(["-inlySIFirstUse", "NO", "-inlyDemoRule", "YES", "-inlyChatReaction", "ok"])
+        let field = app.descendants(matching: .any).matching(NSPredicate(format: "placeholderValue == %@", "Message Inly SI")).firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 90), "Message Inly SI field missing")
+        let mic = app.buttons["chat.mic"]
+        XCTAssertTrue(mic.waitForExistence(timeout: 10), "mic missing")
+        XCTAssertEqual(mic.label, "Dictate")
+        XCTAssertTrue(app.descendants(matching: .any)["chat.bubble.inly"].waitForExistence(timeout: 10), "Inly SI bubble missing")
+        XCTAssertTrue(app.descendants(matching: .any)["chat.bubble.reaction"].waitForExistence(timeout: 5), "reaction missing inside the bubble")
+        let attach = app.buttons["chat.attach"]
+        XCTAssertEqual(attach.label, "Attach")
+        attach.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["chat.attachPopover"].waitForExistence(timeout: 5), "attachment menu missing")
+        XCTAssertTrue(app.buttons["chat.attach.photos"].exists, "Photos missing")
+        XCTAssertTrue(app.buttons["chat.attach.files"].exists, "Files missing")
+        app.buttons["chat.attach.photos"].tap()
+        let sheet = app.sheets.firstMatch
+        let cancel = app.buttons["Cancel"]
+        XCTAssertTrue(sheet.waitForExistence(timeout: 8) || cancel.waitForExistence(timeout: 2), "Photos sheet did not open")
     }
 }
 
