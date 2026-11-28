@@ -8,7 +8,7 @@ import Foundation
 import Security
 #endif
 
-enum InlySecureEnclaveStore {
+nonisolated enum InlySecureEnclaveStore {
     private static let service = "com.inly.hub.vault"
     private static let tokenAccount = "inly.hmac.se.v1"
 

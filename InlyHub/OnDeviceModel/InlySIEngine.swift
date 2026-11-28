@@ -12,6 +12,7 @@ import os
 enum InlySIEngine {
     /// Free memory the app must have before loading the model (~0.95 GB resident, ~1.25 GB peak while writing).
     static let minAvailableBytes: UInt64 = 1_600 * 1_024 * 1_024
+    nonisolated static let log = Logger(subsystem: "com.inly.hub", category: "InlySI")
 
     /// Set when loading failed or the system warned about memory; Basic answers for the rest of this launch.
     private(set) static var disabledReason: String?
@@ -82,6 +83,11 @@ enum InlySIEngine {
             MainActor.assumeIsolated { disable("memory warning") }
         }
     }
+}
+
+extension Notification.Name {
+    /// Posted when the on-device model becomes available or pauses, so chat can pick Basic or Inly SI again.
+    static let inlySIAvailabilityChanged = Notification.Name("inly.si.availabilityChanged")
 }
 
 /// Load flag readable from the main actor without awaiting the engine actor.

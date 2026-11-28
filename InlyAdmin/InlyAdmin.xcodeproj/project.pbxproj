@@ -50,7 +50,6 @@
 				InlyHub-DeviceTest.entitlements,
 				InlyHub.entitlements,
 				PrivacyInfo.xcprivacy,
-				OnDeviceModel/InlySIModel.bundle,
 				Daily/DailyViews.swift,
 				Hub/CompanionView.swift,
 				Hub/FutureSelfView.swift,

@@ -52,12 +52,12 @@ enum InlyModelCopy {
 
 /// The only red. #690008. Logo, glows, and accents. Text, selected tabs, and control tints stay white or grey:
 /// this red is about 1.6:1 on black.
-enum InlyCrimson {
+nonisolated enum InlyCrimson {
     static let redChannel = 105.0 / 255.0
     static let greenChannel = 0.0
     static let blueChannel = 8.0 / 255.0
-    static var brand: Color { Color(red: redChannel, green: greenChannel, blue: blueChannel) }
-    static var uiColor: UIColor { UIColor(red: redChannel, green: greenChannel, blue: blueChannel, alpha: 1) }
+    static let brand = Color(red: redChannel, green: greenChannel, blue: blueChannel)
+    static let uiColor = UIColor(red: redChannel, green: greenChannel, blue: blueChannel, alpha: 1)
 }
 
 enum HubTheme {

@@ -379,7 +379,7 @@ enum InlySealedStore {
 
 
 #if !INLY_ADMIN
-enum InlyVaultSeal {
+nonisolated enum InlyVaultSeal {
     enum Opened { case legacy, wrapped(Data), failed }
 
     static func openStored(service: String, account: String) -> Opened? {
