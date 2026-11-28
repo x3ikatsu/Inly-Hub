@@ -99,9 +99,9 @@ struct PrivacyPolicyView: View {
             title: "Our approach",
             paragraphs: [
                 "Inly SI is IBM Granite 4.0 Micro, fine-tuned by Inly, running entirely on this iPhone, with a rule-based Basic fallback. Apple's on-device language model is not Inly SI's engine. What you say is not sold, shared, or used for ads. Inly does not run a cloud AI for those replies.",
-                "Journal, chats, and profile are stored on this iPhone with SwiftData. That store has CloudKit turned off. Those files use complete file protection and are excluded from backup. Preferences and session metadata that the app seals use AES-256-GCM with a key kept in the iPhone Keychain for this device only, available after the first unlock, and not synced. There is no Secure Enclave key for that data, and this app does not offer a Recovery Key. The public app has no iCloud entitlement. Do not read this as a claim that every file on the phone is end-to-end encrypted.",
+                "Journal and chats are stored on this iPhone with SwiftData. That store has CloudKit turned off. Application Support and Documents, which hold those files, use complete file protection and are excluded from iPhone backups. Preferences and session metadata that the app seals use AES-256-GCM with a key kept in the iPhone Keychain for this device only, available after the first unlock, and not synced. Saved places, learned routes, and the Maps switch are kept in the app’s settings store, which iOS can include in a device backup. There is no Secure Enclave key for Inly’s data. The public app has no iCloud entitlement and no Recovery Key.",
                 "Before the hub is shown, Inly asks for Face ID or the device passcode. That check is Apple's. Inly does not receive your face, fingerprint, or passcode. After the app has been in the background for a short time, it asks again.",
-                "The app does not include advertising or a crash reporter that sends data to Inly. You can choose Always, Ask each time, or Off for tools such as Apple Health, Photos, Camera, and the microphone. Those choices stay on this iPhone. Some features do send a limited request to Apple when you turn them on. Those are described below. A privacy-relay path exists for outbound requests, but this copy does not ship a relay list, so those requests go directly unless a list is installed later."
+                "The app does not include advertising or a crash reporter that sends data to Inly. You can choose Always, Ask each time, or Off for tools such as Apple Health, Photos, Camera, and the microphone. Those choices stay on this iPhone. Some features send a limited request to Apple when you turn them on. Those are described below."
             ]
         ),
         Section(
@@ -145,25 +145,26 @@ struct PrivacyPolicyView: View {
         Section(
             title: "Location",
             paragraphs: [
-                "Location is off until you turn on Apple Maps travel times. While the app is open, a trip's start and destination go to Apple so it can return a travel time. A nearby-place search sends a place type, such as a park, and a rough location. Inly does not sell that location or use it for ads."
+                "Apple Maps travel times and the calm map are off until you turn them on. When they are on, and only while you are using the app, a trip’s start and destination, place names, and a rough location go to Apple so it can return a travel time or nearby places. Inly does not sell that location or use it for ads."
             ]
         ),
         Section(
             title: "What can leave this iPhone",
             paragraphs: [
                 "Calendar and Reminders are read only if you turn them on for For you. Event names, times, and reminder titles stay on this iPhone.",
-                "Apple Music is read only if you allow it, so Bloodbook and Calm can follow what is playing and so Inly SI can play, pause, skip, or queue when you ask. Inly does not change your library unless you say yes.",
-                "The microphone is used for dictation, and, if you turn it on, so Bloodbook and Calm can react to music in the room. Speech is turned into text on this iPhone. If you also turn on song recognition, a fingerprint of the audio is made on this iPhone and only that fingerprint is sent to Apple to name the song. The recording itself is not sent.",
+                "Apple Music is off until you allow it. Playback, streaming, and playlist changes go through Apple Music. Bloodbook and Calm can follow what is playing, and Inly SI can play, pause, skip, or queue when you ask. Inly does not change your library unless you say yes.",
+                "The microphone is used if you dictate, and, if you turn it on, so Bloodbook and Calm can react to music in the room. Speech is turned into text on this iPhone. Song recognition that uses Apple’s worldwide catalog is off until you turn it on. It makes a fingerprint on this iPhone and sends only that fingerprint to Apple to name the song. The recording itself is not sent.",
+                "The camera is used only if you take a photo or scan a page to share in the companion. The photo library is used only if you pick a photo or video to attach. That media stays on this iPhone.",
                 "Focus status is read only to tell when Work Focus has ended. It stays on this iPhone.",
-                "Apple Health samples you allow are used on this iPhone. They are not sold and are not sent to Inly.",
-                "A path exists to send some outbound requests through relays Inly would run. No relay list ships in this copy, so those requests go directly. This policy will be updated when that path is actually in use."
+                "Reminders for Future Self, the Monday Bloodbook check-in, and Work Focus are scheduled on this iPhone. Inly does not use a remote push service. Lock-screen Live Activities for a breathing session, Bloodbook, or the Monday check-in are drawn on this iPhone. Siri can ask Inly SI about the screen you are on only if you turn that on in Settings. That request stays on this iPhone and does not include your journal or Apple Health unless you have already allowed them.",
+                "Apple Health samples you allow are used on this iPhone. They are not sold and are not sent to Inly."
             ]
         ),
         Section(
             title: "What we do not collect",
             paragraphs: [
                 "The app does not use advertising identifiers. It does not read your contacts. Photos and the camera are used only when you attach or take a picture for the companion; that media stays on this iPhone. Sign in with Apple, if you use it, is handled by Apple and can share your name, not your email. That name is saved on this iPhone and is not sent to Inly.",
-                "Some switches in Settings, such as Notifications and Sounds, are on-screen controls only in the current app. The app does not request permission to send you push notifications."
+                "The app can ask permission to schedule notifications on this iPhone. Those notifications are local. Inly does not send remote pushes."
             ]
         ),
         Section(
@@ -184,7 +185,7 @@ struct PrivacyPolicyView: View {
             title: "Deleting your data",
             paragraphs: [
                 "Clear chat in Settings archives the current conversation to History and starts a new one. It does not erase History. You can delete individual chats from History and journal entries from your profile.",
-                "Delete all my data in Settings permanently erases your chats, History, journal, profile, learning notes, and the app preferences Inly Hub stores on this iPhone, after you confirm. It does not delete information you saved to Apple Health. To remove or change that Health data, use the Health app.",
+                "Delete all my data in Settings permanently erases your chats, History, journal, profile, learning notes, and the app preferences Inly Hub stores on this iPhone, after you confirm. Deleting a memory is immediate and permanent. There is no waiting period and no way to undo it inside Inly. It does not delete information you saved to Apple Health. To remove or change that Health data, use the Health app.",
                 "You can also revoke Inly’s Health access in the iPhone Settings app, under Privacy & Security > Health.",
                 "Deleting the Inly Hub app from your iPhone removes the app’s local database and settings on that device. It does not automatically delete information you saved to Apple Health."
             ]
