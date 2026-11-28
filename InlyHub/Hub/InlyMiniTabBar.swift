@@ -181,11 +181,10 @@ struct InlyMiniTabBar: View {
                     Circle().fill(Self.red).frame(width: 7, height: 7).offset(x: 3, y: -2)
                 }
             }
-            Text(Self.name(t))
-                .font(.system(size: NavGlass.labelSize, weight: .medium))
-                .lineLimit(1)
+            // Public Hub is icon-only. The name stays on the accessibility label of the hit target.
         }
         .foregroundStyle(c)
+        .frame(minWidth: 44, minHeight: 44)
     }
     #else
     private var bar: some View {
