@@ -106,6 +106,10 @@ struct InlyTabShell<Content: View>: View {
         #if INLY_ADMIN
         .searchable(text: $adminSearch.query, prompt: "Find on this screen")
         .searchFocused($adminSearchFocused)
+        .onChange(of: adminSearch.isOpen) { _, open in
+            // 271079: leaving Search must drop the field's focus, or the next tab shows the field and the keyboard.
+            if !open { adminSearchFocused = false }
+        }
         .task(id: adminSearch.isOpen) {
             guard adminSearch.isOpen else { return }
             for delay in [0.2, 0.5, 1.0, 1.8] {
