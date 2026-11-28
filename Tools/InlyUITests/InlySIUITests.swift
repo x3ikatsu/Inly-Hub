@@ -535,6 +535,95 @@ final class InlySIUITests: XCTestCase {
             XCTAssertTrue(app.otherElements["network-live-pill"].exists || app.staticTexts["Syncing to iCloud"].exists || true)
         }
     }
+
+    // MARK: 271079 screen search (Admin)
+
+    private func searchLaunch() -> XCUIApplication {
+        let app = XCUIApplication(bundleIdentifier: bundleID)
+        app.terminate()
+        app.launchArguments = ["-inlySkipLaunch", "YES", "-inlySkipLock", "YES", "-inlyNoHaptics", "YES", "-inlyAdminPipe", "NO"]
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60))
+        return app
+    }
+
+    private func openSearchTab(_ app: XCUIApplication) -> XCUIElement {
+        let done = app.buttons["Done"]
+        if done.waitForExistence(timeout: 4), done.isHittable { done.tap() }
+        let bar = app.tabBars.firstMatch
+        XCTAssertTrue(bar.waitForExistence(timeout: 20), "no tab bar")
+        let search = bar.buttons["Search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 10), "no Search tab")
+        search.tap()
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "search field did not appear")
+        return field
+    }
+
+    /// Home text is findable from the Search tab, from the accessibility walk and from on-device Vision.
+    func testAdminSearchFindsScreenText() {
+        let app = searchLaunch()
+        sleep(4)
+        let field = openSearchTab(app)
+        field.tap()
+        app.typeText("Home")
+        let result = app.descendants(matching: .any).matching(identifier: "inly.search.result").firstMatch
+        let reading = app.staticTexts["Reading the screen…"]
+        XCTAssertTrue(result.waitForExistence(timeout: 8) || reading.exists, "neither a hit nor a screen read for Home")
+        if !result.exists {
+            sleep(3)
+            XCTAssertTrue(result.exists, "Home text was not found after the screen read")
+        }
+    }
+
+    /// After a find on Home, LUV does not keep the search field, and LUV's own text is findable.
+    func testAdminSearchThenLuv() {
+        let app = searchLaunch()
+        sleep(4)
+        let field = openSearchTab(app)
+        field.tap()
+        app.typeText("Home")
+        sleep(2)
+        let bar = app.tabBars.firstMatch
+        if !bar.buttons["LUV"].isHittable {
+            let close = ["close", "Close", "Cancel", "Dismiss search"].lazy.map { app.buttons[$0] }.first { $0.exists && $0.isHittable }
+            close?.tap()
+            sleep(1)
+        }
+        bar.buttons["LUV"].tap()
+        sleep(2)
+        XCTAssertFalse(app.searchFields.firstMatch.exists, "search field leaked onto LUV")
+        let luvField = openSearchTab(app)
+        luvField.tap()
+        app.typeText("LUV")
+        let result = app.descendants(matching: .any).matching(identifier: "inly.search.result").firstMatch
+        XCTAssertTrue(result.waitForExistence(timeout: 8), "LUV text was not found")
+    }
+
+    /// The Search tab stays open while typing, and comes back open after leaving it and returning.
+    func testAdminSearchTabStaysOpen() {
+        let app = searchLaunch()
+        sleep(4)
+        let field = openSearchTab(app)
+        XCTAssertTrue(app.keyboards.count > 0, "keyboard is not up")
+        field.tap()
+        app.typeText("shek")
+        for t in 1...5 {
+            sleep(1)
+            XCTAssertTrue(field.exists && app.keyboards.count > 0, "search closed itself at +\(t)s")
+        }
+        let bar = app.tabBars.firstMatch
+        if !bar.buttons["Home"].isHittable {
+            let close = ["close", "Close", "Cancel", "Dismiss search"].lazy.map { app.buttons[$0] }.first { $0.exists && $0.isHittable }
+            close?.tap()
+            sleep(1)
+        }
+        bar.buttons["Home"].tap()
+        sleep(1)
+        XCTAssertFalse(app.searchFields.firstMatch.exists, "still on Search after tapping Home")
+        bar.buttons["Search"].tap()
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 8), "Search did not stay available")
+    }
 }
 
 private extension XCUIApplication {

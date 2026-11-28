@@ -27,11 +27,17 @@ final class AdminSearchTab {
     /// The text that was on the screen the person came from, taken before the Search tab replaced it.
     private(set) var items: [ScreenSearchHit] = []
 
+    /// Bumped on every open/close so a slow screen read can't land in a newer search.
+    private var generation = 0
+    /// True while the screen's pixels are still being read, so "No matches" isn't claimed early.
+    private(set) var reading = false
+
     func open() {
         guard !isOpen else { return }
         items = ScreenSearchIndexer.snapshot()
         query = ""
         isOpen = true
+        readScreen()
         ScreenSearchSession.shared.trace("search tab open items=\(items.count)")
     }
 
@@ -39,11 +45,47 @@ final class AdminSearchTab {
     func prepareForSheet() {
         items = ScreenSearchIndexer.snapshot()
         query = ""
+        readScreen()
         ScreenSearchSession.shared.trace("search sheet prepared items=\(items.count)")
+    }
+
+    /// SwiftUI draws its Text without exposing it to UIKit, so also read what is drawn (Vision, off the main thread).
+    private func readScreen() {
+        generation += 1
+        let mine = generation
+        let frames = ScreenSearchOCR.capture()
+        guard !frames.isEmpty else { reading = false; return }
+        reading = true
+        Task { [weak self] in
+            let lines = await ScreenSearchOCR.recognize(frames)
+            guard let self, self.generation == mine else { return }
+            self.merge(lines, frames: frames)
+            self.reading = false
+        }
+    }
+
+    private func merge(_ lines: [ScreenSearchOCRLine], frames: [ScreenSearchFrame]) {
+        func norm(_ s: String) -> String { s.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil) }
+        var known = items.map { norm($0.text) }
+        let scroll = frames.compactMap(\.scroll).first
+        var added = 0
+        for line in lines {
+            let n = norm(line.text)
+            if known.contains(where: { $0 == n || $0.contains(n) }) { continue }
+            var hit = ScreenSearchHit(text: line.text, rect: line.rect, view: nil)
+            hit.scrollOffsetY = line.scrollOffsetY
+            hit.scroll = scroll
+            items.append(hit)
+            known.append(n)
+            added += 1
+        }
+        ScreenSearchSession.shared.trace("search read screen: \(lines.count) lines, \(added) new, items=\(items.count)")
     }
 
     func close(_ why: String) {
         ScreenSearchSession.shared.trace("search tab close: \(why)")
+        generation += 1
+        reading = false
         isOpen = false
         query = ""
         items = []
@@ -54,7 +96,7 @@ final class AdminSearchTab {
         guard !q.isEmpty else { return [] }
         return items
             .filter { $0.text.range(of: q, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
-            .sorted { ($0.rect.minY, $0.rect.minX) < ($1.rect.minY, $1.rect.minX) }
+            .sorted { ($0.rect.minY + ($0.scrollOffsetY ?? 0), $0.rect.minX) < ($1.rect.minY + ($1.scrollOffsetY ?? 0), $1.rect.minX) }
     }
 }
 
@@ -69,6 +111,7 @@ struct AdminSearchHost: ViewModifier {
 struct AdminSearchScreen: View {
     @Bindable private var search = AdminSearchTab.shared
     @FocusState private var focused: Bool
+    @Environment(\.dismissSearch) private var dismissSearch
     /// Set when the screen is shown in a sheet over the control room (it has no tab bar there). In the tab, the
     /// TabView owns the system search field (bottom of the screen, like Apple Music) and this shows only the results.
     var onDone: (() -> Void)?
@@ -82,7 +125,7 @@ struct AdminSearchScreen: View {
                 let results = search.results
                 if results.isEmpty {
                     if !search.query.trimmingCharacters(in: .whitespaces).isEmpty {
-                        Text("No matches")
+                        Text(search.reading ? "Reading the screen…" : "No matches")
                             .font(AdminTheme.text(15))
                             .foregroundStyle(AdminTheme.muted)
                     }
@@ -131,6 +174,10 @@ struct AdminSearchScreen: View {
             .modifier(OwnField(enabled: ownsField, text: $search.query, focused: $focused))
         }
         .tint(AdminTheme.lineHot)
+        .onDisappear {
+            // Leaving the Search tab ends the system search too, or the next tab (LUV) shows the field at its top.
+            if !ownsField { dismissSearch() }
+        }
         .task {
             guard ownsField else { return }
             // The field takes focus as the screen appears, and again for the first moments while the tab switch
@@ -144,10 +191,14 @@ struct AdminSearchScreen: View {
 
     private func pick(_ hit: ScreenSearchHit) {
         let view = hit.view
+        let scroll = hit.scroll, offsetY = hit.scrollOffsetY
         if let onDone { onDone() } else { search.close("picked result") }
         // The screen it came from is back; scroll to the text if that view is still alive.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
             if let view, view.window != nil { ScreenSearchIndexer.scrollToVisible(view) }
+            else if let scroll, let offsetY, scroll.window != nil {
+                scroll.setContentOffset(CGPoint(x: scroll.contentOffset.x, y: offsetY), animated: true)
+            }
         }
     }
 }

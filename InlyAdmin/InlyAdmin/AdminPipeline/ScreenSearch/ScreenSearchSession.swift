@@ -15,6 +15,9 @@ struct ScreenSearchHit: Identifiable, Equatable {
     var text: String
     var rect: CGRect
     weak var view: UIView?
+    /// The scroll view the line was read from, when Vision found it and the view itself is gone.
+    weak var scroll: UIScrollView?
+    var scrollOffsetY: CGFloat?
 
     init(text: String, rect: CGRect, view: UIView?) {
         if let view {
