@@ -67,7 +67,7 @@ struct InlyHubApp: App {
             .preferredColorScheme(.dark)
             #if !INLY_ADMIN
             .inlyPrivacyCurtain(enabled: lock.unlocked)
-            .modifier(InlyBackupSheets())
+            .modifier(InlyBackupSheets(allowed: lock.unlocked))
             #endif
             .onChange(of: scenePhase, initial: true) { _, phase in
                 lock.scenePhaseChanged(phase)

@@ -63,6 +63,7 @@ enum InlyHubBackup {
     private static let pendingDeleteKey = "inly.hub.backup.pendingDelete"
     private static let pendingEraseKey = "inly.hub.backup.pendingErase"
     private static var runID = 0
+    private static var deleteGeneration = 0
 
     enum Phase: Equatable {
         case off, saved, needsSignIn, unavailable, offline, full, waiting, deleting, deleteFailed, needsRecovery, needsNotice, serverNewer
@@ -109,6 +110,7 @@ enum InlyHubBackup {
 
     static var sheetToShow: InlyBackupUI.Sheet? {
         migrateStoredChoice()
+        guard InlyHubCloudGate.plistAllows else { return nil }
         if !noticeSeen { return .notice }
         if phase == .needsRecovery { return .restore }
         return nil
@@ -127,7 +129,7 @@ enum InlyHubBackup {
         case .deleteFailed: return "The copy is still in iCloud. We'll try again."
         case .needsRecovery: return "Enter your Recovery Key to bring the encrypted copy back."
         case .needsNotice: return "Off. Nothing is copied until you turn it on."
-        case .serverNewer: return "A newer encrypted copy is already in iCloud. This iPhone will catch up."
+        case .serverNewer: return "A newer encrypted copy is already in iCloud, so this iPhone left it as it is."
         }
     }
 
@@ -176,11 +178,11 @@ enum InlyHubBackup {
         }
         let recovery = InlyBackupCrypto.randomKey()
         guard let wrap = InlyBackupCrypto.wrapBackupKey(backup, recovery: recovery) else { return nil }
-        guard writeItem(account: wrapAccount, data: wrap, synchronizable: false) else { return nil }
+        guard writeItem(account: wrapAccount, data: wrap, synchronizable: true) else { return nil }
         return InlyBackupCrypto.displayRecoveryKey(recovery)
     }
 
-    static var hasRecoveryWrap: Bool { readItem(account: wrapAccount, synchronizable: false).data != nil }
+    static var hasRecoveryWrap: Bool { readItem(account: wrapAccount, synchronizable: true).data != nil }
 
     /// Opens the private-database record with the Recovery Key and keeps the backup key in iCloud Keychain.
     static func restore(display: String, in context: ModelContext) async -> Bool {
@@ -209,6 +211,7 @@ enum InlyHubBackup {
             phase = isEnabled ? .needsNotice : .off
             return
         }
+        runID += 1
         let task = UIApplication.shared.beginBackgroundTask(expirationHandler: nil)
         defer { UIApplication.shared.endBackgroundTask(task) }
         let mine = runID
@@ -230,13 +233,15 @@ enum InlyHubBackup {
             phase = .saved
             return
         }
-        let wrap = readItem(account: wrapAccount, synchronizable: false).data
+        let wrap = readItem(account: wrapAccount, synchronizable: true).data
         let sealed = await Task.detached(priority: .utility) { InlyBackupCrypto.seal(snapshot, key: key) }.value
         guard let sealed, mine == runID, isEnabled, !pendingDelete, !pendingErase else { return }
         do {
             try await save(box: sealed, wrap: wrap, revision: revision)
             guard mine == runID, isEnabled, !pendingDelete, !pendingErase else {
-                _ = await deleteRecord()
+                if (pendingDelete || pendingErase) && runID == deleteGeneration {
+                    _ = await deleteRecord()
+                }
                 return
             }
             highWater = revision
@@ -253,6 +258,7 @@ enum InlyHubBackup {
 
     static func turnOff() async {
         runID += 1
+        deleteGeneration = runID
         isEnabled = false
         pendingDelete = true
         phase = .deleting
@@ -271,6 +277,7 @@ enum InlyHubBackup {
     /// Delete all my data: remove the server record and the backup key. Do not upload an empty copy.
     static func eraseRemote() async {
         runID += 1
+        deleteGeneration = runID
         isEnabled = false
         pendingDelete = true
         pendingErase = true
@@ -283,7 +290,7 @@ enum InlyHubBackup {
         }
         guard removed else { phase = .deleteFailed; return }
         deleteItem(account: account, synchronizable: true)
-        deleteItem(account: wrapAccount, synchronizable: false)
+        deleteItem(account: wrapAccount, synchronizable: true)
         pendingDelete = false
         pendingErase = false
         phase = .off
@@ -438,7 +445,9 @@ enum InlyHubBackup {
             do {
                 try await save(box: box, wrap: wrap, revision: revision)
                 guard mine == runID, isEnabled, !pendingDelete, !pendingErase else {
-                    _ = await deleteRecord()
+                    if (pendingDelete || pendingErase) && runID == deleteGeneration {
+                        _ = await deleteRecord()
+                    }
                     return
                 }
                 highWater = revision
@@ -466,20 +475,26 @@ enum InlyHubBackup {
     }
 
     private static func capture(in context: ModelContext, revision: Int, prefs: [InlyPrefBlob]) -> InlyBackupSnapshot {
-        let journal = InlyBackupCrypto.withoutHealthJournal(((try? context.fetch(FetchDescriptor<JournalEntry>())) ?? []).map {
-            InlyBackupJournal(text: $0.text, date: $0.date, source: $0.sourceRaw)
+        let journal = InlyBackupCrypto.withoutHealthJournal(((try? context.fetch(FetchDescriptor<JournalEntry>())) ?? []).compactMap { entry -> InlyBackupJournal? in
+            guard InlyBackupCrypto.backsUp(text: entry.text, tagged: entry.omitsBackup) else { return nil }
+            return InlyBackupJournal(text: entry.text, date: entry.date, source: entry.sourceRaw)
         })
         let sessions = (try? context.fetch(FetchDescriptor<ChatSession>())) ?? []
         let chats = InlyBackupCrypto.withoutHealthChats(sessions.map { session -> InlyBackupChat in
             let sid = session.id
-            let lines = ((try? context.fetch(FetchDescriptor<ChatMessage>(predicate: #Predicate { $0.sessionID == sid }))) ?? []).map {
-                InlyBackupLine(role: $0.roleRaw, text: $0.text, date: $0.date)
+            let lines = ((try? context.fetch(FetchDescriptor<ChatMessage>(predicate: #Predicate { $0.sessionID == sid }))) ?? []).compactMap { message -> InlyBackupLine? in
+                guard InlyBackupCrypto.backsUp(text: message.text, tagged: message.omitsBackup) else { return nil }
+                return InlyBackupLine(role: message.roleRaw, text: message.text, date: message.date)
             }
             return InlyBackupChat(title: session.title, startedAt: session.startedAt, lines: lines)
         })
         let now = Date()
-        let memories = MemoryNoteStore.exportAll(in: context).filter { InlyForgotten.includeInBackup(forgottenAt: $0.forgottenAt, now: now) }
-        let learned = NoteKeeper.exportAll(in: context).filter { InlyForgotten.includeInBackup(forgottenAt: $0.forgottenAt, now: now) }
+        let memories = MemoryNoteStore.exportAll(in: context).filter {
+            InlyForgotten.includeInBackup(forgottenAt: $0.forgottenAt, now: now) && InlyBackupCrypto.backsUp(text: $0.text, tagged: false)
+        }
+        let learned = NoteKeeper.exportAll(in: context).filter {
+            InlyForgotten.includeInBackup(forgottenAt: $0.forgottenAt, now: now) && InlyBackupCrypto.backsUp(text: $0.text, tagged: false)
+        }
         return InlyBackupSnapshot(revision: revision, savedAt: .now, journal: journal, chats: chats, memories: memories, learned: learned, prefs: prefs)
     }
 
@@ -508,11 +523,15 @@ enum InlyHubBackup {
             }
         }
         for memory in snapshot.memories where !memory.text.isEmpty {
+            let existing = MemoryNoteStore.exportAll(in: context)
+            if existing.contains(where: { $0.text == memory.text }) { continue }
             let note = MemoryNote(text: memory.text, sourceRef: "backup")
             note.forgottenAt = memory.forgottenAt
             context.insert(note)
         }
         for memory in snapshot.learned where !memory.text.isEmpty {
+            let existing = NoteKeeper.exportAll(in: context)
+            if existing.contains(where: { $0.text == memory.text }) { continue }
             let note = CompanionNote(text: memory.text, kind: NoteKind(rawValue: memory.kind ?? "") ?? .topic)
             note.forgottenAt = memory.forgottenAt
             context.insert(note)
@@ -597,10 +616,11 @@ enum InlyForgottenPurge {
 }
 
 struct InlyBackupSheets: ViewModifier {
+    var allowed: Bool = true
     func body(content: Content) -> some View {
         content.sheet(item: Binding(
-            get: { InlyBackupUI.shared.sheet.map(SheetBox.init) },
-            set: { InlyBackupUI.shared.sheet = $0?.sheet }
+            get: { allowed ? InlyBackupUI.shared.sheet.map(SheetBox.init) : nil },
+            set: { if allowed { InlyBackupUI.shared.sheet = $0?.sheet } }
         )) { box in
             switch box.sheet {
             case .notice: InlyBackupNotice()
@@ -691,7 +711,7 @@ struct RecoveryKeySheet: View {
             Text("Recovery Key")
                 .font(.inly(22, weight: .semibold))
                 .foregroundStyle(HubTheme.fg)
-            Text("Write this down. It is shown only now. The encrypted copy can be opened with your iCloud Keychain, or with this key. It is lost only if you lose both.")
+            Text("Write this down. It is shown only now, in groups. It opens the encrypted copy together with iCloud Keychain once this backup has been saved. The copy is lost only if you lose both.")
                 .font(.inly(15))
                 .foregroundStyle(HubTheme.muted)
             if hidden {
@@ -699,7 +719,11 @@ struct RecoveryKeySheet: View {
                     .font(.inly(15))
                     .foregroundStyle(HubTheme.muted)
             } else {
-                SecureRecoveryLine(text: words)
+                Text(words)
+                    .font(.system(.body, design: .monospaced))
+                    .foregroundStyle(HubTheme.fg)
+                    .textSelection(.disabled)
+                    .privacySensitive()
             }
             Button(copied ? "Copied on this iPhone. It expires in a moment." : "Copy for 30 seconds on this iPhone") {
                 UIPasteboard.general.setItems(
@@ -722,18 +746,51 @@ struct RecoveryKeySheet: View {
     }
 }
 
-/// A secure field is left out of screenshots and the app-switcher snapshot.
-private struct SecureRecoveryLine: UIViewRepresentable {
-    var text: String
-    func makeUIView(context: Context) -> UITextField {
-        let field = UITextField()
-        field.isSecureTextEntry = true
-        field.isUserInteractionEnabled = false
-        field.font = .monospacedSystemFont(ofSize: 17, weight: .regular)
-        field.textColor = .white
-        field.text = text
-        return field
+struct RecentlyForgottenView: View {
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+    @State private var saved: [MemoryNote] = []
+    @State private var learned: [CompanionNote] = []
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if saved.isEmpty && learned.isEmpty {
+                    Text("Nothing forgotten in the last 30 days.")
+                        .foregroundStyle(HubTheme.muted)
+                }
+                ForEach(saved, id: \.id) { note in
+                    row(note.text) { MemoryNoteStore.restore(note, in: context); reload() }
+                }
+                ForEach(learned, id: \.id) { note in
+                    row(note.text) { NoteKeeper.restore(note, in: context); reload() }
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(HubTheme.bg)
+            .navigationTitle("Recently forgotten")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") { dismiss() }.foregroundStyle(HubTheme.fg)
+                }
+            }
+        }
+        .onAppear { reload() }
     }
-    func updateUIView(_ field: UITextField, context: Context) { field.text = text }
+
+    private func row(_ text: String, restore: @escaping () -> Void) -> some View {
+        HStack {
+            Text(text).foregroundStyle(HubTheme.fg).lineLimit(2)
+            Spacer()
+            Button("Restore", action: restore).foregroundStyle(HubTheme.fg)
+        }
+        .frame(minHeight: 44)
+    }
+
+    private func reload() {
+        let now = Date()
+        saved = MemoryNoteStore.forgotten(in: context, now: now)
+        learned = NoteKeeper.forgotten(in: context, now: now)
+    }
 }
 #endif

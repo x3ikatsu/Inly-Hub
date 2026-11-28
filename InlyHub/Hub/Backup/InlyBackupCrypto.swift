@@ -78,6 +78,10 @@ nonisolated enum InlyBackupCrypto {
     }
 
     /// A chat or journal line that quotes an Apple Health reading. Those lines stay on this iPhone.
+    static func backsUp(text: String, tagged: Bool) -> Bool {
+        !tagged && !quotesHealth(text)
+    }
+
     static func quotesHealth(_ text: String) -> Bool {
         let markers = [
             "Apple Health on this iPhone",
@@ -232,7 +236,7 @@ nonisolated enum InlyBackupOptIn {
 }
 
 nonisolated enum InlyBackupDecisions {
-    enum Read: Equatable { case found, notFound, failed }
+    enum Read: Equatable, Error { case found, notFound, failed }
     enum KeyPlan: Equatable { case useExisting, createNew, retryLater }
     enum StorePlan: Equatable { case add, update, abort }
     enum EnclavePurpose: Equatable { case wrap, unwrap }
@@ -321,30 +325,39 @@ nonisolated enum InlyForgotten {
 nonisolated struct InlyWrappedKey: Codable, Equatable, Sendable {
     var ephemeralPublic: Data
     var ciphertext: Data
+    /// Missing on wraps made before the ephemeral public key was mixed in. Those still open.
+    var version: Int? = nil
 }
 
 nonisolated enum InlyKeyWrap {
     private static let salt = Data("inly.hub.vault.wrap.salt.v1".utf8)
-    private static let info = Data("inly.hub.vault.wrap.v1".utf8)
 
     static func wrap(secret: Data, to publicKey: P256.KeyAgreement.PublicKey) -> InlyWrappedKey? {
-        guard let ephemeral = try? P256.KeyAgreement.PrivateKey(),
-              let shared = try? ephemeral.sharedSecretFromKeyAgreement(with: publicKey) else { return nil }
-        let kek = shared.hkdfDerivedSymmetricKey(using: SHA256.self, salt: salt, sharedInfo: info, outputByteCount: 32)
+        let ephemeral = P256.KeyAgreement.PrivateKey()
+        guard let shared = try? ephemeral.sharedSecretFromKeyAgreement(with: publicKey) else { return nil }
+        let pub = ephemeral.publicKey.x963Representation
+        let kek = key(shared: shared, ephemeral: pub, version: 2)
         guard let sealed = try? AES.GCM.seal(secret, using: kek).combined else { return nil }
-        return InlyWrappedKey(ephemeralPublic: ephemeral.publicKey.x963Representation, ciphertext: sealed)
+        return InlyWrappedKey(ephemeralPublic: pub, ciphertext: sealed, version: 2)
     }
 
     static func unwrap(_ wrapped: InlyWrappedKey, using privateKey: P256.KeyAgreement.PrivateKey) -> Data? {
         guard let ephemeral = try? P256.KeyAgreement.PublicKey(x963Representation: wrapped.ephemeralPublic),
               let shared = try? privateKey.sharedSecretFromKeyAgreement(with: ephemeral) else { return nil }
-        return open(ciphertext: wrapped.ciphertext, shared: shared)
+        return open(ciphertext: wrapped.ciphertext, shared: shared, ephemeral: wrapped.ephemeralPublic, version: wrapped.version ?? 1)
     }
 
-    static func open(ciphertext: Data, shared: SharedSecret) -> Data? {
-        let kek = shared.hkdfDerivedSymmetricKey(using: SHA256.self, salt: salt, sharedInfo: info, outputByteCount: 32)
+    static func open(ciphertext: Data, shared: SharedSecret, ephemeral: Data, version: Int) -> Data? {
+        let kek = key(shared: shared, ephemeral: ephemeral, version: version)
         guard let box = try? AES.GCM.SealedBox(combined: ciphertext) else { return nil }
         return try? AES.GCM.open(box, using: kek)
+    }
+
+    /// Version 2 mixes the ephemeral public key into the derivation. Version 1 opens older wraps.
+    private static func key(shared: SharedSecret, ephemeral: Data, version: Int) -> SymmetricKey {
+        var info = Data(version >= 2 ? "inly.hub.vault.wrap.v2".utf8 : "inly.hub.vault.wrap.v1".utf8)
+        if version >= 2 { info.append(ephemeral) }
+        return shared.hkdfDerivedSymmetricKey(using: SHA256.self, salt: salt, sharedInfo: info, outputByteCount: 32)
     }
 }
 

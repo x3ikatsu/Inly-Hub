@@ -535,7 +535,9 @@ final class CompanionSession {
         let text = message.text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         message.kept = true
-        context.insert(JournalEntry(text: text, source: .chat, messageID: message.id))
+        let entry = JournalEntry(text: text, source: .chat, messageID: message.id)
+        entry.omitsBackup = message.omitsBackup || InlyBackupCrypto.quotesHealth(text)
+        context.insert(entry)
         try? context.save()
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
@@ -560,6 +562,7 @@ final class CompanionSession {
         }
         var policy = tools.currentPolicy()
         let health = await tools.healthLine()
+        if !health.isEmpty { reply.omitsBackup = true }
         policy.healthConnected = !health.isEmpty
         let output = CompanionHarness.handle(HarnessInput(
             message: text,
@@ -758,6 +761,7 @@ final class CompanionSession {
         )
         var live = ((try? context.fetch(descriptor)) ?? []).filter { !skip.contains($0.id) && !$0.text.isEmpty }
         let health = await tools.healthLine()
+        if !health.isEmpty { reply.omitsBackup = true }
         let journal = tools.recentJournal(in: context)
         // Leave room for instructions and the reply.
         let budget = max(600, Int(Double(model.contextTokens) * (squeeze ? 0.35 : 0.55)))
@@ -1146,7 +1150,7 @@ extension CompanionSession {
         guard fresh.count >= max(1, minimum), fresh.contains(where: { $0.role == .me }), let last = fresh.last else { return }
         through[chatID.uuidString] = last.date.timeIntervalSince1970
         UserDefaults.standard.set(through, forKey: Self.learnedKey)
-        let turns = fresh.map { CompanionTurn(role: $0.role, text: $0.text) }
+        let turns = fresh.filter { !$0.omitsBackup && !InlyBackupCrypto.quotesHealth($0.text) }.map { CompanionTurn(role: $0.role, text: $0.text) }
         isLearning = true
         Task { [weak self] in
             await NoteKeeper.learn(from: turns, in: store)

@@ -526,6 +526,55 @@ struct InlySettingsView: View {
     }
 
     #if !INLY_ADMIN
+    @ViewBuilder
+    private var iCloudRows: some View {
+        Toggle(isOn: Binding(
+            get: { backupSwitch.on && !backupSwitch.asking },
+            set: { on in
+                backupSwitch = InlyBackupDecisions.reduceSwitch(backupSwitch, on ? .userOn : .userOff)
+                if on {
+                    let choice = InlyBackupOptIn.optIn()
+                    InlyHubBackup.noticeSeen = choice.noticeSeen
+                    InlyHubBackup.isEnabled = choice.enabled
+                    InlyHubBackup.pendingDelete = false
+                    Task { await InlyHubBackup.backupNow(in: context) }
+                }
+            }
+        )) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("iCloud backup").foregroundStyle(Color(uiColor: .label))
+                Text(backupSwitch.deleting ? "Deleting the encrypted copy…" : InlyHubBackup.statusLine)
+                    .font(.inly(13)).foregroundStyle(Self.value)
+            }
+        }
+        .tint(HubTheme.control)
+        .disabled(backupSwitch.deleting)
+        Button("Recovery Key") { confirmReplaceKey = true }
+            .disabled(!backupSwitch.on || InlyHubBackup.phase == .needsRecovery)
+            .foregroundStyle(HubTheme.fg)
+        Button("Restore with Recovery Key") { showRestore = true }
+            .foregroundStyle(HubTheme.fg)
+        Button("Recently forgotten") { showForgotten = true }
+            .foregroundStyle(HubTheme.fg)
+    }
+
+    private var whatLeftRow: some View {
+        Button { go(.whatLeft) } label: {
+            HStack(spacing: 14) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Self.tintDark).frame(width: 29, height: 29)
+                    Circle().fill(Color.white).frame(width: 8, height: 8)
+                }
+                .accessibilityHidden(true)
+                Text("Left this iPhone").foregroundStyle(Color(uiColor: .label))
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(Self.chevron)
+            }
+        }
+        .accessibilityLabel("What left your phone")
+        .accessibilityIdentifier("privacy.whatLeft")
+    }
+
     // MARK: 271074 calm Settings › Privacy (mockup 02)
     // Logo, five capability rings, the few switches people actually use, and More for the rest. Same actions,
     // same confirmations, same defaults (Siri ask stays off until turned on). Every original row is still here.
@@ -553,48 +602,8 @@ struct InlySettingsView: View {
             Section {
                 SettingsNavRow(title: MemoryName.title, symbol: "brain.head.profile", tint: Self.tintSlate) { onMemories() }
                     .accessibilityIdentifier("privacy.memory")
-                Toggle(isOn: Binding(
-                    get: { backupSwitch.on && !backupSwitch.asking },
-                    set: { on in
-                        backupSwitch = InlyBackupDecisions.reduceSwitch(backupSwitch, on ? .userOn : .userOff)
-                        if on {
-                            let choice = InlyBackupOptIn.optIn()
-                            InlyHubBackup.noticeSeen = choice.noticeSeen
-                            InlyHubBackup.isEnabled = choice.enabled
-                            InlyHubBackup.pendingDelete = false
-                            Task { await InlyHubBackup.backupNow(in: context) }
-                        }
-                    }
-                )) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("iCloud backup").foregroundStyle(Color(uiColor: .label))
-                        Text(backupSwitch.deleting ? "Deleting the encrypted copy…" : InlyHubBackup.statusLine)
-                            .font(.inly(13)).foregroundStyle(Self.value)
-                    }
-                }
-                .tint(HubTheme.control)
-                .disabled(backupSwitch.deleting)
-                Button("Recovery Key") { confirmReplaceKey = true }
-                    .disabled(!backupSwitch.on || InlyHubBackup.phase == .needsRecovery)
-                    .foregroundStyle(HubTheme.fg)
-                Button("Restore with Recovery Key") { showRestore = true }
-                    .foregroundStyle(HubTheme.fg)
-                Button("Recently forgotten") { showForgotten = true }
-                    .foregroundStyle(HubTheme.fg)
-                Button { go(.whatLeft) } label: {
-                    HStack(spacing: 14) {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Self.tintDark).frame(width: 29, height: 29)
-                            Circle().fill(Color.white).frame(width: 8, height: 8)
-                        }
-                        .accessibilityHidden(true)
-                        Text("Left this iPhone").foregroundStyle(Color(uiColor: .label))
-                        Spacer(minLength: 8)
-                        Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(Self.chevron)
-                    }
-                }
-                .accessibilityLabel("What left your phone")
-                .accessibilityIdentifier("privacy.whatLeft")
+                iCloudRows
+                whatLeftRow
                 Toggle(isOn: $learning) {
                     SettingsLabel(title: "Learn from chats", symbol: "sparkles", tint: Self.tintInk)
                 }
@@ -746,7 +755,7 @@ struct InlySettingsView: View {
         } message: {
             Text(InlyHubBackup.hasRecoveryWrap
                  ? "This writes a new Recovery Key. The one you already wrote down still opens the copy until the next backup is saved. After that, only the new key and iCloud Keychain can open it."
-                 : "Write the key down. It is shown only once, and it is saved with the next backup. Until that backup is saved, only this iPhone can open the copy. The copy is lost only if you lose both iCloud Keychain and this key.")
+                 : "Write the key down. It is shown only once, and it is saved with the next backup. Until that backup is saved, the previous Recovery Key still opens an older copy. After the backup is saved, the new key and iCloud Keychain both open it.")
         }
         .sheet(isPresented: $showRecovery, onDismiss: { recoveryWords = "" }) {
             RecoveryKeySheet(words: recoveryWords) { showRecovery = false }

@@ -22,6 +22,8 @@ final class JournalEntry {
     var stepFor: Date?
     var stepAnswered: Bool?
     var stepTaken: Bool?
+    /// Left out of the encrypted iCloud backup when the text came from an Apple Health reading.
+    var omitsBackup: Bool = false
 
     init(id: UUID = UUID(), date: Date = .now, text: String, source: JournalSource, messageID: UUID? = nil, kind: JournalKind = .entry, step: String? = nil, stepFor: Date? = nil) {
         self.id = id
@@ -55,6 +57,8 @@ final class ChatMessage {
     /// A system notice (model unavailable, declined). Never sent to the model.
     var notice: Bool
     var kept: Bool
+    /// Left out of the encrypted iCloud backup. Set when this line was written with an Apple Health snapshot.
+    var omitsBackup: Bool = false
     /// The chat this message belongs to. Nil only for messages saved before history existed (migrated on launch).
     var sessionID: UUID?
 

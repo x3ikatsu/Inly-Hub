@@ -31,6 +31,8 @@ final class CompanionNote {
     var lastSeenAt: Date
     /// How many chats have brought it up.
     var count: Int
+    /// Left out of the encrypted iCloud backup when the note was learned from a Health reading.
+    var omitsBackup: Bool = false
     /// When Inly forgot this note. Nil while it still guides replies.
     var forgottenAt: Date? = nil
 
@@ -99,7 +101,7 @@ enum NoteKeeper {
     }
 
     static func exportAll(in context: ModelContext) -> [InlyBackupMemory] {
-        fetched(in: context).map { InlyBackupMemory(id: $0.id.uuidString, text: $0.text, forgottenAt: $0.forgottenAt, kind: $0.kindRaw) }
+        fetched(in: context).filter { !$0.omitsBackup }.map { InlyBackupMemory(id: $0.id.uuidString, text: $0.text, forgottenAt: $0.forgottenAt, kind: $0.kindRaw) }
     }
 
     static func restore(_ note: CompanionNote, in context: ModelContext) {
@@ -173,7 +175,7 @@ enum NoteKeeper {
             let session = LanguageModelSession(model: model, instructions: instructions)
             let response = try await session.respond(to: prompt, generating: DistilledNotes.self,
                                                      options: GenerationOptions(temperature: 0.2, maximumResponseTokens: 220))
-            distilled = Array(response.content.notes.prefix(3))
+            distilled = Array(response.content.notes.prefix(3)).filter { !InlyBackupCrypto.quotesHealth($0.text) }
         } catch {
             NoteLog.write("distill failed: \(error)")
             return []

@@ -63,7 +63,7 @@ nonisolated enum InlySecureEnclaveStore {
         }
         guard let ephemeral = try? P256.KeyAgreement.PublicKey(x963Representation: wrapped.ephemeralPublic),
               let shared = try? privateKey.sharedSecretFromKeyAgreement(with: ephemeral),
-              let opened = InlyKeyWrap.open(ciphertext: wrapped.ciphertext, shared: shared) else {
+              let opened = InlyKeyWrap.open(ciphertext: wrapped.ciphertext, shared: shared, ephemeral: wrapped.ephemeralPublic, version: wrapped.version ?? 1) else {
             protection = read.kind == .failed ? .unavailable : .keychainOnly
             return nil
         }
