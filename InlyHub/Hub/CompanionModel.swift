@@ -85,6 +85,7 @@ enum CompanionBackend: Equatable, Sendable {
         case .mlx: return "On-device"
         }
         #else
+        // TODO: Security — this header always reads "Granite · on device", even when Basic rules are answering.
         return "Granite · on device"
         #endif
     }

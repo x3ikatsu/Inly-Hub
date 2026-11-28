@@ -14,20 +14,38 @@ nonisolated enum InlySIModelProvenance {
 
     nonisolated static let log = Logger(subsystem: "com.inly.hub", category: "model")
 
-    enum Reason: String, Equatable, Sendable {
-        case missing, mismatch, error
+    /// The weights in use, and the adapter beside them. This build never applies the adapter.
+    struct Loaded: Equatable, Sendable {
+        var model: String
+        var adapter: Adapter
+        var baseSHA256Prefix: String
+
+        static func base(_ adapter: Adapter) -> Loaded {
+            Loaded(model: "base", adapter: adapter, baseSHA256Prefix: InlySIModelProvenance.baseSHA256Prefix)
+        }
     }
 
-    enum Loaded: Equatable, Sendable {
-        case v2r2(adapterSHA256: String)
-        case base(reason: Reason, baseSHA256Prefix: String?)
+    enum Adapter: Equatable, Sendable {
+        case verifiedNotApplied(adapterSHA256: String)
+        case missing
+        case mismatch
+        case error
+
+        var logToken: String {
+            switch self {
+            case .verifiedNotApplied: "verified-not-applied"
+            case .missing: "missing"
+            case .mismatch: "mismatch"
+            case .error: "error"
+            }
+        }
     }
 
-    /// Set once the launch has accepted v2r2 or stayed on base Granite. Nil before that decision.
+    /// Base weights, plus whether the adapter file matched. Nil until this launch has checked.
     static var loaded: Loaded? { store.loaded }
 
     /// Streamed SHA-256, off the main thread, cached for this launch.
-    /// A match is the only result that means the adapter may be applied.
+    /// A match is recorded as verified and not applied. Nothing here loads LoRA weights.
     static func consider(adapter url: URL, expectedSHA256: String = v2r2SHA256, chunkBytes: Int = 1_048_576) async -> Loaded {
         if let hit = store.cached(url.path) { return hit }
         let expected = expectedSHA256.lowercased()
@@ -44,14 +62,14 @@ nonisolated enum InlySIModelProvenance {
     private static func evaluate(url: URL, expected: String, chunkBytes: Int) -> Loaded {
         var isDir: ObjCBool = false
         guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), !isDir.boolValue else {
-            return .base(reason: .missing, baseSHA256Prefix: baseSHA256Prefix)
+            return .base(.missing)
         }
         do {
             let hex = try sha256Hex(url, chunkBytes: chunkBytes)
-            if hex == expected { return .v2r2(adapterSHA256: hex) }
-            return .base(reason: .mismatch, baseSHA256Prefix: baseSHA256Prefix)
+            if hex == expected { return .base(.verifiedNotApplied(adapterSHA256: hex)) }
+            return .base(.mismatch)
         } catch {
-            return .base(reason: .error, baseSHA256Prefix: baseSHA256Prefix)
+            return .base(.error)
         }
     }
 
@@ -97,15 +115,13 @@ nonisolated enum InlySIModelProvenance {
             }
             lock.unlock()
             guard shouldLog else { return }
-            switch outcome {
-            case .v2r2(let sha):
-                log.info("model=v2r2 adapter_sha256=\(sha, privacy: .public)")
-            case .base(let reason, let prefix):
-                if let prefix {
-                    log.info("model=base reason=\(reason.rawValue, privacy: .public) base_sha256=\(prefix, privacy: .public)")
-                } else {
-                    log.info("model=base reason=\(reason.rawValue, privacy: .public)")
-                }
+            let prefix = outcome.baseSHA256Prefix
+            switch outcome.adapter {
+            case .verifiedNotApplied(let sha):
+                log.info("model=base adapter=verified-not-applied adapter_sha256=\(sha, privacy: .public) base_sha256=\(prefix, privacy: .public)")
+            case .missing, .mismatch, .error:
+                let token = outcome.adapter.logToken
+                log.info("model=base adapter=\(token, privacy: .public) base_sha256=\(prefix, privacy: .public)")
             }
         }
 

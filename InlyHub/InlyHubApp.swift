@@ -19,6 +19,7 @@ struct InlyHubApp: App {
         HangProbe.install()
         InlyFileProtection.protectStores()
         #if !INLY_ADMIN
+        checkBundledModelOnce()
         InlyComsecRuntime.installOnLaunch()
         // Before anything reads Settings › Access or opens a connection: Photos' new default (existing users keep
         // theirs) and the privacy relay for new users (GB-48).
@@ -98,6 +99,19 @@ struct InlyHubApp: App {
         }
         .modelContainer(InlyStore.container)
     }
+
+    #if !INLY_ADMIN
+    /// One provenance check per launch, including the simulator, where the MLX loader never runs.
+    private static var didCheckBundledModel = false
+    private static func checkBundledModelOnce() {
+        guard !didCheckBundledModel else { return }
+        didCheckBundledModel = true
+        guard let u = InlySIModelBundle.url else { return }
+        Task.detached(priority: .utility) {
+            _ = await InlySIGraniteDense.adapterToApply(in: u)
+        }
+    }
+    #endif
 
     /// The hub (feed) only appears after LaunchView finishes — never on the first frame.
     /// `-inlySkipLaunch YES` is a screenshot hook that jumps straight to the hub.

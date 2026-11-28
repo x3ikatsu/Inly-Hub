@@ -54,10 +54,6 @@ actor InlySIEngineCore {
         let start = Date()
         do {
             Memory.cacheLimit = 64 * 1024 * 1024
-            #if !INLY_ADMIN
-            // v2r2 is applied only when this returns the adapter file. Otherwise the base weights load alone.
-            _ = await InlySIGraniteDense.adapterToApply(in: dir)
-            #endif
             tokenizer = try InlySITokenizer(url: dir.appendingPathComponent("tokenizer.json"))
             probe = try InlySIValueProbe(directory: dir)
             model = try InlySIQwen3.load(directory: dir)
