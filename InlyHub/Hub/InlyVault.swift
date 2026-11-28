@@ -2,6 +2,7 @@
 // Keychain (ThisDeviceOnly) and file-protection helpers, and the encrypted sealed store. No network.
 
 import CryptoKit
+import Darwin
 import Foundation
 #if canImport(Security)
 import Security
@@ -61,19 +62,67 @@ enum InlyVault {
     /// The last reason the key couldn't be used, for Admin diagnostics. Cleared once the key loads.
     nonisolated(unsafe) private(set) static var lastKeyError: InlyVaultKeyError?
 
+    /// Drops the in-memory copy of the vault key. The Keychain copy stays. Best-effort wipe of the cached bytes.
+    nonisolated static func dropCachedKey() {
+        keyLock.lock()
+        if var key = cachedKey {
+            key.withUnsafeMutableBytes { raw in
+                if let base = raw.baseAddress { memset(base, 0, raw.count) }
+            }
+            cachedKey = nil
+        }
+        keyLock.unlock()
+    }
+
     /// The vault key, or why it can't be used right now. Each call after a failure tries the Keychain again.
     nonisolated static func hmacKey() -> Result<Data, InlyVaultKeyError> {
         keyLock.lock(); defer { keyLock.unlock() }
         if let cachedKey { return .success(cachedKey) }
+        #if !INLY_ADMIN
+        if let opened = InlyVaultSeal.openStored(service: service, account: hmacAccount) {
+            switch opened {
+            case .wrapped(let key):
+                cachedKey = key
+                lastKeyError = nil
+                return .success(key)
+            case .failed:
+                lastKeyError = .unavailable(-1)
+                return .failure(.unavailable(-1))
+            case .legacy:
+                break
+            }
+        }
+        #endif
         let result = InlyVaultKeyResolver.resolve(account: hmacAccount, backend: KeychainBackend(service: service)) {
             var bytes = [UInt8](repeating: 0, count: 32)
             return SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) == errSecSuccess ? Data(bytes) : nil
         }
         switch result {
-        case .success(let key): cachedKey = key; lastKeyError = nil
+        case .success(let key):
+            #if !INLY_ADMIN
+            InlyVaultSeal.migrate(key, service: service, account: hmacAccount)
+            #endif
+            cachedKey = key
+            lastKeyError = nil
         case .failure(let error): lastKeyError = error
         }
         return result
+    }
+
+    /// Bytes already sealed by the vault, so the iCloud backup can carry them without opening them.
+    static func exportSealedPrefs() -> Data {
+        guard let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return Data() }
+        let dir = support.appendingPathComponent("InlySealed", isDirectory: true)
+        guard let files = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else { return Data() }
+        var out = Data()
+        for file in files.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
+            guard let bytes = try? Data(contentsOf: file) else { continue }
+            var name = Data(file.lastPathComponent.utf8)
+            name.append(0)
+            out.append(name)
+            out.append(bytes)
+        }
+        return out
     }
 
     static func appleUserID() -> String? {
@@ -330,6 +379,61 @@ enum InlySealedStore {
 
 
 #if !INLY_ADMIN
+enum InlyVaultSeal {
+    enum Opened { case legacy, wrapped(Data), failed }
+
+    static func openStored(service: String, account: String) -> Opened? {
+        guard let stored = read(service: service, account: account) else { return nil }
+        if stored.starts(with: InlyVaultMigration.wrappedMagic) {
+            if let key = InlySecureEnclaveStore.unwrap(Data(stored.dropFirst(InlyVaultMigration.wrappedMagic.count))), key.count == 32 {
+                return .wrapped(key)
+            }
+            return .failed
+        }
+        return .legacy
+    }
+
+    static func migrate(_ key: Data, service: String, account: String) {
+        guard key.count == 32, let wrapped = InlySecureEnclaveStore.wrap(key) else { return }
+        guard InlySecureEnclaveStore.unwrap(wrapped) == key else { return }
+        replace(InlyVaultMigration.wrappedMagic + wrapped, service: service, account: account)
+    }
+
+    private static func read(service: String, account: String) -> Data? {
+        #if canImport(Security)
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        var out: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &out) == errSecSuccess else { return nil }
+        return out as? Data
+        #else
+        return nil
+        #endif
+    }
+
+    private static func replace(_ data: Data, service: String, account: String) {
+        #if canImport(Security)
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account
+        ]
+        let attrs: [String: Any] = [kSecValueData as String: data]
+        if SecItemUpdate(query as CFDictionary, attrs as CFDictionary) != errSecSuccess {
+            var add = query
+            add[kSecValueData as String] = data
+            add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            SecItemAdd(add as CFDictionary, nil)
+        }
+        #endif
+    }
+}
+
 enum InlyMinimumBuild {
     static var bundled: Int {
         if let raw = Bundle.main.object(forInfoDictionaryKey: "InlyMinimumSupportedBuild") as? NSNumber {

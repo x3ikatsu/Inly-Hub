@@ -72,6 +72,18 @@ struct InlyHubApp: App {
                 lock.scenePhaseChanged(phase)
                 #if !INLY_ADMIN
                 InlyComsecRuntime.sceneChanged(phase)
+                if phase == .background {
+                    InlyVault.dropCachedKey()
+                    Task { @MainActor in
+                        await InlyHubBackup.backupNow(in: InlyStore.container.mainContext)
+                    }
+                } else if phase == .active {
+                    Task { @MainActor in
+                        let context = InlyStore.container.mainContext
+                        InlyForgottenPurge.run(in: context)
+                        await InlyHubBackup.restoreIfNeeded(in: context)
+                    }
+                }
                 #endif
                 #if INLY_ADMIN
                 // Heavy-run Live Activity: any foreground is a chance to start or renew it (HeavyRunKeeper).

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
-<!-- Public Inly Hub does not declare iCloud. Device sync and any private iCloud database are not part of this
-     public manifest. Nothing is collected by the developer and nothing is used for tracking, so
-     NSPrivacyCollectedDataTypes stays empty. No new required-reason APIs. -->
+<!-- Public Hub may store ciphertext in the private CloudKit database iCloud.com.inly.hub.
+     The payload is sealed on the device before upload. NSPrivacyCollectedDataTypes stays empty:
+     Inly does not collect that data. -->
 <dict>
 	<key>NSPrivacyTracking</key>
 	<false/>
