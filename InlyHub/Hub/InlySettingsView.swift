@@ -36,6 +36,13 @@ struct InlySettingsView: View {
     @State private var storage: HubStorage.Snapshot?
     @State private var bedtimeReminder = FutureSelfReminder.isEnabled
     @State private var accessTick = 0
+    #if !INLY_ADMIN
+    @State private var backupOn = InlyHubBackup.isEnabled
+    @State private var confirmBackupOff = false
+    @State private var recoveryWords = ""
+    @State private var showRecovery = false
+    @State private var showForgotten = false
+    #endif
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var hSize
     @State private var splitDest: Dest? = .privacy
@@ -185,6 +192,7 @@ struct InlySettingsView: View {
                 onDeleteAll()
                 #if !INLY_ADMIN
                 WeeklyCheckInMood.clearAll()
+                Task { await InlyHubBackup.backupNow(in: context) }
                 #endif
                 learning = !NoteKeeper.isPaused
                 withAnimation(HubTheme.snappy) { deletedAll = true }
@@ -192,7 +200,7 @@ struct InlySettingsView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This permanently erases your chats, History, journal, profile, learning notes, memory notes, Future Self entries, and app preferences stored by Inly Hub on this iPhone. It does not delete data in the Health app. Manage Health data there.")
+            Text("This permanently erases your chats, History, journal, profile, learning notes, memory notes, Future Self entries, and app preferences stored by Inly Hub on this iPhone, and the encrypted iCloud copy. It cannot be undone. It does not delete data in the Health app.")
         }
         .confirmationDialog("Clear the current chat?", isPresented: $confirmClearChat, titleVisibility: .visible) {
             Button("Clear chat", role: .destructive) {
@@ -544,6 +552,31 @@ struct InlySettingsView: View {
             Section {
                 SettingsNavRow(title: MemoryName.title, symbol: "brain.head.profile", tint: Self.tintSlate) { onMemories() }
                     .accessibilityIdentifier("privacy.memory")
+                Toggle(isOn: $backupOn) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("iCloud backup").foregroundStyle(Color(uiColor: .label))
+                        Text(InlyHubBackup.statusLine).font(.inly(13)).foregroundStyle(Self.value)
+                    }
+                }
+                .tint(HubTheme.control)
+                .onChange(of: backupOn) { _, on in
+                    if on {
+                        InlyHubBackup.isEnabled = true
+                        Task { await InlyHubBackup.backupNow(in: context) }
+                    } else {
+                        backupOn = true
+                        confirmBackupOff = true
+                    }
+                }
+                Button("Recovery Key") {
+                    if let words = InlyHubBackup.makeRecoveryKey() {
+                        recoveryWords = words
+                        showRecovery = true
+                    }
+                }
+                .foregroundStyle(HubTheme.fg)
+                Button("Recently forgotten") { showForgotten = true }
+                    .foregroundStyle(HubTheme.fg)
                 Button { go(.whatLeft) } label: {
                     HStack(spacing: 14) {
                         ZStack {
@@ -659,7 +692,7 @@ struct InlySettingsView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Delete all my data")
-                .accessibilityHint("Asks before erasing. Data in the Health app stays.")
+                .accessibilityHint("Asks before erasing. This is immediate and permanent, including the encrypted iCloud copy. Data in the Health app stays.")
                 .accessibilityIdentifier("privacy.eraseAll")
                 if deletedAll {
                     Text("Deleted")
@@ -673,6 +706,39 @@ struct InlySettingsView: View {
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
         .background(Self.page)
+        .confirmationDialog("Turn off iCloud backup?", isPresented: $confirmBackupOff, titleVisibility: .visible) {
+            Button("Turn off and delete the copy") {
+                Task {
+                    await InlyHubBackup.turnOff()
+                    backupOn = false
+                }
+            }
+            Button("Cancel", role: .cancel) { backupOn = true }
+        } message: {
+            Text("The encrypted copy in your iCloud is deleted. What is on this iPhone stays here.")
+        }
+        .sheet(isPresented: $showRecovery, onDismiss: { recoveryWords = "" }) {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Recovery Key")
+                    .font(.inly(22, weight: .semibold))
+                    .foregroundStyle(HubTheme.fg)
+                Text("Write this down. It is shown only now. If you lose it and you lose this iPhone, the encrypted backup cannot be opened.")
+                    .font(.inly(15))
+                    .foregroundStyle(HubTheme.muted)
+                Text(recoveryWords)
+                    .font(.system(.body, design: .monospaced))
+                    .foregroundStyle(HubTheme.fg)
+                    .textSelection(.enabled)
+                Button("I wrote it down") { showRecovery = false }
+                    .foregroundStyle(HubTheme.fg)
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(HubTheme.bg)
+        }
+        .sheet(isPresented: $showForgotten) {
+            RecentlyForgottenView()
+        }
         .navigationTitle("Privacy")
         .navigationBarTitleDisplayMode(.large)
         .navigationBarBackButtonHidden(false)

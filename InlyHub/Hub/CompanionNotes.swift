@@ -31,14 +31,17 @@ final class CompanionNote {
     var lastSeenAt: Date
     /// How many chats have brought it up.
     var count: Int
+    /// When Inly forgot this note. Nil while it still guides replies.
+    var forgottenAt: Date? = nil
 
-    init(id: UUID = UUID(), text: String, kind: NoteKind, createdAt: Date = .now) {
+    init(id: UUID = UUID(), text: String, kind: NoteKind, createdAt: Date = .now, forgottenAt: Date? = nil) {
         self.id = id
         self.text = text
         self.kindRaw = kind.rawValue
         self.createdAt = createdAt
         self.lastSeenAt = createdAt
         self.count = 1
+        self.forgottenAt = forgottenAt
     }
 
     var kind: NoteKind { NoteKind(rawValue: kindRaw) ?? .topic }
@@ -84,6 +87,28 @@ enum NoteKeeper {
     }
 
     static func all(in context: ModelContext) -> [CompanionNote] {
+        fetched(in: context).filter { $0.forgottenAt == nil }
+    }
+
+    static func forgotten(in context: ModelContext, now: Date = .now) -> [CompanionNote] {
+        fetched(in: context).filter { InlyForgotten.isRecoverable(forgottenAt: $0.forgottenAt, now: now) }
+    }
+
+    static func markedForgotten(in context: ModelContext) -> [CompanionNote] {
+        fetched(in: context).filter { $0.forgottenAt != nil }
+    }
+
+    static func exportAll(in context: ModelContext) -> [InlyBackupMemory] {
+        fetched(in: context).map { InlyBackupMemory(id: $0.id.uuidString, text: $0.text, forgottenAt: $0.forgottenAt) }
+    }
+
+    static func restore(_ note: CompanionNote, in context: ModelContext) {
+        note.forgottenAt = nil
+        note.lastSeenAt = .now
+        try? context.save()
+    }
+
+    private static func fetched(in context: ModelContext) -> [CompanionNote] {
         (try? context.fetch(FetchDescriptor<CompanionNote>(sortBy: [SortDescriptor(\.lastSeenAt, order: .reverse)]))) ?? []
     }
 
@@ -96,12 +121,22 @@ enum NoteKeeper {
     }
 
     static func delete(_ note: CompanionNote, in context: ModelContext) {
+        #if INLY_ADMIN
         context.delete(note)
+        #else
+        note.forgottenAt = .now
+        #endif
         try? context.save()
     }
 
     static func clearAll(in context: ModelContext) {
+        #if INLY_ADMIN
         try? context.delete(model: CompanionNote.self)
+        #else
+        for note in fetched(in: context) where note.forgottenAt == nil {
+            note.forgottenAt = .now
+        }
+        #endif
         try? context.save()
     }
 

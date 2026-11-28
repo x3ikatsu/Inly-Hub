@@ -12,13 +12,16 @@ final class MemoryNote {
     var sourceRef: String
     var createdAt: Date
     var lastConfirmedAt: Date
+    /// When this note was forgotten. Nil while it is still in Memory. Public Hub only.
+    var forgottenAt: Date? = nil
 
-    init(id: UUID = UUID(), text: String, sourceRef: String, createdAt: Date = .now, lastConfirmedAt: Date? = nil) {
+    init(id: UUID = UUID(), text: String, sourceRef: String, createdAt: Date = .now, lastConfirmedAt: Date? = nil, forgottenAt: Date? = nil) {
         self.id = id
         self.text = MemoryNoteRules.cleanText(text)
         self.sourceRef = sourceRef
         self.createdAt = createdAt
         self.lastConfirmedAt = lastConfirmedAt ?? createdAt
+        self.forgottenAt = forgottenAt
     }
 
     var isStale: Bool { MemoryNoteRules.isStale(lastConfirmedAt: lastConfirmedAt) }
@@ -27,8 +30,29 @@ final class MemoryNote {
 
 enum MemoryNoteStore {
     static func all(in context: ModelContext) -> [MemoryNote] {
-        let rows = (try? context.fetch(FetchDescriptor<MemoryNote>(sortBy: [SortDescriptor(\.lastConfirmedAt, order: .reverse)]))) ?? []
-        return rows
+        fetched(in: context).filter { $0.forgottenAt == nil }
+    }
+
+    static func forgotten(in context: ModelContext, now: Date = .now) -> [MemoryNote] {
+        fetched(in: context).filter { InlyForgotten.isRecoverable(forgottenAt: $0.forgottenAt, now: now) }
+    }
+
+    static func markedForgotten(in context: ModelContext) -> [MemoryNote] {
+        fetched(in: context).filter { $0.forgottenAt != nil }
+    }
+
+    static func exportAll(in context: ModelContext) -> [InlyBackupMemory] {
+        fetched(in: context).map { InlyBackupMemory(id: $0.id.uuidString, text: $0.text, forgottenAt: $0.forgottenAt) }
+    }
+
+    static func restore(_ note: MemoryNote, in context: ModelContext) {
+        note.forgottenAt = nil
+        note.lastConfirmedAt = .now
+        try? context.save()
+    }
+
+    private static func fetched(in context: ModelContext) -> [MemoryNote] {
+        (try? context.fetch(FetchDescriptor<MemoryNote>(sortBy: [SortDescriptor(\.lastConfirmedAt, order: .reverse)]))) ?? []
     }
 
     static func stale(in context: ModelContext) -> [MemoryNote] {
@@ -62,7 +86,11 @@ enum MemoryNoteStore {
     }
 
     static func delete(_ note: MemoryNote, in context: ModelContext) {
+        #if INLY_ADMIN
         context.delete(note)
+        #else
+        note.forgottenAt = .now
+        #endif
         try? context.save()
     }
 }
