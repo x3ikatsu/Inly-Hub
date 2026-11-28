@@ -26,7 +26,6 @@ defines `INLY_ADMIN`, so the public app compiles exactly as before.
 - Project: `InlyAdmin.xcodeproj`, targets `InlyAdmin` (app) and `InlyAdminWidgets` (the public Live Activity widget, admin bundle ID).
 - Locked to the device owner with Face ID / device passcode, the same gate as the public app.
 - Separate bundle ID, so its data, Keychain items and pairing key are separate from the public app's.
-- `Frozen-271006/` is the old frozen copy (sources from public build 271006, the old app entry and Info.plist). It is no longer built; kept for reference only.
 
 ## Building
 

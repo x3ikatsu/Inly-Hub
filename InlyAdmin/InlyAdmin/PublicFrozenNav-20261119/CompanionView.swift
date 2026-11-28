@@ -1092,7 +1092,7 @@ struct CompanionTitlePill: View {
     @State private var showActivity = false
 
     /// Plain explanation behind the "Basic" label.
-    static let basicExplainer = "Basic mode runs on this iPhone without a language model. It answers times, dates, leave-by times, conversions and check-ins. The fuller Inly SI needs Apple Intelligence, on iPhone 15 Pro or newer. Nothing you say leaves this iPhone."
+    static let basicExplainer = "Inly SI runs entirely on your iPhone using Inly's own built-in replies. Inly is building its own model."
 
     var body: some View {
         HStack(spacing: 8) {
@@ -1111,7 +1111,7 @@ struct CompanionTitlePill: View {
                         .accessibilityLabel(activity)
                 } else {
                     Circle()
-                        .fill(backend.usesAppleIntelligence ? Color(red: 0.35, green: 0.85, blue: 0.38) : Color(red: 0.95, green: 0.72, blue: 0.28))
+                        .fill(Color(red: 0.95, green: 0.72, blue: 0.28))
                         .frame(width: 8, height: 8)
                         .overlay(Circle().stroke(Color.black, lineWidth: 1.5))
                         .offset(x: 2, y: 2)
@@ -1125,7 +1125,7 @@ struct CompanionTitlePill: View {
                     .fixedSize()
                 HStack(spacing: 3) {
                     Text(backend.shortMode)
-                    if !backend.usesAppleIntelligence {
+                    if true {
                         Image(systemName: "info.circle")
                             .font(.system(size: 9, weight: .regular))
                     }

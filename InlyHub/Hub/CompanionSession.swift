@@ -679,16 +679,6 @@ final class CompanionSession {
                     }
                     continue
                 }
-                if !failedOver, !modelInjected, model.backend.usesAppleIntelligence, decision.action == .failOverNow || decision.action == .retryWithDelay {
-                    failedOver = true
-                    retried = true
-                    model = RuleCompanion()
-                    readiness = model.readiness
-                    BugWatchRuntime.preferBasic()
-                    BugWatchRuntime.shared.modelFailure(decision.reason)
-                    reply.text = ""
-                    continue
-                }
                 if reply.text.isEmpty {
                     reply.notice = true
                     reply.text = "I couldn't finish that on the first engine, and I'll stay with you here. Try me again if you want."
@@ -709,43 +699,20 @@ final class CompanionSession {
         case .critical: thermal = .critical
         default: thermal = .nominal
         }
-        #if INLY_ADMIN
-        let fmReady = !BugWatchRuntime.prefersBasicMode && (model.backend.usesAppleIntelligence || AppleCompanionModel().readiness.isReady)
-        #else
-        let fmReady = false   // public app uses built-in replies
-        #endif
-        #if INLY_ADMIN
-        let mlxStats = AdminEngine.mlxStats()
-        #else
-        let mlxStats = InlySIEngine.mlxStats()
-        #endif
         let context = RouteContext(
-            foundation: EngineStats(available: fmReady, latencyMs: model.backend.usesAppleIntelligence ? 800 : 2_000, failureRate: BugWatchRuntime.prefersBasicMode ? 0.4 : 0.02),
             basic: EngineStats(available: true, latencyMs: 20, failureRate: 0),
-            mlx: mlxStats,
             thermal: thermal,
             lowPower: info.isLowPowerModeEnabled,
             hasLesson: hasLesson,
             remainingBudgetMs: RetryPolicy.timeBudgetMs
         )
-        // Public replies stay on the built-in rules.
         #if INLY_ADMIN
         let choice = AdminEngine.pick(context)
         AdminEngineDiagnostics.shared.noteRoute(choice)
-        let makeMLX: () -> (any CompanionModel)? = { AdminEngine.makeModel(appleReady: false) }
         #else
-        let choice = InlySIEngine.pick(context)
-        let makeMLX: () -> (any CompanionModel)? = { InlySIEngine.makeModel() }
+        _ = InlySIEngine.pick(context)
         #endif
-        if choice.engine == .mlx, model.backend != .mlx, let mlx = makeMLX() {
-            model = mlx
-            readiness = model.readiness
-        }
-        if choice.engine == .basic, model.backend == .mlx {
-            model = RuleCompanion()
-            readiness = model.readiness
-        }
-        if choice.engine == .basic, model.backend.usesAppleIntelligence {
+        if model.backend != .rules {
             model = RuleCompanion()
             readiness = model.readiness
         }
@@ -806,11 +773,7 @@ final class CompanionSession {
         guard MoodPoem.shouldOffer(message: message, journal: journal, valence: lastMindValence) else { return }
         let seed = MoodPoem.stamp("\(Date().timeIntervalSinceReferenceDate)|\(message)|\(UUID().uuidString)")
         let theme = MoodPoem.theme(for: seed)
-        var preferred: String? = nil
-        if model.backend.usesAppleIntelligence {
-            preferred = await model.composePoem(theme: theme, seed: seed, avoiding: MoodPoemLog.recent())
-        }
-        let poem = MoodPoem.take(preferred: preferred, seed: seed, avoiding: MoodPoemLog.recent())
+        let poem = MoodPoem.take(preferred: nil, seed: seed, avoiding: MoodPoemLog.recent())
         MoodPoemLog.remember(poem)
         reply.text = MoodPoem.attach(to: reply.text, poem: poem)
     }

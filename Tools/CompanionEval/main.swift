@@ -80,22 +80,19 @@ enum CompanionEvalMain {
         let over = RetryPolicy.decide(kind: .timeout, attempt: 0, elapsedMs: 0, budgetMs: RetryPolicy.timeBudgetMs)
         check("retry-timeout-failover", over.action == .failOverNow, "timeout was \(over.action)")
         var ctx = RouteContext(
-            foundation: EngineStats(available: true, latencyMs: 800, failureRate: 0.02),
             basic: EngineStats(available: true, latencyMs: 20, failureRate: 0),
-            mlx: EngineStats(available: false, latencyMs: 0, failureRate: 0, bundled: false),
             thermal: .nominal,
             lowPower: false,
             hasLesson: false,
             remainingBudgetMs: 8_000
         )
         let healthy = EngineRouter.pick(ctx)
-        check("router-prefers-fm", healthy.engine == .foundationModels, "picked \(healthy.engine)")
+        check("router-uses-built-in-replies", healthy.engine == .basic, "picked \(healthy.engine)")
         ctx.lowPower = true
         let low = EngineRouter.pick(ctx)
         check("router-low-power-basic", low.engine == .basic, "low power picked \(low.engine) \(low.reason)")
-        check("router-mlx-off", !EngineRouter.mlxAvailable(bundled: false), "MLX was treated as available")
         let forced = RetryPolicy.decide(kind: .timeout, attempt: 0, elapsedMs: 10)
-        let fo = EngineRouter.failover(from: .foundationModels, decision: forced, context: ctx)
+        let fo = EngineRouter.failover(from: .basic, decision: forced, context: ctx)
         check("router-failover-budget", fo.engine == .basic && fo.withinBudget, "failover \(fo)")
         check("router-no-network", EngineRouter.makesNetworkCalls == false && BugWatchEngine.makesNetworkCalls == false, "network flag was true")
         let rates = EngineRouter.errorRateBenchmark()

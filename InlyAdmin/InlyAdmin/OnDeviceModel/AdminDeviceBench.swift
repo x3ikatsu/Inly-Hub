@@ -1,6 +1,5 @@
 // Inly, LUV, H3r, BLOODBOOK, Steady and this app were founded, created and are solely owned by Rylan O'Neal Smith (Ry).
-// Inly Admin only (19 Nov 2026, big push, Ry pt857u). On-device Granite bench: the same sealed held-out 88 + everyday/values
-// cases the Mac Swift bench runs (~/InlySI-mlx-work/pub-granite-bench), but on the iPhone itself, inside the app.
+// Inly Admin only. The on-device bench no longer runs: no on-device model ships.
 // Off unless the launch asks for it: environment INLY_DEVICE_BENCH=1 or launch argument -inlyDeviceBench.
 // Inputs (copied over USB into the app's Documents): inly-bench/in/parity_test.json, inly-bench/in/cases.json.
 // Outputs: inly-bench/out/ rows.jsonl (one row per item, written as it goes, so a jetsam kill keeps what finished),

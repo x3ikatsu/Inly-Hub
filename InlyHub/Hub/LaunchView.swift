@@ -757,7 +757,7 @@ private struct HerCoach: View {
 
 private struct CompanionCoach: View {
     private var backend: CompanionBackend {
-        AppleCompanionModel().readiness.isReady ? .appleIntelligence : .rules
+        .rules
     }
 
     var body: some View {

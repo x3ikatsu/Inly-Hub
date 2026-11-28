@@ -31,15 +31,9 @@ enum InlySIEngine {
         nil
     }
 
-    static func mlxStats() -> EngineStats {
-        EngineStats(available: false, latencyMs: 0, failureRate: 0, bundled: false)
-    }
-
-    /// Admin routing helper. Public chat uses makeModel, then built-in replies.
+    /// Admin routing helper. Chat stays on built-in replies.
     static func pick(_ context: RouteContext) -> RouteChoice {
-        let base = EngineRouter.pick(context)
-        if base.engine == .foundationModels { return base }
-        return base
+        EngineRouter.pick(context)
     }
 
     static func disable(_ reason: String) {

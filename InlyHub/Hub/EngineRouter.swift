@@ -5,11 +5,9 @@
 import Foundation
 
 enum EngineID: String, Sendable, Equatable, CaseIterable {
-    case foundationModels
     case basic
-    case mlx
 
-    var isLight: Bool { self == .basic }
+    var isLight: Bool { true }
 }
 
 enum EngineErrorKind: String, Sendable, Equatable, CaseIterable {
@@ -42,9 +40,7 @@ struct EngineStats: Equatable, Sendable {
 }
 
 struct RouteContext: Equatable, Sendable {
-    var foundation: EngineStats
     var basic: EngineStats
-    var mlx: EngineStats
     var thermal: ThermalBand
     var lowPower: Bool
     var hasLesson: Bool
@@ -156,42 +152,16 @@ enum RetryPolicy: Sendable {
 }
 
 enum EngineRouter: Sendable {
-    /// MLX stays off unless a model is already bundled. This app never downloads one.
-    static func mlxAvailable(bundled: Bool) -> Bool { bundled }
-
     static func pick(_ context: RouteContext) -> RouteChoice {
-        if context.mlx.available && context.mlx.bundled && mlxAvailable(bundled: true) {
-            // Only if already bundled; still prefer FM when it is healthier.
-        }
-        let fmReady = context.foundation.available
-        let preferLight = context.lowPower || context.thermal == .serious || context.thermal == .critical
-            || (fmReady && context.foundation.failureRate >= 0.25)
-            || (fmReady && context.foundation.latencyMs > 2_500 && context.remainingBudgetMs < 4_000)
-        if context.hasLesson && preferLight {
-            return RouteChoice(engine: .basic, reason: "lesson fast path under load", fallback: fmReady ? .foundationModels : nil)
-        }
-        if preferLight || !fmReady {
-            let why: String
-            if !fmReady { why = "On-device model is not in use; Basic answers" }
-            else if context.lowPower { why = "Low Power Mode prefers Basic" }
-            else if context.thermal == .serious || context.thermal == .critical { why = "thermal state prefers Basic" }
-            else { why = "recent latency or failures prefer Basic" }
-            return RouteChoice(engine: .basic, reason: why, fallback: fmReady ? .foundationModels : nil)
-        }
-        if context.hasLesson {
-            return RouteChoice(engine: .foundationModels, reason: "available, lesson may shorten context", fallback: .basic)
-        }
-        return RouteChoice(engine: .foundationModels, reason: "available and healthy", fallback: .basic)
+        _ = context
+        return RouteChoice(engine: .basic, reason: "built-in replies", fallback: nil)
     }
 
-    /// Mid-turn failover: never loop on never-retry; stay inside the time budget.
+    /// Mid-turn failover stays on built-in replies.
     static func failover(from current: EngineID, decision: RetryDecision, context: RouteContext) -> (engine: EngineID, reason: String, withinBudget: Bool) {
-        if decision.action == .neverRetry {
-            return (current, decision.reason, true)
-        }
-        let next: EngineID = current == .basic ? (context.foundation.available ? .foundationModels : .basic) : .basic
+        _ = current
         let within = context.remainingBudgetMs >= 0
-        return (next, decision.reason, within)
+        return (.basic, decision.reason, within)
     }
 
     static let makesNetworkCalls = false
