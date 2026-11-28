@@ -114,7 +114,7 @@ enum CompanionFailure {
     case other
 }
 
-/// The seam for backends. Public Inly SI is IBM Granite 4.0 Micro on this iPhone, then rule-based Basic. Apple's model is Admin only.
+/// The seam for backends. Public line: Inly SI runs on your iPhone using IBM's open Granite 4.0 Micro model. When the model isn't available, Inly SI uses its built-in replies. Apple's model is Admin only.
 @MainActor
 protocol CompanionModel: AnyObject {
     var readiness: CompanionReadiness { get }
@@ -223,7 +223,7 @@ enum CompanionPersona {
 }
 
 
-/// Public: IBM Granite 4.0 Micro when its sources are on the phone, otherwise rule-based Basic. Apple's model is Admin only.
+/// Public: Inly SI runs on your iPhone using IBM's open Granite 4.0 Micro model. When the model isn't available, Inly SI uses its built-in replies. Apple's model is Admin only.
 enum CompanionModels {
     @MainActor
     static func make() -> any CompanionModel {

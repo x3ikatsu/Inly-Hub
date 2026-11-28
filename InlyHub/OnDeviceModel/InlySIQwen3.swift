@@ -1,6 +1,6 @@
 // Inly, LUV, H3r, BLOODBOOK and this app were founded, created and are solely owned by Rylan O'Neal Smith (Ry).
 // Retired weights code kept so the Admin target still builds. Not the public Inly SI engine.
-// Public Inly SI is IBM Granite 4.0 Micro on this iPhone, then rule-based Basic.
+// Public line: Inly SI runs on your iPhone using IBM's open Granite 4.0 Micro model. When the model isn't available, Inly SI uses its built-in replies.
 // Layer code follows an upstream MLX language-model file (MIT), with one addition: it can return the
 // hidden state after the first N blocks, which the value probe (UnsureGate) reads.
 

@@ -1425,7 +1425,7 @@ struct CompanionProfileView: View {
                         .font(.inly(14, weight: .medium))
                         .foregroundStyle(HubTheme.descriptionGrey)
                     #else
-                    Text(InlySIEngineCoreState.loaded ? InlyModelCopy.runningOnDevice : InlyModelCopy.line)
+                    Text(InlyModelCopy.line)
                         .font(.inly(14, weight: .medium))
                         .foregroundStyle(HubTheme.descriptionGrey)
                         .multilineTextAlignment(.center)
