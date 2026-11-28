@@ -70,9 +70,7 @@ enum CompanionBackend: Equatable, Sendable {
         case .mlx: return "On-device (Inly SI model)"
         }
         #else
-        // 271059 (Ry pt993u: "with devices like mine, on-device and basic is basically the same, combine them"):
-        // one mode in the public app. The low-memory fallback is an internal detail of On-device, never a label.
-        return "On-device"
+        return shortMode
         #endif
     }
 
@@ -85,7 +83,7 @@ enum CompanionBackend: Equatable, Sendable {
         case .mlx: return "On-device"
         }
         #else
-        // TODO: Security — this header always reads "Granite · on device", even when Basic rules are answering.
+        if self == .rules || !InlySIEngineCoreState.loaded { return "Basic" }
         return "Granite · on device"
         #endif
     }

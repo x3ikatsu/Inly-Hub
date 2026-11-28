@@ -106,6 +106,7 @@ struct InlyHubApp: App {
     private static func checkBundledModelOnce() {
         guard !didCheckBundledModel else { return }
         didCheckBundledModel = true
+        InlySIEngine.logIfModelWillNotLoad()
         guard let u = InlySIModelBundle.url else { return }
         Task.detached(priority: .utility) {
             _ = await InlySIGraniteDense.adapterToApply(in: u)

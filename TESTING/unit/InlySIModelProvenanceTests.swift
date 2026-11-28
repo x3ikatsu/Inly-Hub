@@ -19,13 +19,11 @@ struct InlySIModelProvenanceTests {
         let body = Data(repeating: 0x61, count: 32)
         try? body.write(to: file)
         let digest = SHA256.hash(data: body).map { String(format: "%02x", $0) }.joined()
-        let prefix = InlySIModelProvenance.baseSHA256Prefix
-
         InlySIModelProvenance.resetForTests()
         let matched = await InlySIGraniteDense.adapterToApply(in: dir, expectedSHA256: digest)
         check("match does not apply the adapter", matched == nil)
         check("match records base and verified-not-applied", InlySIModelProvenance.loaded == InlySIModelProvenance.Loaded.base(.verifiedNotApplied(adapterSHA256: digest)))
-        check("match keeps the base prefix", InlySIModelProvenance.loaded?.baseSHA256Prefix == prefix && InlySIModelProvenance.loaded?.model == "base")
+        check("match marks the base hash expected", InlySIModelProvenance.loaded?.baseSHA256 == "expected" && InlySIModelProvenance.loaded?.model == "base")
         try? FileManager.default.removeItem(at: file)
         let cached = await InlySIModelProvenance.consider(adapter: file, expectedSHA256: digest, chunkBytes: 4)
         check("match is cached for the launch", cached == InlySIModelProvenance.Loaded.base(.verifiedNotApplied(adapterSHA256: digest)))
@@ -34,7 +32,7 @@ struct InlySIModelProvenanceTests {
         try? body.write(to: file)
         let wrong = await InlySIModelProvenance.consider(adapter: file, expectedSHA256: String(repeating: "ab", count: 32), chunkBytes: 4)
         check("mismatch stays on base", wrong == InlySIModelProvenance.Loaded.base(.mismatch))
-        check("mismatch records the same fact", InlySIModelProvenance.loaded == wrong && wrong.baseSHA256Prefix == prefix)
+        check("mismatch records the same fact", InlySIModelProvenance.loaded == wrong && wrong.baseSHA256 == "expected")
         let notApplied = await InlySIGraniteDense.adapterToApply(in: dir, expectedSHA256: String(repeating: "ab", count: 32))
         check("mismatch does not apply", notApplied == nil)
 
@@ -42,7 +40,13 @@ struct InlySIModelProvenanceTests {
         let gone = dir.appendingPathComponent("missing-model")
         let missing = await InlySIGraniteDense.adapterToApply(in: gone)
         check("missing file stays on base", missing == nil)
-        check("missing records the reason", InlySIModelProvenance.loaded == InlySIModelProvenance.Loaded.base(.missing) && InlySIModelProvenance.loaded?.baseSHA256Prefix == prefix)
+        check("missing records the reason", InlySIModelProvenance.loaded == InlySIModelProvenance.Loaded.base(.missing) && InlySIModelProvenance.loaded?.baseSHA256 == "expected")
+        check("simulator skips before other reasons", InlySIModelProvenance.loadSkipReason(simulator: true, bundled: false, lowPower: true, memoryTight: true) == "simulator")
+        check("missing bundle is not-bundled", InlySIModelProvenance.loadSkipReason(simulator: false, bundled: false, lowPower: false, memoryTight: false) == "not-bundled")
+        check("low power is named", InlySIModelProvenance.loadSkipReason(simulator: false, bundled: true, lowPower: true, memoryTight: true) == "low-power")
+        check("tight memory is named", InlySIModelProvenance.loadSkipReason(simulator: false, bundled: true, lowPower: false, memoryTight: true) == "memory")
+        check("a device that can load has no skip reason", InlySIModelProvenance.loadSkipReason(simulator: false, bundled: true, lowPower: false, memoryTight: false) == nil)
+        check("known base digest is recorded but not hashed here", InlySIModelProvenance.knownBaseSHA256.count == 64)
 
         try? FileManager.default.removeItem(at: dir)
         if failed == 0 { print("ALL PASS") } else { print("FAILED \(failed)"); exit(1) }

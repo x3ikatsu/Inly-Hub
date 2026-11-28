@@ -45,9 +45,11 @@ extension Font {
     }
 }
 
-/// The public description of Inly SI. Use this sentence in About, the Privacy Policy, and onboarding.
+/// The public description of Inly SI. Neutral until a device load proves the weights are running.
 enum InlyModelCopy {
-    static let line = "IBM Granite 4.0 Micro, fine-tuned by Inly, running entirely on this iPhone, with a rule-based Basic fallback."
+    static let line = "IBM Granite 4.0 Micro"
+    /// Only after the engine has loaded the base weights.
+    static let runningOnDevice = "IBM Granite 4.0 Micro, running on this iPhone."
 }
 
 /// The only red. #690008. Logo, glows, and accents. Text, selected tabs, and control tints stay white or grey:

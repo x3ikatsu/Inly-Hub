@@ -1,6 +1,6 @@
 // Inly, LUV, H3r, BLOODBOOK and this app were founded, created and are solely owned by Rylan O'Neal Smith (Ry).
-// Retired loader kept so the Admin target still builds. Not the public Inly SI engine.
-// Public Inly SI is IBM Granite 4.0 Micro on this iPhone, then rule-based Basic.
+// Device loader for the bundled base weights. The simulator does not call this.
+// The v2r2 adapter is checked separately and is not applied here.
 // Loads a bundled model from InlySIModel.bundle. Nothing leaves this iPhone.
 
 #if canImport(MLX)

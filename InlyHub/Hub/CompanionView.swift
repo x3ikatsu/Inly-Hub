@@ -1293,11 +1293,13 @@ struct CompanionTitlePill: View {
     }
 
     /// The real model is answering (public: Granite on device). Basic is the fallback.
-    #if INLY_ADMIN
-    private var isFull: Bool { backend != .rules }
-    #else
-    private var isFull: Bool { true }   // 271059: one On-device mode; the fallback never shows as its own state
-    #endif
+    private var isFull: Bool {
+        #if INLY_ADMIN
+        backend != .rules
+        #else
+        backend != .rules && InlySIEngineCoreState.loaded
+        #endif
+    }
     private var statusColor: Color { isFull ? Color(red: 0.35, green: 0.85, blue: 0.38) : Color(red: 0.95, green: 0.72, blue: 0.28) }
 
     var body: some View {
@@ -1400,11 +1402,7 @@ struct InlySIGlyph: View {
 /// Companion profile, pushed from the title pill. Content scrolls under a
 /// system bar that stays clear at the top and gains material as you scroll.
 struct CompanionProfileView: View {
-    #if INLY_ADMIN
     static let showsBasicExplainer = true
-    #else
-    static let showsBasicExplainer = false   // 271059: no separate Basic mode to explain in the public app
-    #endif
     var session: CompanionSession
     var onHistory: () -> Void
     @Environment(\.dismiss) private var dismiss
@@ -1427,8 +1425,7 @@ struct CompanionProfileView: View {
                         .font(.inly(14, weight: .medium))
                         .foregroundStyle(HubTheme.descriptionGrey)
                     #else
-                    // 271059: one mode. Same line whichever engine answers this turn.
-                    Text(InlyModelCopy.line)
+                    Text(InlySIEngineCoreState.loaded ? InlyModelCopy.runningOnDevice : InlyModelCopy.line)
                         .font(.inly(14, weight: .medium))
                         .foregroundStyle(HubTheme.descriptionGrey)
                         .multilineTextAlignment(.center)

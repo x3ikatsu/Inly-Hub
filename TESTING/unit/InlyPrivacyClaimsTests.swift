@@ -118,6 +118,10 @@ struct InlyPrivacyClaimsTests {
         var buffer: [UInt8] = [1, 2, 3, 4]
         let zeroed = InlyKeyWipe.zeroInPlace(&buffer)
         check("L1 zeroes the same buffer", zeroed == [0, 0, 0, 0] && buffer == [0, 0, 0, 0])
+        check("in-flight save may commit while it still owns the launch", InlyBackupDecisions.mayCommitSave(mine: 3, runID: 3, enabled: true, pendingDelete: false, pendingErase: false))
+        check("off refuses the write", !InlyBackupDecisions.mayCommitSave(mine: 3, runID: 4, enabled: false, pendingDelete: true, pendingErase: false))
+        check("a landed save is dropped after Off even if the delete flag cleared", InlyBackupDecisions.mustDropStaleSave(wrote: true, mine: 3, runID: 5, enabled: true, pendingDelete: false, pendingErase: false))
+        check("a refused write does not delete the current copy", !InlyBackupDecisions.mustDropStaleSave(wrote: false, mine: 3, runID: 5, enabled: true, pendingDelete: false, pendingErase: false))
 
         if failed == 0 { print("ALL PASS") } else { print("FAILED \(failed)"); exit(1) }
     }

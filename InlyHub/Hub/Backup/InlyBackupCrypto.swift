@@ -245,6 +245,16 @@ nonisolated enum InlyBackupDecisions {
     enum SwitchEvent: Equatable { case userOn, userOff, confirmOff, cancelOff }
     struct SwitchState: Equatable { var on: Bool; var asking: Bool; var deleting: Bool }
 
+    /// True only while this save still owns the launch. Checked immediately before the CloudKit write.
+    static func mayCommitSave(mine: Int, runID: Int, enabled: Bool, pendingDelete: Bool, pendingErase: Bool) -> Bool {
+        mine == runID && enabled && !pendingDelete && !pendingErase
+    }
+
+    /// A write that already landed after Off or Delete All must be removed, even if the delete flag was cleared.
+    static func mustDropStaleSave(wrote: Bool, mine: Int, runID: Int, enabled: Bool, pendingDelete: Bool, pendingErase: Bool) -> Bool {
+        wrote && !mayCommitSave(mine: mine, runID: runID, enabled: enabled, pendingDelete: pendingDelete, pendingErase: pendingErase)
+    }
+
     static func keyPlan(_ read: Read) -> KeyPlan {
         switch read {
         case .found: return .useExisting

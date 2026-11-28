@@ -129,7 +129,7 @@ enum InlyHubBackup {
         case .deleteFailed: return "The copy is still in iCloud. We'll try again."
         case .needsRecovery: return "Enter your Recovery Key to bring the encrypted copy back."
         case .needsNotice: return "Off. Nothing is copied until you turn it on."
-        case .serverNewer: return "A newer encrypted copy is already in iCloud, so this iPhone left it as it is."
+        case .serverNewer: return "A newer encrypted copy from another device is in iCloud. This iPhone did not overwrite it. iCloud keeps one copy, and a newer save replaces the older one."
         }
     }
 
@@ -237,13 +237,12 @@ enum InlyHubBackup {
         let sealed = await Task.detached(priority: .utility) { InlyBackupCrypto.seal(snapshot, key: key) }.value
         guard let sealed, mine == runID, isEnabled, !pendingDelete, !pendingErase else { return }
         do {
-            try await save(box: sealed, wrap: wrap, revision: revision)
-            guard mine == runID, isEnabled, !pendingDelete, !pendingErase else {
-                if (pendingDelete || pendingErase) && runID == deleteGeneration {
-                    _ = await deleteRecord()
-                }
+            let wrote = try await save(box: sealed, wrap: wrap, revision: revision, mine: mine)
+            if InlyBackupDecisions.mustDropStaleSave(wrote: wrote, mine: mine, runID: runID, enabled: isEnabled, pendingDelete: pendingDelete, pendingErase: pendingErase) {
+                _ = await deleteRecord()
                 return
             }
+            guard wrote else { return }
             highWater = revision
             phase = .saved
         } catch let kept as KeptServer {
@@ -417,7 +416,7 @@ enum InlyHubBackup {
 
     private struct KeptServer: Error { var revision: Int }
 
-    private static func save(box: Data, wrap: Data?, revision: Int) async throws {
+    private static func save(box: Data, wrap: Data?, revision: Int, mine: Int) async throws -> Bool {
         let db = CKContainer(identifier: InlyHubCloudGate.containerId).privateCloudDatabase
         let id = CKRecord.ID(recordName: InlyBackupCrypto.recordName)
         let record: CKRecord
@@ -434,7 +433,11 @@ enum InlyHubBackup {
         record.encryptedValues["rev"] = Int64(revision)
         record.encryptedValues["ver"] = Int64(InlyBackupSnapshot.formatVersion)
         if let wrap { record.encryptedValues["wrap"] = wrap }
+        guard InlyBackupDecisions.mayCommitSave(mine: mine, runID: runID, enabled: isEnabled, pendingDelete: pendingDelete, pendingErase: pendingErase) else {
+            return false
+        }
         _ = try await db.save(record)
+        return true
     }
 
     private static func handle(_ error: CKError, box: Data, wrap: Data?, revision: Int, mine: Int) async {
@@ -443,13 +446,12 @@ enum InlyHubBackup {
         case .quotaExceeded: phase = .full
         case .serverRecordChanged:
             do {
-                try await save(box: box, wrap: wrap, revision: revision)
-                guard mine == runID, isEnabled, !pendingDelete, !pendingErase else {
-                    if (pendingDelete || pendingErase) && runID == deleteGeneration {
-                        _ = await deleteRecord()
-                    }
+                let wrote = try await save(box: box, wrap: wrap, revision: revision, mine: mine)
+                if InlyBackupDecisions.mustDropStaleSave(wrote: wrote, mine: mine, runID: runID, enabled: isEnabled, pendingDelete: pendingDelete, pendingErase: pendingErase) {
+                    _ = await deleteRecord()
                     return
                 }
+                guard wrote else { return }
                 highWater = revision
                 phase = .saved
             } catch let kept as KeptServer {
@@ -643,7 +645,7 @@ private struct InlyBackupNotice: View {
             Text("Encrypted iCloud copy")
                 .font(.inly(22, weight: .semibold))
                 .foregroundStyle(HubTheme.fg)
-            Text("iCloud backup is off. If you turn it on, Inly keeps an encrypted copy of your journal, chats, and memories in your private iCloud. Your iPhone encrypts it before it leaves, with a key in iCloud Keychain. Nothing is uploaded until you turn it on. You can turn it off again in Settings, under Privacy.")
+            Text("iCloud backup is off. If you turn it on, Inly keeps one encrypted copy of your journal, chats, and memories in your private iCloud. A newer save from another iPhone replaces that copy. This iPhone does not merge the two. Your iPhone encrypts it before it leaves, with a key in iCloud Keychain. Nothing is uploaded until you turn it on. You can turn it off again in Settings, under Privacy.")
                 .font(.inly(15))
                 .foregroundStyle(HubTheme.muted)
             Button("Turn on iCloud backup") {
@@ -711,7 +713,7 @@ struct RecoveryKeySheet: View {
             Text("Recovery Key")
                 .font(.inly(22, weight: .semibold))
                 .foregroundStyle(HubTheme.fg)
-            Text("Write this down. It is shown only now, in groups. It opens the encrypted copy together with iCloud Keychain once this backup has been saved. The copy is lost only if you lose both.")
+            Text("Write this down. It is shown only now, in groups. This Recovery Key alone opens the encrypted copy.")
                 .font(.inly(15))
                 .foregroundStyle(HubTheme.muted)
             if hidden {

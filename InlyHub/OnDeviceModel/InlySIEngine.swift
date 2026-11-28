@@ -1,7 +1,6 @@
 // Inly, LUV, H3r, BLOODBOOK and this app were founded, created and are solely owned by Rylan O'Neal Smith (Ry).
-// Retired loader kept so the Admin target still builds. Not the public Inly SI engine.
-// Public Inly SI is IBM Granite 4.0 Micro on this iPhone, then rule-based Basic.
-// Those Granite sources are not in this checkout. This file must not be on the public path.
+// Public availability gate. Basic answers when the model does not load.
+// IBM Granite 4.0 Micro weights, when present, live in InlySIModel.bundle and are not in this repo.
 // Crisis flow, the racism rule and the reply screen always run before and after the model (InlySIUnsureGate).
 
 import Foundation
@@ -52,12 +51,33 @@ enum InlySIEngine {
         return nil
     }
 
+    /// One line when this launch will not load the weights. Reasons: simulator, low-power, memory, not-bundled.
+    static func logIfModelWillNotLoad() {
+        #if !INLY_ADMIN
+        let simulator: Bool
+        #if targetEnvironment(simulator)
+        simulator = true
+        #else
+        simulator = false
+        #endif
+        let memoryTight = (disabledReason?.localizedCaseInsensitiveContains("memory") == true)
+            || (!simulator && availableBytes < minAvailableBytes)
+        guard let reason = InlySIModelProvenance.loadSkipReason(
+            simulator: simulator,
+            bundled: isBundled,
+            lowPower: ProcessInfo.processInfo.isLowPowerModeEnabled,
+            memoryTight: memoryTight
+        ) else { return }
+        InlySIModelProvenance.noteModelDidNotLoad(reason)
+        #endif
+    }
+
     static func mlxStats() -> EngineStats {
         let ok = canRun
         return EngineStats(available: ok, latencyMs: 1_500, failureRate: 0, bundled: isBundled)
     }
 
-    /// Admin build only. Public Inly SI does not compile this file.
+    /// Admin routing helper. Public chat uses makeModel, then Basic.
     static func pick(_ context: RouteContext) -> RouteChoice {
         let base = EngineRouter.pick(context)
         if base.engine == .foundationModels { return base }
@@ -71,6 +91,7 @@ enum InlySIEngine {
     /// Called when the model can't load: Basic takes over for this launch.
     static func disable(_ reason: String) {
         disabledReason = reason
+        logIfModelWillNotLoad()
         #if canImport(MLX) && !targetEnvironment(simulator)
         Task.detached { await InlySIEngineCore.shared.unload() }
         #endif

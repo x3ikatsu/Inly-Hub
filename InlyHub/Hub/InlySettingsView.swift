@@ -754,8 +754,8 @@ struct InlySettingsView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text(InlyHubBackup.hasRecoveryWrap
-                 ? "This writes a new Recovery Key. The one you already wrote down still opens the copy until the next backup is saved. After that, only the new key and iCloud Keychain can open it."
-                 : "Write the key down. It is shown only once, and it is saved with the next backup. Until that backup is saved, the previous Recovery Key still opens an older copy. After the backup is saved, the new key and iCloud Keychain both open it.")
+                 ? "This writes a new Recovery Key. The one you already wrote down opens the copy until the next backup is saved. After that, only the new key opens it."
+                 : "Write the key down. It is shown only once. This key alone opens the encrypted copy once the backup is saved.")
         }
         .sheet(isPresented: $showRecovery, onDismiss: { recoveryWords = "" }) {
             RecoveryKeySheet(words: recoveryWords) { showRecovery = false }
