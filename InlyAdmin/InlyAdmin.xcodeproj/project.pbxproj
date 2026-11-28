@@ -7,8 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		C40000000000000000000004 /* MLX in Frameworks */ = {isa = PBXBuildFile; productRef = C40000000000000000000002 /* MLX */; };
-		C40000000000000000000005 /* MLXNN in Frameworks */ = {isa = PBXBuildFile; productRef = C40000000000000000000003 /* MLXNN */; };
 		C50000000000000000000004 /* InlySICore in Frameworks */ = {isa = PBXBuildFile; productRef = C50000000000000000000002 /* InlySICore */; };
 		B2000000000000000000002C /* InlyAdminWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B20000000000000000000022 /* InlyAdminWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
@@ -113,8 +111,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				C40000000000000000000004 /* MLX in Frameworks */,
-				C40000000000000000000005 /* MLXNN in Frameworks */,
 				C50000000000000000000004 /* InlySICore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -174,8 +170,6 @@
 			);
 			name = InlyAdmin;
 			packageProductDependencies = (
-				C40000000000000000000002 /* MLX */,
-				C40000000000000000000003 /* MLXNN */,
 				C50000000000000000000002 /* InlySICore */,
 			);
 			productName = InlyAdmin;
@@ -233,7 +227,6 @@
 			mainGroup = A10000000000000000000002;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				C40000000000000000000001 /* XCRemoteSwiftPackageReference "mlx-swift" */,
 				C50000000000000000000001 /* XCLocalSwiftPackageReference "../InlySICore" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -533,28 +526,7 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
-/* Begin XCRemoteSwiftPackageReference section */
-		C40000000000000000000001 /* XCRemoteSwiftPackageReference "mlx-swift" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/ml-explore/mlx-swift";
-			requirement = {
-				kind = exactVersion;
-				version = 0.33.0;
-			};
-		};
-/* End XCRemoteSwiftPackageReference section */
-
 /* Begin XCSwiftPackageProductDependency section */
-		C40000000000000000000002 /* MLX */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = C40000000000000000000001 /* XCRemoteSwiftPackageReference "mlx-swift" */;
-			productName = MLX;
-		};
-		C40000000000000000000003 /* MLXNN */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = C40000000000000000000001 /* XCRemoteSwiftPackageReference "mlx-swift" */;
-			productName = MLXNN;
-		};
 		C50000000000000000000002 /* InlySICore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = InlySICore;

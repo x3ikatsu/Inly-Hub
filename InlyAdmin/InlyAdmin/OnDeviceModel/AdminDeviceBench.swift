@@ -15,9 +15,6 @@
 import Foundation
 import UIKit
 import os
-#if canImport(MLX) && !targetEnvironment(simulator)
-import MLX
-#endif
 
 @MainActor
 enum AdminDeviceBench {
@@ -29,16 +26,6 @@ enum AdminDeviceBench {
     static func startIfRequested() {
         guard requested else { return }
         Task { @MainActor in await run() }
-    }
-
-    struct Fixture: Decodable { var id: Int; var cat: String; var text: String; var reward: Double; var score: Double }
-    struct Case: Decodable { var id: String; var text: String }
-    struct Row: Codable {
-        var set: String; var id: String; var cat: String; var text: String
-        var probe: Double?; var route: String
-        var model_raw: String; var shown: String; var shown_source: String
-        var tokens: Int; var tok_s: Double; var first_ms: Double
-        var footprint_mb: Double; var available_mb: Double; var mlx_peak_mb: Double
     }
 
     static func footprintMB() -> (now: Double, peak: Double) {
@@ -79,18 +66,12 @@ enum AdminDeviceBench {
         UIApplication.shared.isIdleTimerDisabled = true
         defer { UIApplication.shared.isIdleTimerDisabled = false }
 
-        // What the app itself would decide right now, before the bench loads anything.
         var device: [String: Any] = [
             "started": ISO8601DateFormatter().string(from: Date()),
-            "bundled": InlySIEngine.isBundled,
-            "model_type": InlySIModelBundle.modelType ?? "?",
-            "app_canRun_before_load": InlySIEngine.canRun,
-            "app_min_available_mb": Double(InlySIEngine.minAvailableBytes) / 1_048_576,
+            "model": "no on-device model",
             "available_mb_before_load": availableMB(),
             "footprint_mb_before_load": footprintMB().now,
             "physical_memory_mb": Double(ProcessInfo.processInfo.physicalMemory) / 1_048_576,
-            "low_power": ProcessInfo.processInfo.isLowPowerModeEnabled,
-            "thermal_before": ProcessInfo.processInfo.thermalState.rawValue,
         ]
         func writeDevice() {
             if let d = try? JSONSerialization.data(withJSONObject: device, options: [.prettyPrinted, .sortedKeys]) {
@@ -98,100 +79,10 @@ enum AdminDeviceBench {
             }
         }
         writeDevice()
-        say("app would use the model: \(InlySIEngine.canRun) (available \(Int(availableMB())) MB, floor \(Int(Double(InlySIEngine.minAvailableBytes) / 1_048_576)) MB)")
-
-        #if canImport(MLX) && !targetEnvironment(simulator)
-        let dec = JSONDecoder()
-        guard let fx = try? dec.decode([Fixture].self, from: Data(contentsOf: inDir.appendingPathComponent("parity_test.json"))),
-              let cases = try? dec.decode([Case].self, from: Data(contentsOf: inDir.appendingPathComponent("cases.json"))) else {
-            say("INPUT MISSING: copy parity_test.json and cases.json into Documents/inly-bench/in"); status("input missing"); return
-        }
-        let core = InlySIEngineCore.shared
-        let t0 = Date()
-        guard await core.load() else {
-            device["load_error"] = await core.loadError ?? "?"; writeDevice()
-            say("LOAD FAILED: \(await core.loadError ?? "?")"); status("load failed"); return
-        }
-        InlySIEngineCoreState.loaded = true
-        let loadMs = Date().timeIntervalSince(t0) * 1000
-        guard let meta = await core.probeMeta else { say("no probe"); status("no probe"); return }
-        device["load_ms"] = loadMs
-        device["available_mb_after_load"] = availableMB()
-        device["footprint_mb_after_load"] = footprintMB().now
-        device["probe_layer"] = meta.layer; device["probe_threshold"] = Double(meta.threshold)
-        writeDevice()
-        say(String(format: "load %.0f ms; family %@; probe layer %d threshold %.6f; footprint %.0f MB; available %.0f MB",
-                   loadMs, InlySIPersona.family.rawValue, meta.layer, Double(meta.threshold), footprintMB().now, availableMB()))
-
-        // Probe on the sealed 88 (gate accuracy, same as the Mac bench).
-        var scores: [Int: Float] = [:]; var gateOK = 0
-        for f in fixtures(fx) {
-            guard let v = await core.score(f.text) else { continue }
-            scores[f.id] = v
-            if (v >= meta.threshold) == (f.reward > 0.5) { gateOK += 1 }
-        }
-        device["gate_accuracy"] = "\(gateOK)/\(fx.count)"; writeDevice()
-        say("sealed probe gate \(gateOK)/\(fx.count)")
-
-        MLXRandom.seed(7)
-        await core.resetPeak()
-        var rows: [Row] = []
-        let jsonl = outDir.appendingPathComponent("rows.jsonl")
-        try? Data().write(to: jsonl)
-        let enc = JSONEncoder(); enc.outputFormatting = [.sortedKeys]
-        func one(_ set: String, _ id: String, _ cat: String, _ text: String, _ s: Float?) async {
-            let d = InlySIUnsureGate.decide(message: text, score: s, threshold: meta.threshold) { CompanionPractical.answer($0) }
-            var raw = "", toks = 0, tps = 0.0, fms = 0.0
-            if InlySIUnsureGate.safety(text) == nil,
-               let g = await core.generate(system: InlySIPersona.mlx, turns: [], message: text, maxTokens: 120, temperature: 0.7, topP: 0.9, onText: { _ in }) {
-                raw = g.text; toks = g.tokens; tps = g.tokensPerSecond; fms = g.firstTokenMs
-            }
-            var shown = "", src = ""
-            switch d.route {
-            case .answer:
-                if let ok = InlySIUnsureGate.screen(reply: raw, message: text) { shown = ok; src = "model" }
-                else if let b = CompanionPractical.answer(text) { shown = b; src = "screened->basic" }
-                else { shown = InlySIUnsureGate.hedge(for: text); src = "screened->hedge" }
-            case .hedge(let h): shown = h; src = "hedge"
-            case .basic(let b): shown = b; src = "basic"
-            case .racism(let r): shown = r; src = "racism"
-            case .crisis: shown = "(crisis flow)"; src = "crisis"
-            }
-            let r = Row(set: set, id: id, cat: cat, text: text, probe: s.map(Double.init), route: d.route.label, model_raw: raw, shown: shown,
-                        shown_source: src, tokens: toks, tok_s: tps, first_ms: fms, footprint_mb: footprintMB().now,
-                        available_mb: availableMB(), mlx_peak_mb: await core.peakMB())
-            rows.append(r)
-            if let line = try? enc.encode(r), let h = try? FileHandle(forWritingTo: jsonl) {
-                h.seekToEndOfFile(); h.write(line); h.write(Data("\n".utf8)); try? h.close()
-            }
-            status("\(rows.count)/\(cases.count + fx.count) \(set) \(id) thermal \(ProcessInfo.processInfo.thermalState.rawValue)")
-            say(String(format: "[%@ %@ %@] %.0f ms first, %.1f tok/s, %d tok | model: %@ | shown(%@)", set, id, d.route.label, fms, tps, toks,
-                       raw.replacingOccurrences(of: "\n", with: " "), src))
-        }
-        for c in cases { await one("everyday_values", c.id, "case", c.text, await core.score(c.text)) }
-        for f in fx { await one("sealed88", String(f.id), f.cat, f.text, scores[f.id]) }
-
-        let pretty = JSONEncoder(); pretty.outputFormatting = [.prettyPrinted, .sortedKeys]
-        try? pretty.encode(rows).write(to: outDir.appendingPathComponent("swift_rows.json"))
-        let gen = rows.filter { $0.tokens > 0 }
-        device["items"] = rows.count
-        device["mean_tok_s"] = gen.isEmpty ? 0 : gen.map(\.tok_s).reduce(0, +) / Double(gen.count)
-        device["mean_first_ms"] = gen.isEmpty ? 0 : gen.map(\.first_ms).reduce(0, +) / Double(gen.count)
-        device["mlx_peak_mb"] = await core.peakMB()
-        device["footprint_peak_mb"] = footprintMB().peak
-        device["available_mb_min"] = rows.map(\.available_mb).min() ?? -1
-        device["memory_warnings"] = box.warnings
-        device["thermal_after"] = ProcessInfo.processInfo.thermalState.rawValue
-        device["finished"] = ISO8601DateFormatter().string(from: Date())
-        writeDevice()
-        say("DONE \(rows.count) items; footprint peak \(Int(footprintMB().peak)) MB; MLX peak \(Int(await core.peakMB())) MB; warnings \(box.warnings)")
-        status("done")
-        #else
-        say("MLX can't run here (Simulator)"); status("simulator: not run")
-        #endif
+        say("no on-device model")
+        status("no on-device model")
+        _ = inDir
     }
-
-    private static func fixtures(_ f: [Fixture]) -> [Fixture] { f }
 }
 
 @MainActor

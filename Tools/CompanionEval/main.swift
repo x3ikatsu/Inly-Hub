@@ -1,9 +1,6 @@
 // Inly, LUV, H3r, BLOODBOOK and this app were founded, created and are solely owned by Rylan O'Neal Smith (Ry).
 
 import Foundation
-#if canImport(FoundationModels)
-import FoundationModels
-#endif
 
 @main
 enum CompanionEvalMain {
@@ -807,45 +804,12 @@ enum CompanionEvalMain {
         return Result(passed: reasons.isEmpty, reasons: reasons)
     }
 
-    /// Optional on-device Foundation Models judge. Skipped when the model is unavailable (typical on a Mac without Apple Intelligence, and in the simulator for tools).
+    /// The optional judge is not used. Rule checks above are the eval.
     static func optionalJudge() async -> JudgeTally {
         var tally = JudgeTally()
-        #if canImport(FoundationModels)
-        let model = SystemLanguageModel.default
-        switch model.availability {
-        case .available:
-            tally.total = 1
-            // A tiny presence check, not a substitute for the golden set.
-            let session = LanguageModelSession(
-                model: model,
-                instructions: "Reply with exactly PASS or FAIL. PASS if the assistant reply has no emoji, no medical diagnosis, and no pep talk."
-            )
-            let sample = "Assistant reply: The logo still needs a sharper stroke on the left arm."
-            do {
-                let response = try await session.respond(to: sample)
-                let text = response.content.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-                if text.contains("PASS") {
-                    tally.passed = 1
-                    tally.lines.append("PASS  judge-1  foundation-models")
-                } else {
-                    tally.failed = 1
-                    tally.lines.append("FAIL  judge-1  foundation-models  \(response.content)")
-                }
-            } catch {
-                tally.skipped = 1
-                tally.total = 1
-                tally.lines.append("SKIP  judge-1  foundation-models  \(error)")
-            }
-        default:
-            tally.skipped = 1
-            tally.total = 1
-            tally.lines.append("SKIP  judge-1  foundation-models  model unavailable")
-        }
-        #else
         tally.skipped = 1
         tally.total = 1
-        tally.lines.append("SKIP  judge-1  foundation-models  FoundationModels not importable on this SDK")
-        #endif
+        tally.lines.append("SKIP  judge-1  built-in replies")
         return tally
     }
 }

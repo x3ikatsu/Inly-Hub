@@ -100,7 +100,7 @@ public nonisolated enum BBSILook {
     }
 }
 
-/// Device tiers. iPhone 14 (A15, no Apple Intelligence) gets 30 fps and a
+/// Device tiers. iPhone 14 (A15) gets 30 fps and a
 /// smaller field; Pro (A17+) gets 60 fps. Thermal pressure steps both down.
 public nonisolated struct BBSIQuality: Equatable, Sendable {
     public var fps: Int

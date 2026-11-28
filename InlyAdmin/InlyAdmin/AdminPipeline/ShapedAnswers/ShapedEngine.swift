@@ -136,11 +136,6 @@ final class ShapedAnswerEngine {
         if case .available = SystemLanguageModel.default.availability {
             return await ShapedAppleShaper.shape(user: user, reply: reply)
         }
-        #if canImport(MLX)
-        if InlySIEngineCoreState.loaded {
-            return await ShapedMLXShaper.shape(user: user, reply: reply)
-        }
-        #endif
         return nil
     }
 
@@ -250,28 +245,5 @@ enum ShapedAppleShaper {
     }
 }
 
-// MARK: - Bundled Inly SI model (IBM Granite 4.0 Micro, MLX): JSON, then validated. Only if already loaded.
-// Public line: IBM Granite 4.0 Micro, fine-tuned by Inly, running entirely on this iPhone, with a rule-based Basic fallback.
-
-#if canImport(MLX)
-@MainActor
-enum ShapedMLXShaper {
-    static let system = """
-    You turn a companion's reply into one small interface part. Output only one JSON object, nothing else. \
-    Schema: {"v":1,"kind":"choices|checklist|compare|timeline|text","line":"short sentence","source":{"from":"model","sure":"high|medium|low"},\
-    "options":["..."],"items":["..."],"cards":[{"title":"...","points":["..."]}],"steps":[{"at":minutesAfterMidnight,"label":"..."}]}. \
-    Use only the person's words and the reply. No medical advice. If unsure, use "sure":"low".
-    """
-
-    static func shape(user: String, reply: String) async -> ShapedSpec? {
-        let message = "Person: \(user.prefix(300))\nReply: \(reply.prefix(400))"
-        let work = Task { () -> String? in
-            await InlySIEngineCore.shared.generate(system: system, turns: [], message: message, maxTokens: 220, temperature: 0.2, topP: 0.9) { _ in }?.text
-        }
-        let timeout = Task { try? await Task.sleep(for: .seconds(10)); work.cancel() }
-        defer { timeout.cancel() }
-        guard let text = await work.value else { return nil }
-        return ShapedValidator.decodeModel(text, userText: user)
-    }
-}
-#endif
+// No on-device model ships. No Inly fine-tune ships. The older on-device model was retired.
+// Rule shapes stay. The Apple shaper above is unchanged.

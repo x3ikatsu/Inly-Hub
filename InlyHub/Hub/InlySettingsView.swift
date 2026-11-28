@@ -272,7 +272,7 @@ struct InlySettingsView: View {
         ("Music", "songs apple music"), ("Appearance", "black dark theme"), ("Bedtime reminder", "future self night"),
     ]
     private static let siRows: [(String, String)] = [
-        ("Inly SI", "engine model status granite"), (MemoryName.pick("What I remember"), "memory notes learned what inly remembers"),
+        ("Inly SI", "engine replies status"), (MemoryName.pick("What I remember"), "memory notes learned what inly remembers"),
         ("Future Self", "becoming step wind down"), ("Apple Maps travel times and places", "location eta maps"),
         ("Places and travel", "places home work"), ("For you", "feed picks"), ("Voice", "speech speak"),
     ]

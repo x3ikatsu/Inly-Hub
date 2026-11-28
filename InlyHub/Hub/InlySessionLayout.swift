@@ -290,8 +290,8 @@ enum InlySessionPacker: Sendable {
         if streak >= 3, let ev = events.last {
             add("\(streak)-day streak", ev)
         }
-        if let ai = events.first(where: { $0.engine == "Apple Intelligence" }) {
-            add("Apple Intelligence", ai)
+        if let ai = events.first(where: { $0.engine == "Inly SI" }) {
+            add("Inly SI", ai)
         } else if let basic = events.first(where: { $0.engine == "Basic" }) {
             #if INLY_ADMIN
             add("Basic on this iPhone", basic)
@@ -398,7 +398,7 @@ enum InlySessionPacker: Sendable {
             InlySessionEvent(id: UUID(uuidString: "33333333-3333-3333-3333-333333333333")!, kind: .journal, start: day(2026, 8, 3, 22), duration: 180, size: 2),
             InlySessionEvent(id: UUID(uuidString: "44444444-4444-4444-4444-444444444444")!, kind: .bloodbook, start: day(2026, 9, 1, 20), duration: 12 * 60, size: 12),
             InlySessionEvent(id: UUID(uuidString: "55555555-5555-5555-5555-555555555555")!, kind: .futureSelf, start: day(2026, 9, 1, 22), duration: 120, size: 2),
-            InlySessionEvent(id: UUID(uuidString: "66666666-6666-6666-6666-666666666666")!, kind: .chat, start: day(2026, 9, 2, 8), duration: 400, size: 5, engine: "Apple Intelligence"),
+            InlySessionEvent(id: UUID(uuidString: "66666666-6666-6666-6666-666666666666")!, kind: .chat, start: day(2026, 9, 2, 8), duration: 400, size: 5, engine: "Inly SI"),
             InlySessionEvent(id: UUID(uuidString: "77777777-7777-7777-7777-777777777777")!, kind: .chat, start: day(2026, 9, 3, 8), duration: 300, size: 4),
             InlySessionEvent(id: UUID(uuidString: "88888888-8888-8888-8888-888888888888")!, kind: .calm, start: day(2026, 9, 3, 21), duration: 8 * 60, size: 8),
         ]

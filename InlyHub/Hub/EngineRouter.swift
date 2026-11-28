@@ -1,6 +1,6 @@
 // Inly, LUV, H3r, BLOODBOOK and this app were founded, created and are solely owned by Rylan O'Neal Smith (Ry).
 // On-device engine routing and retry policy. No network, no API keys, no downloads.
-// Public line: Inly SI runs on your iPhone using IBM's open Granite 4.0 Micro model. When the model isn't available, Inly SI uses its built-in replies. Apple's model is not that engine.
+// Public chat uses built-in replies. Apple's model is not that engine.
 
 import Foundation
 

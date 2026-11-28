@@ -124,7 +124,7 @@ extension EngineID {
     var adminName: String {
         switch self {
         case .foundationModels: return "Foundation Models"
-        case .mlx: return "MLX · IBM Granite 4.0 Micro"
+        case .mlx: return "no on-device model"
         case .basic: return "Basic"
         }
     }

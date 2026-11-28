@@ -15,8 +15,6 @@
 		A20000000000000000000017 /* EndCalmSessionIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000011 /* EndCalmSessionIntent.swift */; };
 		A20000000000000000000018 /* CalmMark.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000012 /* CalmMark.swift */; };
 		A2000000000000000000002C /* InlyHubWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A20000000000000000000022 /* InlyHubWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		C50000000000000000000004 /* MLX in Frameworks */ = {isa = PBXBuildFile; productRef = C50000000000000000000002 /* MLX */; };
-		C50000000000000000000005 /* MLXNN in Frameworks */ = {isa = PBXBuildFile; productRef = C50000000000000000000003 /* MLXNN */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -76,8 +74,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				C50000000000000000000004 /* MLX in Frameworks */,
-				C50000000000000000000005 /* MLXNN in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -150,8 +146,6 @@
 			);
 			name = InlyHub;
 			packageProductDependencies = (
-				C50000000000000000000002 /* MLX */,
-				C50000000000000000000003 /* MLXNN */,
 			);
 			productName = InlyHub;
 			productReference = A10000000000000000000004 /* InlyHub.app */;
@@ -207,7 +201,6 @@
 			mainGroup = A10000000000000000000002;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				C50000000000000000000001 /* XCRemoteSwiftPackageReference "mlx-swift" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = A10000000000000000000003 /* Products */;
@@ -523,30 +516,6 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
-
-/* Begin XCRemoteSwiftPackageReference section */
-		C50000000000000000000001 /* XCRemoteSwiftPackageReference "mlx-swift" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/ml-explore/mlx-swift";
-			requirement = {
-				kind = exactVersion;
-				version = 0.33.0;
-			};
-		};
-/* End XCRemoteSwiftPackageReference section */
-
-/* Begin XCSwiftPackageProductDependency section */
-		C50000000000000000000002 /* MLX */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = C50000000000000000000001 /* XCRemoteSwiftPackageReference "mlx-swift" */;
-			productName = MLX;
-		};
-		C50000000000000000000003 /* MLXNN */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = C50000000000000000000001 /* XCRemoteSwiftPackageReference "mlx-swift" */;
-			productName = MLXNN;
-		};
-/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = A1000000000000000000000A /* Project object */;
 }

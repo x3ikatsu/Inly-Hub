@@ -93,7 +93,7 @@ enum InlySessionLog {
         events.append(InlySessionEvent(kind: .futureSelf, start: at(2, 2, 22), duration: 150, size: 2))
         events.append(InlySessionEvent(kind: .bloodbook, start: at(2, 6, 20), duration: 14 * 60, size: 14))
         for d in [7, 8, 9, 10, 12, 14, 18] {
-            events.append(InlySessionEvent(kind: .chat, start: at(1, d, 8 + (d % 3)), duration: 300, size: Double(3 + d % 8), engine: d == 10 ? "Apple Intelligence" : "Basic"))
+            events.append(InlySessionEvent(kind: .chat, start: at(1, d, 8 + (d % 3)), duration: 300, size: Double(3 + d % 8), engine: d == 10 ? "Inly SI" : "Basic"))
         }
         events.append(InlySessionEvent(kind: .calm, start: at(1, 14, 21), duration: 10 * 60, size: 10))
         events.append(InlySessionEvent(kind: .bloodbook, start: at(1, 18, 22), duration: 8 * 60, size: 8))

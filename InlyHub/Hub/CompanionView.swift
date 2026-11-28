@@ -1264,35 +1264,13 @@ struct CompanionTitlePill: View {
     var onTap: (() -> Void)? = nil
     @State private var showActivity = false
 
-    /// Plain, honest explanation behind the "Basic" label (pub-nav-back-header, Ry t921u). The fuller Inly SI is
-    /// Inly's own on-device model, never Apple's; Basic is only the fallback when that model can't run right now.
-    static var basicExplainer: String {
-        InlyModelCopy.line + " " + basicReason
-            + " Basic has no language model: it handles times, dates, leave-by times, conversions and check-ins. Nothing you say leaves this iPhone."
-    }
+    /// Explanation behind the Basic label. Built-in replies, on this iPhone.
+    static var basicExplainer: String { InlyModelCopy.line }
 
-    /// Why the model isn't answering right now, from the same checks the engine uses (InlySIEngine.canRun).
-    static var basicReason: String {
-        #if targetEnvironment(simulator)
-        return "The Simulator can't run the model, so it's off here."
-        #else
-        if ProcessInfo.processInfo.isLowPowerModeEnabled {
-            return "Low Power Mode is on, so the model is paused. It comes back when Low Power Mode is off."
-        }
-        if let why = InlySIEngine.activeReason {
-            if why.contains("memory") {
-                return "This iPhone ran low on memory, so the model paused for a moment. It comes back by itself when there's room again."
-            }
-            return "The model couldn't start this time. Reopening Inly Hub tries again."
-        }
-        if !InlySIEngine.isBundled {
-            return "The model isn't in this copy of Inly Hub."
-        }
-        return "There isn't enough free memory to start the model right now. Closing other apps, including picture-in-picture video, or reopening Inly Hub brings it back."
-        #endif
-    }
+    /// Same fact as the explainer. Nothing here is waiting on a model.
+    static var basicReason: String { "Inly SI uses its built-in replies." }
 
-    /// The real model is answering (public: Granite on device). Basic is the fallback.
+    /// Basic is the public reply path. Admin still distinguishes its own engines.
     private var isFull: Bool {
         #if INLY_ADMIN
         backend != .rules

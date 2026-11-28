@@ -712,7 +712,7 @@ final class CompanionSession {
         #if INLY_ADMIN
         let fmReady = !BugWatchRuntime.prefersBasicMode && (model.backend.usesAppleIntelligence || AppleCompanionModel().readiness.isReady)
         #else
-        let fmReady = false   // public app: never Apple's model for Inly SI chat (Ry t817u); Granite, then Basic
+        let fmReady = false   // public app uses built-in replies
         #endif
         #if INLY_ADMIN
         let mlxStats = AdminEngine.mlxStats()
@@ -728,7 +728,7 @@ final class CompanionSession {
             hasLesson: hasLesson,
             remainingBudgetMs: RetryPolicy.timeBudgetMs
         )
-        // Foundation Models -> bundled Inly SI model + unsure gate -> Basic.
+        // Public replies stay on the built-in rules.
         #if INLY_ADMIN
         let choice = AdminEngine.pick(context)
         AdminEngineDiagnostics.shared.noteRoute(choice)

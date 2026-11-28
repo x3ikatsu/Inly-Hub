@@ -14,34 +14,22 @@ enum CompanionReadiness: Equatable {
         /// Settings supporting line.
         var settingsLine: String {
             switch self {
-            case .appleIntelligenceNotEnabled:
-                return "Turn on Apple Intelligence in Settings to use Companion"
-            case .modelNotReady:
-                return "Companion is getting ready…"
-            case .deviceNotEligible, .other:
-                return "Available on Apple Intelligence devices"
+            case .appleIntelligenceNotEnabled, .modelNotReady, .deviceNotEligible, .other:
+                return "Inly SI uses its built-in replies."
             }
         }
 
         var cardTitle: String {
             switch self {
-            case .appleIntelligenceNotEnabled:
-                return "Turn on Apple Intelligence"
-            case .modelNotReady:
-                return "Companion is getting ready"
-            case .deviceNotEligible, .other:
-                return "On-device AI needs a capable iPhone"
+            case .appleIntelligenceNotEnabled, .modelNotReady, .deviceNotEligible, .other:
+                return "Inly SI"
             }
         }
 
         var cardBody: String {
             switch self {
-            case .appleIntelligenceNotEnabled:
-                return "Turn on Apple Intelligence in Settings to use Companion. Journal and Bloodbook are still here."
-            case .modelNotReady:
-                return "The on-device model is still coming on. Journal and Bloodbook are still here."
-            case .deviceNotEligible, .other:
-                return "On-device AI needs an iPhone 15 Pro or newer with Apple Intelligence on. Journal and Bloodbook are still here."
+            case .appleIntelligenceNotEnabled, .modelNotReady, .deviceNotEligible, .other:
+                return "Inly SI uses its built-in replies. Journal and Bloodbook are still here."
             }
         }
 
@@ -59,7 +47,7 @@ enum CompanionReadiness: Equatable {
 enum CompanionBackend: Equatable, Sendable {
     case appleIntelligence
     case rules
-    /// The bundled Inly SI model (MLX) behind the "I'm unsure" gate, on phones without Apple Intelligence.
+    /// Kept for older call sites. This build does not load an on-device model.
     case mlx
 
     var label: String {
@@ -83,8 +71,8 @@ enum CompanionBackend: Equatable, Sendable {
         case .mlx: return "On-device"
         }
         #else
-        if self == .rules || !InlySIEngineCoreState.loaded { return "Basic" }
-        return "Granite · on device"
+        if self == .rules { return "Basic" }
+        return "Inly SI"
         #endif
     }
 
@@ -114,7 +102,7 @@ enum CompanionFailure {
     case other
 }
 
-/// The seam for backends. Public line: Inly SI runs on your iPhone using IBM's open Granite 4.0 Micro model. When the model isn't available, Inly SI uses its built-in replies. Apple's model is Admin only.
+/// The seam for backends. Public chat uses built-in replies. Apple's model is Admin only.
 @MainActor
 protocol CompanionModel: AnyObject {
     var readiness: CompanionReadiness { get }
@@ -128,7 +116,7 @@ protocol CompanionModel: AnyObject {
     /// Folds older turns into the running summary.
     func summarize(_ turns: [CompanionTurn], into previous: String) async throws -> String
     func classify(_ error: Error) -> CompanionFailure
-    /// Optional on-device poem. Default is none; Apple Intelligence fills this in.
+    /// Optional on-device poem. Default is none.
     func composePoem(theme: String, seed: UInt64, avoiding: [String]) async -> String?
 }
 
@@ -223,7 +211,7 @@ enum CompanionPersona {
 }
 
 
-/// Public: Inly SI runs on your iPhone using IBM's open Granite 4.0 Micro model. When the model isn't available, Inly SI uses its built-in replies. Apple's model is Admin only.
+/// Public chat uses built-in replies. Apple's model is Admin only.
 enum CompanionModels {
     @MainActor
     static func make() -> any CompanionModel {
@@ -237,9 +225,7 @@ enum CompanionModels {
         let apple = AppleCompanionModel()
         if apple.readiness.isReady { return apple }
         #endif
-        // Public app (Ry t817u, 19 Nov 2026): Apple's model is not used for Inly SI chat at all. Dense IBM Granite 4.0
-        // Micro (bundled, Swift/MLX, layer-14 unsure probe) answers; Basic when it can't run (Simulator, low memory, heat).
-        // Phones without Apple Intelligence (e.g. iPhone 14): the bundled model + unsure gate; Basic if it can't run.
+        // Public app: built-in replies. No on-device model is loaded.
         #if INLY_ADMIN
         if let mlx = AdminEngine.makeModel(appleReady: false) { return mlx }
         #else
@@ -249,7 +235,7 @@ enum CompanionModels {
     }
 }
 
-/// Apple Foundation Models, fully on device.
+/// Admin chat model. Not used for public Inly SI replies.
 @MainActor
 final class AppleCompanionModel: CompanionModel {
     private lazy var model = SystemLanguageModel.default
