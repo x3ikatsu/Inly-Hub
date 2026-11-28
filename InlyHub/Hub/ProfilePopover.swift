@@ -74,7 +74,9 @@ struct ProfilePopoverOverlay: View {
                 .opacity(shown ? 1 : 0)
                 .offset(x: origin.x, y: origin.y)
                 .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("profilePopover")
+                // One container: the card's own id lives here (a nested container with the same frame was merged
+                // into this one and its "profilePopover.card" id was lost, 18 Nov 2026).
+                .accessibilityIdentifier("profilePopover.card")
                 .accessibilityAddTraits(.isModal)
                 .accessibilityAction(.escape) { close() }
             }
@@ -110,7 +112,7 @@ struct ProfilePopoverOverlay: View {
     private func pick(_ action: @escaping () -> Void) { close(then: action) }
 }
 
-/// Rows: you (avatar, name, a red check as the profile in use on this iPhone), what Inly SI remembers,
+/// Rows: you (avatar, name; the profile in use on this iPhone, no visible check since t781u), what Inly SI remembers,
 /// About and Settings. Faint dividers between rows. Plain rows: no haptics (spec).
 private struct ProfilePopoverCard: View {
     @Bindable var model: HubModel
@@ -120,6 +122,8 @@ private struct ProfilePopoverCard: View {
     var onMemories: () -> Void
     var onAbout: () -> Void
     var onSettings: () -> Void
+    /// Icon box for the ~15 pt row icons; grows with Dynamic Type.
+    @ScaledMetric(relativeTo: .subheadline) private var iconBox: CGFloat = 20
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: ProfilePopoverLayout.cornerRadius, style: .continuous)
@@ -133,8 +137,6 @@ private struct ProfilePopoverCard: View {
         .clipShape(shape)
         .popoverGlass(in: shape)
         .environment(\.colorScheme, .dark)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("profilePopover.card")
     }
 
     private var name: String {
@@ -142,22 +144,38 @@ private struct ProfilePopoverCard: View {
         return n.isEmpty ? "Your profile" : n
     }
 
+    // Ry, 19 Nov 2026 00:07 ET (t747u): "have everything in this menu centered, with the users pfp, above the
+    // user's username". Header: the profile photo (or the initials fallback) centered, the username under it, then
+    // "View profile" (or the bio). Rows: icon and title centered together on one line, as in Apple's centered sheets.
+    // Ry, 19 Nov 2026 (t781u): the red check in the header's top-right corner is removed (only that; the row keeps
+    // its "selected" accessibility trait). Ry (t783u): row titles and icons smaller, Apple-menu style: subheadline
+    // (15 pt regular, scales with Dynamic Type), icons ~15 pt, rows a little shorter, still centered.
     private var rows: some View {
         VStack(spacing: 0) {
-            row(id: "profile", label: "\(name), your profile", checked: true, action: onProfile) {
-                PopoverAvatar(initials: IntroMemory.initials(from: model.username), photo: model.profilePhoto)
-            } text: {
-                VStack(alignment: .leading, spacing: 1) {
+            Button(action: onProfile) {
+                VStack(spacing: 4) {
+                    PopoverAvatar(initials: IntroMemory.initials(from: model.username), photo: model.profilePhoto, size: 52)
+                        .padding(.bottom, 2)
                     Text(name).font(.inly(16, weight: .semibold)).foregroundStyle(HubTheme.fg)
+                        .lineLimit(tall ? nil : 1).minimumScaleFactor(0.85)
                     Text(model.userBio.isEmpty ? "View profile" : model.userBio)
                         .font(.inly(13)).foregroundStyle(HubTheme.muted)
                         .lineLimit(tall ? nil : 1)
                 }
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 30)
+                .padding(.vertical, 12)
+                .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(ProfilePopoverRowStyle())
+            .accessibilityLabel("\(name), your profile")
+            .accessibilityAddTraits(.isSelected)
+            .accessibilityIdentifier("profilePopover.row.profile")
             divider
-            row(id: "memories", label: "What Inly SI remembers", action: onMemories) {
+            row(id: "memories", label: MemoryName.pick("What Inly SI remembers"), action: onMemories) {
                 Image(systemName: "text.book.closed")
-            } text: { title("What Inly SI remembers") }
+            } text: { title(MemoryName.pick("What Inly SI remembers")) }
             divider
             row(id: "about", label: "About", action: onAbout) {
                 Image(systemName: "info.circle")
@@ -171,41 +189,36 @@ private struct ProfilePopoverCard: View {
     }
 
     private func title(_ s: String) -> some View {
-        Text(s).font(.inly(16)).foregroundStyle(HubTheme.fg)
+        Text(s).font(.inly(15, relativeTo: .subheadline)).foregroundStyle(HubTheme.fg)
+            .multilineTextAlignment(.center)
+            .lineLimit(tall ? nil : 2)
     }
 
     private var divider: some View {
         Rectangle()
             .fill(Color.white.opacity(0.08))
             .frame(height: 0.5)
-            .padding(.leading, 52)
+            .padding(.horizontal, 16)
             .accessibilityHidden(true)
     }
 
-    private func row<Icon: View, Label: View>(id: String, label: String, checked: Bool = false, action: @escaping () -> Void,
+    private func row<Icon: View, Label: View>(id: String, label: String, action: @escaping () -> Void,
                                                @ViewBuilder icon: () -> Icon, @ViewBuilder text: () -> Label) -> some View {
         Button(action: action) {
-            HStack(spacing: 12) {
+            HStack(spacing: 7) {
                 icon()
-                    .font(.inly(17, weight: .regular))
+                    .font(.inly(15, weight: .regular, relativeTo: .subheadline))
                     .foregroundStyle(HubTheme.fg)
-                    .frame(width: 28, height: 28)
+                    .frame(minWidth: iconBox, minHeight: iconBox)
                 text()
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if checked {
-                    Image(systemName: "checkmark")
-                        .font(.inly(15, weight: .semibold))
-                        .foregroundStyle(HubTheme.mark)
-                        .accessibilityHidden(true)
-                }
             }
             .padding(.horizontal, 12)
-            .frame(maxWidth: .infinity, minHeight: 44, maxHeight: tall ? nil : .infinity)
+            .padding(.vertical, tall ? 8 : 0)
+            .frame(maxWidth: .infinity, minHeight: 40, maxHeight: tall ? nil : 46)
             .contentShape(Rectangle())
         }
         .buttonStyle(ProfilePopoverRowStyle())
         .accessibilityLabel(label)
-        .accessibilityAddTraits(checked ? .isSelected : [])
         .accessibilityIdentifier("profilePopover.row.\(id)")
     }
 }
@@ -220,6 +233,7 @@ private struct ProfilePopoverRowStyle: ButtonStyle {
 private struct PopoverAvatar: View {
     var initials: String
     var photo: UIImage?
+    var size: CGFloat = 28
     var body: some View {
         ZStack {
             if let photo {
@@ -227,19 +241,20 @@ private struct PopoverAvatar: View {
             } else {
                 Circle().fill(HubTheme.mark.opacity(0.22))
                 if initials.isEmpty {
-                    Image(systemName: "person.fill").font(.inly(13, weight: .semibold))
+                    Image(systemName: "person.fill").font(.inly(size * 0.46, weight: .semibold))
                 } else {
-                    Text(initials).font(.inly(12, weight: .semibold))
+                    Text(initials).font(.inly(size * 0.43, weight: .semibold))
                 }
             }
         }
-        .frame(width: 28, height: 28)
+        .frame(width: size, height: size)
         .clipShape(Circle())
         .overlay(Circle().stroke(HubTheme.mark.opacity(0.6), lineWidth: 0.75))
         .accessibilityHidden(true)
     }
 }
 
+#if !INLY_ADMIN
 /// Downward caret under the card, pointing at the profile entry.
 nonisolated struct ProfilePopoverCaret: Shape {
     func path(in rect: CGRect) -> Path {
@@ -251,6 +266,7 @@ nonisolated struct ProfilePopoverCaret: Shape {
         return p
     }
 }
+#endif
 
 
 private extension View {

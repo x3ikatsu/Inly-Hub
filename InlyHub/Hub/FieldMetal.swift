@@ -5,6 +5,7 @@ import simd
 import QuartzCore
 import SwiftUI
 
+#if !INLY_ADMIN
 /// CPU-side physics for the intro field, ported from intro-plate.tsx.
 /// Ticked only from the Metal draw loop. Not @Observable.
 /// 271028: 16 explicit-Euler substeps (same constants as the web) to stay stable.
@@ -476,6 +477,7 @@ enum FieldUniformPack {
         return true
     }
 }
+#endif
 
 /// Wall-clock frame times from Metal draw loops, for the compare note.
 nonisolated enum FrameTimer: Sendable {
@@ -549,6 +551,7 @@ nonisolated enum FrameTimer: Sendable {
     }
 }
 
+#if !INLY_ADMIN
 struct IntroFieldView: View {
     var body: some View {
         FieldMetalView()
@@ -834,3 +837,4 @@ extension FieldRenderer {
         #endif
     }
 }
+#endif

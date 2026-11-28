@@ -136,6 +136,27 @@ enum ForYouAccess {
         }
     }
 
+    #if !INLY_ADMIN
+    /// 271059: the last reminder snapshot. Home used to wait up to 0.6 s on the main thread for EventKit every time it
+    /// appeared (part of the black Home). Now Home uses the last snapshot and EventKit refreshes it in the background.
+    nonisolated(unsafe) private static var reminderSnapshot: [ForYouReminder] = []
+    nonisolated(unsafe) private static var reminderFetching = false
+    private static func reminders(now: Date) -> [ForYouReminder] {
+        if !reminderFetching {
+            reminderFetching = true
+            let pred = store.predicateForIncompleteReminders(withDueDateStarting: now.addingTimeInterval(-7 * 24 * 3600), ending: now.addingTimeInterval(18 * 3600), calendars: nil)
+            store.fetchReminders(matching: pred) { list in
+                let fresh: [ForYouReminder] = (list ?? []).prefix(8).compactMap { rem in
+                    let title = rem.title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                    guard !title.isEmpty, ForYouEngine.isSafeText(title) else { return nil }
+                    return ForYouReminder(id: rem.calendarItemIdentifier, title: title, due: rem.dueDateComponents?.date)
+                }
+                DispatchQueue.main.async { reminderSnapshot = fresh; reminderFetching = false }
+            }
+        }
+        return reminderSnapshot
+    }
+    #else
     private static func reminders(now: Date) -> [ForYouReminder] {
         // EventKit's reminder fetch is completion-based; a short snapshot is enough for Home.
         var result: [ForYouReminder] = []
@@ -153,6 +174,7 @@ enum ForYouAccess {
         _ = group.wait(timeout: .now() + 0.6)
         return result
     }
+    #endif
 
     #if DEBUG
     /// UI-test seed. Simulator only, never written as a real event or chat.

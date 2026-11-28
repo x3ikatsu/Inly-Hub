@@ -129,7 +129,7 @@ final class BugWatchRuntime {
         apply(action, kind: kind)
         let line = BugWatchEngine.notice(for: action, kind: kind) ?? ""
         if let context {
-            context.insert(BugEvent(kind: kind.rawValue, mitigation: action.rawValue, notice: line, detail: BugWatchEngine.redact(detail), fixed: action != .none))
+            context.insert(BugEvent(kind: kind.rawValue, mitigation: action.rawValue, notice: line, detail: InlyShield.redact(detail), fixed: action != .none))
             prune(in: context)
             _ = BugWatchSave.commit(context)
         }
@@ -145,7 +145,7 @@ final class BugWatchRuntime {
                 build: Self.buildNumber,
                 device: Self.deviceName,
                 os: Self.osName,
-                logs: [BugWatchEngine.redact(detail)],
+                logs: [InlyShield.redact(detail)],
                 mitigation: action,
                 notice: line
             )
@@ -263,7 +263,7 @@ nonisolated final class BugWatchMetricSink: NSObject, MXMetricManagerSubscriber 
             return "metric hang-histogram \(hangs)"
         }
         Task { @MainActor in
-            let summary = raw.map { BugWatchEngine.redact($0) }.joined(separator: "; ")
+            let summary = raw.map { InlyShield.redact($0) }.joined(separator: "; ")
             BugWatchRuntime.shared.capture(kind: .metricKit, detail: summary.isEmpty ? "metric payload" : summary, mitigate: false)
         }
     }

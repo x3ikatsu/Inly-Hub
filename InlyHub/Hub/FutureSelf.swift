@@ -100,6 +100,9 @@ enum FutureSelfReminder {
         let content = UNMutableNotificationContent()
         content.title = "Wind down"
         content.body = "Your Future Self is ready, if you want it."
+        #if !INLY_ADMIN
+        InlyComsecNotifications.harden(content)
+        #endif
         content.sound = .default
         let request = UNNotificationRequest(identifier: ident, content: content, trigger: trigger)
         try? await center.add(request)

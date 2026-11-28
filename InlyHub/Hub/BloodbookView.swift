@@ -40,7 +40,7 @@ struct BloodbookLegacyView: View {
                     colors: [
                         .clear,
                         Color(red: 1, green: 236 / 255, blue: 228 / 255).opacity(0.72),
-                        Color(red: 120 / 255, green: 8 / 255, blue: 8 / 255).opacity(0.35),
+                        BloodbookGlow.ember.opacity(0.35),
                         .clear
                     ],
                     startPoint: .leading,
@@ -172,4 +172,14 @@ struct BloodbookLegacyView: View {
         CalmSession.shared.end()
         withAnimation(.easeInOut(duration: 0.72)) { phase = .black }
     }
+}
+
+
+/// Ember in Bloodbook's and BBSI's glow gradients. Public: Inly crimson #690008 (t810u); Admin unchanged.
+enum BloodbookGlow {
+    #if INLY_ADMIN
+    static let ember = Color(red: 120 / 255, green: 8 / 255, blue: 8 / 255)
+    #else
+    static let ember = InlyCrimson.brand
+    #endif
 }

@@ -1,0 +1,487 @@
+// Inly, LUV, H3r, BLOODBOOK, Steady and this app were founded, created and are solely owned by Rylan O'Neal Smith (Ry).
+
+import SwiftUI
+import UIKit
+
+/// nav-photos (Ry t866u-t868u + "Build the smaller custom tab bar", 19 Nov 2026): Inly's own small tab bar, the
+/// size of the centre pill in Photos: a 162x48 pt glass capsule, centred, its centre 52 pt above the screen's bottom
+/// edge. Three tabs 54 pt apart, 24 pt glyphs, icon-only (a label would have to be ~9 pt to fit in 48 pt).
+///
+/// It drives the same HubModel as the system bar did (same selection guard, same haptic on every switch). The
+/// system TabView still hosts the pages and its bar is kept alive but invisible and untouchable, so the feed's scroll drives
+/// shrink-on-scroll (HubModel.barMini, a 48 pt circle) and iOS still places the LUV slot picker accessory.
+/// The old bar is one launch flag away in DEBUG (`-inlySystemTabBar YES`) and in safety copies.
+struct InlyMiniTabBar: View {
+    @Bindable var model: HubModel
+    var minimized: Bool
+    var onExpand: () -> Void
+
+    #if INLY_ADMIN
+    static let size = CGSize(width: 162, height: 48)
+    static let centreFromBottom: CGFloat = 52
+    #else
+    /// pub-navglass (Ry t939u "why does the nav bar look like that"): native iOS 26 tab bar proportions, measured
+    /// against the system bar drawn by iOS in this same app (`-inlySystemTabBar YES`) on the same simulator.
+    static let size = CGSize(width: NavGlass.width, height: NavGlass.height)
+    static let centreFromBottom: CGFloat = NavGlass.centreFromBottom
+    #endif
+    static let tabs: [HubTab] = [.luv, .home, .her]
+    #if INLY_ADMIN
+    static let sidePad: CGFloat = 0
+    #else
+    static let sidePad: CGFloat = NavGlass.sidePad
+    #endif
+    static var pitch: CGFloat { (size.width - 2 * sidePad) / 3 }   // 54 pt (Admin), 86 pt (public)
+    /// Touch area: 54 pt wide per tab and 64 pt tall (8 pt beyond the glass above and below), all over 44 pt.
+    static let touchExtra: CGFloat = 8
+
+    @State private var dragX: CGFloat?
+    @State private var pressStart: Date?
+    @State private var holdTask: Task<Void, Never>?
+    @State private var holdFired = false
+    @State private var moved = false
+    /// pub-nav-glass (Ry t923u/t927u/t928u): the tab under the finger right now, for immediate press feedback.
+    @State private var pressed: HubTab?
+    /// Haptic triggers (SwiftUI .sensoryFeedback; they follow the iPhone's own haptics setting).
+    @State private var tapTick = 0
+    @State private var holdTick = 0
+    @Namespace private var glassSpace
+    /// System-like hold: ~0.3 s (UIKit's long-press default is 0.5 s; a context menu commits at ~0.3-0.35 s).
+    static let holdDelay: Double = 0.3
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    #if INLY_ADMIN
+    static var red: Color { InlyTabShell<EmptyView>.glassMark }
+    #else
+    static var red: Color { InlyCrimson.brand }            // #690008, the only red
+    #endif
+
+    var body: some View {
+        ZStack {
+            if minimized {
+                // Tap: open the bar. Hold (on Home): the profile menu, the same as holding Home in the full bar, so it
+                // still works after a scroll has shrunk the bar (Ry 19 Nov 4:34 PM: "i can't hold to open home").
+                // pub-nav-glass: real interactive Liquid Glass (lensing, specular rim, press response), no flat white disc.
+                glyph(model.tab, selected: true)
+                    .frame(width: 48, height: 48)
+                    .glassEffect(.regular.interactive(), in: Circle())
+                    .scaleEffect(pressed != nil ? 1.08 : 1)
+                    .animation(.spring(response: 0.22, dampingFraction: 0.7), value: pressed)
+                    .frame(width: 64, height: 64)
+                    .contentShape(Rectangle())
+                    .onTapGesture { tapTick += 1; onExpand() }
+                    .onLongPressGesture(minimumDuration: Self.holdDelay, pressing: { down in
+                        pressed = down ? model.tab : nil
+                    }) {
+                        pressed = nil
+                        holdTick += 1
+                        openHold(model.tab)
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityLabel(Self.name(model.tab))
+                    .accessibilityHint("Shows all tabs")
+                    .accessibilityIdentifier("tab-mini")
+                    .accessibilityAction(named: Self.holdActionName(model.tab)) { openHold(model.tab) }
+                .transition(.scale.combined(with: .opacity))
+            } else {
+                bar.transition(.scale.combined(with: .opacity))
+            }
+        }
+        .animation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.86), value: minimized)
+        // pub-nav-glass haptics (Ry t927u/t928u): light selection on a tab change, a clearly heavier tap the moment a
+        // hold is recognised (the menu opens on the same frame). Menu picks are light (TabHoldMenu.swift).
+        .sensoryFeedback(.selection, trigger: tapTick)
+        .sensoryFeedback(.impact(weight: .heavy, intensity: 1.0), trigger: holdTick)
+    }
+
+    #if !INLY_ADMIN
+    /// pub-navglass (Ry t939u): drawn the way iOS 26 draws its own tab bar. One interactive Liquid Glass capsule (no
+    /// tint, no white lens), a subtle filled pill behind the selected tab (the system's resting selection), and a
+    /// real glass lens only while a finger is on the bar, which is when iOS shows its lens too. Icon + label at the
+    /// system's tab-item sizes, unselected in full primary white like the system bar.
+    private var bar: some View {
+        let w = Self.size.width, h = Self.size.height
+        let active = dragX != nil || pressed != nil
+        return GlassEffectContainer(spacing: 0) {
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(Color.clear)
+                    .frame(width: w, height: h)
+                    .glassEffect(.regular.interactive(), in: Capsule())
+                    .glassEffectID("bar", in: glassSpace)
+                if active {
+                    // Pressing/dragging: the clear glass lens that magnifies what is under it (no white tint).
+                    Capsule()
+                        .fill(Color.clear)
+                        .frame(width: lensWidth + 10, height: h + 6)
+                        .glassEffect(.clear.interactive(), in: Capsule())
+                        .glassEffectID("lens", in: glassSpace)
+                        .offset(x: highlightX - (lensWidth + 10) / 2)
+                        .allowsHitTesting(false)
+                }
+            }
+            .frame(width: w, height: h)
+        }
+        .overlay(alignment: .leading) {
+            // Resting selection: the system's quiet darker pill (drawn over the glass so the material doesn't wash
+            // it out), not glass and not a white glow.
+            Capsule()
+                .fill(Color.black.opacity(active ? 0 : NavGlass.pillDarken))
+                .frame(width: lensWidth, height: h - 2 * NavGlass.pillInset)
+                .offset(x: highlightX - lensWidth / 2)
+                .animation(dragX == nil && !reduceMotion ? .spring(response: 0.32, dampingFraction: 0.8) : .interactiveSpring(response: 0.18, dampingFraction: 0.86), value: highlightX)
+                .animation(.easeOut(duration: 0.12), value: active)
+                .allowsHitTesting(false)
+        }
+        .overlay {
+            HStack(spacing: 0) {
+                ForEach(Self.tabs, id: \.self) { t in
+                    item(t, selected: shown == t)
+                        .scaleEffect(pressed == t ? 1.08 : 1)
+                        .animation(.spring(response: 0.2, dampingFraction: 0.7), value: pressed)
+                        .frame(width: Self.pitch, height: h)
+                        .contentShape(Rectangle())
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(Self.name(t))
+                        .accessibilityAddTraits(model.tab == t ? [.isButton, .isSelected] : .isButton)
+                        .accessibilityIdentifier("tab-\(Self.name(t))")
+                        .accessibilityAction { choose(t) }
+                        .accessibilityAction(named: Self.holdActionName(t)) { holdTick += 1; openHold(t) }
+                }
+            }
+            .padding(.horizontal, Self.sidePad)
+            .frame(width: w, height: h)
+        }
+        .animation(.easeOut(duration: 0.15), value: active)
+        .padding(.vertical, Self.touchExtra)
+        .contentShape(Rectangle())
+        .gesture(touch)
+        .padding(.vertical, -Self.touchExtra)
+        .onDisappear { Self.navLog("bar disappear"); holdTask?.cancel() }
+        .onAppear { Self.navLog("bar appear pressStart=\(pressStart != nil) holdFired=\(holdFired)") }
+    }
+
+    /// A tab item at the system's sizes: ~27 pt glyph, 10 pt medium label, 2 pt apart.
+    @ViewBuilder
+    private func item(_ t: HubTab, selected: Bool) -> some View {
+        let c = selected ? Self.red : Color.primary
+        VStack(spacing: NavGlass.labelGap) {
+            Group {
+                switch t {
+                case .home: Image(systemName: "house.fill").font(.system(size: NavGlass.symbolSize, weight: .medium))
+                // The tab assets at their own size, the way the system bar draws a Tab's image.
+                case .luv: Image("LuvTab").renderingMode(.template)
+                case .her: Image("HerTab").renderingMode(.template)
+                }
+            }
+            .frame(height: NavGlass.iconHeight)
+            .overlay(alignment: .topTrailing) {
+                if t == .home, model.badge {
+                    Circle().fill(Self.red).frame(width: 7, height: 7).offset(x: 3, y: -2)
+                }
+            }
+            Text(Self.name(t))
+                .font(.system(size: NavGlass.labelSize, weight: .medium))
+                .lineLimit(1)
+        }
+        .foregroundStyle(c)
+    }
+    #else
+    private var bar: some View {
+        let w = Self.size.width, h = Self.size.height
+        // pub-nav-glass (Ry t923u): Apple's own Liquid Glass. The bar and the selection lens share one
+        // GlassEffectContainer, so the lens is real glass that refracts the bar and the page under it, and it slides
+        // and morphs between tabs (and stretches under the finger) instead of a flat white disc.
+        return GlassEffectContainer(spacing: 0) {
+            ZStack(alignment: .leading) {
+                Capsule()
+                    .fill(Color.clear)
+                    .frame(width: w, height: h)
+                    .glassEffect(.regular.interactive(), in: Capsule())
+                    .glassEffectID("bar", in: glassSpace)
+                // The selection lens. Its x comes from the finger while dragging, otherwise from model.tab: the same
+                // value that colours the glyphs, so it can never lag behind or sit on a different tab.
+                Capsule()
+                    .fill(Color.clear)
+                    .frame(width: lensWidth, height: h - 8)
+                    // Light glass, so the #690008 glyph on it reads as clearly as on the old white disc.
+                    .glassEffect(.regular.tint(Color.white.opacity(0.6)).interactive(), in: Capsule())
+                    .glassEffectID("lens", in: glassSpace)
+                    .scaleEffect(pressed != nil ? 1.06 : 1)
+                    .offset(x: highlightX - lensWidth / 2)
+                    .animation(dragX == nil && !reduceMotion ? .spring(response: 0.32, dampingFraction: 0.78) : .interactiveSpring(response: 0.18, dampingFraction: 0.86), value: highlightX)
+                    .animation(.spring(response: 0.22, dampingFraction: 0.7), value: pressed)
+                    .allowsHitTesting(false)
+            }
+            .frame(width: w, height: h)
+        }
+        // Glyphs sit ABOVE the glass container. Inside it they were composited under the glass and came out faded
+        // (seen zoomed in on the first after-screenshot), so they are an overlay now.
+        .overlay {
+                HStack(spacing: 0) {
+                    ForEach(Self.tabs, id: \.self) { t in
+                        glyph(t, selected: shown == t)
+                            .scaleEffect(pressed == t ? 0.9 : 1)
+                            .animation(.spring(response: 0.2, dampingFraction: 0.7), value: pressed)
+                            .frame(width: Self.pitch, height: h)
+                            .contentShape(Rectangle())
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(Self.name(t))
+                            .accessibilityAddTraits(model.tab == t ? [.isButton, .isSelected] : .isButton)
+                            .accessibilityIdentifier("tab-\(Self.name(t))")
+                            .accessibilityAction { choose(t) }
+                            .accessibilityAction(named: Self.holdActionName(t)) { holdTick += 1; openHold(t) }
+                    }
+                }
+                .frame(width: w, height: h)
+        }
+        // One touch surface for the whole bar, larger than the glass: tap, drag across, hold any tab.
+        .padding(.vertical, Self.touchExtra)
+        .contentShape(Rectangle())
+        .gesture(touch)
+        .padding(.vertical, -Self.touchExtra)
+        .onDisappear { Self.navLog("bar disappear"); holdTask?.cancel() }
+        .onAppear { Self.navLog("bar appear pressStart=\(pressStart != nil) holdFired=\(holdFired)") }
+    }
+
+    #endif
+
+    /// The lens widens a little while a finger drags it, like the system tab bar's lens.
+    #if INLY_ADMIN
+    private var lensWidth: CGFloat { Self.pitch - 6 + (dragX != nil ? 8 : 0) }
+    #else
+    private var lensWidth: CGFloat { NavGlass.pillWidth + (dragX != nil ? 8 : 0) }
+    #endif
+
+    /// Tab drawn as selected: the tab under the finger while dragging, else the model's tab.
+    private var shown: HubTab {
+        if let x = dragX { return Self.tab(at: x) }
+        return model.tab
+    }
+
+    private var highlightX: CGFloat {
+        if let x = dragX { return min(max(x, Self.sidePad + Self.pitch / 2), Self.size.width - Self.sidePad - Self.pitch / 2) }
+        return Self.centre(model.tab)
+    }
+
+    static func centre(_ t: HubTab) -> CGFloat { sidePad + CGFloat(tabs.firstIndex(of: t) ?? 1) * pitch + pitch / 2 }
+    static func tab(at x: CGFloat) -> HubTab { tabs[min(2, max(0, Int(floor((x - sidePad) / pitch))))] }
+    static func name(_ t: HubTab) -> String {
+        switch t { case .luv: "LUV"; case .home: "Home"; case .her: "H3r" }
+    }
+
+    @ViewBuilder
+    private func glyph(_ t: HubTab, selected: Bool) -> some View {
+        let c = selected ? Self.red : Color.white.opacity(0.88)
+        Group {
+            switch t {
+            case .home: Image(systemName: "house.fill").font(.system(size: 21, weight: .semibold))
+            case .luv: Image("LuvTab").renderingMode(.template).resizable().scaledToFit()
+            case .her: Image("HerTab").renderingMode(.template).resizable().scaledToFit()
+            }
+        }
+        .frame(width: 24, height: 24)
+        .foregroundStyle(c)
+        .overlay(alignment: .topTrailing) {
+            if t == .home, model.badge {
+                Circle().fill(Self.red).frame(width: 7, height: 7).offset(x: 3, y: -2)
+            }
+        }
+    }
+
+    private var touch: some Gesture {
+        DragGesture(minimumDistance: 0, coordinateSpace: .local)
+            .onChanged { v in
+                if pressStart == nil {
+                    Self.navLog("down x=\(Int(v.startLocation.x)) tab=\(Self.tab(at: v.startLocation.x)) model=\(model.tab) holdFired=\(holdFired)")
+                    #if INLY_ADMIN
+                    pressStart = Date(); moved = false; holdFired = false
+                    #else
+                    pressStart = v.time; moved = false; holdFired = false   // the touch's own time, not when we saw it
+                    #endif
+                    pressed = Self.tab(at: v.startLocation.x)
+                    let start = Self.tab(at: v.startLocation.x)
+                    holdTask?.cancel()
+                    // Hold any tab (Home: profile card, LUV: slots, H3r: Bloodbook / RR). The timer starts on touch
+                    // down whatever is already selected, and is cancelled by a 10 pt move, so drags and taps win.
+                    holdTask = Task { @MainActor in
+                        try? await Task.sleep(for: .seconds(Self.holdDelay))
+                        guard !Task.isCancelled, !moved else { return }
+                        Self.navLog("hold fired \(start)")
+                        holdFired = true
+                        pressed = nil
+                        holdTick += 1
+                        openHold(start)
+                    }
+                }
+                if abs(v.translation.width) > 10 || abs(v.translation.height) > 10 { moved = true; holdTask?.cancel(); pressed = nil }
+                if moved, !holdFired { dragX = v.location.x }
+            }
+            .onEnded { v in
+                holdTask?.cancel()
+                defer { pressStart = nil; dragX = nil; moved = false; pressed = nil }
+                Self.navLog("up x=\(Int(v.location.x)) holdFired=\(holdFired) moved=\(moved) model=\(model.tab)")
+                if holdFired { holdFired = false; return }
+                #if !INLY_ADMIN
+                // 271059: if the app was busy, the touch-down can reach us late and the 0.3 s timer never gets to run.
+                // Judge the hold by the touches' own timestamps too, so a long press is never turned into a tap.
+                if !moved, let t0 = pressStart, v.time.timeIntervalSince(t0) >= Self.holdDelay {
+                    let start = Self.tab(at: v.startLocation.x)
+                    Self.navLog("hold (late) \(start) dur=\(v.time.timeIntervalSince(t0))")
+                    holdTick += 1
+                    openHold(start)
+                    return
+                }
+                #endif
+                choose(Self.tab(at: v.location.x))
+            }
+    }
+
+    /// Same guard and haptic as the system bar's selection binding.
+    private func choose(_ next: HubTab) {
+        Self.navLog("choose \(next) model=\(model.tab) luvSplit=\(String(describing: model.luvSplit)) sheet=\(String(describing: model.sheet))")
+        // pub-h3r-blank (Ry t925u): tapping H3r while Bloodbook or RR is open goes back to the blank H3r root.
+        guard next != model.tab || model.luvSplit != nil || model.sheet != nil || (next == .her && model.herSplit != nil) else { return }
+        tapTick += 1
+        #if DEBUG
+        // Keeps the nav-photos behaviour check's haptic log (`-inlyHapticLog YES`, tmp/haptics.log) now that the haptic
+        // itself is SwiftUI's .sensoryFeedback(.selection).
+        if UserDefaults.standard.bool(forKey: "inlyHapticLog") {
+            let u = FileManager.default.temporaryDirectory.appendingPathComponent("haptics.log")
+            let line = Data("select \(Date().timeIntervalSince1970)\n".utf8)
+            if let h = try? FileHandle(forWritingTo: u) { h.seekToEndOfFile(); h.write(line); try? h.close() } else { try? line.write(to: u) }
+        }
+        #endif
+        model.select(next)
+    }
+
+    /// DEBUG `-inlyHapticLog YES`: each touch on the bar, appended to tmp/navtouch.log (behaviour test diagnosis).
+    static func navLog(_ s: String) {
+        #if DEBUG
+        guard UserDefaults.standard.bool(forKey: "inlyHapticLog") else { return }
+        let u = FileManager.default.temporaryDirectory.appendingPathComponent("navtouch.log")
+        let line = Data("\(Date().timeIntervalSince1970) \(s)\n".utf8)
+        if let h = try? FileHandle(forWritingTo: u) { h.seekToEndOfFile(); h.write(line); try? h.close() } else { try? line.write(to: u) }
+        #endif
+    }
+
+    static func holdActionName(_ t: HubTab) -> String {
+        switch t { case .home: "Profile menu"; case .luv: "LUV slots"; case .her: "Bloodbook or RR" }
+    }
+
+    private func openHold(_ t: HubTab) {
+        model.openHoldMenu(t, anchor: frameGlobal(t))
+    }
+
+    /// A tab's window frame (its hold menu grows out of it).
+    private func frameGlobal(_ t: HubTab) -> CGRect {
+        let b = UIScreen.main.bounds
+        let cx = b.midX - Self.size.width / 2 + Self.centre(t), cy = b.maxY - Self.centreFromBottom
+        if minimized { return CGRect(x: b.midX - 24, y: cy - 24, width: 48, height: 48) }
+        return CGRect(x: cx - Self.pitch / 2, y: cy - Self.size.height / 2, width: Self.pitch, height: Self.size.height)
+    }
+}
+
+/// Keeps the system tab bar alive but invisible and untouchable, and reports when iOS minimizes it on scroll.
+struct SystemTabBarMirror: UIViewRepresentable {
+    var hide: Bool
+    var onMinimized: (Bool) -> Void
+
+    final class Probe: UIView {
+        var hide = true
+        var onMinimized: ((Bool) -> Void)?
+        private var timer: Timer?
+        private var last: Bool?
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            timer?.invalidate(); timer = nil
+            guard window != nil else { return }
+            timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated { self?.tick() }
+            }
+            tick()
+        }
+        func tick() {
+            guard let w = window, let bar = Self.find(UITabBar.self, in: w) else { return }
+            #if DEBUG
+            if hide, bar.alpha != 0 || bar.isUserInteractionEnabled { InlyMiniTabBar.navLog("probe rehide alpha=\(bar.alpha) touch=\(bar.isUserInteractionEnabled) bar=\(ObjectIdentifier(bar).hashValue)") }
+            if TouchLog.on, !(w.gestureRecognizers ?? []).contains(where: { $0 is TouchLog }) { w.addGestureRecognizer(TouchLog()) }
+            #endif
+            if hide {
+                if bar.alpha != 0 { bar.alpha = 0 }
+                if bar.isUserInteractionEnabled { bar.isUserInteractionEnabled = false }
+                if !bar.accessibilityElementsHidden { bar.accessibilityElementsHidden = true }
+            } else if bar.alpha == 0 {
+                bar.alpha = 1; bar.isUserInteractionEnabled = true; bar.accessibilityElementsHidden = false
+            }
+            // Minimized = the item platter is hidden and the single 48 pt platter is showing.
+            let item = bar.subviews.first { NSStringFromClass(type(of: $0)).contains("ItemPlatter") }
+            let mini = item.map { $0.isHidden || $0.alpha < 0.05 || $0.bounds.width < 80 } ?? false
+            if mini != last { last = mini; onMinimized?(mini) }
+        }
+        static func find<T: UIView>(_ type: T.Type, in v: UIView) -> T? {
+            if let t = v as? T { return t }
+            for c in v.subviews { if let t = find(type, in: c) { return t } }
+            return nil
+        }
+        isolated deinit { timer?.invalidate() }
+    }
+
+    func makeUIView(context: Context) -> Probe {
+        let p = Probe(frame: .zero); p.isUserInteractionEnabled = false; p.hide = hide; p.onMinimized = onMinimized; return p
+    }
+    func updateUIView(_ p: Probe, context: Context) { p.hide = hide; p.onMinimized = onMinimized; p.tick() }
+}
+
+#if DEBUG
+/// DEBUG `-inlyHapticLog YES`: logs which view each touch lands on (never recognizes, never delays or cancels a touch).
+final class TouchLog: UIGestureRecognizer {
+    static var on: Bool { UserDefaults.standard.bool(forKey: "inlyHapticLog") }
+    init() { super.init(target: nil, action: nil); cancelsTouchesInView = false; delaysTouchesBegan = false; delaysTouchesEnded = false }
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        for t in touches {
+            var chain: [String] = []; var v = t.view
+            while let c = v, chain.count < 5 { chain.append(String(NSStringFromClass(type(of: c)).suffix(40))); v = c.superview }
+            InlyMiniTabBar.navLog("touch \(Int(t.location(in: nil).x)),\(Int(t.location(in: nil).y)) view=\(chain.joined(separator: "<"))")
+        }
+        state = .failed
+    }
+}
+#endif
+
+#if !INLY_ADMIN
+/// pub-navglass (Ry t939u): the public bar's numbers in one place, matched to iOS 26's own tab bar.
+enum NavGlass {
+    // Measured 20 Nov 2026 1:37 PM ET on the iPhone 18 Pro sim (iOS 27.2), system bar in this app and Photos' bar:
+    // capsule 273 x 62 pt, centre 52 pt above the bottom edge, items 86 pt apart with 7.5 pt ends; selection pill
+    // 93 x 54 pt (4 pt top/bottom), DARKER than the bar (luma 33 vs 59; Photos 10 vs 32), not lighter.
+    static let width: CGFloat = 273
+    static let sidePad: CGFloat = 7.5
+    static let pillWidth: CGFloat = 93
+    static let height: CGFloat = 62
+    static let centreFromBottom: CGFloat = 52
+    static let pillInset: CGFloat = 4
+    static let pillDarken: Double = 0.45
+    static let symbolSize: CGFloat = 22
+    static let iconHeight: CGFloat = 28
+    static let labelSize: CGFloat = 10
+    static let labelGap: CGFloat = 2
+    /// The bottom scroll-edge band (iOS's soft edge effect) height above the screen's bottom edge.
+    static let edgeHeight: CGFloat = 96
+
+    /// iOS 26's soft scroll-edge effect under a floating bar: content fades into a blur and darkens towards the
+    /// bottom edge, so text scrolling under the glass doesn't read through it.
+    static var edgeEffect: some View {
+        ZStack {
+            Rectangle().fill(.ultraThinMaterial)
+            LinearGradient(colors: [.black.opacity(0), .black.opacity(0.5)], startPoint: .top, endPoint: .bottom)
+        }
+        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.7), .init(color: .black, location: 1)], startPoint: .top, endPoint: .bottom))
+        .frame(height: edgeHeight)
+        .frame(maxHeight: .infinity, alignment: .bottom)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+#endif

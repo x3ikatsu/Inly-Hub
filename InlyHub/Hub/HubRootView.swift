@@ -10,6 +10,15 @@ struct HubRootView: View {
     @State private var dailyKind: DailyKind?
     @State private var logoEntering = false
     @State private var shieldCovered = false
+    /// GB-27: public app only. Admin always shows the chat view as before.
+    @State private var companionReady = false
+    private var companionShown: Bool {
+        #if INLY_ADMIN
+        true
+        #else
+        companionReady || chat.progress > 0.001 || chat.isShown
+        #endif
+    }
     @State private var workFocus = WorkFocusStore.shared
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
@@ -21,7 +30,9 @@ struct HubRootView: View {
             let p = chat.progress
             ZStack {
                 // System TabView: iOS draws the real Liquid Glass tab bar (InlyNativeTabs.swift).
-                InlyTabShell(model: model, hideBar: p > 0.02) {
+                // nav-bugs: the bar stays under the chat while it slides (it is only hidden once the chat fully covers the
+                // hub), so the swipe back from Inly SI reveals it in place instead of showing no bar.
+                InlyTabShell(model: model, hideBar: p > 0.98) {
                 NavigationStack {
                     Group {
                         if model.tab == .her {
@@ -30,7 +41,7 @@ struct HubRootView: View {
                             ScrollViewReader { proxy in
                             ScrollView {
                                 pane
-                                    .padding(.top, 8)
+                                    .padding(.top, model.tab == .luv ? 52 : 8)   // LUV: room for its title (no system nav bar now)
                                     .padding(.bottom, 24)
                                     .frame(maxWidth: .infinity)
                             }
@@ -53,7 +64,7 @@ struct HubRootView: View {
                                 -(geo.contentOffset.y + geo.contentInsets.top)
                             } action: { _, over in
                                 pull.track(overscroll: over, enabled: model.tab == .home && model.sheet == nil && !model.menu && chat.progress < 0.02)
-                                if over > 0, model.tab == .home { model.logoHidden = false }
+                                if over > 0, model.tab == .home { model.setLogoHidden(false) }
                             }
                             .onScrollPhaseChange { _, phase in
                                 pull.phase(interacting: phase == .interacting)
@@ -89,14 +100,28 @@ struct HubRootView: View {
                         }
                     }
                     .background(HubTheme.bg)
-                    .navigationTitle(model.tab == .home ? "" : title)
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar((model.tab == .home || model.tab == .her) ? .hidden : .automatic, for: .navigationBar)
+                    // nav-bugs (Spot the Bugs, video 1): LUV's system navigation bar drew a gray strip that was cut off
+                    // as it hid during the switch to Home. No tab shows the system bar now; LUV's title is drawn
+                    // in place (17 pt semibold, centre 69.5 pt from the top, the pushed-screen title line).
+                    .toolbar(.hidden, for: .navigationBar)
+                    .overlay(alignment: .top) {
+                        if model.tab == .luv {
+                            Text(title)
+                                .font(.system(size: 17, weight: .semibold))
+                                .foregroundStyle(HubTheme.fg)
+                                .frame(height: 44)
+                                .offset(y: 69.5 - 22)
+                                .ignoresSafeArea()
+                                .allowsHitTesting(false)
+                                .accessibilityAddTraits(.isHeader)
+                        }
+                    }
                     .toolbar(.hidden, for: .bottomBar)
                 }
                 }
-                .scaleEffect(1 - 0.04 * p, anchor: UnitPoint(x: 0.5, y: 0.8))
-                .offset(x: -0.3 * size.width * p)
+                // nav-bugs (Spot the Bugs, video 3): the hub used to shrink 4% and slide 30% left under the chat, so
+                // the swipe back showed a squished tab bar and a feed clipped at the left edge ("9 NOV 26"). The
+                // hub now stays put and only dims under the chat.
                 .overlay {
                     Color.black
                         .opacity(0.25 * p)
@@ -107,31 +132,46 @@ struct HubRootView: View {
                 // Covered by the chat: hidden from VoiceOver too, so it doesn't read the cards underneath.
                 .accessibilityHidden(p > 0.5)
 
-                CompanionView(session: companion, chat: chat, active: chat.isShown, onOpenBloodbook: {
-                    chat.closeDown()
-                    model.openBloodbook()
-                }, onConnectHealth: {
-                    chat.closeDown()
-                    model.showSettings()
-                }, onOpenSettings: {
-                    chat.closeDown()
-                    model.showSettings()
-                }, onClose: {
-                    chat.closeDown()
-                })
-                .frame(width: size.width, height: size.height)
-                .offset(x: chat.shift * size.width, y: chat.drop * size.height)
-                .scaleEffect(1 - 0.08 * chat.drop, anchor: .top)
-                .shadow(color: .black.opacity(0.6 * p), radius: 24, x: -8)
-                .opacity(p > 0.001 ? 1 : 0)
-                .allowsHitTesting(p > 0.5)
-                .gesture(closePan(size: size))
-                .clipped()
+                // GB-27 launch: the chat is off screen at launch, so the public app builds it a moment after the first
+                // frame (or the instant it is needed) instead of laying it out inside the first SwiftUI commit.
+                if companionShown {
+                    CompanionView(session: companion, chat: chat, active: chat.isShown, onOpenBloodbook: {
+                        chat.closeDown()
+                        model.openBloodbook()
+                    }, onConnectHealth: {
+                        chat.closeDown()
+                        model.showSettings()
+                    }, onOpenSettings: {
+                        chat.closeDown()
+                        model.showSettings()
+                    }, onClose: {
+                        chat.closeDown()
+                    })
+                    .frame(width: size.width, height: size.height)
+                    // Chat bleed fix (271056): this frame is the hub's safe-area rect (GeometryReader above does not ignore
+                    // the safe area, and it shrinks when the keyboard opens). A plain .clipped() cut the chat's own
+                    // edge-to-edge black at that rect, so the home-indicator strip, the area behind the translucent
+                    // keyboard and the + tray showed the Home feed underneath. The chat now carries its own black through
+                    // every safe area (bottom, keyboard, top), and the clip keeps the horizontal edge but runs past the
+                    // safe areas vertically. Layout is unchanged, so the floating bar spacing and the swipe stay the same.
+                    .background(Color.black.ignoresSafeArea())
+                    .offset(x: chat.shift * size.width, y: chat.drop * size.height)
+                    .scaleEffect(1 - 0.08 * chat.drop, anchor: .top)
+                    .shadow(color: .black.opacity(0.6 * p), radius: 24, x: -8)
+                    .opacity(p > 0.001 ? 1 : 0)
+                    .allowsHitTesting(p > 0.5)
+                    .gesture(closePan(size: size))
+                    .clipShape(ChatEdgeClip())
+                }
 
                 // pub-profile-popover: the floating profile card over a dimmed Home.
                 if model.profileMenu, model.tab == .home, p < 0.02 {
                     ProfilePopoverOverlay(model: model, onMemories: { companion.memoriesShown = true })
                         .zIndex(20)
+                }
+                if model.holdMenu != nil, p < 0.02 {
+                    TabHoldMenuOverlay(model: model)
+                        .zIndex(21)
                 }
             }
         }
@@ -185,20 +225,14 @@ struct HubRootView: View {
         // Work Focus (pub-work-focus). Holds the Monday Live Activity; After hours on H3r.
         .modifier(WorkFocusHost())
         .overlay(alignment: .top) {
-            if model.showLogo || logoEntering || pull.active {
-                HomeMarkView(
-                    flat: pull.flat,
-                    live: pull.live,
-                    pulse: pull.pulse,
-                    hidden: (((model.logoHidden && !logoEntering) || chat.progress > 0.02) && !pull.active),
-                    entering: logoEntering && chat.progress <= 0.02 && !pull.active
-                )
-                .modifier(HomePullMark(pull: pull))
-                // Same center line as Inly Admin's SI · Admin chip (InlyHeaderLayout).
-                .padding(.top, InlyHeaderLayout.rowTop)
-                .transition(.opacity)
-            }
+            // Its own view, so the pull's per-frame values (flat, live, pulse) re-render only the logo,
+            // not HubRootView and the chat behind it (Ry t839u: no hitches during the refresh).
+            HomeLogoOverlay(model: model, chat: chat, pull: pull, logoEntering: logoEntering)
         }
+        #if !INLY_ADMIN
+        // GB-49 (c): soft gradient + blur ramp behind Inly sheets instead of the flat black dim.
+        .overlay { InlySheetBackdropView(shown: InlySheetBackdrop.shared.shown) }
+        #endif
         // The custom CapsuleDock is replaced by the system tab bar + bottom accessory (InlyTabShell).
         .onReceive(NotificationCenter.default.publisher(for: HubLaunch.didEnter)) { _ in
             logoEntering = true
@@ -221,6 +255,14 @@ struct HubRootView: View {
             }
         }
         .onAppear { publishSiriScreen(); applySceneMoment(scenePhase, locked: false) }
+        #if !INLY_ADMIN
+        .task {
+            // After the first frame has been drawn and the feed is on screen.
+            try? await Task.sleep(for: .milliseconds(1500))
+            companionReady = true
+            LaunchClock.mark("chat view built (deferred)")
+        }
+        #endif
         .onChange(of: model.tab) { _, _ in publishSiriScreen() }
         .onChange(of: model.sheet) { _, _ in publishSiriScreen() }
         .onChange(of: chat.isShown) { _, _ in publishSiriScreen() }
@@ -381,7 +423,7 @@ struct HubRootView: View {
             BloodbookView(
                 onClose: { model.closeOverlays() },
                 isActive: model.herSplit == .bb,
-                titleTopExtra: 52
+                titleTopExtra: 0
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .ignoresSafeArea()
@@ -392,7 +434,7 @@ struct HubRootView: View {
             if model.herSplit == .rr {
                 ScrollView {
                     SplitView(pick: .rr)
-                        .padding(.top, 56)
+                        .padding(.top, 8)
                         .padding(.bottom, 24)
                         .frame(maxWidth: .infinity)
                 }
@@ -404,12 +446,20 @@ struct HubRootView: View {
                 .transition(.opacity)
             }
 
-            HerWingSwitch(pick: model.herSplit) { model.pickHer($0) }
-                .padding(.top, 8)
-                .frame(maxWidth: .infinity)
+            // nav-hold-menus: the BB / RR switch that sat here moved into holding H3r (TabHoldMenu.swift).
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(HubTheme.bg)
+        // nav-bugs (Ry's tab-switch video): Bloodbook's Metal sky needs a frame or two to draw, so switching to H3r
+        // flashed pure black. A still wash in Inly's #690008 sits behind it and matches the sky's first light.
+        .background {
+            if model.herSplit == .bb {
+                LinearGradient(colors: [InlyCrimson.brand.opacity(0.55), InlyCrimson.brand.opacity(0.28), HubTheme.bg],
+                               startPoint: .top, endPoint: .bottom)
+                    .ignoresSafeArea()
+            } else {
+                HubTheme.bg.ignoresSafeArea()
+            }
+        }
         .animation(HubTheme.stateIn, value: model.herSplit)
         }
     }
@@ -420,7 +470,9 @@ struct HubRootView: View {
         case .home:
             // About, Profile and Settings are real sheets (homeSheet below), not panes inside
             // this ScrollView: their Form/NavigationStack collapsed to zero height in here.
-            HomeFeed(date: pull.refreshedAt, onOpen: { model.figure = $0 }, onOpenDaily: { dailyKind = $0 }, onForYou: openForYou)
+            PullDated(pull: pull) { date in
+                HomeFeed(date: date, onOpen: { model.figure = $0 }, onOpenDaily: { dailyKind = $0 }, onForYou: openForYou)
+            }
         case .luv:
             if let split = model.luvSplit {
                 LuvSlotView(kind: split)
@@ -468,7 +520,11 @@ struct HubRootView: View {
             }
             if d.bool(forKey: "inlySeedTestPhoto") {
                 let image = UIGraphicsImageRenderer(size: CGSize(width: 120, height: 120)).image { ctx in
+                    #if INLY_ADMIN
                     UIColor(red: 0.91, green: 0.35, blue: 0.35, alpha: 1).setFill()
+                    #else
+                    UIColor(InlyCrimson.brand).setFill()
+                    #endif
                     ctx.fill(CGRect(x: 0, y: 0, width: 120, height: 120))
                 }
                 IntroMemory.savePhoto(image)
@@ -484,6 +540,14 @@ struct HubRootView: View {
         if d.bool(forKey: "inlyDemoRule") {
             companion.debugSeedRuleConversation(in: context)
         }
+        #if !INLY_ADMIN && DEBUG
+        // GB-35: public screenshot hook. `-inlySend "<text>"` (or `-inlySIDemoSend`) opens the chat and sends
+        // one message through the companion, like the Admin hook below. It never existed in the public build.
+        if let text = d.string(forKey: "inlySend") ?? d.string(forKey: "inlySIDemoSend"), !text.isEmpty {
+            chat.open()
+            companion.send(text, in: context)
+        }
+        #endif
         #if INLY_ADMIN && DEBUG
         // Inly Admin screenshot hook: `-inlySIDemoSend "<text>"` sends one message through the companion.
         if let text = d.string(forKey: "inlySIDemoSend"), !text.isEmpty {
@@ -513,6 +577,11 @@ struct HubRootView: View {
         case "chat", "companionProfile":
             // DEBUG: open even when Foundation Models is unavailable (RuleCompanion is ready on those devices).
             chat.open()
+            // nav-bugs screenshot hook: `-inlyChatShift 0.5` freezes the chat half way through the swipe back.
+            if d.object(forKey: "inlyChatShift") != nil {
+                let shift = CGFloat(d.double(forKey: "inlyChatShift"))
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2) { chat.shift = shift }
+            }
             if d.bool(forKey: "inlyShowCrisis") {
                 companion.debugPresentCrisis(in: context)
             } else if d.bool(forKey: "inlyShowBBOffer") {
@@ -530,8 +599,16 @@ struct HubRootView: View {
             } else if d.bool(forKey: "inlyMorningFollowUp") {
                 companion.debugPresentMorningFollowUp(in: context)
             }
-        case "settings", "storage", "music", "foryou", "voice", "whatleft", "network":
+        case "settings", "storage", "music", "foryou", "voice", "whatleft", "network", "settingsMemories", "settingsFutureSelf":
             model.showSettings()
+        #if !INLY_ADMIN
+        case "privacy", "privacyMore", "policy":   // 271074 calm-pass screenshot hooks
+            model.showSettings()
+        case "luvroom":   // 271074: LUV with a room picked (-inlyLuvPick a|b|c)
+            model.select(.luv)
+            let pick = LuvPick(rawValue: d.string(forKey: "inlyLuvPick") ?? "a") ?? .a
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { model.select(.luv); model.pickLuv(pick) }
+        #endif
         case "memories":
             companion.debugSeedMemories(in: context)
             companion.memoriesShown = true
@@ -554,12 +631,20 @@ struct HubRootView: View {
             model.pickHer(.rr)
         case "menu":
             model.holdHome()
+        case "holdLUV":   // nav-hold-menus screenshot hook (the custom bar's LUV frame on a 402 pt iPhone)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { model.openHoldMenu(.luv, anchor: CGRect(x: 120, y: 798, width: 54, height: 48)) }
+        case "holdHome":
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { model.openHoldMenu(.home, anchor: CGRect(x: 174, y: 798, width: 54, height: 48)) }
+        case "holdH3r":
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { model.openHoldMenu(.her, anchor: CGRect(x: 228, y: 798, width: 54, height: 48)) }
         case "profilemenu":
             // Screenshot and UI-test hook: Home with the profile card open.
             model.select(.home)
             model.toggleProfileMenu()
         case "luv":
             model.select(.luv)
+            // Screenshot hook: the launch-time tab restore can land after this; select again once it has settled.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { model.select(.luv) }
         case "her":
             model.select(.her)
         case "workfocus":
@@ -646,7 +731,9 @@ private extension HubRootView {
                 onRefreshAvailability: { companion.refreshReadiness() },
                 startInStorage: Self.debugOpensStorage,
                 startInWhatLeft: false, // read once in InlySettingsView.onAppear via NetworkLedgerRoute
-                onClose: { model.dismissPane() }
+                onClose: { model.dismissPane() },
+                onProfile: { model.showProfile() },
+                onWindDown: { companion.openWindDown() }
             )
         }
     }
@@ -701,5 +788,59 @@ struct InlyPrivacyShieldCover: View {
         .ignoresSafeArea()
         .allowsHitTesting(true)
         .accessibilityHidden(true)
+    }
+}
+
+/// The Home logo and its pull-to-refresh animation, split out of HubRootView.body so that reading the pull's
+/// per-frame state only invalidates this view.
+private struct HomeLogoOverlay: View {
+    var model: HubModel
+    var chat: ChatPresenter
+    var pull: HomePull
+    var logoEntering: Bool
+
+    var body: some View {
+        if model.showLogo || logoEntering || pull.active {
+            HomeMarkView(
+                flat: pull.flat,
+                lift: pull.lift,
+                live: pull.live,
+                pulse: pull.pulse,
+                hidden: (((model.logoHidden && !logoEntering) || chat.progress > 0.02) && !pull.active),
+                entering: logoEntering && chat.progress <= 0.02 && !pull.active
+            )
+            .modifier(HomePullMark(pull: pull))
+            // Tap the logo to refresh (Ry t838u). HomeMarkView itself takes no touches, so the target sits on top.
+            .overlay {
+                if model.tab == .home, !pull.active, !(model.logoHidden && !logoEntering), chat.progress <= 0.02 {
+                    Color.clear
+                        .frame(width: 88, height: 56)
+                        .contentShape(Rectangle())
+                        .onTapGesture { pull.tapRefresh() }
+                        .accessibilityElement()
+                        .accessibilityLabel("Refresh feed")
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityIdentifier("home-logo-refresh")
+                }
+            }
+            // Same center line as Inly Admin's SI · Admin chip (InlyHeaderLayout).
+            .padding(.top, InlyHeaderLayout.rowTop)
+            .transition(.opacity)
+        }
+    }
+}
+
+/// Reads the refresh date in its own body, so a refresh re-renders the feed, not all of HubRootView.
+private struct PullDated<Content: View>: View {
+    var pull: HomePull
+    @ViewBuilder var content: (Date) -> Content
+    var body: some View { content(pull.refreshedAt) }
+}
+
+/// The chat's clip: its own width (as .clipped() did), but tall enough to cover the safe areas and the keyboard above
+/// and below its layout frame, so nothing from the hub shows under the chat (271056).
+nonisolated private struct ChatEdgeClip: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path(rect.insetBy(dx: 0, dy: -max(rect.height, 1200)))
     }
 }

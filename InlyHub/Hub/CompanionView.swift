@@ -33,6 +33,8 @@ struct CompanionView: View {
     @State private var trayOpen = false
     @State private var replyTo: ChatMessage?
     @State private var keyboardHeight: CGFloat = 0
+    /// chat-float: the last keyboard height seen (never reset to 0), so the + tray takes the keyboard's exact place.
+    @State private var lastKeyboardHeight: CGFloat = 0
     /// Inly SI's first-use page, once ever (InlySIIntroMemory).
     @State private var showFirstUse = CompanionView.firstUsePending()
     @FocusState private var focused: Bool
@@ -89,6 +91,10 @@ struct CompanionView: View {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) {
                             if path.isEmpty { path.append(.profile) }
                         }
+                    }
+                    // DEBUG screenshot hook (pub-nav-back-header): `-inlyShowHistory YES` opens History over the chat.
+                    if UserDefaults.standard.bool(forKey: "inlyShowHistory") {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { chat.openHistory() }
                     }
                     if UserDefaults.standard.bool(forKey: "inlyShowCompanionMenu") {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
@@ -210,11 +216,21 @@ struct CompanionView: View {
     @ToolbarContentBuilder
     private var chatToolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
-            GlassCircleButton(systemName: "chevron.left", label: "Back") {
+            // pub-nav-back-header: the shared native back button (system glass, no inner glass circle).
+            #if INLY_ADMIN
+            InlyBackButton {
                 focused = false
                 hideKeep()
                 onClose()
             }
+            #else
+            // GB-49: the open/close button morphs with the companion (CompanionMorphButton.swift).
+            CompanionMorphButton(chat: chat) {
+                focused = false
+                hideKeep()
+                onClose()
+            }
+            #endif
         }
         ToolbarItem(placement: .principal) {
             Button {
@@ -235,12 +251,7 @@ struct CompanionView: View {
             } label: {
                 // A titled Label, so the system bar button that wraps this Menu has a spoken
                 // name. An image-only label left that wrapper unlabelled for VoiceOver.
-                Label("More", systemImage: "ellipsis")
-                    .labelStyle(.iconOnly)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
+                InlyNavIcon(systemName: "ellipsis", label: "More")
             }
             .accessibilityLabel("More")
             .accessibilityIdentifier("inlysi.more")
@@ -520,12 +531,16 @@ struct CompanionView: View {
         } else {
             let parts = MoodPoem.split(message.text)
             VStack(alignment: .leading, spacing: 12) {
+                #if INLY_ADMIN
                 Text(parts.body.isEmpty ? " " : parts.body)
                     .font(.inly(17))
                     .lineSpacing(4)
                     .foregroundStyle(message.notice ? Color.white.opacity(0.4) : Color(red: 242 / 255, green: 242 / 255, blue: 247 / 255))
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                #else
+                Self.answerBody(parts.body, notice: message.notice)
+                #endif
                 if let poem = parts.poem, !message.notice {
                     poemBlock(poem)
                 }
@@ -533,6 +548,61 @@ struct CompanionView: View {
             .padding(.vertical, 4)
         }
     }
+
+    #if !INLY_ADMIN
+    /// Big push 271057 (RSI v2 answers): a reply can be several lines of brief work ending in "Final answer: ...". Every line
+    /// keeps its own line (blank runs collapse to one gap), long lines wrap, nothing is cut, and the final-answer line is set
+    /// apart and a step brighter so it reads as the answer. Plain replies render exactly as before. Text stays selectable.
+    @ViewBuilder
+    static func answerBody(_ body: String, notice: Bool) -> some View {
+        let colour = notice ? Color.white.opacity(0.4) : Color(red: 242 / 255, green: 242 / 255, blue: 247 / 255)
+        let split = Self.finalAnswerSplit(body)
+        VStack(alignment: .leading, spacing: 10) {
+            if !split.work.isEmpty || split.final == nil {
+                Text(split.work.isEmpty ? " " : split.work)
+                    .font(.inly(17))
+                    .lineSpacing(4)
+                    .foregroundStyle(colour)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if let final = split.final {
+                Text(final)
+                    .font(.inly(17, weight: .semibold))
+                    .lineSpacing(4)
+                    .foregroundStyle(notice ? colour : .white)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityAddTraits(.isHeader)
+            }
+        }
+        #if INLY_ADMIN
+        .textSelection(.enabled)
+        #else
+        .contextMenu {
+            Button { InlySecurePasteboard.copy(body) } label: { Label("Copy", systemImage: "doc.on.doc") }
+        }
+        #endif
+    }
+
+    /// Splits off the last "Final answer:" line (the RSI v2 format). Work lines are trimmed, blank runs become one blank line.
+    static func finalAnswerSplit(_ body: String) -> (work: String, final: String?) {
+        var lines = body.replacingOccurrences(of: "\r\n", with: "\n").components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+        var final: String?
+        if let i = lines.lastIndex(where: { $0.range(of: #"^\**\s*final\s+answer\s*\**\s*[:\-–—]"#, options: [.regularExpression, .caseInsensitive]) != nil }) {
+            final = lines[i].replacingOccurrences(of: "**", with: "")
+            lines.remove(at: i)
+        }
+        var out: [String] = []
+        for l in lines {
+            if l.isEmpty { if let last = out.last, !last.isEmpty { out.append("") } } else { out.append(l) }
+        }
+        while out.last == "" { out.removeLast() }
+        return (out.joined(separator: "\n"), final)
+    }
+    #endif
 
     private func poemBlock(_ poem: String) -> some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -619,36 +689,32 @@ struct CompanionView: View {
         VStack(spacing: 0) {
             if let replyTo {
                 replyCard(replyTo)
-                    .padding(.horizontal, 12)
+                    .padding(.horizontal, 16)
                     .padding(.bottom, 8)
             }
             mediaStrip
+                .padding(.horizontal, 16)
             composerRow
+                // chat-float: the bar floats 17 pt above the keyboard, the home indicator, or the tray.
+                .padding(.bottom, 17)
             if trayOpen {
                 attachmentTray
-                    .frame(height: max(keyboardHeight, 280))
+                    .frame(height: trayHeight)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .padding(.horizontal, (docked || trayOpen) ? 0 : 16)
+        // chat-float (Ry t869u, 19 Nov 2026, iOS 26 Messages reply bar): no full-width bar behind the + and the field
+        // any more. Both are their own glass shapes and the chat shows through around them. Before this the bar sat
+        // 5-6 pt above the keyboard on a full-width glass sheet (rigorous run: under Ry's 10 pt minimum).
         .padding(.top, 8)
-        // pub-chat-keyboard-dock reverted (Ry, 18 Nov 18:05: "just go back to how this layout was before").
-        .padding(.bottom, (docked || trayOpen) ? 6 : 10)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("chat.composerBar")
-        .background {
-            if docked || trayOpen {
-                Rectangle()
-                    .fill(Color.black.opacity(0.01))
-                    .hubGlass(.regular, in: UnevenRoundedRectangle(topLeadingRadius: 24, bottomLeadingRadius: 0, bottomTrailingRadius: 0, topTrailingRadius: 24, style: .continuous))
-                    .ignoresSafeArea(edges: .bottom)
-            }
-        }
-        .animation(.spring(response: 0.32, dampingFraction: 0.9), value: docked || trayOpen)
+        .animation(.spring(response: 0.32, dampingFraction: 0.9), value: trayOpen)
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { note in
             if let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect {
                 let height = max(0, UIScreen.main.bounds.height - frame.minY)
                 keyboardHeight = height
+                if height > 0 { lastKeyboardHeight = height }
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .inlyResetComposer)) { _ in
@@ -688,8 +754,19 @@ struct CompanionView: View {
         .hubGlass(.regular, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
+    /// chat-float: the + tray takes the keyboard's place exactly (keyboard height above the home-indicator inset), so
+    /// opening it from the keyboard swaps one for the other and the bar does not move. The old tray used the LIVE
+    /// keyboard height (keyboard still up while the tray grew), so the bar jumped to the top over an empty panel
+    /// (Spot the Bugs) before settling.
+    private var trayHeight: CGFloat {
+        let bottomInset = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.keyWindow?.safeAreaInsets.bottom ?? 34
+        return max(lastKeyboardHeight - bottomInset, 246)
+    }
+
     private var composerRow: some View {
-        HStack(alignment: .bottom, spacing: 10) {
+        // chat-float, measured from Ry's @3x Messages screenshot (390 pt): + is a 40 pt glass circle 16 pt from the
+        // left, 13 pt gap, then the glass capsule field (40 pt tall) running to 17 pt from the right edge.
+        HStack(alignment: .bottom, spacing: 13) {
             Button {
                 toggleTray()
             } label: {
@@ -708,7 +785,7 @@ struct CompanionView: View {
 
             HStack(spacing: 8) {
                 TextField("", text: $draft, prompt: Text("Ask Inly SI").foregroundStyle(Color.white.opacity(0.35)), axis: .vertical)
-                    .font(.inly(16))
+                    .font(.inly(17))
                     .foregroundStyle(Color.white)
                     .tint(HubTheme.caret)
                     .focused($focused)
@@ -762,16 +839,18 @@ struct CompanionView: View {
                     .accessibilityLabel(dictation.isListening ? "Stop dictation" : "Dictate")
                 }
             }
-            .padding(.leading, 14)
-            .padding(.trailing, 8)
-            .padding(.vertical, 8)
+            .padding(.leading, 16)
+            .padding(.trailing, 6)
+            .padding(.vertical, 6)
+            .frame(minHeight: 40)
             .background {
                 Capsule()
                     .fill(Color.black.opacity(0.01))
                     .hubGlass(.regular, in: Capsule())
             }
         }
-        .padding(.horizontal, (docked || trayOpen) ? 16 : 0)
+        .padding(.leading, 16)
+        .padding(.trailing, 17)
         .animation(.spring(response: 0.28, dampingFraction: 0.86), value: canSend)
     }
 
@@ -868,14 +947,16 @@ struct CompanionView: View {
             focused = false
             chat.openHistory()
         }
-        Button("What I remember", systemImage: "brain") {
+        Button(MemoryName.pick("What I remember"), systemImage: "brain") {
             focused = false
             session.memoriesShown = true
         }
+        #if INLY_ADMIN
         Button("What Inly remembers", systemImage: "text.book.closed") {
             focused = false
             session.notesShown = true
         }
+        #endif
         #if INLY_ADMIN
         Button("Live picture", systemImage: "waveform.path.ecg") {
             focused = false
@@ -911,16 +992,18 @@ struct CompanionView: View {
                 focused = false
                 chat.openHistory()
             }
-            popoverRow("What I remember", system: "brain") {
+            popoverRow(MemoryName.pick("What I remember"), system: "brain") {
                 debugMenuShown = false
                 focused = false
                 session.memoriesShown = true
             }
+            #if INLY_ADMIN
             popoverRow("What Inly remembers", system: "text.book.closed") {
                 debugMenuShown = false
                 focused = false
                 session.notesShown = true
             }
+            #endif
             #if INLY_ADMIN
             popoverRow("Live picture", system: "waveform.path.ecg") {
                 debugMenuShown = false
@@ -986,7 +1069,7 @@ struct CompanionView: View {
     }
 
     private var suggestionChips: [InlySISuggestions.Chip] {
-        let health = CompanionToolPolicy.decide(ToolRequest(name: .healthSummary, arguments: [:], source: .user), policy: session.tools.currentPolicy())
+        let health = InlyShield.tool(ToolRequest(name: .healthSummary, arguments: [:], source: .user), policy: session.tools.currentPolicy())
         let available: Bool
         switch health {
         case .allow, .confirm: available = true
@@ -1091,52 +1174,84 @@ struct CompanionTitlePill: View {
     var onTap: (() -> Void)? = nil
     @State private var showActivity = false
 
-    /// Plain explanation behind the "Basic" label.
-    static let basicExplainer = "Basic mode runs on this iPhone without a language model. It answers times, dates, leave-by times, conversions and check-ins. The fuller Inly SI needs Apple Intelligence, on iPhone 15 Pro or newer. Nothing you say leaves this iPhone."
+    /// Plain, honest explanation behind the "Basic" label (pub-nav-back-header, Ry t921u). The fuller Inly SI is
+    /// Inly's own on-device model, never Apple's; Basic is only the fallback when that model can't run right now.
+    static var basicExplainer: String {
+        "Inly SI is Inly's own language model, built on IBM Granite 4.0 Micro and included in Inly Hub. It runs entirely on this iPhone. "
+            + basicReason
+            + " Until then, Basic mode answers. Basic has no language model: it handles times, dates, leave-by times, conversions and check-ins. Nothing you say leaves this iPhone."
+    }
+
+    /// Why the model isn't answering right now, from the same checks the engine uses (InlySIEngine.canRun).
+    static var basicReason: String {
+        #if targetEnvironment(simulator)
+        return "The Simulator can't run the model, so it's off here."
+        #else
+        if ProcessInfo.processInfo.isLowPowerModeEnabled {
+            return "Low Power Mode is on, so the model is paused. It comes back when Low Power Mode is off."
+        }
+        if let why = InlySIEngine.activeReason {
+            if why.contains("memory") {
+                return "This iPhone ran low on memory, so the model paused for a moment. It comes back by itself when there's room again."
+            }
+            return "The model couldn't start this time. Reopening Inly Hub tries again."
+        }
+        if !InlySIEngine.isBundled {
+            return "The model isn't in this copy of Inly Hub."
+        }
+        return "There isn't enough free memory to start the model right now. Closing other apps, including picture-in-picture video, or reopening Inly Hub brings it back."
+        #endif
+    }
+
+    /// The real model is answering (public: Granite on device). Basic is the fallback.
+    #if INLY_ADMIN
+    private var isFull: Bool { backend != .rules }
+    #else
+    private var isFull: Bool { true }   // 271059: one On-device mode; the fallback never shows as its own state
+    #endif
+    private var statusColor: Color { isFull ? Color(red: 0.35, green: 0.85, blue: 0.38) : Color(red: 0.95, green: 0.72, blue: 0.28) }
 
     var body: some View {
-        HStack(spacing: 8) {
-            ZStack(alignment: .bottomTrailing) {
-                TwoStrokeLogo()
-                    .frame(width: 24, height: 24)
-                if let activity, !activity.isEmpty {
-                    Circle()
-                        .fill(HubTheme.mark)
-                        .frame(width: 8, height: 8)
-                        .overlay(Circle().stroke(Color.black, lineWidth: 1.5))
-                        .overlay(
-                            Circle().stroke(HubTheme.mark.opacity(0.7), lineWidth: 2).scaleEffect(showActivity ? 1.8 : 1).opacity(showActivity ? 0 : 0.9)
-                        )
-                        .offset(x: 2, y: 2)
-                        .accessibilityLabel(activity)
-                } else {
-                    Circle()
-                        .fill(backend.usesAppleIntelligence ? Color(red: 0.35, green: 0.85, blue: 0.38) : Color(red: 0.95, green: 0.72, blue: 0.28))
-                        .frame(width: 8, height: 8)
-                        .overlay(Circle().stroke(Color.black, lineWidth: 1.5))
-                        .offset(x: 2, y: 2)
-                }
-            }
-            .frame(width: 26, height: 26)
+        // pub-nav-back-header (Ry t919u/t920u): mark and text evenly spaced and centred on one line of sight;
+        // the status line is caption size with a dot and (i) scaled to it, so the pill stays compact.
+        HStack(alignment: .center, spacing: InlyTitlePillMetrics.gap) {
+            InlySIGlyph()
+                .frame(width: InlyTitlePillMetrics.glyph, height: InlyTitlePillMetrics.glyph)
             VStack(alignment: .leading, spacing: 0) {
                 Text("Inly SI")
-                    .font(.inly(15, weight: .semibold))
+                    .font(.inly(17, weight: .semibold))
                     .foregroundStyle(.white)
                     .fixedSize()
-                HStack(spacing: 3) {
+                HStack(alignment: .center, spacing: 4) {
+                    if let activity, !activity.isEmpty {
+                        Circle()
+                            .fill(HubTheme.mark)
+                            .frame(width: 6, height: 6)
+                            .overlay(
+                                Circle().stroke(HubTheme.mark.opacity(0.7), lineWidth: 1.5).scaleEffect(showActivity ? 1.8 : 1).opacity(showActivity ? 0 : 0.9)
+                            )
+                            .accessibilityLabel(activity)
+                    } else {
+                        Circle()
+                            .fill(statusColor)
+                            .frame(width: 6, height: 6)
+                            .accessibilityHidden(true)
+                    }
                     Text(backend.shortMode)
-                    if !backend.usesAppleIntelligence {
+                        .fixedSize()
+                    if !isFull {
                         Image(systemName: "info.circle")
-                            .font(.system(size: 9, weight: .regular))
+                            .font(.system(size: 10, weight: .regular))
+                            .accessibilityHidden(true)
                     }
                 }
-                .font(.inly(11, weight: .regular))
+                .font(.inly(12, weight: .regular))
                 .foregroundStyle(Color.white.opacity(0.55))
             }
-
         }
-        .padding(.vertical, 6)
-        .padding(.horizontal, 12)
+        .padding(.leading, InlyTitlePillMetrics.leading)
+        .padding(.trailing, InlyTitlePillMetrics.trailing)
+        .frame(minHeight: 44)
         .hubGlass(.regular, in: Capsule())
         // The pill's own tap wins over the enclosing toolbar Button, so it
         // forwards to onTap (open profile, where Basic ⓘ is explained) unless
@@ -1162,28 +1277,45 @@ struct CompanionTitlePill: View {
     }
 }
 
-private struct GlassCircleButton: View {
-    var systemName: String
-    var label: String
-    var action: () -> Void
+/// Pill geometry. The glyph's ink is drawn edge to edge in its frame, so the gaps below are the real visible gaps.
+enum InlyTitlePillMetrics {
+    static let glyph: CGFloat = 20
+    static let gap: CGFloat = 8
+    static let leading: CGFloat = 12
+    static let trailing: CGFloat = 16
+}
 
+/// The Inly mark as resolution-independent vector paths (redrawn at the screen's scale, never a scaled bitmap):
+/// the app icon's two tapered strokes crossing at the centre, in #690008 only (InlyPalette.mark in the public app).
+/// A tight soft edge in the same red stands in for the icon's faded ends at this small size.
+struct InlySIGlyph: View {
     var body: some View {
-        Button(action: action) {
-            Image(systemName: systemName)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(.white)
-                .frame(width: 36, height: 36)
-                .contentShape(Circle())
-                .hubGlass(.regular, in: Circle())
+        Canvas(rendersAsynchronously: false) { ctx, size in
+            let w = size.width, h = size.height, s = min(w, h)
+            let red = InlyPalette.mark
+            let vertical = (CGPoint(x: 0.5 * w, y: 0.03 * h), CGPoint(x: 0.5 * w, y: 0.97 * h))
+            let diagonal = (CGPoint(x: 0.06 * w, y: 0.94 * h), CGPoint(x: 0.94 * w, y: 0.06 * h))
+            let core = max(1.4, s * 0.11)
+            ctx.drawLayer { layer in
+                layer.addFilter(.blur(radius: s * 0.045))
+                layer.fill(InlyNeonMark.tapered(vertical.0, vertical.1, midWidth: core * 1.9), with: .color(red.opacity(0.55)))
+                layer.fill(InlyNeonMark.tapered(diagonal.0, diagonal.1, midWidth: core * 1.9), with: .color(red.opacity(0.55)))
+            }
+            ctx.fill(InlyNeonMark.tapered(vertical.0, vertical.1, midWidth: core), with: .color(red))
+            ctx.fill(InlyNeonMark.tapered(diagonal.0, diagonal.1, midWidth: core), with: .color(red))
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
+        .accessibilityHidden(true)
     }
 }
 
 /// Companion profile, pushed from the title pill. Content scrolls under a
 /// system bar that stays clear at the top and gains material as you scroll.
 struct CompanionProfileView: View {
+    #if INLY_ADMIN
+    static let showsBasicExplainer = true
+    #else
+    static let showsBasicExplainer = false   // 271059: no separate Basic mode to explain in the public app
+    #endif
     var session: CompanionSession
     var onHistory: () -> Void
     @Environment(\.dismiss) private var dismiss
@@ -1200,14 +1332,22 @@ struct CompanionProfileView: View {
                         .font(.inly(28, weight: .semibold))
                         .foregroundStyle(.white)
                         .id("profile-name")
-                    Text(session.backend.label)
+                    // pub-nav-back-header (Ry t921u): honest engine line. Public never uses Apple's model for Inly SI.
+                    #if INLY_ADMIN
+                    Text(session.backend == .rules ? "Basic mode, a fallback on this iPhone" : "Inly SI model, on this iPhone")
                         .font(.inly(14, weight: .medium))
-                        .foregroundStyle(Color.white.opacity(0.55))
-                    if session.backend == .rules {
+                        .foregroundStyle(HubTheme.descriptionGrey)
+                    #else
+                    // 271059: one mode. Same line whichever engine answers this turn.
+                    Text("On-device, on this iPhone")
+                        .font(.inly(14, weight: .medium))
+                        .foregroundStyle(HubTheme.descriptionGrey)
+                    #endif
+                    if Self.showsBasicExplainer, session.backend == .rules {
                         // Tapping the "Basic ⓘ" pill lands here: a plain, calm explanation.
                         Text(CompanionTitlePill.basicExplainer)
                             .font(.inly(13))
-                            .foregroundStyle(Color.white.opacity(0.55))
+                            .foregroundStyle(HubTheme.descriptionGrey)
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.horizontal, 32)
@@ -1215,16 +1355,18 @@ struct CompanionProfileView: View {
                             .accessibilityIdentifier("inlysi.basicExplainer")
                     }
                 }
-                Text("Inly was founded, created and is solely owned by Rylan O'Neal Smith (Ry).")
+                // Ry t931u: the credit is just "Inly, Inc. by Ry" (same founder-line grey). The full name stays in the
+                // Privacy Policy (legal text) and in code headers only.
+                Text(InlyMotto.credit)
                     .font(.inly(15))
-                    .foregroundStyle(Color.white.opacity(0.72))
+                    .foregroundStyle(HubTheme.founderGrey)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 28)
                     .padding(.top, 4)
                     .id("profile-about")
 
                 VStack(spacing: 0) {
-                    profileLink("What I remember", system: "brain") { session.memoriesShown = true }
+                    profileLink(MemoryName.pick("What I remember"), system: "brain") { session.memoriesShown = true }
                     divider
                     profileLink("History", system: "clock.arrow.circlepath", action: onHistory)
                     divider
@@ -1242,8 +1384,10 @@ struct CompanionProfileView: View {
                     .hubGlass(.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                     .padding(.horizontal, 20)
 
-                // Extra height so a scroll clearly slides content under the nav bar.
-                Color.clear.frame(height: 520).id("profile-bottom")
+                // pub-nav-back-header (Ry t926u "why is there so much blank space"): a 520 pt clear spacer used to sit
+                // here so the page could always scroll under the bar for a screenshot. It made ~520 pt of empty black
+                // scroll after the last card. Removed; the 40 pt bottom padding below is the only end space now.
+                Color.clear.frame(height: 0).id("profile-bottom")
             }
             .frame(maxWidth: .infinity)
             .padding(.bottom, 40)
@@ -1267,9 +1411,7 @@ struct CompanionProfileView: View {
         .navigationBarBackButtonHidden(true)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                GlassCircleButton(systemName: "chevron.left", label: "Back") {
-                    dismiss()
-                }
+                InlyBackButton { dismiss() }
             }
         }
         .toolbarBackground(.automatic, for: .navigationBar)

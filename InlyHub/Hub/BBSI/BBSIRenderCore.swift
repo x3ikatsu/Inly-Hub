@@ -93,6 +93,9 @@ public nonisolated enum BBSILook {
         u[8] = SIMD4(live.zoom, live.intensity, live.act, live.inkTime)
         u[9] = SIMD4(live.zoomFrom, live.fade, live.paused ? 1 : 0, live.focusY)
         u[10] = SIMD4(live.focusX, live.glitch, live.glitchSeed, live.flash)
+        #if !INLY_ADMIN
+        BBSIDimension.apply(&u, frame: f)
+        #endif
         return u
     }
 }
@@ -143,6 +146,18 @@ public final class BBSIGPU {
     private var compositePipes: [MTLPixelFormat.RawValue: MTLRenderPipelineState] = [:]
     private var library: MTLLibrary?
     private var sceneTex: MTLTexture?
+    #if !INLY_ADMIN
+    // Public volumetric sky (BBSIVolumetric): noise, ping-pong history, frame counter, steps.
+    private var volPipe: MTLRenderPipelineState?
+    private var volTex: BBSIVolumetric.Textures?
+    private var history: [MTLTexture] = []
+    private var historyIndex = 0
+    private var historyFrames = 0
+    private var volFrame: UInt32 = 0
+    var volSteps = BBSIVolumetric.Steps(view: 28, light: 4, shaft: 10)
+    /// Forget accumulated frames (stills, tests, a new sky).
+    func resetHistory() { historyFrames = 0 }
+    #endif
 
     private static var cached: BBSIGPU?
     private static var warming = false
@@ -160,6 +175,21 @@ public final class BBSIGPU {
     /// Compile the shaders off the main thread. Call early (e.g. from the
     /// app's MetalWarmup) so the feed's first frame never waits.
     public static func warm() async {
+        #if !INLY_ADMIN
+        // Public: the source compile, every pipeline and the noise bake run off the main thread
+        // (BBSIPrebuilt); the main thread only adopts the finished objects.
+        guard cached == nil, !warming else { return }
+        warming = true
+        let t0 = CACurrentMediaTime()
+        let src = BBSIShaders.source
+        let pre = await Task.detached(priority: .userInitiated) { await BBSIPrebuilt.make(source: src) }.value
+        let t1 = CACurrentMediaTime()
+        if let pre, cached == nil { cached = BBSIGPU(prebuilt: pre) }
+        compileMs = (CACurrentMediaTime() - t0) * 1000
+        print(String(format: "BBSI shaders ready in %.0f ms (off main; main-thread adopt %.1f ms)", compileMs, (CACurrentMediaTime() - t1) * 1000))
+        warming = false
+        return
+        #else
         guard cached == nil, !warming, let d = MTLCreateSystemDefaultDevice(), let q = d.makeCommandQueue() else { return }
         warming = true
         let t0 = CACurrentMediaTime()
@@ -172,6 +202,7 @@ public final class BBSIGPU {
         compileMs = (CACurrentMediaTime() - t0) * 1000
         print(String(format: "BBSI shaders ready in %.0f ms", compileMs))
         warming = false
+        #endif
     }
 
     convenience init?() {
@@ -190,7 +221,39 @@ public final class BBSIGPU {
         queue = q
         library = lib
         scenePipe = makePipe("bbsi_scene", .rgba16Float)
+        #if !INLY_ADMIN
+        volPipe = makePipe("bbsi_scene_vol", .rgba16Float)
+        volTex = BBSIVolumetric.bake(device: d, queue: q, library: lib)
+        if volPipe == nil || volTex == nil { print("BBSI volumetric sky unavailable; using the classic sky") }
+        #endif
     }
+
+    #if !INLY_ADMIN
+    /// Adopt pipelines and noise built off the main thread (no compile or bake here).
+    init(prebuilt p: BBSIPrebuilt) {
+        device = p.device
+        queue = p.queue
+        library = p.library
+        scenePipe = p.scene
+        volPipe = p.vol
+        volTex = p.tex
+        if let c = p.composite { compositePipes[MTLPixelFormat.bgra8Unorm.rawValue] = c }
+        if volPipe == nil || volTex == nil { print("BBSI volumetric sky unavailable; using the classic sky") }
+    }
+
+    private func volHistory(width: Int, height: Int) -> (cur: MTLTexture, prev: MTLTexture)? {
+        if history.count != 2 || history[0].width != width || history[0].height != height {
+            let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba16Float, width: width, height: height, mipmapped: false)
+            d.usage = [.renderTarget, .shaderRead]
+            d.storageMode = .private
+            history = (0..<2).compactMap { _ in device.makeTexture(descriptor: d) }
+            historyFrames = 0
+            historyIndex = 0
+            guard history.count == 2 else { return nil }
+        }
+        return (history[historyIndex], history[1 - historyIndex])
+    }
+    #endif
 
     private func makePipe(_ fn: String, _ fmt: MTLPixelFormat) -> MTLRenderPipelineState? {
         guard let lib = library, let vs = lib.makeFunction(name: "bbsi_vertex"), let fs = lib.makeFunction(name: fn) else { return nil }
@@ -221,9 +284,44 @@ public final class BBSIGPU {
     func encode(_ frame: BBSIFrame, sceneScale: Float, target: MTLTexture, cmd: MTLCommandBuffer) {
         let tw = target.width, th = target.height
         let sw = max(16, Int(Float(tw) * sceneScale)), sh = max(16, Int(Float(th) * sceneScale))
-        guard let scenePipe, let comp = compositePipe(target.pixelFormat), let sceneT = scene(width: sw, height: sh) else { return }
         var u = BBSILook.pack(frame, width: Float(sw), height: Float(sh))
         let bytes = u.count * MemoryLayout<SIMD4<Float>>.stride
+        #if !INLY_ADMIN
+        if let volPipe, let volTex, let comp = compositePipe(target.pixelFormat), let h = volHistory(width: sw, height: sh) {
+            let f = Float(volFrame % 4096)
+            let r2 = SIMD2<Float>(0.5 + f * 0.7548776662, 0.5 + f * 0.5698402910)
+            // GB-33: while the camera flies (Deeper, a dimension jump) each frame is drawn fresh instead of
+            // blended with the last one, so the moving image never smears; the history comes back as it settles.
+            let motion = min(max(frame.living.motion, 0), 1)
+            var vu: [SIMD4<Float>] = [
+                SIMD4(f, historyFrames == 0 ? 1 : 0.12 + 0.88 * motion, Float(volSteps.view), Float(volSteps.light)),
+                SIMD4(Float(volSteps.shaft), 0, r2.x - r2.x.rounded(.down), r2.y - r2.y.rounded(.down)),
+            ] + BBSIDimension.vu(frame)
+            let rp1 = MTLRenderPassDescriptor()
+            rp1.colorAttachments[0].texture = h.cur
+            rp1.colorAttachments[0].loadAction = .dontCare
+            rp1.colorAttachments[0].storeAction = .store
+            if let enc = cmd.makeRenderCommandEncoder(descriptor: rp1) {
+                enc.setRenderPipelineState(volPipe)
+                u.withUnsafeMutableBytes { enc.setFragmentBytes($0.baseAddress!, length: bytes, index: 0) }
+                vu.withUnsafeMutableBytes { enc.setFragmentBytes($0.baseAddress!, length: $0.count, index: 1) }
+                enc.setFragmentTexture(h.prev, index: 0)
+                enc.setFragmentTexture(volTex.shape, index: 1)
+                enc.setFragmentTexture(volTex.detail, index: 2)
+                enc.setFragmentTexture(volTex.blue, index: 3)
+                enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+                enc.endEncoding()
+            }
+            historyIndex = 1 - historyIndex
+            historyFrames += 1
+            volFrame &+= 1
+            // The volumetric pass casts the real shadow volumes; skip the composite's screen-space gather.
+            u[2].z = 0
+            composite(comp, u: &u, bytes: bytes, scene: h.cur, target: target, cmd: cmd, vu: vu)
+            return
+        }
+        #endif
+        guard let scenePipe, let comp = compositePipe(target.pixelFormat), let sceneT = scene(width: sw, height: sh) else { return }
 
         let rp1 = MTLRenderPassDescriptor()
         rp1.colorAttachments[0].texture = sceneT
@@ -235,8 +333,17 @@ public final class BBSIGPU {
             enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
             enc.endEncoding()
         }
-        u[0].x = Float(tw)
-        u[0].y = Float(th)
+        #if INLY_ADMIN
+        composite(comp, u: &u, bytes: bytes, scene: sceneT, target: target, cmd: cmd)
+        #else
+        composite(comp, u: &u, bytes: bytes, scene: sceneT, target: target, cmd: cmd,
+                  vu: [SIMD4<Float>](repeating: .zero, count: 2) + BBSIDimension.vu(frame))
+        #endif
+    }
+
+    private func composite(_ comp: MTLRenderPipelineState, u: inout [SIMD4<Float>], bytes: Int, scene sceneT: MTLTexture, target: MTLTexture, cmd: MTLCommandBuffer, vu: [SIMD4<Float>] = []) {
+        u[0].x = Float(target.width)
+        u[0].y = Float(target.height)
         let rp2 = MTLRenderPassDescriptor()
         rp2.colorAttachments[0].texture = target
         rp2.colorAttachments[0].loadAction = .dontCare
@@ -244,6 +351,10 @@ public final class BBSIGPU {
         if let enc = cmd.makeRenderCommandEncoder(descriptor: rp2) {
             enc.setRenderPipelineState(comp)
             u.withUnsafeMutableBytes { enc.setFragmentBytes($0.baseAddress!, length: bytes, index: 0) }
+            #if !INLY_ADMIN
+            var vb = vu.count >= 4 ? vu : [SIMD4<Float>](repeating: .zero, count: 2) + BBSIDimension.vu(nil)
+            vb.withUnsafeMutableBytes { enc.setFragmentBytes($0.baseAddress!, length: $0.count, index: 1) }
+            #endif
             enc.setFragmentTexture(sceneT, index: 0)
             enc.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
             enc.endEncoding()
@@ -278,3 +389,40 @@ public final class BBSIGPU {
         return (cmd.gpuEndTime - cmd.gpuStartTime) * 1000
     }
 }
+
+#if !INLY_ADMIN
+/// Public sky setup built entirely off the main thread: source compile, the scene, volumetric and
+/// composite pipelines (async, so the Metal compiler never blocks a thread we need) and the noise bake.
+/// Metal objects are thread-safe to create; this box only hands them to the main thread once.
+nonisolated struct BBSIPrebuilt: @unchecked Sendable {
+    let device: MTLDevice
+    let queue: MTLCommandQueue
+    let library: MTLLibrary
+    let scene: MTLRenderPipelineState?
+    let vol: MTLRenderPipelineState?
+    let composite: MTLRenderPipelineState?
+    let tex: BBSIVolumetric.Textures?
+
+    static func make(source: String) async -> BBSIPrebuilt? {
+        guard let d = MTLCreateSystemDefaultDevice(), let q = d.makeCommandQueue() else { return nil }
+        let lib: MTLLibrary
+        do { lib = try await d.makeLibrary(source: source, options: nil) } catch {
+            print("BBSI shader compile failed: \(error)")
+            return nil
+        }
+        func pipe(_ fn: String, _ fmt: MTLPixelFormat) async -> MTLRenderPipelineState? {
+            guard let vs = lib.makeFunction(name: "bbsi_vertex"), let fs = lib.makeFunction(name: fn) else { return nil }
+            let desc = MTLRenderPipelineDescriptor()
+            desc.vertexFunction = vs
+            desc.fragmentFunction = fs
+            desc.colorAttachments[0].pixelFormat = fmt
+            return try? await d.makeRenderPipelineState(descriptor: desc)
+        }
+        let vol = await pipe("bbsi_scene_vol", .rgba16Float)
+        let comp = await pipe("bbsi_composite", .bgra8Unorm)
+        let scene = await pipe("bbsi_scene", .rgba16Float)
+        let tex = BBSIVolumetric.bake(device: d, queue: q, library: lib)
+        return BBSIPrebuilt(device: d, queue: q, library: lib, scene: scene, vol: vol, composite: comp, tex: tex)
+    }
+}
+#endif

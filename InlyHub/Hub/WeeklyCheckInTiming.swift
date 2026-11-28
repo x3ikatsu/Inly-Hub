@@ -79,17 +79,9 @@ public enum WeeklyCheckInTiming: Sendable {
     /// The Monday 00:00 of the week that should host the next (or current) check-in.
     /// Mid-week misses do not roll to Tuesday: time is given back, and the next offer is next Monday.
     public static func monday(for now: Date, calendar: Calendar) -> Date {
-        var cal = calendar
-        cal.firstWeekday = 2 // Monday
-        let weekday = cal.component(.weekday, from: now) // 1 = Sunday ... 7 = Saturday
-        let daysFromMonday: Int
-        if weekday == 1 {
-            daysFromMonday = -6
-        } else {
-            daysFromMonday = 2 - weekday
-        }
-        let day = cal.startOfDay(for: now)
-        return cal.date(byAdding: .day, value: daysFromMonday, to: day) ?? day
+        let weekday = calendar.component(.weekday, from: now) // 1 = Sunday ... 7 = Saturday
+        let day = calendar.startOfDay(for: now)
+        return calendar.date(byAdding: .day, value: weekday == 1 ? -6 : 2 - weekday, to: day) ?? day
     }
 
     public static func nextMonday(after monday: Date, calendar: Calendar) -> Date {
@@ -108,117 +100,61 @@ public enum WeeklyCheckInTiming: Sendable {
 
     public static func plan(now: Date, calendar: Calendar, signals: WeeklyCheckInSignals) -> WeeklyCheckInPlan {
         var monday = monday(for: now, calendar: calendar)
-        // If this Monday's window has already closed and they have not completed, wait until next Monday.
-        let thisEnd = clamp(date(monday, hour: latestHour, minute: 0, calendar: calendar).addingTimeInterval(30 * 60), calendar: calendar, monday: monday)
-        if now >= thisEnd, !alreadyCompletedThisWeek(lastCompletedAt: signals.lastCompletedAt, now: now, calendar: calendar) {
-            monday = nextMonday(after: monday, calendar: calendar)
-        } else if alreadyCompletedThisWeek(lastCompletedAt: signals.lastCompletedAt, now: now, calendar: calendar) {
+        // If this Monday's window has already closed, or they already completed it, wait until next Monday.
+        let thisEnd = min(date(monday, hour: latestHour, minute: 0, calendar: calendar).addingTimeInterval(30 * 60),
+                          date(monday, hour: latestHour, minute: 30, calendar: calendar))
+        if now >= thisEnd || alreadyCompletedThisWeek(lastCompletedAt: signals.lastCompletedAt, now: now, calendar: calendar) {
             monday = nextMonday(after: monday, calendar: calendar)
         }
-
-        let learned = learnedMoment(monday: monday, now: now, calendar: calendar, signals: signals)
-        let fire: Date
-        let source: String
-        let confidence: Double
-        let usedDefault: Bool
-        if let learned {
-            fire = learned.date
-            source = learned.source
-            confidence = learned.confidence
-            usedDefault = false
-        } else {
-            fire = date(monday, hour: defaultHour, minute: defaultMinute, calendar: calendar)
-            source = "Default Monday evening window"
-            confidence = 0.4
-            usedDefault = true
-        }
-
-        let windowStart = fire.addingTimeInterval(-15 * 60)
-        let windowEnd = fire.addingTimeInterval(TimeInterval((windowMinutes - 15) * 60))
-        let start = max(windowStart, date(monday, hour: earliestHour, minute: 0, calendar: calendar))
-        let end = min(windowEnd, date(monday, hour: latestHour, minute: 0, calendar: calendar))
+        let (fire, source, confidence, usedDefault) = learnedMoment(monday: monday, calendar: calendar, signals: signals)
+            .map { ($0.date, $0.source, $0.confidence, false) }
+            ?? (date(monday, hour: defaultHour, minute: defaultMinute, calendar: calendar), "Default Monday evening window", 0.4, true)
+        let start = max(fire.addingTimeInterval(-15 * 60), date(monday, hour: earliestHour, minute: 0, calendar: calendar))
+        let end = min(fire.addingTimeInterval(TimeInterval((windowMinutes - 15) * 60)), date(monday, hour: latestHour, minute: 0, calendar: calendar))
         return WeeklyCheckInPlan(
-            fireAt: fire,
-            windowStart: start,
-            windowEnd: max(end, fire.addingTimeInterval(15 * 60)),
-            monday: monday,
-            source: source,
-            confidence: confidence,
-            usedDefault: usedDefault
+            fireAt: fire, windowStart: start, windowEnd: max(end, fire.addingTimeInterval(15 * 60)),
+            monday: monday, source: source, confidence: confidence, usedDefault: usedDefault
         )
     }
 
     /// Whether the lock-screen offer should appear now. Monday only, after the window starts,
     /// until the end of the respectful evening (9:30 PM). Mid-week misses wait until next Monday.
     public static func shouldOffer(now: Date, plan: WeeklyCheckInPlan, completed: Bool, calendar: Calendar) -> Bool {
-        guard !completed else { return false }
-        guard isMonday(now, calendar: calendar) else { return false }
-        guard monday(for: now, calendar: calendar) == plan.monday else { return false }
-        let early = plan.windowStart.addingTimeInterval(-5 * 60)
-        var parts = calendar.dateComponents([.year, .month, .day], from: plan.monday)
-        parts.hour = latestHour
-        parts.minute = 30
-        let latest = calendar.date(from: parts) ?? plan.windowEnd
-        return now >= early && now <= latest
+        guard !completed, isMonday(now, calendar: calendar), monday(for: now, calendar: calendar) == plan.monday else { return false }
+        let latest = at(plan.monday, hour: latestHour, minute: 30, calendar: calendar) ?? plan.windowEnd
+        return now >= plan.windowStart.addingTimeInterval(-5 * 60) && now <= latest
     }
 
     // MARK: - Internals
 
-    private struct Learned {
-        var date: Date
-        var source: String
-        var confidence: Double
-    }
-
-    private static func learnedMoment(monday: Date, now: Date, calendar: Calendar, signals: WeeklyCheckInSignals) -> Learned? {
-        let samples = (signals.unlocks + signals.freeStarts).filter { date in
-            let hour = calendar.component(.hour, from: date)
-            return hour >= earliestHour && hour < latestHour && !isQuiet(date, calendar: calendar, quiet: signals.quietMinutes)
-        }
+    private static func learnedMoment(monday: Date, calendar: Calendar, signals: WeeklyCheckInSignals)
+        -> (date: Date, source: String, confidence: Double)? {
+        let samples = (signals.unlocks + signals.freeStarts).filter { isAllowed($0, calendar: calendar, quiet: signals.quietMinutes) }
         let mondaySamples = samples.filter { isMonday($0, calendar: calendar) }
         let pool = mondaySamples.count >= minSamples ? mondaySamples : samples
         guard pool.count >= minSamples else { return nil }
 
-        // 30-minute buckets, minutes from Monday 00:00 of an abstract day (0...24*60).
+        // 30-minute buckets of the minute of day. Times they started a session (they were actually free) count twice.
         var buckets: [Int: Int] = [:]
-        for d in pool {
-            let minutes = calendar.component(.hour, from: d) * 60 + calendar.component(.minute, from: d)
-            let bucket = (minutes / 30) * 30
-            buckets[bucket, default: 0] += 1
+        for d in pool + signals.freeStarts.filter({ isAllowed($0, calendar: calendar, quiet: signals.quietMinutes) }) {
+            buckets[minuteOfDay(d, calendar) / 30 * 30, default: 0] += 1
         }
-        // Prefer times they started a session (they were actually free) by adding those into the same buckets again.
-        for d in signals.freeStarts where isAllowed(d, calendar: calendar, quiet: signals.quietMinutes) {
-            let minutes = calendar.component(.hour, from: d) * 60 + calendar.component(.minute, from: d)
-            let bucket = (minutes / 30) * 30
-            buckets[bucket, default: 0] += 1
-        }
-
-        let ranked = buckets.keys.sorted { (buckets[$0] ?? 0) > (buckets[$1] ?? 0) }
-        for bucket in ranked {
-            var minutes = bucket + 10 // a short beat after a typical unlock
-            minutes = min(max(minutes, earliestHour * 60), latestHour * 60 - 30)
+        for bucket in buckets.keys.sorted(by: { (buckets[$0] ?? 0) > (buckets[$1] ?? 0) }) {
+            // A short beat after a typical unlock.
+            var minutes = min(max(bucket + 10, earliestHour * 60), latestHour * 60 - 30)
             // Stay out of hours that usually look dark, so we do not arrive late in a dark room.
-            let hour = minutes / 60
-            if signals.darkHours.contains(hour), hour >= 20 {
-                minutes = min(minutes, 19 * 60 + 30)
-            }
-            if let quiet = signals.quietMinutes, inQuiet(minutes, quiet) { continue }
+            if signals.darkHours.contains(minutes / 60), minutes / 60 >= 20 { minutes = min(minutes, 19 * 60 + 30) }
             let candidate = date(monday, hour: minutes / 60, minute: minutes % 60, calendar: calendar)
-            if overlapsBusy(candidate, busy: signals.busy, calendar: calendar) { continue }
-            if isQuiet(candidate, calendar: calendar, quiet: signals.quietMinutes) { continue }
-            let mondayBias = mondaySamples.isEmpty ? 0.0 : 0.1
-            let count = buckets[bucket] ?? 0
-            let confidence = min(0.85, 0.55 + mondayBias + Double(min(count, 6)) * 0.04)
-            let label = clockLabel(minutes)
-            let source: String
-            if !mondaySamples.isEmpty {
-                source = "Usually free around \(label) on Mondays"
-            } else {
-                source = "Usually free around \(label)"
-            }
-            return Learned(date: candidate, source: source, confidence: confidence)
+            if let quiet = signals.quietMinutes, inQuiet(minutes, quiet) { continue }
+            if overlapsBusy(candidate, busy: signals.busy) || isQuiet(candidate, calendar: calendar, quiet: signals.quietMinutes) { continue }
+            let confidence = min(0.85, 0.55 + (mondaySamples.isEmpty ? 0.0 : 0.1) + Double(min(buckets[bucket] ?? 0, 6)) * 0.04)
+            return (candidate, "Usually free around \(clockLabel(minutes))" + (mondaySamples.isEmpty ? "" : " on Mondays"), confidence)
         }
         return nil
+    }
+
+    private static func minuteOfDay(_ date: Date, _ calendar: Calendar) -> Int {
+        calendar.component(.hour, from: date) * 60 + calendar.component(.minute, from: date)
     }
 
     private static func isAllowed(_ date: Date, calendar: Calendar, quiet: (start: Int, end: Int)?) -> Bool {
@@ -227,53 +163,36 @@ public enum WeeklyCheckInTiming: Sendable {
     }
 
     private static func isQuiet(_ date: Date, calendar: Calendar, quiet: (start: Int, end: Int)?) -> Bool {
-        guard let quiet else { return false }
-        let minutes = calendar.component(.hour, from: date) * 60 + calendar.component(.minute, from: date)
-        return inQuiet(minutes, quiet)
+        quiet.map { inQuiet(minuteOfDay(date, calendar), $0) } ?? false
     }
 
     private static func inQuiet(_ minutes: Int, _ quiet: (start: Int, end: Int)) -> Bool {
         if quiet.start == quiet.end { return false }
-        if quiet.start < quiet.end {
-            return minutes >= quiet.start && minutes < quiet.end
-        }
-        // Wraps midnight, e.g. 23:00–07:00.
-        return minutes >= quiet.start || minutes < quiet.end
+        // A window that wraps midnight, e.g. 23:00–07:00, is "after the start or before the end".
+        return quiet.start < quiet.end ? minutes >= quiet.start && minutes < quiet.end : minutes >= quiet.start || minutes < quiet.end
     }
 
-    private static func overlapsBusy(_ fire: Date, busy: [WeeklyCheckInBusy], calendar: Calendar) -> Bool {
-        let pad: TimeInterval = 10 * 60
-        let span = fire.addingTimeInterval(-pad)...fire.addingTimeInterval(20 * 60)
-        for event in busy {
-            if event.end <= span.lowerBound || event.start >= span.upperBound { continue }
-            // All-day or very long blocks still count as busy.
-            return true
-        }
-        _ = calendar
-        return false
+    /// All-day or very long blocks still count as busy.
+    private static func overlapsBusy(_ fire: Date, busy: [WeeklyCheckInBusy]) -> Bool {
+        busy.contains { $0.end > fire.addingTimeInterval(-10 * 60) && $0.start < fire.addingTimeInterval(20 * 60) }
     }
 
-    private static func date(_ monday: Date, hour: Int, minute: Int, calendar: Calendar) -> Date {
+    private static func at(_ monday: Date, hour: Int, minute: Int, calendar: Calendar) -> Date? {
         var parts = calendar.dateComponents([.year, .month, .day], from: monday)
         parts.hour = hour
         parts.minute = minute
         parts.second = 0
-        return calendar.date(from: parts) ?? monday.addingTimeInterval(TimeInterval(hour * 3600 + minute * 60))
+        return calendar.date(from: parts)
     }
 
-    private static func clamp(_ date: Date, calendar: Calendar, monday: Date) -> Date {
-        let latest = self.date(monday, hour: latestHour, minute: 30, calendar: calendar)
-        return min(date, latest)
+    private static func date(_ monday: Date, hour: Int, minute: Int, calendar: Calendar) -> Date {
+        at(monday, hour: hour, minute: minute, calendar: calendar) ?? monday.addingTimeInterval(TimeInterval(hour * 3600 + minute * 60))
     }
 
     private static func clockLabel(_ minutes: Int) -> String {
-        var hour = minutes / 60
-        let minute = minutes % 60
-        let suffix = hour >= 12 ? "PM" : "AM"
-        if hour == 0 { hour = 12 }
-        else if hour > 12 { hour -= 12 }
-        if minute == 0 { return "\(hour) \(suffix)" }
-        return "\(hour):\(String(format: "%02d", minute)) \(suffix)"
+        let hour = minutes / 60, minute = minutes % 60
+        let clock = "\(hour % 12 == 0 ? 12 : hour % 12)" + (minute == 0 ? "" : ":\(String(format: "%02d", minute))")
+        return clock + (hour >= 12 ? " PM" : " AM")
     }
 }
 
@@ -283,33 +202,19 @@ public enum WeeklyCheckInQuietHours: Sendable {
     public static func learned(from unlocks: [Date], calendar: Calendar) -> (start: Int, end: Int)? {
         guard unlocks.count >= 8 else { return nil }
         var hours = Array(repeating: 0, count: 24)
-        for d in unlocks {
-            hours[calendar.component(.hour, from: d)] += 1
-        }
-        // Longest run of low-unlock hours, preferring overnight.
-        var low: [Bool] = hours.map { $0 == 0 }
-        // Treat very rare hours as quiet too.
+        for d in unlocks { hours[calendar.component(.hour, from: d)] += 1 }
+        // Hours with no unlocks are quiet; when there is enough data, very rare hours are quiet too.
         let maxCount = hours.max() ?? 0
-        if maxCount >= 4 {
-            low = hours.map { $0 <= max(0, maxCount / 8) }
-        }
+        let low = hours.map { $0 <= (maxCount >= 4 ? maxCount / 8 : 0) }
+        // Longest run of low-unlock hours (looking across midnight), preferring the earliest.
         var bestStart = 0, bestLen = 0, runStart = 0, runLen = 0
         for i in 0..<48 {
-            let h = i % 24
-            if low[h] {
-                if runLen == 0 { runStart = h }
-                runLen += 1
-                if runLen > bestLen {
-                    bestLen = runLen
-                    bestStart = runStart
-                }
-            } else {
-                runLen = 0
-            }
+            guard low[i % 24] else { runLen = 0; continue }
+            if runLen == 0 { runStart = i % 24 }
+            runLen += 1
+            if runLen > bestLen { (bestLen, bestStart) = (runLen, runStart) }
         }
         guard bestLen >= 5 else { return nil }
-        let start = bestStart * 60
-        let endHour = (bestStart + bestLen) % 24
-        return (start, endHour * 60)
+        return (bestStart * 60, (bestStart + bestLen) % 24 * 60)
     }
 }

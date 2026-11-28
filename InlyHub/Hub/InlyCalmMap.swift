@@ -185,7 +185,7 @@ struct CalmMapCard: View {
                 UserAnnotation()
                 ForEach(result.places) { p in
                     Marker(p.name, systemImage: p.kind.symbol, coordinate: CLLocationCoordinate2D(latitude: p.latitude, longitude: p.longitude))
-                        .tint(p.kind.isCare ? Color(red: 0.91, green: 0.35, blue: 0.35) : Color(white: 0.55))
+                        .tint(p.kind.isCare ? CalmMapLook.care : Color(white: 0.55))
                         .tag(p.id)
                 }
             }
@@ -212,7 +212,7 @@ struct CalmMapCard: View {
 
     private var crisisRow: some View {
         HStack(spacing: 10) {
-            Image(systemName: "phone.fill").foregroundStyle(Color(red: 0.91, green: 0.35, blue: 0.35)).frame(width: 26)
+            Image(systemName: "phone.fill").foregroundStyle(CalmMapLook.care).frame(width: 26)
             VStack(alignment: .leading, spacing: 2) {
                 Text("988 Suicide & Crisis Lifeline").font(.inly(14, weight: .semibold)).foregroundStyle(.white)
                 Text("Call or text 988, any time. In danger now, call 911.").font(.inly(12)).foregroundStyle(HubTheme.muted)
@@ -234,7 +234,7 @@ struct CalmMapCard: View {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: p.kind.symbol)
                     .font(.system(size: 14))
-                    .foregroundStyle(p.kind.isCare ? Color(red: 0.91, green: 0.35, blue: 0.35) : HubTheme.muted)
+                    .foregroundStyle(p.kind.isCare ? CalmMapLook.care : HubTheme.muted)
                     .frame(width: 26, height: 22)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(p.name).font(.inly(14, weight: .semibold)).foregroundStyle(.white).lineLimit(1)
@@ -250,4 +250,14 @@ struct CalmMapCard: View {
         .buttonStyle(.plain)
         .accessibilityLabel("\(p.name), \(p.kind.label), \(CompanionCalmMap.walkLine(p)). \(p.kind.reason). Opens Apple Maps.")
     }
+}
+
+
+/// Care-place red. Public: Inly crimson text tint (it colours a row's icon and label on dark); Admin unchanged.
+enum CalmMapLook {
+    #if INLY_ADMIN
+    static let care = Color(red: 0.91, green: 0.35, blue: 0.35)
+    #else
+    static let care = InlyCrimson.brand
+    #endif
 }

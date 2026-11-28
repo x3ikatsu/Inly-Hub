@@ -22,10 +22,31 @@ enum InlyProtectedPrefs {
 
     private static let nameAccount = "inly.profileName"
     private static let bioAccount = "inly.profileBio"
+    #if INLY_ADMIN
     private static let lock = NSLock()
     private static var cache: [String: Data] = [:]
     private static var loaded = false
     private static var migrated = false
+    private static func beginWrite() { lock.lock() }
+    private static func endWrite() { lock.unlock() }
+    #else
+    // Public (GB-27): `lock` guards the in-memory bag and is never held during disk I/O by the background
+    // writer. `writeLock` serialises every sealed-file write (main-thread and background) and is always taken
+    // before `lock`, so the write that lands last always carries the newest bag: no lost or reordered writes.
+    nonisolated private static let lock = NSLock()
+    nonisolated private static let writeLock = NSLock()
+    nonisolated(unsafe) private static var cache: [String: Data] = [:]
+    nonisolated(unsafe) private static var loaded = false
+    nonisolated(unsafe) private static var migrated = false
+    /// Bumped on every deferred change; `writtenGen` is the newest generation known to be on disk.
+    nonisolated(unsafe) private static var dirtyGen = 0
+    nonisolated(unsafe) private static var writtenGen = 0
+    /// Keys whose UserDefaults copy can go once a write carrying them succeeds.
+    nonisolated(unsafe) private static var pendingDefaultsRemovals = Set<String>()
+    nonisolated private static let writeQueue = DispatchQueue(label: "com.inly.hub.protectedPrefs.write", qos: .utility)
+    private static func beginWrite() { writeLock.lock(); lock.lock() }
+    private static func endWrite() { lock.unlock(); writeLock.unlock() }
+    #endif
 
     /// True once the encrypted store has been read this launch. While false (the iPhone is locked or the Keychain
     /// didn't answer), nothing is written over the stored copy.
@@ -36,8 +57,13 @@ enum InlyProtectedPrefs {
     }
 
     static func migrateOnce() {
-        lock.lock()
-        defer { lock.unlock() }
+        #if !INLY_ADMIN
+        // Fast path that never waits on a background write.
+        lock.lock(); let done = migrated; lock.unlock()
+        if done { return }
+        #endif
+        beginWrite()
+        defer { endWrite() }
         if migrated { return }
         loadLocked()
         // Couldn't open the store: leave every UserDefaults value where it is and try again on the next call.
@@ -65,7 +91,7 @@ enum InlyProtectedPrefs {
 
     static func setString(_ value: String?, forKey key: String) {
         migrateOnce()
-        lock.lock(); defer { lock.unlock() }
+        beginWrite(); defer { endWrite() }
         let clean = value?.trimmingCharacters(in: .whitespacesAndNewlines)
         if key == nameKey || key == bioKey {
             let account = key == nameKey ? nameAccount : bioAccount
@@ -99,7 +125,7 @@ enum InlyProtectedPrefs {
     @discardableResult
     static func setData(_ value: Data?, forKey key: String) -> Bool {
         migrateOnce()
-        lock.lock(); defer { lock.unlock() }
+        beginWrite(); defer { endWrite() }
         guard loaded else { return false }
         let before = cache[key]
         if let value, !value.isEmpty {
@@ -114,6 +140,55 @@ enum InlyProtectedPrefs {
         UserDefaults.standard.removeObject(forKey: key)
         return true
     }
+
+    #if !INLY_ADMIN
+    /// Public (GB-27): like `setData`, but the encrypted write happens on a background queue so the main thread
+    /// never waits on encryption or file protection (WeeklyCheckInStore.noteUnlock ran this during the first
+    /// SwiftUI commit at launch). Readers see the new value at once through the in-memory bag. Writes stay in
+    /// order: each background write snapshots the newest bag under `writeLock`. A failed write leaves the change
+    /// marked dirty; the next write of any key, or `flush()` when the app leaves the foreground, carries it.
+    @discardableResult
+    static func setDataDeferred(_ value: Data?, forKey key: String) -> Bool {
+        migrateOnce()
+        lock.lock()
+        guard loaded else { lock.unlock(); return false }
+        if let value, !value.isEmpty {
+            cache[key] = value
+        } else {
+            cache.removeValue(forKey: key)
+        }
+        dirtyGen += 1
+        pendingDefaultsRemovals.insert(key)
+        lock.unlock()
+        InlyPrefsLifecycle.installOnce()
+        writeQueue.async { _ = flushPending() }
+        return true
+    }
+
+    /// Writes any deferred change now, on the caller's thread. Returns false only if a write was needed and failed.
+    @discardableResult
+    static func flush() -> Bool { flushPending() }
+
+    nonisolated private static func flushPending() -> Bool {
+        writeLock.lock(); defer { writeLock.unlock() }
+        lock.lock()
+        let gen = dirtyGen
+        guard loaded, gen != writtenGen, let data = try? JSONEncoder().encode(cache) else {
+            lock.unlock()
+            return true
+        }
+        let keys = pendingDefaultsRemovals
+        lock.unlock()
+        let ok = InlySealedBackgroundWriter.writePrefs(data)
+        guard ok else { return false }
+        lock.lock()
+        writtenGen = max(writtenGen, gen)
+        pendingDefaultsRemovals.subtract(keys)
+        lock.unlock()
+        for k in keys { UserDefaults.standard.removeObject(forKey: k) }
+        return true
+    }
+    #endif
 
     static func stringArray(forKey key: String) -> [String]? {
         guard let data = data(forKey: key) else { return nil }
@@ -138,7 +213,7 @@ enum InlyProtectedPrefs {
     /// Poems and Bloodbook state only. Never drops the saved name or bio.
     static func clearSessionPreferences() {
         migrateOnce()
-        lock.lock(); defer { lock.unlock() }
+        beginWrite(); defer { endWrite() }
         guard loaded else { return }
         cache.removeValue(forKey: poemsKey)
         cache.removeValue(forKey: bbRsiKey)
@@ -215,7 +290,19 @@ enum InlyProtectedPrefs {
     @discardableResult
     private static func persistLocked() -> Bool {
         guard loaded, let data = try? JSONEncoder().encode(cache) else { return false }
+        #if INLY_ADMIN
         return InlySealedStore.write(.prefs, data: data)
+        #else
+        let ok = InlySealedStore.write(.prefs, data: data)
+        if ok {
+            // This write carried the whole bag, deferred changes included.
+            writtenGen = dirtyGen
+            let keys = pendingDefaultsRemovals
+            pendingDefaultsRemovals.removeAll()
+            for k in keys { UserDefaults.standard.removeObject(forKey: k) }
+        }
+        return ok
+        #endif
     }
 
     private static func sealedBagLocked() -> [String: Data] {

@@ -128,7 +128,11 @@ enum BugWatchEngine: Sendable {
         case (.resetViewState, .stuckTray):
             return "Fixed a stuck composer tray."
         case (.fallbackBasic, _):
+            #if INLY_ADMIN
             return "Switched to Basic mode."
+            #else
+            return "Gave Inly SI's model a moment to recover."   // 271059: one On-device mode, no "Basic"
+            #endif
         case (.retrySave, _):
             return "Retried a save that had failed."
         case (.rebuildCache, _):
@@ -159,25 +163,8 @@ enum BugWatchEngine: Sendable {
         return (mitigation, line, mitigation == .resetViewState)
     }
 
-    static func redact(_ raw: String) -> String {
-        var text = raw
-        let patterns = [
-            #"([A-Z0-9._%+-]+)@([A-Z0-9.-]+\.[A-Z]{2,})"#,
-            #"\b(?:\+?1[-.\s]?)?(?:\(?\d{3}\)?[-.\s]?)\d{3}[-.\s]?\d{4}\b"#,
-            #"\b(?:Bearer|token|sk-|key)\s*[A-Za-z0-9_\-]{8,}\b"#,
-            // Secrets never go into reports: long hex / base64 blobs (keys, pairing secrets) and short one-time codes.
-            #"\b[0-9a-f]{32,}\b"#,
-            #"[A-Za-z0-9+/_\-]{40,}={0,2}"#,
-            #"\b(?:code|pin|otp|passcode|password|secret)\s*[:=#]?\s*\S{4,}"#,
-        ]
-        for pattern in patterns {
-            if let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) {
-                let range = NSRange(text.startIndex..., in: text)
-                text = regex.stringByReplacingMatches(in: text, options: [], range: range, withTemplate: "[redacted]")
-            }
-        }
-        return String(text.prefix(1_200))
-    }
+    /// Kept for old callers; the one redaction function is `InlyShield.redact`.
+    static func redact(_ raw: String) -> String { InlyShield.redact(raw) }
 
     static func makeReport(
         kind: Kind,

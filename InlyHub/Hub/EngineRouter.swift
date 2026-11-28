@@ -56,12 +56,14 @@ struct RouteChoice: Equatable, Sendable {
     var fallback: EngineID?
 }
 
+#if !INLY_ADMIN
 struct EngineTrace: Equatable, Sendable {
     var engine: EngineID
     var latencyMs: Double
     var fallbackReason: String?
     var errorKind: EngineErrorKind?
 }
+#endif
 
 enum RetryPolicy: Sendable {
     static let timeBudgetMs = 8_000

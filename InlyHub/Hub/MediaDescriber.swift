@@ -65,7 +65,9 @@ nonisolated enum VisionLook {
         }
         var reader = RecognizeTextRequest()
         reader.recognitionLevel = .accurate
-        if let obs = try? await reader.perform(on: image) {
+        // Vision runs on this iPhone; the shield refuses any photo-text read that isn't on-device.
+        let onDevice = await InlyShield.photoTextAllowed(onDevice: true)
+        if onDevice, let obs = try? await reader.perform(on: image) {
             f.text = obs.compactMap { $0.topCandidates(1).first?.string }
                 .map { String($0.trimmingCharacters(in: .whitespacesAndNewlines).prefix(60)) }
                 .filter { !$0.isEmpty }

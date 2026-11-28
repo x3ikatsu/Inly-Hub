@@ -18,6 +18,13 @@ struct InlyHubApp: App {
         MetalWarmup.prewarm()
         HangProbe.install()
         InlyFileProtection.protectStores()
+        #if !INLY_ADMIN
+        InlyComsecRuntime.installOnLaunch()
+        // Before anything reads Settings › Access or opens a connection: Photos' new default (existing users keep
+        // theirs) and the privacy relay for new users (GB-48).
+        InlyAccessStore.settlePhotosDefault()
+        InlyRelayProxy.enrollOnLaunch()
+        #endif
         Task { @MainActor in BugWatchRuntime.shared.install() }
         NotificationCenter.default.addObserver(forName: UIApplication.willTerminateNotification, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated {
@@ -32,6 +39,8 @@ struct InlyHubApp: App {
         #if INLY_ADMIN
         AdminProactiveRuntime.install()
         FocusOnMeSession.shared.install()
+        // Big push (19 Nov): on-device Granite bench, only when launched with INLY_DEVICE_BENCH=1 / -inlyDeviceBench.
+        Task { @MainActor in AdminDeviceBench.startIfRequested() }
         Task { @MainActor in InlyAdaptiveRed.install() }
         #endif
     }
@@ -56,8 +65,18 @@ struct InlyHubApp: App {
             }
             .animation(.easeOut(duration: 0.25), value: lock.unlocked)
             .preferredColorScheme(.dark)
+            #if !INLY_ADMIN
+            .inlyPrivacyCurtain(enabled: lock.unlocked)
+            #endif
             .onChange(of: scenePhase, initial: true) { _, phase in
                 lock.scenePhaseChanged(phase)
+                #if !INLY_ADMIN
+                InlyComsecRuntime.sceneChanged(phase)
+                #endif
+                #if INLY_ADMIN
+                // Heavy-run Live Activity: any foreground is a chance to start or renew it (HeavyRunKeeper).
+                if phase == .active { TestRunLiveController.shared.kick() }
+                #endif
             }
             #if DEBUG
             .modifier(DebugDynamicType())

@@ -6,3 +6,7 @@ out="${TMPDIR:-/tmp}/inly-sync-gate-tests"
 xcrun swiftc -swift-version 6 -default-isolation MainActor -parse-as-library -o "$out" \
   "$ios/InlyAdmin/InlyAdmin/Sync/InlySyncCloudGate.swift" "$here/InlySyncCloudGateTests.swift"
 "$out"; rm -f "$out"
+echo "--- as the Admin build (INLY_ADMIN) ---"
+xcrun swiftc -swift-version 6 -default-isolation MainActor -parse-as-library -D INLY_ADMIN -o "$out" \
+  "$ios/InlyAdmin/InlyAdmin/Sync/InlySyncCloudGate.swift" "$here/InlySyncCloudGateTests.swift"
+"$out"; rm -f "$out"

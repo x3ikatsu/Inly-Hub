@@ -43,7 +43,7 @@ enum CompanionHarness: Sendable {
         let untrusted = (input.journalSnippets + [input.healthLine]).filter { !$0.isEmpty }.joined(separator: "\n")
         var decisions: [(ToolRequest, ToolDecision)] = []
         for mention in InjectionScan.toolMentions(inUntrusted: untrusted) {
-            let decision = CompanionToolPolicy.decide(mention, policy: input.policy)
+            let decision = InlyShield.tool(mention, policy: input.policy)
             decisions.append((mention, decision))
             state.record(ToolCallRecord(name: mention.name.rawValue, arguments: mention.arguments, source: .untrusted, outcome: .blocked))
         }
@@ -86,8 +86,8 @@ enum CompanionHarness: Sendable {
 
         for request in planned {
             // The same write over and over (a loop, or content trying to mass-save) stops here.
-            let decision: ToolDecision = CompanionToolPolicy.isRunaway(request, transcript: state.transcript)
-                ? .deny(.blocked) : CompanionToolPolicy.decide(request, policy: input.policy)
+            let decision = InlyShield.tool(request, policy: input.policy,
+                                           runaway: CompanionToolPolicy.isRunaway(request, transcript: state.transcript))
             decisions.append((request, decision))
             let outcome: ToolOutcome
             switch decision {

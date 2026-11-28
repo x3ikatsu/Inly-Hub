@@ -13,6 +13,15 @@ struct NotesView: View {
     @State private var confirmClear = false
 
     var body: some View {
+        #if !INLY_ADMIN
+        // 271059: one Memory screen in the public app (InlyMemoryView.swift).
+        InlyMemoryView(onClose: onClose)
+        #else
+        adminBody
+        #endif
+    }
+
+    private var adminBody: some View {
         VStack(spacing: 0) {
             header
             List {

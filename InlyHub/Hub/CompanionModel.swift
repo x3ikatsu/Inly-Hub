@@ -63,20 +63,30 @@ enum CompanionBackend: Equatable, Sendable {
     case mlx
 
     var label: String {
+        #if INLY_ADMIN
         switch self {
         case .appleIntelligence: return "On-device (Apple Intelligence)"
         case .rules: return "On-device (basic)"
         case .mlx: return "On-device (Inly SI model)"
         }
+        #else
+        // 271059 (Ry pt993u: "with devices like mine, on-device and basic is basically the same, combine them"):
+        // one mode in the public app. The low-memory fallback is an internal detail of On-device, never a label.
+        return "On-device"
+        #endif
     }
 
     /// Short line shown inside the companion header pill.
     var shortMode: String {
+        #if INLY_ADMIN
         switch self {
         case .appleIntelligence: return "On-device"
         case .rules: return "Basic"
         case .mlx: return "On-device"
         }
+        #else
+        return "On-device"   // 271059: one mode (see label)
+        #endif
     }
 
     var usesAppleIntelligence: Bool { self == .appleIntelligence }
@@ -224,8 +234,12 @@ enum CompanionModels {
         if force == "rules" { return RuleCompanion() }
         #endif
         if BugWatchRuntime.prefersBasicMode { return RuleCompanion() }
+        #if INLY_ADMIN
         let apple = AppleCompanionModel()
         if apple.readiness.isReady { return apple }
+        #endif
+        // Public app (Ry t817u, 19 Nov 2026): Apple's model is not used for Inly SI chat at all. Dense IBM Granite 4.0
+        // Micro (bundled, Swift/MLX, layer-14 unsure probe) answers; Basic when it can't run (Simulator, low memory, heat).
         // Phones without Apple Intelligence (e.g. iPhone 14): the bundled model + unsure gate; Basic if it can't run.
         #if INLY_ADMIN
         if let mlx = AdminEngine.makeModel(appleReady: false) { return mlx }

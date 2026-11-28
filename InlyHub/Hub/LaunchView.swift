@@ -6,22 +6,30 @@ struct LaunchView: View {
     var onEnter: () -> Void
 
     @State private var gate: Gate = LaunchView.openingGate()
+    #if !INLY_ADMIN
     @State private var stage: Stage = .mark
+    #endif
     @State private var leaving = false
+    #if !INLY_ADMIN
     @State private var name = ""
     @State private var bio = ""
+    #endif
 
     /// first: intro, then the walkthrough (public) or sign-in (admin). ret: intro, then the app.
     /// intro: the walkthrough itself. adminSignIn: Inly Admin's motto + Sign in with Apple screen.
     enum Gate { case first, ret, intro, app, adminSignIn }
+    #if !INLY_ADMIN
     enum Stage: Int { case mark, home, companion, more, name }
+    #endif
 
     var body: some View {
         ZStack {
+            #if !INLY_ADMIN
             if gate == .intro {
                 intro
                     .opacity(leaving ? 0 : 1)
             }
+            #endif
             #if INLY_ADMIN
             if gate == .adminSignIn {
                 AdminSignInView(onDone: finishAdminSignIn)
@@ -29,19 +37,29 @@ struct LaunchView: View {
                     .transition(.opacity)
             }
             #endif
+            #if INLY_ADMIN
+            // Inly Admin skips the 6.0 s opening intro (Ry, Nov 26 2026): straight to introFinished(),
+            // which goes to the app, or to the Sign in with Apple screen when no Apple ID is stored.
+            if gate == .first || gate == .ret {
+                Color.black.ignoresSafeArea()
+                    .onAppear { introFinished() }
+            }
+            #else
             if gate == .first || gate == .ret {
                 InlyIntroScreen(onFinish: introFinished)
             }
+            #endif
         }
         .preferredColorScheme(.dark)
         .onAppear {
             LaunchClock.mark("launch appear")
-            #if DEBUG
+            #if DEBUG && !INLY_ADMIN
             applyDebugStage()
             #endif
         }
     }
 
+    #if !INLY_ADMIN
     private var intro: some View {
         ZStack {
             IntroFieldView()
@@ -90,6 +108,7 @@ struct LaunchView: View {
             onEnter()
         }
     }
+    #endif
 
     /// The 6.0 s intro is over (it fades itself out inside those 6.0 s).
     private func introFinished() {
@@ -133,14 +152,18 @@ struct LaunchView: View {
             switch force {
             case "first": return .first
             case "return", "ret": return .ret
+            #if !INLY_ADMIN
             case "intro": return .intro
+            #endif
             #if INLY_ADMIN
             case "signin": return .adminSignIn
             #endif
             default: break
             }
         }
+        #if !INLY_ADMIN
         if UserDefaults.standard.string(forKey: "inlyIntroStage") != nil { return .intro }
+        #endif
         #endif
         // Shown-once flag only. (The old check needed a saved name read from UserDefaults,
         // so skipping the name or the name moving to the Keychain re-showed the walkthrough.)
@@ -150,7 +173,7 @@ struct LaunchView: View {
         }
     }
 
-    #if DEBUG
+    #if DEBUG && !INLY_ADMIN
     private func applyDebugStage() {
         switch UserDefaults.standard.string(forKey: "inlyIntroStage") {
         case "home", "luv", "her": stage = .home
@@ -238,12 +261,15 @@ enum IntroMemory {
         return UIImage(data: data)
     }
 
-    static func savePhoto(_ image: UIImage) {
-        guard let data = image.jpegData(compressionQuality: 0.9) else { return }
+    @discardableResult
+    static func savePhoto(_ image: UIImage) -> UIImage? {
+        let prepared = InlyProfilePhotoScaling.prepared(image)
+        guard let data = InlyProfilePhotoScaling.jpegData(fromPrepared: prepared) else { return nil }
         try? data.write(to: photoURL, options: .atomic)
         InlyFileProtection.apply(to: photoURL, untilFirstAuth: false)
         InlyFileProtection.excludeFromBackup(photoURL)
         NotificationCenter.default.post(name: .inlyProfileChanged, object: nil)
+        return prepared
     }
 
     static func clearPhoto() {
@@ -262,6 +288,7 @@ extension Notification.Name {
         .preferredColorScheme(.dark)
 }
 
+#if !INLY_ADMIN
 /// Shared Enter / Continue control. Pinned to the same bottom-trailing
 /// slot on every intro step so the button does not jump.
 private struct IntroCornerButton: View {
@@ -308,6 +335,7 @@ private struct HomeCoach: View {
         CoachChrome(
             kicker: kicker,
             bodyText: bodyText,
+            bodyAccessibilityLabel: bodyAccess,
             allowsCardHits: interactive
         ) {
             IntroHomePreview(
@@ -348,6 +376,28 @@ private struct HomeCoach: View {
     }
 
     private var bodyText: String {
+        #if INLY_ADMIN
+        legacyBodyText
+        #else
+        // 271075: the live LUV/H3r onboarding copy lives here (HomeCoach beats),
+        // not in the unused LuvCoach/HerCoach cards. Calm mockups 02/03.
+        switch beat {
+        case .home:
+            return "The field. A title opens the mark, a name opens the person. Hold a post to pin it. The short glass dock at the bottom is LUV, Home, and H3r."
+        case .luv:
+            return "Hold LUV."
+        case .her, .herHold, .bb, .rr:
+            return "Hold H3r."
+        case .homeHold:
+            return "Hold Home for Profile, About, and Settings."
+        case .ready:
+            return "Try it here if you want — switch worlds, open H3r for Bloodbook, or hold Home for the menu."
+        }
+        #endif
+    }
+
+    /// Original HomeCoach lines, kept byte-for-byte for Admin.
+    private var legacyBodyText: String {
         switch beat {
         case .home:
             return "The field. A title opens the mark, a name opens the person. Hold a post to pin it. The short glass dock at the bottom is LUV, Home, and H3r."
@@ -363,6 +413,21 @@ private struct HomeCoach: View {
             return "Try it here if you want — switch worlds, open H3r for Bloodbook, or hold Home for the menu."
         }
     }
+
+    #if !INLY_ADMIN
+    private var bodyAccess: String? {
+        switch beat {
+        case .luv:
+            return "Hold the LUV tab to choose a room: Collections, Lookbook or Drops."
+        case .her, .herHold, .bb, .rr:
+            return "Hold the H3r tab to choose Bloodbook or RR. Bloodbook fills the screen: stay, or go deeper. RR is the other wing."
+        default:
+            return nil
+        }
+    }
+    #else
+    private var bodyAccess: String? { nil }
+    #endif
 
     @MainActor
     private func playDemo() async {
@@ -560,6 +625,27 @@ private struct IntroHomePreview: View {
 
     @ViewBuilder
     private var previewContent: some View {
+        #if INLY_ADMIN
+        legacyPreview
+        #else
+        switch beat {
+        case .luv:
+            // 271075: three room glyphs + LUV mark (houses mockup 03). Caption is "Hold LUV."
+            CalmLuvCoachStage()
+        case .her, .herHold, .bb, .rr:
+            // 271075: H3r mark + hold menu (houses mockup 02). The top BB/RR switch is gone.
+            CalmHerCoachStage()
+        default:
+            VStack(alignment: .leading, spacing: 16) {
+                coachPost(title: "After the rain", name: "Ada", body: "A title opens the mark.")
+                coachPost(title: "A quiet room", name: "Eli", body: "Hold a post to pin it here.")
+            }
+        }
+        #endif
+    }
+
+    @ViewBuilder
+    private var legacyPreview: some View {
         switch beat {
         case .luv:
             VStack(alignment: .leading, spacing: 4) {
@@ -601,6 +687,19 @@ private struct IntroHomePreview: View {
 
 private struct LuvCoach: View {
     var body: some View {
+        #if INLY_ADMIN
+        legacy
+        #else
+        // 271074 calm (houses mockup 03): replaces the stale "Read, not written" copy. VoiceOver has the full sentence.
+        CoachChrome(kicker: "LUV", bodyText: "Hold LUV.") {
+            CalmLuvCoachStage()
+        } dock: {
+            IntroTeachDock(tab: .luv)
+        }
+        #endif
+    }
+
+    private var legacy: some View {
         CoachChrome(
             kicker: "LUV",
             bodyText: "Read, not written. Hold the LUV tab to see what was left.",
@@ -630,6 +729,19 @@ private struct LuvCoach: View {
 
 private struct HerCoach: View {
     var body: some View {
+        #if INLY_ADMIN
+        legacy
+        #else
+        // 271074 calm (houses mockup 02): the BB/RR switch moved into the H3r hold menu on 19 Nov; this says so.
+        CoachChrome(kicker: "H3r", bodyText: "Hold H3r.") {
+            CalmHerCoachStage()
+        } dock: {
+            IntroTeachDock(tab: .her)
+        }
+        #endif
+    }
+
+    private var legacy: some View {
         CoachChrome(
             kicker: "H3r",
             bodyText: "On H3r, switch between Bloodbook (BB) and RR at the top. Bloodbook fills the screen — stay, or go deeper. RR is the other wing.",
@@ -649,9 +761,22 @@ private struct CompanionCoach: View {
     }
 
     var body: some View {
+        #if INLY_ADMIN
+        legacy
+        #else
+        // 271074 calm onboarding (mockup 06): the logo and a drifting dot show the swipe; one line says it.
+        CoachChrome(kicker: "Inly SI", bodyText: "Swipe left for Inly SI.") {
+            CalmSwipeStage()
+        } dock: {
+            EmptyView()
+        }
+        #endif
+    }
+
+    private var legacy: some View {
         CoachChrome(
             kicker: "Inly SI",
-            bodyText: "On Home, swipe left for Inly SI. The name and mode sit in one glass pill. Ask in the bar at the bottom — attach, dictate, or type. If it notices you're down or a little off, it may add a short poem under the reply. Back returns to the hub. History, What I remember, and Settings are in the ••• menu.",
+            bodyText: "On Home, swipe left for Inly SI. The name and mode sit in one glass pill. Ask in the bar at the bottom — attach, dictate, or type. If it notices you're down or a little off, it may add a short poem under the reply. Back returns to the hub. History, " + MemoryName.pick("What I remember") + ", and Settings are in the ••• menu.",
         ) {
             IntroCompanionPreview(backend: backend)
         } dock: {
@@ -662,9 +787,21 @@ private struct CompanionCoach: View {
 
 private struct MoreCoach: View {
     var body: some View {
+        #if INLY_ADMIN
+        legacy
+        #else
+        CoachChrome(kicker: "On this iPhone", bodyText: "All of it stays on this iPhone.") {
+            CalmOnPhoneStage()
+        } dock: {
+            EmptyView()
+        }
+        #endif
+    }
+
+    private var legacy: some View {
         CoachChrome(
             kicker: "On this iPhone",
-            bodyText: "What I remember holds notes you confirm. Future Self is who you're becoming, and Wind down plays it back. A Calm Session can show on the Lock Screen. Settings, from a hold on Home, also has a bedtime reminder.",
+            bodyText: MemoryName.pick("What I remember") + " holds notes you confirm. Future Self is who you're becoming, and Wind down plays it back. A Calm Session can show on the Lock Screen. Settings, from a hold on Home, also has a bedtime reminder.",
         ) {
             IntroMorePreview()
         } dock: {
@@ -736,7 +873,7 @@ private struct IntroCompanionPreview: View {
 private struct IntroMorePreview: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            moreRow("What I remember", "Notes on this iPhone", "brain")
+            moreRow(MemoryName.pick("What I remember"), "Notes on this iPhone", "brain")
             moreRow("Future Self", "Wind down, on this iPhone", "sunrise")
             moreRow("Calm Session", "On the Lock Screen", "lungs.fill", last: true)
         }
@@ -868,8 +1005,8 @@ private struct NameGate: View {
                 if let data = try? await item.loadTransferable(type: Data.self),
                    let image = UIImage(data: data) {
                     await MainActor.run {
-                        photo = image
                         IntroMemory.savePhoto(image)
+                        photo = IntroMemory.loadPhoto() ?? InlyProfilePhotoScaling.prepared(image)
                         HubHaptics.enter()
                     }
                 }
@@ -914,6 +1051,7 @@ private struct NameGate: View {
 private struct CoachChrome<Stage: View, Dock: View>: View {
     var kicker: String
     var bodyText: String
+    var bodyAccessibilityLabel: String? = nil
     var allowsCardHits: Bool = false
     @ViewBuilder var stage: () -> Stage
     @ViewBuilder var dock: () -> Dock
@@ -953,6 +1091,7 @@ private struct CoachChrome<Stage: View, Dock: View>: View {
                         .foregroundStyle(Color.white.opacity(0.86))
                         .fixedSize(horizontal: false, vertical: true)
                         .contentTransition(.opacity)
+                        .accessibilityLabel(bodyAccessibilityLabel ?? bodyText)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 28)
@@ -1000,12 +1139,14 @@ private func coachPost(title: String, name: String, body: String) -> some View {
             .foregroundStyle(Color(white: 0.78))
     }
 }
+#endif
 
 
 enum HubLaunch {
     static let didEnter = Notification.Name("inly.hub.didEnter")
 }
 
+#if !INLY_ADMIN
 /// Decorative compact dock on the intro coach card. Drawn at native size
 /// (no scaleEffect) so the marks stay sharp.
 private enum IntroDockMode: Equatable {
@@ -1240,3 +1381,4 @@ private struct NamePortraitMark: View {
         .frame(width: 80, height: 80)
     }
 }
+#endif

@@ -7,8 +7,49 @@ struct PrivacyPolicyView: View {
     var onClose: (() -> Void)? = nil
     var onScroll: ((CGFloat, CGFloat) -> Void)? = nil
 
+    #if !INLY_ADMIN
+    /// 271074 calm pass: a short summary first; the full policy below it, word for word, after one tap.
+    @State private var showFull = false
+    #endif
+
     var body: some View {
         ScrollView {
+            #if INLY_ADMIN
+            fullPolicy
+            #else
+            VStack(alignment: .leading, spacing: 0) {
+                CalmPolicySummary(showFull: $showFull)
+                    .padding(.bottom, showFull ? 30 : 0)
+                if showFull {
+                    fullPolicy
+                        .padding(.horizontal, -24)
+                        .padding(.top, -8)
+                        .transition(.opacity)
+                }
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, 8)
+            .padding(.bottom, showFull ? 0 : HubTheme.dockClearance + 28)
+            #endif
+        }
+        .background(HubTheme.bg)
+        .navigationTitle("Privacy Policy")
+        .navigationBarTitleDisplayMode(.large)
+        // Default system bar + scroll-edge effect (no opaque fill).
+        .toolbarColorScheme(.dark, for: .navigationBar)
+        .onScrollGeometryChange(for: CGFloat.self) { geo in
+            geo.contentOffset.y
+        } action: { old, new in
+            onScroll?(new, new - old)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            // Extra clearance so the last paragraph sits above the dock.
+            Color.clear.frame(height: 8)
+        }
+    }
+
+    /// The policy text, unchanged. (Admin's body is exactly this, as before.)
+    private var fullPolicy: some View {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Inly Hub")
                     .font(.inly(22, weight: .medium))
@@ -38,21 +79,6 @@ struct PrivacyPolicyView: View {
             .padding(.horizontal, 24)
             .padding(.top, 8)
             .padding(.bottom, HubTheme.dockClearance + 28)
-        }
-        .background(HubTheme.bg)
-        .navigationTitle("Privacy Policy")
-        .navigationBarTitleDisplayMode(.large)
-        // Default system bar + scroll-edge effect (no opaque fill).
-        .toolbarColorScheme(.dark, for: .navigationBar)
-        .onScrollGeometryChange(for: CGFloat.self) { geo in
-            geo.contentOffset.y
-        } action: { old, new in
-            onScroll?(new, new - old)
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            // Extra clearance so the last paragraph sits above the dock.
-            Color.clear.frame(height: 8)
-        }
     }
 
     private struct Section: Sendable {
@@ -66,7 +92,7 @@ struct PrivacyPolicyView: View {
             paragraphs: [
                 "This policy describes how the Inly Hub iOS app (bundle identifier com.inly.hub) handles information. The app is offered by Inly, Inc., a Virginia stock corporation (formation pending). In this policy, “Inly,” “we,” and “us” mean Inly, Inc. and the Inly Hub app.",
                 "Rylan O'Neal Smith personally founded, created, and solely owns Inly, LUV, H3r and BLOODBOOK.",
-                "If you have questions about this policy or the app, email privacy@inly-si.com."
+                "If you have questions about this policy or the app, email ryluvh3r@icloud.com."
             ]
         ),
         Section(
@@ -153,7 +179,7 @@ struct PrivacyPolicyView: View {
         Section(
             title: "Children",
             paragraphs: [
-                "The app is not directed at children under 13, and we do not knowingly collect personal information from children under 13. If you believe a child under 13 has used the app, email us at privacy@inly-si.com and we will help you remove the app’s data on the device."
+                "The app is not directed at children under 13, and we do not knowingly collect personal information from children under 13. If you believe a child under 13 has used the app, email us at ryluvh3r@icloud.com and we will help you remove the app’s data on the device."
             ]
         ),
         Section(
@@ -171,7 +197,7 @@ struct PrivacyPolicyView: View {
         Section(
             title: "Contact",
             paragraphs: [
-                "Inly, Inc.\nEmail: privacy@inly-si.com",
+                "Inly, Inc.\nEmail: ryluvh3r@icloud.com",
                 "Rylan O'Neal Smith personally founded, created, and solely owns Inly, LUV, H3r and BLOODBOOK."
             ]
         ),

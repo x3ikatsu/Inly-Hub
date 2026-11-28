@@ -329,6 +329,7 @@ enum InlySealedStore {
 }
 
 
+#if !INLY_ADMIN
 enum InlyMinimumBuild {
     static var bundled: Int {
         if let raw = Bundle.main.object(forInfoDictionaryKey: "InlyMinimumSupportedBuild") as? NSNumber {
@@ -348,3 +349,4 @@ enum InlyMinimumBuild {
         InlyHardening.meetsMinimum(current: current, minimum: bundled)
     }
 }
+#endif

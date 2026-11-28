@@ -61,8 +61,30 @@ enum InlyAccessStore {
     static func choice(for cap: InlyCapability) -> InlyAccessChoice {
         let raw = UserDefaults.standard.string(forKey: key(cap)) ?? ""
         if let value = InlyAccessChoice(rawValue: raw) { return value }
+        #if INLY_ADMIN
         return cap == .photos ? .always : .ask
+        #else
+        // Ry, 26 Nov 2026: new users start on "Ask each time" for Photos too, like everything else.
+        // Existing users keep what they had: see settlePhotosDefault().
+        return .ask
+        #endif
     }
+
+    #if !INLY_ADMIN
+    static let photosDefaultMarker = "inly.access.photosDefaultAsk.v1"
+
+    /// Runs once per install, at launch, before anything reads Settings › Access. Until this build Photos had no
+    /// stored choice and fell back to Always. Someone who already used Inly and never touched Photos keeps Always
+    /// (it is written down for them, so nothing changes for them); a saved choice is never touched; a new install
+    /// gets the new default, Ask each time.
+    static func settlePhotosDefault(_ d: UserDefaults = .standard) {
+        guard !d.bool(forKey: photosDefaultMarker) else { return }
+        if d.string(forKey: key(.photos)) == nil, InlyTutorialMemory.opening(d) == .returning {
+            d.set(InlyAccessChoice.always.rawValue, forKey: key(.photos))
+        }
+        d.set(true, forKey: photosDefaultMarker)
+    }
+    #endif
 
     static func set(_ cap: InlyCapability, to choice: InlyAccessChoice) {
         UserDefaults.standard.set(choice.rawValue, forKey: key(cap))
@@ -115,6 +137,7 @@ enum AccessLog {
     }
 }
 
+#if !INLY_ADMIN
 /// Glass review shown before an iOS permission prompt, or before a tool when the choice is Ask each time.
 struct AccessExplainer: View {
     var capability: InlyCapability
@@ -159,6 +182,7 @@ struct AccessExplainer: View {
         .accessibilityElement(children: .contain)
     }
 }
+#endif
 
 struct AccessConfirmCard: View {
     var tool: CompanionToolName

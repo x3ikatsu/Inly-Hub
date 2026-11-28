@@ -51,6 +51,10 @@ nonisolated final class BBSIVoice: @unchecked Sendable {
     private var windS: Float = 0
     private var thunderPhase: Double = 0
     private var masterLP: Float = 0
+    #if !INLY_ADMIN
+    /// 271059 #9: the last targets read, used when the main thread holds the lock (the render thread never waits).
+    private var lastTargets = BBSISynthTargets()
+    #endif
 
     init(params: BBSIParams, restore: BBSIAudioState?) {
         var s = restore ?? BBSIAudioState()
@@ -66,6 +70,12 @@ nonisolated final class BBSIVoice: @unchecked Sendable {
         t.breathPeriod = params.breathPeriod
         t.simTime = s.simTime
         shared = OSAllocatedUnfairLock(initialState: Shared(targets: t, exported: s))
+        #if !INLY_ADMIN
+        lastTargets = t
+        // Separate array storage for the render state and the shared copy, so neither write ever copies on write.
+        st.osc = st.osc.map { $0 }
+        st.filters = st.filters.map { $0 }
+        #endif
     }
 
     func set(_ update: @Sendable (inout BBSISynthTargets) -> Void) {
@@ -82,7 +92,15 @@ nonisolated final class BBSIVoice: @unchecked Sendable {
     }
 
     func render(left: UnsafeMutablePointer<Float>, right: UnsafeMutablePointer<Float>?, frames: Int, sampleRate: Double) {
+        #if INLY_ADMIN
         let tg = shared.withLock { $0.targets }
+        #else
+        // 271059 #9 (Ry: static in Inly SI's voice): the render thread is real time. It no longer waits on the lock
+        // or allocates; a missed deadline is a gap of digital silence, heard as a crackle (measured: 4 gaps of
+        // 21-128 ms in 38 s on the 271058 Calm mix).
+        let tg = shared.withLockIfAvailable { $0.targets } ?? lastTargets
+        lastTargets = tg
+        #endif
         if abs(st.simTime - tg.simTime) > 0.25 { st.simTime = tg.simTime }
 
         let dt = 1.0 / sampleRate
@@ -94,8 +112,14 @@ nonisolated final class BBSIVoice: @unchecked Sendable {
         let gCoef = Float(1 - exp(-dt / 0.06))
         let sCoef = Float(1 - exp(-dt / 0.5))
         let root = Double(tg.root) * pitch
+        #if INLY_ADMIN
         let freqs = [root, root * 1.5 * 1.003, root * 2 * 0.997, root * 0.5, root * 3.01]
         let amps: [Float] = [0.040, 0.022, 0.014, 0.060, 0.008]
+        #else
+        // Stack values, not arrays: no heap allocation inside the audio callback.
+        let freqs = SIMD8<Double>(root, root * 1.5 * 1.003, root * 2 * 0.997, root * 0.5, root * 3.01, 0, 0, 0)
+        let amps = SIMD8<Float>(0.040, 0.022, 0.014, 0.060, 0.008, 0, 0, 0)
+        #endif
         let twoPi = 2 * Double.pi
         let beatRate = tg.rate * Double(tg.bpm) / 60
         // One-pole coefficients for the noise colours.
@@ -162,8 +186,19 @@ nonisolated final class BBSIVoice: @unchecked Sendable {
             left[i] = out
             right?[i] = out
         }
+        #if INLY_ADMIN
         let exported = st
         shared.withLock { $0.exported = exported }
+        #else
+        // Copy the numbers into the shared arrays in place (no copy-on-write allocation next callback); skip if busy.
+        shared.withLockIfAvailable { s in
+            s.exported.beatPhase = st.beatPhase
+            s.exported.noise = st.noise
+            s.exported.simTime = st.simTime
+            if s.exported.osc.count == st.osc.count { for k in 0..<st.osc.count { s.exported.osc[k] = st.osc[k] } }
+            if s.exported.filters.count == st.filters.count { for k in 0..<st.filters.count { s.exported.filters[k] = st.filters[k] } }
+        }
+        #endif
     }
 }
 
@@ -286,6 +321,7 @@ public final class BBSISoundscape {
         // Ambient: respects the silent switch and mixes with the user's audio.
         try? session.setCategory(.ambient, mode: .default, options: [.mixWithOthers])
         try? session.setActive(true)
+        if InlyTestAudio.muted { engine.mainMixerNode.outputVolume = 0 }
         do {
             try engine.start()
             running = true

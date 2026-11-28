@@ -102,6 +102,51 @@ final class InlySIUITests: XCTestCase {
         try? log.write(toFile: "/tmp/inly_pull_seq", atomically: true, encoding: .utf8)
         XCTAssertEqual(app.state, .runningForeground, "app left the foreground during the pulls")
     }
+    /// 271076 combined build (GB-49): Home refresh morph and the Inly SI companion button morph, for the recording.
+    /// Writes timed marks to /tmp/c76_marks and still screenshots to /tmp/c76_*.png.
+    func testCombined271076Morphs() {
+        let app = XCUIApplication(bundleIdentifier: bundleID)
+        app.launchArguments = ["-inlySkipLaunch", "YES", "-inlySkipLock", "YES", "-inlySIFirstUse", "NO", "-inlyNoHaptics", "YES"]
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60))
+        sleep(10)
+        let win = app.windows.firstMatch
+        var log = ""
+        func mark(_ name: String) { log += "\(name) \(Date().timeIntervalSince1970)\n" }
+        func shot(_ name: String) { try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "/tmp/c76_\(name).png")) }
+        shot("01_home_rest"); mark("rest")
+        // Pull to refresh: slow pull, hold at full stretch, release.
+        let from = win.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.40))
+        mark("pull")
+        from.press(forDuration: 0.1, thenDragTo: win.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.88)), withVelocity: XCUIGestureVelocity(140), thenHoldForDuration: 1.5)
+        mark("released")
+        sleep(5)   // no screenshot here: it stalls the simulator recording through the refresh and the return
+        shot("03_home_after_refresh"); mark("settled")
+        // Companion: drag it in from the right, then drag it back out.
+        mark("companion_open")
+        win.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.55)).press(forDuration: 0.05,
+            thenDragTo: win.coordinate(withNormalizedOffset: CGVector(dx: 0.10, dy: 0.55)), withVelocity: XCUIGestureVelocity(160), thenHoldForDuration: 0.3)
+        sleep(3)
+        shot("04_companion_open"); mark("companion_shown")
+        mark("companion_close")
+        win.coordinate(withNormalizedOffset: CGVector(dx: 0.20, dy: 0.55)).press(forDuration: 0.05,
+            thenDragTo: win.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.55)), withVelocity: XCUIGestureVelocity(160), thenHoldForDuration: 0.3)
+        sleep(3)
+        shot("05_companion_closed"); mark("companion_closed")
+        // Open again and close with the morph button itself.
+        win.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.55)).press(forDuration: 0.05,
+            thenDragTo: win.coordinate(withNormalizedOffset: CGVector(dx: 0.10, dy: 0.55)), withVelocity: .fast, thenHoldForDuration: 0.1)
+        sleep(3)
+        let button = app.buttons["Close Inly SI"].firstMatch
+        let found = button.waitForExistence(timeout: 10)
+        mark("button_found_\(found)")
+        if found { button.tap() }
+        sleep(3)
+        shot("06_after_button_close"); mark("end")
+        try? log.write(toFile: "/tmp/c76_marks", atomically: true, encoding: .utf8)
+        XCTAssertTrue(found, "companion morph button not found")
+        XCTAssertEqual(app.state, .runningForeground, "app left the foreground")
+    }
     /// Settings opens as a sheet over the tab bar with every row, including Inly SI, Music and Bloodbook.
     func testSettingsRowsShow() {
         let app = XCUIApplication(bundleIdentifier: bundleID)
@@ -150,7 +195,7 @@ final class InlySIUITests: XCTestCase {
     }
 
     /// Calm map: real nearby places for "somewhere quiet to sit", then crisis stays first with care + 988.
-    /// Needs the simulator location set (a test city, VA) and location granted; Apple Maps on.
+    /// Needs the simulator location set (Newport News, VA) and location granted; Apple Maps on.
     func testCalmMapNearby() {
         let app = XCUIApplication(bundleIdentifier: bundleID)
         app.launchArguments = ["-inlySkipLaunch", "YES", "-inlySkipLock", "YES", "-inlyOpen", "chat", "-inlySIFirstUse", "NO",

@@ -251,6 +251,7 @@ struct DailyShareMark: View {
     }
 }
 
+#if !INLY_ADMIN
 /// Widget-ready snapshot. No network. Compute on the device from the bundled catalog.
 struct DailyWidgetSnapshot: Hashable, Sendable {
     var date: Date
@@ -283,3 +284,4 @@ struct DailyWidgetSnapshot: Hashable, Sendable {
         )
     }
 }
+#endif

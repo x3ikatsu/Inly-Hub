@@ -8,6 +8,15 @@ struct WorkFocusAfterHoursView: View {
     var onTalk: () -> Void
 
     var body: some View {
+        #if INLY_ADMIN
+        legacy
+        #else
+        // 271074 calm After hours (houses mockup 01). VoiceOver keeps all three sentences.
+        CalmAfterHours(onTalk: onTalk)
+        #endif
+    }
+
+    private var legacy: some View {
         VStack(spacing: 20) {
             Spacer()
             Image(systemName: "moon.haze")

@@ -28,6 +28,10 @@ enum BloodbookSky {
     @MainActor
     static func bias(music: InlyMusic) -> BBSIBias {
         var b = BBSIBias.local()
+        #if DEBUG
+        // Simulator clips only: `-inlyBBHour 17` starts the sky at that local hour.
+        if let h = UserDefaults.standard.string(forKey: "inlyBBHour").flatMap(Int.init) { b.hour = h }
+        #endif
         if music.consent.bloodbookReacts, music.song != nil {
             let m = music.mood
             b.mood = Float(min(1, max(-1, (m.valence - 0.5) * 2 - max(0, m.energy - 0.6) * 1.5)))
@@ -162,7 +166,13 @@ struct BloodbookSkyView: View {
             explore.prepareVisit()
             let e = makeAdminEngine(skySeed: explore.skySeedForFreshSky(), listening: listening)
             #else
+            #if DEBUG
+            // Simulator clips only: `-inlyBBSeed N` repeats one sky.
+            let debugSeed = UserDefaults.standard.string(forKey: "inlyBBSeed").flatMap(UInt64.init)
+            let e = BBSIFeedEngine(bias: BloodbookSky.bias(music: music), seed: debugSeed, audio: !listening)
+            #else
             let e = BBSIFeedEngine(bias: BloodbookSky.bias(music: music), audio: !listening)
+            #endif
             #endif
             e.onBolt = { power, pos in BloodbookSky.onStrike?(power, pos) }
             #if INLY_ADMIN

@@ -7,7 +7,11 @@ import SwiftUI
 
 /// Accent for type on black. Brand mark `#8B0D16` is for the logo and glow only (~2.2:1 on black).
 enum DailyInk {
+    #if INLY_ADMIN
     static let accent = Color(red: 232 / 255, green: 90 / 255, blue: 90 / 255) // #E85A5A, ~6:1 on black
+    #else
+    static let accent = InlyCrimson.brand // #690008 (t810u/t816u). Colours text: 1.6:1 on black, below WCAG AA, intentional
+    #endif
 }
 
 enum DailyKind: String, CaseIterable, Identifiable {
@@ -33,6 +37,7 @@ struct DailyHubView: View {
     var onReflect: ((String) -> Void)? = nil
 
     @State private var kind: DailyKind
+    @State private var pageDrag: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(
@@ -60,27 +65,55 @@ struct DailyHubView: View {
             DailyKindSwitch(kind: $kind)
                 .padding(.horizontal, 28)
                 .padding(.bottom, 8)
-            TabView(selection: $kind) {
-                WordOfTheDayView(
-                    entry: resolvedStore.word(on: date, calendar: calendar),
-                    date: date,
-                    calendar: calendar,
-                    onReflect: onReflect
+            // nav-bugs (Spot the Bugs, video 4): the page-style TabView drifted half a page off its selection while the
+            // sheet settled, so the switch said Word while Person showed (and the other page peeked in). Now one
+            // offset, computed from `kind` and this view's own width, places the pages: they cannot disagree.
+            GeometryReader { g in
+                let w = g.size.width
+                HStack(spacing: 0) {
+                    WordOfTheDayView(
+                        entry: resolvedStore.word(on: date, calendar: calendar),
+                        date: date,
+                        calendar: calendar,
+                        onReflect: onReflect
+                    )
+                    .frame(width: w)
+                    .accessibilityHidden(kind != .word)
+                    PersonOfTheDayView(
+                        entry: resolvedStore.person(on: date, calendar: calendar),
+                        date: date,
+                        calendar: calendar
+                    )
+                    .frame(width: w)
+                    .accessibilityHidden(kind != .person)
+                }
+                .frame(width: w, alignment: .leading)
+                .offset(x: (kind == .word ? 0 : -w) + pageDrag)
+                .animation(reduceMotion ? nil : HubTheme.ease, value: kind)
+                .clipped()
+                .contentShape(Rectangle())
+                .simultaneousGesture(
+                    DragGesture(minimumDistance: 16)
+                        .onChanged { v in
+                            guard abs(v.translation.width) > abs(v.translation.height) * 1.4 else { return }
+                            let t = v.translation.width
+                            // Rubber band past the ends.
+                            pageDrag = (kind == .word && t > 0) || (kind == .person && t < 0) ? t / 4 : t
+                        }
+                        .onEnded { v in
+                            let t = v.predictedEndTranslation.width
+                            let next: DailyKind = t < -w / 3 ? .person : (t > w / 3 ? .word : kind)
+                            withAnimation(reduceMotion ? nil : HubTheme.ease) {
+                                pageDrag = 0
+                                if next != kind { kind = next; HubHaptics.select() }
+                            }
+                        }
                 )
-                .tag(DailyKind.word)
-                PersonOfTheDayView(
-                    entry: resolvedStore.person(on: date, calendar: calendar),
-                    date: date,
-                    calendar: calendar
-                )
-                .tag(DailyKind.person)
             }
-            #if os(iOS)
-            .tabViewStyle(.page(indexDisplayMode: .never))
-            #endif
-            .animation(reduceMotion ? nil : HubTheme.ease, value: kind)
         }
         .background(HubTheme.bg.ignoresSafeArea())
+        // nav-bugs: an opaque sheet. On the iOS 26 glass sheet the chat behind showed through this one.
+        .presentationBackground(HubTheme.bg)
         .preferredColorScheme(.dark)
         .tint(DailyInk.accent)
     }

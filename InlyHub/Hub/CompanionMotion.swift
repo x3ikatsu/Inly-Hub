@@ -51,9 +51,23 @@ final class ChatPresenter {
     }
 
     func open(velocity: CGFloat = 0) {
+        #if INLY_ADMIN
         UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.6)
+        #endif
         settleShift(to: 0, velocity: velocity)
     }
+
+    #if !INLY_ADMIN
+    /// GB-49: one light tick when the companion comes to rest fully open, and one when it is fully closed again
+    /// (the morph button lands on |<- or on its two level lines). A drag that springs back to where it started is silent.
+    @ObservationIgnored private var restedOpen = false
+    @ObservationIgnored private let tick = UIImpactFeedbackGenerator(style: .light)
+    private func tickAtRest() {
+        let p = progress
+        if p > 0.999, !restedOpen { restedOpen = true; tick.impactOccurred(intensity: 0.7) }
+        else if p < 0.001, restedOpen { restedOpen = false; tick.impactOccurred(intensity: 0.55) }
+    }
+    #endif
 
     func close(velocity: CGFloat = 0) {
         settleShift(to: 1, velocity: velocity)
@@ -106,6 +120,9 @@ final class ChatPresenter {
                 self.shift = 1
                 self.drop = 0
             }
+            #if !INLY_ADMIN
+            self.tickAtRest()
+            #endif
         }
     }
 
@@ -146,10 +163,20 @@ final class ChatPresenter {
 
     private func settleShift(to target: CGFloat, velocity: CGFloat) {
         let dist = max(abs(shift - target), 0.001)
+        #if INLY_ADMIN
         withAnimation(Self.spring(velocity / dist)) {
             shift = target
             if target == 0 { drop = 0 }
         }
+        #else
+        tick.prepare()
+        withAnimation(Self.spring(velocity / dist)) {
+            shift = target
+            if target == 0 { drop = 0 }
+        } completion: {
+            self.tickAtRest()
+        }
+        #endif
     }
 }
 

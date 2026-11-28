@@ -19,6 +19,9 @@ struct InlySettingsView: View {
     var startInStorage: Bool = false
     var startInWhatLeft: Bool = false
     var onClose: () -> Void = {}
+    /// settings-native (Ry t884u): the profile card at the top opens the Inly profile; Future Self's "Wind down".
+    var onProfile: () -> Void = {}
+    var onWindDown: () -> Void = {}
 
     @Environment(\.modelContext) private var context
     @State private var path = NavigationPath()
@@ -36,9 +39,13 @@ struct InlySettingsView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var hSize
     @State private var splitDest: Dest? = .privacy
+    @State private var query = ""
+    #if !INLY_ADMIN
+    @State private var privacyMore = false
+    #endif
 
     private enum Dest: Hashable {
-        case privacy, storage, policy, lessons, accessLog, diagnostics, music, places, forYou, voice, whatLeft, access(InlyCapability)
+        case privacy, storage, policy, memories, futureSelf, lessons, accessLog, diagnostics, music, places, forYou, voice, whatLeft, access(InlyCapability)
     }
 
     @ToolbarContentBuilder
@@ -56,11 +63,19 @@ struct InlySettingsView: View {
     private func destView(_ dest: Dest) -> some View {
         switch dest {
         case .privacy:
+            #if INLY_ADMIN
             privacyPage
+            #else
+            calmPrivacyPage
+            #endif
         case .storage:
             storagePage
         case .policy:
             PrivacyPolicyView()
+        case .memories:
+            MemoryNotesView(embedded: true, onClose: {})
+        case .futureSelf:
+            FutureSelfView(embedded: true, onClose: {}, onWindDown: onWindDown)
         case .whatLeft:
             WhatLeftYourPhoneView()
         case .places:
@@ -89,6 +104,7 @@ struct InlySettingsView: View {
                     listPage
                         .navigationTitle("Settings")
                         .navigationBarTitleDisplayMode(.large)
+                        .searchable(text: $query, prompt: "Search")
                         .toolbar { closeToolbar }
                 } detail: {
                     NavigationStack(path: $path) {
@@ -99,11 +115,23 @@ struct InlySettingsView: View {
                 .navigationSplitViewStyle(.balanced)
             } else {
                 NavigationStack(path: $path) {
+                    #if INLY_ADMIN
                     listPage
                         .navigationTitle("Settings")
                         .navigationBarTitleDisplayMode(.large)
+                        .searchable(text: $query, prompt: "Search")
                         .navigationDestination(for: Dest.self) { destView($0) }
                         .toolbar { closeToolbar }
+                    #else
+                    // GB-35: the floating bottom search bar sat over the "Future Self" row. Public keeps the
+                    // search field under the title, in the navigation bar, so it never covers a row.
+                    listPage
+                        .navigationTitle("Settings")
+                        .navigationBarTitleDisplayMode(.large)
+                        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search")
+                        .navigationDestination(for: Dest.self) { destView($0) }
+                        .toolbar { closeToolbar }
+                    #endif
                 }
             }
         }
@@ -121,6 +149,13 @@ struct InlySettingsView: View {
             case "music": path.append(Dest.music)
             case "foryou": path.append(Dest.forYou)
             case "voice": path.append(Dest.voice)
+            case "settingsMemories": path.append(Dest.memories)
+            case "settingsFutureSelf": path.append(Dest.futureSelf)
+            #if !INLY_ADMIN
+            case "privacy": go(.privacy)
+            case "privacyMore": privacyMore = true; go(.privacy)
+            case "policy": path.append(Dest.policy)
+            #endif
             default: break
             }
             #endif
@@ -148,6 +183,9 @@ struct InlySettingsView: View {
             Button("Delete all my data", role: .destructive) {
                 HubHaptics.warning()
                 onDeleteAll()
+                #if !INLY_ADMIN
+                WeeklyCheckInMood.clearAll()
+                #endif
                 learning = !NoteKeeper.isPaused
                 withAnimation(HubTheme.snappy) { deletedAll = true }
                 refreshStorage(after: 0.4)
@@ -174,72 +212,188 @@ struct InlySettingsView: View {
     }
 
     private func destLink(_ title: String, _ dest: Dest) -> some View {
-        Button(title) {
-            if hSize == .regular {
-                splitDest = dest
-                path = NavigationPath()
-            } else {
-                path.append(dest)
-            }
-        }
-        .foregroundStyle(HubTheme.fg)
+        Button(title) { go(dest) }
+            .foregroundStyle(HubTheme.fg)
     }
+
+    private func go(_ dest: Dest) {
+        if hSize == .regular {
+            splitDest = dest
+            path = NavigationPath()
+        } else {
+            path.append(dest)
+        }
+    }
+
+    // MARK: settings-native (Ry t884u/t885u, 19 Nov 2026)
+    // iOS 26 Settings, adapted to Inly: large title, profile card, inset grouped sections, a 29 pt rounded-square
+    // icon per row, gray trailing value, chevron, native toggles (on = #690008), and the bottom search field.
+    // Grays are Apple's own semantic colors (no custom grays): systemGroupedBackground page,
+    // secondarySystemGroupedBackground cards, separator dividers, secondaryLabel values, tertiaryLabel chevrons.
+    // Settings opens as a sheet, and sheets resolve these at the "elevated" level (lighter grays). Native Settings
+    // is a base-level screen, so they are resolved at the base level, dark: the exact grays Settings uses.
+    private static let baseDark = UITraitCollection(traitsFrom: [
+        UITraitCollection(userInterfaceStyle: .dark), UITraitCollection(userInterfaceLevel: .base),
+    ])
+    static let page = Color(uiColor: UIColor.systemGroupedBackground.resolvedColor(with: baseDark))
+    static let card = Color(uiColor: UIColor.secondarySystemGroupedBackground.resolvedColor(with: baseDark))
+    static let divider = Color(uiColor: UIColor.separator.resolvedColor(with: baseDark))
+    static let value = Color(uiColor: .secondaryLabel)
+    static let chevron = Color(uiColor: .tertiaryLabel)
+    // Icon tints: #690008 is the only red; the rest are neutral or dark.
+    static let tintRed = InlyCrimson.brand
+    static let tintGray = Color(uiColor: .systemGray)
+    static let tintDark = Color(uiColor: .systemGray3)
+    static let tintSlate = Color(red: 0.24, green: 0.26, blue: 0.31)
+    static let tintInk = Color(red: 0.17, green: 0.18, blue: 0.24)
+
+    private struct Row: Identifiable {
+        var id: String { title }
+        var title: String
+        var keywords: String = ""
+    }
+
+    private func shows(_ title: String, _ keywords: String = "") -> Bool {
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return q.isEmpty || title.localizedCaseInsensitiveContains(q) || keywords.localizedCaseInsensitiveContains(q)
+    }
+
+    private static let generalRows: [(String, String)] = [
+        ("Privacy", "access memory siri health danger delete policy log"), ("Storage", "space size cache"),
+        ("Music", "songs apple music"), ("Appearance", "black dark theme"), ("Bedtime reminder", "future self night"),
+    ]
+    private static let siRows: [(String, String)] = [
+        ("Inly SI", "engine model status granite"), (MemoryName.pick("What I remember"), "memory notes learned what inly remembers"),
+        ("Future Self", "becoming step wind down"), ("Apple Maps travel times and places", "location eta maps"),
+        ("Places and travel", "places home work"), ("For you", "feed picks"), ("Voice", "speech speak"),
+    ]
+    private static let aboutRows: [(String, String)] = [("Build", "version"), ("Inly SI version", "version")]
+
+    private func any(_ rows: [(String, String)]) -> Bool { rows.contains { shows($0.0, $0.1) } }
 
     private var listPage: some View {
         Form {
-            Section("General") {
-                destLink("Privacy", .privacy)
-                destLink("Storage", .storage)
-                destLink("Music", .music)
-                LabeledContent("Appearance", value: "Black")
-                    .foregroundStyle(HubTheme.fg)
-                Toggle("Bedtime reminder", isOn: $bedtimeReminder)
-                    .tint(HubTheme.mark)
-                    .onChange(of: bedtimeReminder) { _, on in
-                        FutureSelfReminder.isEnabled = on
+            if query.isEmpty {
+                Section {
+                    Button(action: onProfile) { SettingsProfileCard() }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("settings.profile")
+                }
+                .listRowBackground(Self.card)
+            }
+            if any(Self.generalRows) {
+                Section("General") {
+                    if shows("Privacy", Self.generalRows[0].1) {
+                        SettingsNavRow(title: "Privacy", symbol: "hand.raised.fill", tint: Self.tintRed, value: "Strict") { go(.privacy) }
                     }
-                LabeledContent("Build", value: Self.build)
-                LabeledContent("Inly SI", value: Self.inlySIVersion)
+                    if shows("Storage", Self.generalRows[1].1) {
+                        SettingsNavRow(title: "Storage", symbol: "internaldrive.fill", tint: Self.tintGray,
+                                       value: storage.map { HubStorage.display($0.total) }) { go(.storage) }
+                    }
+                    if shows("Music", Self.generalRows[2].1) {
+                        SettingsNavRow(title: "Music", symbol: "music.note", tint: Self.tintSlate) { go(.music) }
+                    }
+                    if shows("Appearance", Self.generalRows[3].1) {
+                        SettingsValueRow(title: "Appearance", symbol: "circle.lefthalf.filled", tint: Self.tintDark, value: "Black")
+                    }
+                    if shows("Bedtime reminder", Self.generalRows[4].1) {
+                        Toggle(isOn: $bedtimeReminder) {
+                            SettingsLabel(title: "Bedtime reminder", symbol: "moon.fill", tint: Self.tintInk)
+                        }
+                        .tint(Self.tintRed)
+                        .onChange(of: bedtimeReminder) { _, on in
+                            FutureSelfReminder.isEnabled = on
+                        }
+                    }
+                }
+                .listRowBackground(Self.card)
+                .listRowSeparatorTint(Self.divider)
             }
             #if INLY_ADMIN
-            Section {
-                Toggle("Brighter reds in the dark", isOn: Binding(
-                    get: { InlyAdaptiveRedPrefs.isEnabled },
-                    set: { InlyAdaptiveRedPrefs.isEnabled = $0; InlyAdaptiveRed.shared?.sample(reason: "settings") }
-                ))
-                .tint(HubTheme.mark)
-            } footer: {
-                Text("When this iPhone's screen is dim and it's after sunset, Inly slightly brightens its reds so they stay visible. It uses the screen brightness and the time, never the camera. The change is small and fades in slowly.")
+            if query.isEmpty {
+                Section {
+                    Toggle("Brighter reds in the dark", isOn: Binding(
+                        get: { InlyAdaptiveRedPrefs.isEnabled },
+                        set: { InlyAdaptiveRedPrefs.isEnabled = $0; InlyAdaptiveRed.shared?.sample(reason: "settings") }
+                    ))
+                    .tint(HubTheme.mark)
+                } footer: {
+                    Text("When this iPhone's screen is dim and it's after sunset, Inly slightly brightens its reds so they stay visible. It uses the screen brightness and the time, never the camera. The change is small and fades in slowly.")
+                }
             }
             #endif
-            Section {
-                LabeledContent("Inly SI", value: companionBackend.label)
-                    .foregroundStyle(HubTheme.muted)
-                if case .unavailable(let reason) = companionReadiness {
-                    Text(reason.settingsLine)
-                        .font(.inly(14))
-                        .foregroundStyle(HubTheme.muted)
+            if any(Self.siRows) {
+                Section {
+                    if shows("Inly SI", Self.siRows[0].1) {
+                        SettingsValueRow(title: "Inly SI", symbol: "cpu", tint: Self.tintRed, value: companionBackend.label)
+                        if case .unavailable(let reason) = companionReadiness {
+                            Text(reason.settingsLine)
+                                .font(.subheadline)
+                                .foregroundStyle(Self.value)
+                        }
+                    }
+                    if shows(MemoryName.pick("What I remember"), Self.siRows[1].1) {
+                        SettingsNavRow(title: MemoryName.pick("What I remember"), symbol: "brain.head.profile", tint: Self.tintSlate) { go(.memories) }
+                            .accessibilityIdentifier("settings.memories")
+                    }
+                    if shows("Future Self", Self.siRows[2].1) {
+                        SettingsNavRow(title: "Future Self", symbol: "sun.horizon.fill", tint: Self.tintInk) { go(.futureSelf) }
+                            .accessibilityIdentifier("settings.futureSelf")
+                    }
+                    if shows("Apple Maps travel times and places", Self.siRows[3].1) {
+                        HStack(alignment: .top, spacing: 14) {
+                            SettingsIcon(symbol: "map.fill", tint: Self.tintGray)
+                                .padding(.top, 2)
+                            InlyMapsToggle()
+                        }
+                    }
+                    if shows("Places and travel", Self.siRows[4].1) {
+                        SettingsNavRow(title: "Places and travel", symbol: "mappin.and.ellipse", tint: Self.tintDark) { go(.places) }
+                    }
+                    if shows("For you", Self.siRows[5].1) {
+                        SettingsNavRow(title: "For you", symbol: "square.stack.fill", tint: Self.tintSlate) { go(.forYou) }
+                    }
+                    if shows("Voice", Self.siRows[6].1) {
+                        SettingsNavRow(title: "Voice", symbol: "waveform", tint: Self.tintInk) { go(.voice) }
+                    }
+                } header: {
+                    Text("Inly SI")
                 }
-                Button("What I remember") { onMemories() }
-                Button("Future Self") { onFutureSelf() }
-                InlyMapsToggle()
-                destLink("Places and travel", .places)
-                destLink("For you", .forYou)
-                destLink("Voice", .voice)
-            } header: {
-                Text("Inly SI")
-            } footer: {
-                Text("Made by Inly")
-                    .font(.inly(12, weight: .medium))
-                    .tracking(0.24)
-                    .foregroundStyle(Color.white.opacity(0.36))
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 36)
+                .listRowBackground(Self.card)
+                .listRowSeparatorTint(Self.divider)
+            }
+            if any(Self.aboutRows) {
+                Section {
+                    if shows("Build", "version") {
+                        SettingsValueRow(title: "Build", symbol: "hammer.fill", tint: Self.tintGray, value: Self.build)
+                    }
+                    if shows("Inly SI version", "version") {
+                        SettingsValueRow(title: "Inly SI version", symbol: "info", tint: Self.tintDark, value: Self.inlySIVersion)
+                    }
+                } header: {
+                    Text("About")
+                } footer: {
+                    Text("Made by Inly")
+                        .font(.inly(12, weight: .medium))
+                        .tracking(0.24)
+                        .foregroundStyle(Self.value)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 24)
+                }
+                .listRowBackground(Self.card)
+                .listRowSeparatorTint(Self.divider)
+            }
+            if !query.isEmpty && !any(Self.generalRows) && !any(Self.siRows) && !any(Self.aboutRows) {
+                Section {
+                    Text("No settings match \u{201C}\(query)\u{201D}")
+                        .foregroundStyle(Self.value)
+                }
+                .listRowBackground(Self.card)
             }
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
-        .background(HubTheme.bg)
+        .background(Self.page)
     }
 
     private var privacyPage: some View {
@@ -271,8 +425,12 @@ struct InlySettingsView: View {
             }
 
             Section {
+                #if INLY_ADMIN
                 Button("What Inly SI remembers") { onNotes() }
                 Button("What I remember") { onMemories() }
+                #else
+                Button(MemoryName.title) { onMemories() }
+                #endif
                 Toggle("Learn from chats", isOn: $learning)
                     .tint(HubTheme.mark)
                     .onChange(of: learning) { _, on in
@@ -352,11 +510,174 @@ struct InlySettingsView: View {
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
-        .background(HubTheme.bg)
+        .background(Self.page)
         .navigationTitle("Privacy")
         .navigationBarTitleDisplayMode(.large)
         .navigationBarBackButtonHidden(false)
     }
+
+    #if !INLY_ADMIN
+    // MARK: 271074 calm Settings › Privacy (mockup 02)
+    // Logo, five capability rings, the few switches people actually use, and More for the rest. Same actions,
+    // same confirmations, same defaults (Siri ask stays off until turned on). Every original row is still here.
+    private var calmPrivacyPage: some View {
+        Form {
+            Section {
+                VStack(spacing: 18) {
+                    CalmBreathingHalo(size: 54)
+                        .padding(.top, 8)
+                    HStack(spacing: 4) {
+                        ForEach(InlyCapability.allCases) { cap in
+                            CalmAccessRing(capability: cap, choice: InlyAccessStore.choice(for: cap)) { go(.access(cap)) }
+                        }
+                    }
+                    .id(accessTick)
+                    Label("Inly SI runs on this iPhone.", systemImage: "lock.iphone")
+                        .font(.inly(14))
+                        .foregroundStyle(HubTheme.muted)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 6)
+            }
+            .listRowBackground(Color.clear)
+
+            Section {
+                SettingsNavRow(title: MemoryName.title, symbol: "brain.head.profile", tint: Self.tintSlate) { onMemories() }
+                    .accessibilityIdentifier("privacy.memory")
+                Button { go(.whatLeft) } label: {
+                    HStack(spacing: 14) {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Self.tintDark).frame(width: 29, height: 29)
+                            Circle().fill(Color.white).frame(width: 8, height: 8)
+                        }
+                        .accessibilityHidden(true)
+                        Text("Left this iPhone").foregroundStyle(Color(uiColor: .label))
+                        Spacer(minLength: 8)
+                        Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(Self.chevron)
+                    }
+                }
+                .accessibilityLabel("What left your phone")
+                .accessibilityIdentifier("privacy.whatLeft")
+                Toggle(isOn: $learning) {
+                    SettingsLabel(title: "Learn from chats", symbol: "sparkles", tint: Self.tintInk)
+                }
+                .tint(HubTheme.mark)
+                .onChange(of: learning) { _, on in
+                    NoteKeeper.isPaused = !on
+                }
+                Toggle(isOn: $siriAsk) {
+                    HStack(spacing: 14) {
+                        SettingsIcon(symbol: "waveform.circle", tint: Self.tintGray)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Siri").foregroundStyle(Color(uiColor: .label))
+                            Text("Siri sees screen name").font(.inly(13)).foregroundStyle(Self.value)
+                        }
+                    }
+                }
+                .tint(HubTheme.mark)
+                .accessibilityLabel("Let Siri ask Inly SI about this screen")
+                .accessibilityHint("Siri only receives the name of the screen you are on.")
+                .onChange(of: siriAsk) { _, on in
+                    InlySiriAskPolicy.isEnabled = on
+                }
+                SettingsNavRow(title: "Privacy policy", symbol: "doc.text", tint: Self.tintDark) { go(.policy) }
+                    .accessibilityIdentifier("privacy.policy")
+                Button {
+                    HubHaptics.select()
+                    withAnimation(HubTheme.ease) { privacyMore.toggle() }
+                } label: {
+                    HStack(spacing: 14) {
+                        SettingsIcon(symbol: "ellipsis", tint: Self.tintGray)
+                        Text("More").foregroundStyle(Color(uiColor: .label))
+                        Spacer(minLength: 8)
+                        Image(systemName: privacyMore ? "chevron.up" : "chevron.down")
+                            .font(.system(size: 14, weight: .semibold)).foregroundStyle(Self.chevron)
+                    }
+                }
+                .accessibilityValue(privacyMore ? "Shown" : "Hidden")
+                .accessibilityIdentifier("privacy.more")
+            }
+            .listRowBackground(Self.card)
+            .listRowSeparatorTint(Self.divider)
+
+            if privacyMore {
+                Section {
+                    LabeledContent("Privacy", value: "Strict")
+                    LabeledContent("Inly SI", value: companionBackend.label)
+                    destLink("What Inly SI has learned", .lessons)
+                    destLink("Access log", .accessLog)
+                    destLink("Diagnostics", .diagnostics)
+                } footer: {
+                    Text("Let Siri ask Inly SI about this screen is off until you turn it on. Siri only receives the name of the screen you are on. Journal and Health stay off unless you have allowed them. Inly SI runs on your iPhone, with no usage limits.")
+                }
+                .listRowBackground(Self.card)
+
+                WorkFocusSettingsSection()
+
+                Section {
+                    Button("Connect Apple Health") {
+                        Task {
+                            await HealthBridge.requestAuthorization()
+                            refreshHealth()
+                        }
+                    }
+                    Text(healthLabel)
+                        .font(.inly(13))
+                        .foregroundStyle(HubTheme.muted)
+                } header: {
+                    Text("Health")
+                } footer: {
+                    if healthLabel == "Unavailable" {
+                        Text("Apple Health is not available on this device.")
+                    }
+                }
+                .listRowBackground(Self.card)
+
+                Section {
+                    Button("Clear chat", role: .destructive) { confirmClearChat = true }
+                        .foregroundStyle(HubTheme.mark)
+                    if cleared {
+                        Text("Saved to History")
+                            .font(.inly(13))
+                            .foregroundStyle(HubTheme.muted)
+                    }
+                    Button("Clear learning notes", role: .destructive) { confirmClearNotes = true }
+                        .foregroundStyle(HubTheme.mark)
+                }
+                .listRowBackground(Self.card)
+            }
+
+            Section {
+                Button(role: .destructive) { confirmDeleteAll = true } label: {
+                    Label("Erase everything", systemImage: "trash")
+                        .font(.inly(16, weight: .medium))
+                        .foregroundStyle(HubTheme.fg)
+                        .padding(.horizontal, 22)
+                        .padding(.vertical, 11)
+                        .overlay(Capsule().stroke(InlyCrimson.brand, lineWidth: 1.4))
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Delete all my data")
+                .accessibilityHint("Asks before erasing. Data in the Health app stays.")
+                .accessibilityIdentifier("privacy.eraseAll")
+                if deletedAll {
+                    Text("Deleted")
+                        .font(.inly(13))
+                        .foregroundStyle(HubTheme.muted)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .listRowBackground(Color.clear)
+        }
+        .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
+        .background(Self.page)
+        .navigationTitle("Privacy")
+        .navigationBarTitleDisplayMode(.large)
+        .navigationBarBackButtonHidden(false)
+    }
+    #endif
 
     private var storagePage: some View {
         Form {
@@ -369,7 +690,7 @@ struct InlySettingsView: View {
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
-        .background(HubTheme.bg)
+        .background(Self.page)
         .navigationTitle("Storage")
         .navigationBarTitleDisplayMode(.large)
     }
@@ -436,5 +757,127 @@ struct AccessChoiceView: View {
         .navigationTitle(capability.title)
         .navigationBarTitleDisplayMode(.large)
         .onAppear { choice = InlyAccessStore.choice(for: capability) }
+    }
+}
+
+// MARK: - settings-native rows
+
+/// 29 pt rounded-square icon, white glyph, like iOS Settings.
+struct SettingsIcon: View {
+    var symbol: String
+    var tint: Color
+    var body: some View {
+        RoundedRectangle(cornerRadius: 7, style: .continuous)
+            .fill(tint)
+            .frame(width: 29, height: 29)
+            .overlay(
+                Image(systemName: symbol)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(.white)
+            )
+            .accessibilityHidden(true)
+    }
+}
+
+struct SettingsLabel: View {
+    var title: String
+    var symbol: String
+    var tint: Color
+    var body: some View {
+        HStack(spacing: 14) {
+            SettingsIcon(symbol: symbol, tint: tint)
+            Text(title).foregroundStyle(Color(uiColor: .label))
+        }
+    }
+}
+
+/// Icon, title, gray value, chevron. Pushes inside Settings.
+struct SettingsNavRow: View {
+    var title: String
+    var symbol: String
+    var tint: Color
+    var value: String? = nil
+    var action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                SettingsIcon(symbol: symbol, tint: tint)
+                Text(title).foregroundStyle(Color(uiColor: .label))
+                Spacer(minLength: 8)
+                if let value {
+                    Text(value).foregroundStyle(Color(uiColor: .secondaryLabel)).lineLimit(1)
+                }
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Color(uiColor: .tertiaryLabel))
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// Icon, title, gray value. Read-only.
+struct SettingsValueRow: View {
+    var title: String
+    var symbol: String
+    var tint: Color
+    var value: String
+    var body: some View {
+        HStack(spacing: 14) {
+            SettingsIcon(symbol: symbol, tint: tint)
+            Text(title).foregroundStyle(Color(uiColor: .label))
+            Spacer(minLength: 8)
+            Text(value).foregroundStyle(Color(uiColor: .secondaryLabel)).lineLimit(1)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Apple Account-style card: the Inly profile photo (or initial), name, and a subtitle. Existing profile data only.
+struct SettingsProfileCard: View {
+    @State private var photo = IntroMemory.loadPhoto()
+    private var name: String {
+        let n = IntroMemory.savedName.trimmingCharacters(in: .whitespacesAndNewlines)
+        return n.isEmpty ? "Inly profile" : n
+    }
+    var body: some View {
+        HStack(spacing: 14) {
+            Group {
+                if let photo {
+                    Image(uiImage: photo).resizable().scaledToFill()
+                } else {
+                    ZStack {
+                        Color(uiColor: .systemGray2)
+                        Text(String(name.prefix(1)).uppercased())
+                            .font(.system(size: 26, weight: .semibold))
+                            .foregroundStyle(.white)
+                    }
+                }
+            }
+            .frame(width: 58, height: 58)
+            .clipShape(Circle())
+            .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name)
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(Color(uiColor: .label))
+                Text("Inly profile, privacy, and more")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Color(uiColor: .secondaryLabel))
+            }
+            Spacer(minLength: 8)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Color(uiColor: .tertiaryLabel))
+        }
+        .padding(.vertical, 4)
+        .contentShape(Rectangle())
+        .onAppear { photo = IntroMemory.loadPhoto() }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(name), Inly profile, privacy, and more")
+        .accessibilityAddTraits(.isButton)
     }
 }

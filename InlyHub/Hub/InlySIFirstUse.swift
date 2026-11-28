@@ -76,6 +76,14 @@ struct InlySIFirstUseView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Color.black.ignoresSafeArea())
         .sheet(isPresented: $showAbout) { InlySIAboutSheet() }
+        #if DEBUG && !INLY_ADMIN
+        .onAppear {
+            // 271074 screenshot hook: `-inlySIFirstUse YES -inlyAboutSI YES` opens About Inly SI.
+            if UserDefaults.standard.bool(forKey: "inlyAboutSI") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { showAbout = true }
+            }
+        }
+        #endif
         .sheet(isPresented: $showPrivacy) {
             NavigationStack {
                 PrivacyPolicyView(onClose: { showPrivacy = false })
@@ -93,8 +101,123 @@ struct InlySIFirstUseView: View {
 /// What Inly SI is and isn't, in plain words.
 struct InlySIAboutSheet: View {
     @Environment(\.dismiss) private var dismiss
+    #if !INLY_ADMIN
+    @Environment(\.openURL) private var openURL
+    @State private var showNotCrisis = false
+    #endif
 
     var body: some View {
+        #if INLY_ADMIN
+        legacyBody
+        #else
+        calmBody
+        #endif
+    }
+
+    #if !INLY_ADMIN
+    /// 271074 calm About (mockup 04): logo, two plain rows, the clinician line in words, and the crisis lines as
+    /// buttons. The full crisis text (CrisisResource.body) stays one tap away under the info button.
+    private var calmBody: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    VStack(spacing: 14) {
+                        CalmBreathingHalo(size: 64)
+                        Text("Inly SI")
+                            .font(.inly(26, weight: .semibold))
+                            .foregroundStyle(HubTheme.fg)
+                            .accessibilityAddTraits(.isHeader)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 18)
+                    .padding(.bottom, 6)
+                    CalmRow(symbol: "iphone", text: "Runs on your iPhone.")
+                    CalmRow(symbol: "hand.raised", text: "You choose what it can see.")
+                    CalmRow(symbol: "stethoscope", text: "Not a doctor or therapist. It can be wrong. For medical questions, ask a professional.")
+                    crisisCard
+                }
+                .padding(.horizontal, 24)
+                .padding(.bottom, 28)
+            }
+            .scrollContentBackground(.hidden)
+            .background(Color.black)
+            .navigationTitle("About Inly SI")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+            .onAppear { CalmHaptics.swell() }
+        }
+        .presentationDetents([.medium, .large])
+        .hubSheetChrome()
+    }
+
+    private var crisisCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline) {
+                Label("In danger? Call 911.", systemImage: "phone.fill")
+                    .font(.inly(17, weight: .semibold))
+                    .foregroundStyle(HubTheme.fg)
+                Spacer(minLength: 8)
+                Button { withAnimation(HubTheme.ease) { showNotCrisis.toggle() } } label: {
+                    Image(systemName: "info.circle")
+                        .font(.system(size: 17))
+                        .foregroundStyle(HubTheme.fg.opacity(0.75))
+                        .frame(width: 44, height: 32)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("About crisis help")
+                .accessibilityIdentifier("about.crisisInfo")
+            }
+            HStack(spacing: 10) {
+                crisisButton("Call 988", "phone", "tel:988", id: "about.call988")
+                crisisButton("Text 988", "message", "sms:988", id: "about.text988")
+            }
+            Text("Free and confidential, any time.")
+                .font(.inly(14))
+                .foregroundStyle(HubTheme.muted)
+            Button { call("tel:988") } label: {
+                Label("Veterans: dial 988, then press 1", systemImage: "star")
+                    .font(.inly(14, weight: .medium))
+                    .foregroundStyle(HubTheme.fg.opacity(0.85))
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("about.veterans")
+            if showNotCrisis {
+                Text(CrisisResource.body)
+                    .font(.inly(14))
+                    .foregroundStyle(HubTheme.fg.opacity(0.8))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .transition(.opacity)
+            }
+        }
+        .padding(18)
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(InlyCrimson.brand, lineWidth: 1.4))
+        .accessibilityElement(children: .contain)
+    }
+
+    private func crisisButton(_ title: String, _ symbol: String, _ url: String, id: String) -> some View {
+        Button { call(url) } label: {
+            Label(title, systemImage: symbol)
+                .font(.inly(16, weight: .semibold))
+                .foregroundStyle(Color.white)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .background(InlyCrimson.brand, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(id)
+    }
+
+    private func call(_ string: String) {
+        HubHaptics.press()
+        if let url = URL(string: string) { openURL(url) }
+    }
+    #endif
+
+    private var legacyBody: some View {
         NavigationStack {
             List {
                 section("On-device", "lock.iphone",

@@ -41,6 +41,12 @@ enum HubTheme {
     static let fg = Color(red: 0.953, green: 0.953, blue: 0.953)
     static let muted = Color(red: 0.486, green: 0.486, blue: 0.486)
     static let dim = Color(red: 0.29, green: 0.29, blue: 0.29)
+    /// Secondary grey of the Inly SI profile's founder line (white at 72%). Shared with the launch motto
+    /// (pub-nav-back-header, Ry t929u) so both are the exact same grey.
+    static let founderGrey = Color.white.opacity(0.72)
+    /// Darker grey of the Inly SI profile's description paragraph (the engine line and the Basic explainer,
+    /// white at 55%). Shared with the launch screen's "Inly, Inc. by Ry" credit (Ry t930u).
+    static let descriptionGrey = Color.white.opacity(0.55)
     static var mark: Color { InlyPalette.mark }
     static var caret: Color { InlyPalette.caret }
     static var markDeep: Color { InlyPalette.deep }
@@ -142,6 +148,14 @@ enum HubHaptics {
 
     static func select() {
         UISelectionFeedbackGenerator().selectionChanged()
+        #if DEBUG
+        // nav-photos behaviour check: `-inlyHapticLog YES` appends each tab-selection haptic to tmp/haptics.log.
+        if UserDefaults.standard.bool(forKey: "inlyHapticLog") {
+            let u = FileManager.default.temporaryDirectory.appendingPathComponent("haptics.log")
+            let line = Data("select \(Date().timeIntervalSince1970)\n".utf8)
+            if let h = try? FileHandle(forWritingTo: u) { h.seekToEndOfFile(); h.write(line); try? h.close() } else { try? line.write(to: u) }
+        }
+        #endif
     }
 
     // pub-profile-popover (big push): haptics for important buttons only, never ordinary rows or scrolling.
@@ -238,10 +252,19 @@ extension View {
     /// only, Inly's sheet background, and dark scheme. Apply this on the sheet
     /// content. Do not also draw a custom handle in the header.
     func hubSheetChrome() -> some View {
+        #if INLY_ADMIN
         self
             .hubSheetBackground()
             .presentationDragIndicator(.visible)
             .preferredColorScheme(.dark)
+        #else
+        // GB-49 (c): the system's flat black dim is replaced by InlySheetBackdropView (SheetBackdrop.swift).
+        self
+            .hubSheetBackground()
+            .presentationDragIndicator(.visible)
+            .preferredColorScheme(.dark)
+            .modifier(InlySheetBackdropRegistration())
+        #endif
     }
 }
 

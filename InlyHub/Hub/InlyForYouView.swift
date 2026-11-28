@@ -4,11 +4,22 @@
 import SwiftData
 import SwiftUI
 
+#if !INLY_ADMIN
+/// 271059: the For you cards Home showed last, in memory only (never saved), so Home redraws them at once.
+@MainActor enum ForYouCardCache { static var last: [ForYouCard] = [] }
+#endif
+
 struct ForYouSection: View {
     var date: Date = .now
     var onOpen: (ForYouCard) -> Void
     @Environment(\.modelContext) private var context
+    #if INLY_ADMIN
     @State private var cards: [ForYouCard] = []
+    #else
+    // 271059 (Ry's recording: the cards jumped and resized in the first seconds): Home starts from the last cards it
+    // showed, so switching back to Home or refreshing draws them on the first frame; a change swaps in place.
+    @State private var cards: [ForYouCard] = ForYouCardCache.last
+    #endif
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -29,12 +40,29 @@ struct ForYouSection: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(cards.isEmpty ? "foryou.section.empty" : "foryou.section")
+        #if INLY_ADMIN
         .onAppear { refresh() }
+        #else
+        .task { await Task.yield(); refresh() }   // after the first frame, never blocking Home from drawing
+        #endif
         .onChange(of: date) { _, _ in refresh() }
+        #if DEBUG && !INLY_ADMIN
+        .onAppear { HomePerf.shown(cards.count) }
+        #endif
     }
 
     private func refresh() {
+        #if INLY_ADMIN
         cards = ForYouAccess.cards(in: context, now: date)
+        #else
+        let next = ForYouAccess.cards(in: context, now: date)
+        ForYouCardCache.last = next
+        // Same cards: no write, so nothing re-lays out. Different: one quiet cross-fade, no slide.
+        guard next.map(\.id) != cards.map(\.id) || next.map(\.title) != cards.map(\.title) else { return }
+        var t = Transaction(animation: cards.isEmpty ? nil : .easeInOut(duration: 0.25))
+        t.disablesAnimations = cards.isEmpty
+        withTransaction(t) { cards = next }
+        #endif
     }
 
     private func dismiss(_ card: ForYouCard) {
@@ -121,6 +149,11 @@ struct ForYouSettingsView: View {
     @State private var sectionOn = ForYouPrefs.sectionOn
     @State private var calendarOn = ForYouPrefs.calendarOn
     @State private var remindersOn = ForYouPrefs.remindersOn
+    #if INLY_ADMIN
+    static let basicLine = " It works in Basic mode."
+    #else
+    static let basicLine = ""   // 271059: no separate Basic mode to mention
+    #endif
     @State private var calendarLine = ForYouAccess.calendarStatusLine
     @State private var remindersLine = ForYouAccess.remindersStatusLine
 
@@ -131,7 +164,7 @@ struct ForYouSettingsView: View {
                     .tint(HubTheme.mark)
                     .accessibilityIdentifier("foryou.sectionOn")
             } footer: {
-                Text("When it's on, Home can show one to three cards from things already on this iPhone, each with a short reason. It works in Basic mode. Dismissals stay on this iPhone and are used to show those cards less often.")
+                Text("When it's on, Home can show one to three cards from things already on this iPhone, each with a short reason.\(Self.basicLine) Dismissals stay on this iPhone and are used to show those cards less often.")
             }
             Section {
                 Toggle("Calendar", isOn: $calendarOn)
@@ -199,3 +232,19 @@ struct ForYouSettingsView: View {
         }
     }
 }
+
+#if DEBUG && !INLY_ADMIN
+/// 271059 #3 test hook (DEBUG only): Home-tab tap to For You section on screen, measured inside the app so the
+/// UI-test's own tap latency on a loaded Mac isn't counted. Lines go to tmp/perf-home.log when -inlyPerfMarks is set.
+enum HomePerf {
+    nonisolated(unsafe) static var tapAt: CFTimeInterval?
+    static func tap() { tapAt = CACurrentMediaTime() }
+    static func shown(_ count: Int) {
+        guard let t = tapAt, UserDefaults.standard.bool(forKey: "inlyPerfMarks") else { return }
+        tapAt = nil
+        let line = Data(String(format: "home-shown %.1f ms cards=%d\n", (CACurrentMediaTime() - t) * 1000, count).utf8)
+        let u = FileManager.default.temporaryDirectory.appendingPathComponent("perf-home.log")
+        if let h = try? FileHandle(forWritingTo: u) { h.seekToEndOfFile(); h.write(line); try? h.close() } else { try? line.write(to: u) }
+    }
+}
+#endif
