@@ -5,6 +5,13 @@ import Foundation
 
 enum BugWatchEngine: Sendable {
     static let schemaVersion = "inly.bugwatch.v1"
+
+    /// Marketing version and build from the running bundle. No hard-coded build number.
+    static var bundleBuild: String {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.0"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
+        return build.isEmpty ? version : "\(version) (\(build))"
+    }
     static let maxReports = 50
     /// This layer never initiates a network call. Sharing is a user-tapped share sheet only.
     static let makesNetworkCalls = false
@@ -49,7 +56,7 @@ enum BugWatchEngine: Sendable {
             case ignored
         }
 
-        mutating func ingest(_ text: String, screen: String = "", build: String = "271044", device: String = "iPhone", os: String = "iOS") -> Step {
+        mutating func ingest(_ text: String, screen: String = "", build: String = "", device: String = "iPhone", os: String = "iOS") -> Step {
             let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty else { return .ignored }
             if !awaitingClarification {
@@ -61,12 +68,13 @@ enum BugWatchEngine: Sendable {
             }
             awaitingClarification = false
             let steps = redact("\(firstMessage)\n\(trimmed)")
+            let resolvedBuild = build.isEmpty ? BugWatchEngine.bundleBuild : build
             let report = makeReport(
                 kind: .userReport,
                 title: title(from: firstMessage),
                 steps: steps,
                 screen: screenHint.isEmpty ? screen : screenHint,
-                build: build,
+                build: resolvedBuild,
                 device: device,
                 os: os,
                 logs: [redact("user report; no chat transcript attached")],
@@ -79,6 +87,25 @@ enum BugWatchEngine: Sendable {
     }
 
     static let clarifyingQuestion = "What were you doing when it went wrong, and what did you expect?"
+
+    /// Plain label for a stored kind. Unknown values stay generic so internal names are not shown.
+    static func plainKind(_ raw: String) -> String {
+        switch raw {
+        case "hang": return "The screen paused"
+        case "stuckNav": return "A screen didn't finish opening"
+        case "stuckSheet": return "A sheet stayed open"
+        case "stuckTray": return "A panel stayed open"
+        case "failedSave": return "A save didn't finish"
+        case "corruptCache": return "Something stored on this iPhone needed a reset"
+        case "modelFailure": return "Inly SI couldn't finish a reply"
+        case "missingPermission": return "A permission was off"
+        case "metricKit": return "The system reported a slow moment"
+        case "toolError": return "An on-device action didn't finish"
+        case "healthError": return "Apple Health couldn't be read"
+        case "userReport": return "A note you saved"
+        default: return "Something needed attention"
+        }
+    }
 
     static func looksLikeBug(_ raw: String) -> Bool {
         let text = normalize(raw)

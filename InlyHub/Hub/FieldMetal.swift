@@ -829,10 +829,10 @@ extension FieldRenderer {
             lines.append(String(format: "body[%d] xy=(%.4f, %.4f) z=%.4f r=%.4f shown=%.2f", i, b.x, b.y, b.z, b.w, i < pack.shown.count ? pack.shown[i] : 0))
         }
         let text = lines.joined(separator: "\n")
+        #if DEBUG
         if let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
             try? text.write(to: dir.appendingPathComponent("field-debug.txt"), atomically: true, encoding: .utf8)
         }
-        #if DEBUG
         print("Inly field: \(text)")
         #endif
     }

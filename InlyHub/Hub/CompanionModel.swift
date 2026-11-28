@@ -55,7 +55,7 @@ enum CompanionReadiness: Equatable {
 }
 
 
-/// Which on-device backend is answering. Foundation Models is preferred when ready.
+/// Which on-device backend is answering. Public chat uses the bundled model, then Basic. Apple's model is Admin only.
 enum CompanionBackend: Equatable, Sendable {
     case appleIntelligence
     case rules
@@ -85,7 +85,7 @@ enum CompanionBackend: Equatable, Sendable {
         case .mlx: return "On-device"
         }
         #else
-        return "On-device"   // 271059: one mode (see label)
+        return "Granite · on device"
         #endif
     }
 
@@ -115,7 +115,7 @@ enum CompanionFailure {
     case other
 }
 
-/// The seam for backends. Apple's on-device model today; an MLX Qwen3.5-2B backend can conform later.
+/// The seam for backends. Public Inly SI is IBM Granite 4.0 Micro on this iPhone, then rule-based Basic. Apple's model is Admin only.
 @MainActor
 protocol CompanionModel: AnyObject {
     var readiness: CompanionReadiness { get }
@@ -224,7 +224,7 @@ enum CompanionPersona {
 }
 
 
-/// Picks Foundation Models when it is ready, otherwise the on-device rule companion.
+/// Public: IBM Granite 4.0 Micro when its sources are on the phone, otherwise rule-based Basic. Apple's model is Admin only.
 enum CompanionModels {
     @MainActor
     static func make() -> any CompanionModel {

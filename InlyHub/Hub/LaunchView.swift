@@ -765,7 +765,7 @@ private struct CompanionCoach: View {
         legacy
         #else
         // 271074 calm onboarding (mockup 06): the logo and a drifting dot show the swipe; one line says it.
-        CoachChrome(kicker: "Inly SI", bodyText: "Swipe left for Inly SI.") {
+        CoachChrome(kicker: "Inly SI", bodyText: "Swipe left for Inly SI. " + InlyModelCopy.line) {
             CalmSwipeStage()
         } dock: {
             EmptyView()

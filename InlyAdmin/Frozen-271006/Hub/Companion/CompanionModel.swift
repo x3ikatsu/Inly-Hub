@@ -25,7 +25,7 @@ enum CompanionFailure {
     case other
 }
 
-/// The seam for backends. Apple's on-device model today; an MLX Qwen3.5-2B backend can conform later.
+/// Frozen 271006 snapshot. Public Inly SI is now IBM Granite 4.0 Micro on device, then rule-based Basic.
 @MainActor
 protocol CompanionModel: AnyObject {
     var readiness: CompanionReadiness { get }

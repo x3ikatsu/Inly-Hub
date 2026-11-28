@@ -53,7 +53,8 @@ struct InlyTabShell<Content: View>: View {
     /// Public: the label is still tinted by the glass. Sweep vs #690008 (19 Nov 05:25 ET, selected Home label + icon,
     /// ΔE2000): 300000 23.8, 400000 16.3, 480000 14.1, 500000 12.4, 600000 11.1, 650000 10.8, 720000 11.1. The lens
     /// floor is ~10.8, so the tint stays #690008 itself and the icon carries the exact colour.
-    static var glassMark: Color { InlyCrimson.brand }
+    /// Selected tab label and icon tint. White: #690008 on the dark bar is about 1.6:1.
+    static var glassMark: Color { HubTheme.control }
     #endif
     #if !INLY_ADMIN
     /// The selected tab's icon in exact #690008, rendered as an original-colour image (not tinted by the glass).

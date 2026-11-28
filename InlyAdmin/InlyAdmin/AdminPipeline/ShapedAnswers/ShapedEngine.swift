@@ -251,6 +251,7 @@ enum ShapedAppleShaper {
 }
 
 // MARK: - Bundled Inly SI model (IBM Granite 4.0 Micro, MLX): JSON, then validated. Only if already loaded.
+// Public line: IBM Granite 4.0 Micro, fine-tuned by Inly, running entirely on this iPhone, with a rule-based Basic fallback.
 
 #if canImport(MLX)
 @MainActor

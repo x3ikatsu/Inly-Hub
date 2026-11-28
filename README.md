@@ -11,7 +11,7 @@ Native SwiftUI app. Open `InlyHub.xcodeproj` in **Xcode 27**. The app on the pho
 ## Ship
 1. Product → Archive
 2. Distribute App → App Store Connect
-3. Version `1.0.0` (build `271004`)
+3. Version `1.0.0` (build `271081`)
 4. Screenshots from an iPhone running iOS 27
 5. Encryption: already marked as exempt (`ITSAppUsesNonExemptEncryption = false`)
 
@@ -32,4 +32,4 @@ This private repo is a source-only snapshot of Inly (Nov 18, 2026). It is meant 
 - `TESTING/`, `Tools/`, `CHANGELOG-BIGPUSH/` — tests, Mac relay/evals, changelog
 - `teaching/` — `score.py`, `lessons.md`, and `test_score.py` for the Mac–Inly Admin Network teaching track
 
-The on-device Qwen3-1.7B 4-bit MLX weights are not in git. See `MODELS.md`.
+Public Inly SI: IBM Granite 4.0 Micro, fine-tuned by Inly, running entirely on this iPhone, with a rule-based Basic fallback. The fine-tune sources and weights are not in git. See `MODELS.md`. `DEVELOPMENT_TEAM` is left empty for Ry to set locally. Build `271081` is one above the newest build named so far (`271080`); Ry should confirm.

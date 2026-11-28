@@ -1,13 +1,15 @@
 # On-device model
 
-Qwen3-1.7B (4-bit MLX, Apache 2.0 license) is bundled into public InlyHub at build time and is **not stored in this git repository**.
+Public line, confirmed by Mind & Research:
 
-On a build machine the compiled model bundle lives at:
+IBM Granite 4.0 Micro, fine-tuned by Inly, running entirely on this iPhone, with a rule-based Basic fallback.
 
-```
-InlyHub/OnDeviceModel/InlySIModel.bundle
-```
+Apple's language model is not Inly SI's engine.
 
-The Swift sources that load and gate the model (`InlySIEngine.swift`, `InlySIMLXCompanion.swift`, `InlySIQwen3.swift`, `InlySITokenizer.swift`, `InlySIUnsureGate.swift`, and related files) are in `InlyHub/OnDeviceModel/` and are checked in.
+This checkout does not include the fine-tune sources or `InlySIModel.bundle`. The older loader under `InlyHub/OnDeviceModel/` stays so the Admin target still builds. It is not the public engine. Ry needs to commit the Granite fine-tune sources from his Mac.
 
-Weights should be obtained from the official Qwen3 distribution and converted to 4-bit MLX at build time. Do not commit `.safetensors`, `.mlx`, `.gguf`, `.bin`, or the `InlySIModel.bundle` directory.
+Before build 271081 ships, re-hash `InlySIModel.bundle/model.safetensors`. Expected sha256:
+
+`30a8de03e7aef1bf97e0be9e926fdf27860e750e835ce14bba4e38c9ac0d2692`
+
+Do not commit `.safetensors`, `.mlx`, `.gguf`, `.bin`, or the bundle.

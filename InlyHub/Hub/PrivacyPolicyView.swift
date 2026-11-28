@@ -56,7 +56,7 @@ struct PrivacyPolicyView: View {
                     .tracking(-0.4)
                     .foregroundStyle(HubTheme.fg)
                     .padding(.bottom, 6)
-                Text("Effective November 16, 2026")
+                Text("Effective November 27, 2026")
                     .font(.inly(13, weight: .medium))
                     .foregroundStyle(Color.white.opacity(0.55))
                     .padding(.bottom, 28)
@@ -92,14 +92,16 @@ struct PrivacyPolicyView: View {
             paragraphs: [
                 "This policy describes how the Inly Hub iOS app (bundle identifier com.inly.hub) handles information. The app is offered by Inly, Inc., a Virginia stock corporation (formation pending). In this policy, “Inly,” “we,” and “us” mean Inly, Inc. and the Inly Hub app.",
                 "Rylan O'Neal Smith personally founded, created, and solely owns Inly, LUV, H3r and BLOODBOOK.",
-                "If you have questions about this policy or the app, email ryluvh3r@icloud.com."
+                "If you have questions about this policy or the app, email privacy@inly-si.com."
             ]
         ),
         Section(
             title: "Our approach",
             paragraphs: [
-                "Inly Hub is built so your words and health information stay on your iPhone. The companion talks with you using Apple’s on-device Foundation Models. Your journal, chat history, and profile are stored in a private database on the device (SwiftData), with Apple’s iCloud and CloudKit turned off for that store.",
-                "The app does not use a cloud language model as a fallback. The iOS app does not send your chats, journal, Bloodbook state, or Apple Health information over the internet, and it does not include analytics, advertising, or crash-reporting software that would transmit your information to Inly or to a third party. The only time the app uses the network is if you choose Sign in with Apple, which is handled by Apple and shares only your name (not your email). That name is saved on this iPhone and is not sent to Inly. You can choose Always, Ask each time, or Off for what Inly SI can access (Apple Health, Photos, Camera, Microphone, and journal tools); those choices stay on this iPhone. When you choose Ask each time, Inly SI confirms in the chat before a tool runs, and a small indicator appears while a tool or Health read is in progress. An access log of those actions is stored only on this iPhone and can be cleared in Settings. Inly SI can also keep compact, non-sensitive lessons on this iPhone about which tools and prompts worked, so later answers can be faster and use less energy. Those lessons do not include your chat text or Health values, are never used for crisis help, and never reuse a poem. You can turn this off with Learn from chats, and you can clear what it has learned in Settings. The app still works if you decline a permission, with that feature unavailable. Inly SI can watch for hangs, failed saves, and stuck screens on this iPhone and try a safe, reversible fix, such as resetting a stuck view or retrying a save. A fix is only marked as fixed when several separate checks agree; if they disagree, it is left unresolved and a report can be saved on this iPhone. You can read caught issues and saved reports in Settings › Privacy › Diagnostics, and you can share a report only if you turn on Share diagnostics and tap Share. Nothing is sent automatically. Inly SI also chooses a local engine for each message (Apple Intelligence when it is available, otherwise Basic), and if one engine fails it can wait and retry or switch to the other on this iPhone. That choice and any fallback stay in the on-device diagnostics log and can be cleared with the same Clear control. No model is downloaded, and no cloud engine is used."
+                "Inly SI is IBM Granite 4.0 Micro, fine-tuned by Inly, running entirely on this iPhone, with a rule-based Basic fallback. Apple's on-device language model is not Inly SI's engine. What you say is not sold, shared, or used for ads. Inly does not run a cloud AI for those replies.",
+                "Journal, chats, and profile are stored on this iPhone with SwiftData. That store has CloudKit turned off. Those files use complete file protection and are excluded from backup. Preferences and session metadata that the app seals use AES-256-GCM with a key kept in the iPhone Keychain for this device only, available after the first unlock, and not synced. There is no Secure Enclave key for that data, and this app does not offer a Recovery Key. The public app has no iCloud entitlement. Do not read this as a claim that every file on the phone is end-to-end encrypted.",
+                "Before the hub is shown, Inly asks for Face ID or the device passcode. That check is Apple's. Inly does not receive your face, fingerprint, or passcode. After the app has been in the background for a short time, it asks again.",
+                "The app does not include advertising or a crash reporter that sends data to Inly. You can choose Always, Ask each time, or Off for tools such as Apple Health, Photos, Camera, and the microphone. Those choices stay on this iPhone. Some features do send a limited request to Apple when you turn them on. Those are described below. A privacy-relay path exists for outbound requests, but this copy does not ship a relay list, so those requests go directly unless a list is installed later."
             ]
         ),
         Section(
@@ -113,7 +115,7 @@ struct PrivacyPolicyView: View {
             paragraphs: [
                 "When you use the companion, the app stores on your iPhone: the messages you and Inly exchange; a short rolling summary of older turns in that chat; your chat history, so you can reopen a past conversation; journal entries you write or choose to keep from a chat; the name and handle shown on your profile in the app; and a record of which chat is currently open.",
                 "The companion may also keep a small number of short, on-device notes so it can help you better over time — for example, how you like answers, subjects that come up often, and approaches that helped. These notes stay on your iPhone. They are limited in length, and they are written so they avoid names, places, and sensitive details. You can pause new notes, or clear the notes Inly already has, in Settings or in What Inly remembers.",
-                "None of this is uploaded to Inly, and the app does not store it in iCloud."
+                "Chats and journal entries are not uploaded to Inly. This public app does not store them in iCloud."
             ]
         ),
         Section(
@@ -143,13 +145,24 @@ struct PrivacyPolicyView: View {
         Section(
             title: "Location",
             paragraphs: [
-                "The current iOS app does not collect or use your location. If a later version uses location on the device to support Bloodbook, that information would stay on your iPhone, would not be sent to Inly or anyone else, and we would update this policy before that feature is offered."
+                "Location is off until you turn on Apple Maps travel times. While the app is open, a trip's start and destination go to Apple so it can return a travel time. A nearby-place search sends a place type, such as a park, and a rough location. Inly does not sell that location or use it for ads."
+            ]
+        ),
+        Section(
+            title: "What can leave this iPhone",
+            paragraphs: [
+                "Calendar and Reminders are read only if you turn them on for For you. Event names, times, and reminder titles stay on this iPhone.",
+                "Apple Music is read only if you allow it, so Bloodbook and Calm can follow what is playing and so Inly SI can play, pause, skip, or queue when you ask. Inly does not change your library unless you say yes.",
+                "The microphone is used for dictation, and, if you turn it on, so Bloodbook and Calm can react to music in the room. Speech is turned into text on this iPhone. If you also turn on song recognition, a fingerprint of the audio is made on this iPhone and only that fingerprint is sent to Apple to name the song. The recording itself is not sent.",
+                "Focus status is read only to tell when Work Focus has ended. It stays on this iPhone.",
+                "Apple Health samples you allow are used on this iPhone. They are not sold and are not sent to Inly.",
+                "A path exists to send some outbound requests through relays Inly would run. No relay list ships in this copy, so those requests go directly. This policy will be updated when that path is actually in use."
             ]
         ),
         Section(
             title: "What we do not collect",
             paragraphs: [
-                "The app does not use advertising identifiers, and it does not access your contacts or photo library. It does not ask you to create an Inly account or to sign in.",
+                "The app does not use advertising identifiers. It does not read your contacts. Photos and the camera are used only when you attach or take a picture for the companion; that media stays on this iPhone. Sign in with Apple, if you use it, is handled by Apple and can share your name, not your email. That name is saved on this iPhone and is not sent to Inly.",
                 "Some switches in Settings, such as Notifications and Sounds, are on-screen controls only in the current app. The app does not request permission to send you push notifications."
             ]
         ),
@@ -179,7 +192,7 @@ struct PrivacyPolicyView: View {
         Section(
             title: "Children",
             paragraphs: [
-                "The app is not directed at children under 13, and we do not knowingly collect personal information from children under 13. If you believe a child under 13 has used the app, email us at ryluvh3r@icloud.com and we will help you remove the app’s data on the device."
+                "The app is not directed at children under 13, and we do not knowingly collect personal information from children under 13. If you believe a child under 13 has used the app, email us at privacy@inly-si.com and we will help you remove the app’s data on the device."
             ]
         ),
         Section(
@@ -197,7 +210,7 @@ struct PrivacyPolicyView: View {
         Section(
             title: "Contact",
             paragraphs: [
-                "Inly, Inc.\nEmail: ryluvh3r@icloud.com",
+                "Inly, Inc.\nEmail: privacy@inly-si.com",
                 "Rylan O'Neal Smith personally founded, created, and solely owns Inly, LUV, H3r and BLOODBOOK."
             ]
         ),

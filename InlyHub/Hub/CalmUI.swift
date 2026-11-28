@@ -223,7 +223,7 @@ struct CalmPolicySummary: View {
             .padding(.top, 6)
             .accessibilityIdentifier("policy.readFull")
             if !showFull {
-                Text("Effective November 16, 2026")
+                Text("Effective November 27, 2026")
                     .font(.inly(13))
                     .foregroundStyle(Color.white.opacity(0.5))
             }

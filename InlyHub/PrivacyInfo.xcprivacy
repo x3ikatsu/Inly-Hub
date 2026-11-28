@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
-<!-- Device sync (pub-sync-nearby, pub-sync-icloud, pub-sync-web; Inly Admin preview, not in the public app yet):
-     state moves only between the user's own paired devices over the local network, or, if the user turns it on,
-     into the user's own private iCloud database. Nothing is collected by the developer and nothing is used for
-     tracking, so NSPrivacyCollectedDataTypes stays empty. No new required-reason APIs. See ios/SYNC-PRIVACY-POLICY-DIFF.txt. -->
+<!-- Public Inly Hub does not declare iCloud. Device sync and any private iCloud database are not part of this
+     public manifest. Nothing is collected by the developer and nothing is used for tracking, so
+     NSPrivacyCollectedDataTypes stays empty. No new required-reason APIs. -->
 <dict>
 	<key>NSPrivacyTracking</key>
 	<false/>

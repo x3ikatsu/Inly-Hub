@@ -1177,9 +1177,8 @@ struct CompanionTitlePill: View {
     /// Plain, honest explanation behind the "Basic" label (pub-nav-back-header, Ry t921u). The fuller Inly SI is
     /// Inly's own on-device model, never Apple's; Basic is only the fallback when that model can't run right now.
     static var basicExplainer: String {
-        "Inly SI is Inly's own language model, built on IBM Granite 4.0 Micro and included in Inly Hub. It runs entirely on this iPhone. "
-            + basicReason
-            + " Until then, Basic mode answers. Basic has no language model: it handles times, dates, leave-by times, conversions and check-ins. Nothing you say leaves this iPhone."
+        InlyModelCopy.line + " " + basicReason
+            + " Basic has no language model: it handles times, dates, leave-by times, conversions and check-ins. Nothing you say leaves this iPhone."
     }
 
     /// Why the model isn't answering right now, from the same checks the engine uses (InlySIEngine.canRun).
@@ -1339,9 +1338,12 @@ struct CompanionProfileView: View {
                         .foregroundStyle(HubTheme.descriptionGrey)
                     #else
                     // 271059: one mode. Same line whichever engine answers this turn.
-                    Text("On-device, on this iPhone")
+                    Text(InlyModelCopy.line)
                         .font(.inly(14, weight: .medium))
                         .foregroundStyle(HubTheme.descriptionGrey)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 28)
                     #endif
                     if Self.showsBasicExplainer, session.backend == .rules {
                         // Tapping the "Basic ⓘ" pill lands here: a plain, calm explanation.

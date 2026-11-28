@@ -11,8 +11,17 @@ extension Font {
         // Sizes that match an Apple text style use that style itself. It is identical at the default
         // size and fully Dynamic Type, which the audit accepts. Custom-name system fonts were still
         // flagged "partially unsupported" on Home (run 20261118-061422). Other sizes scale relative to `style`.
-        if let native = nativeStyle(for: size) { return Font.system(native).weight(weight) }
-        return Font.custom(".AppleSystemUIFont", size: size, relativeTo: style).weight(weight)
+        let resolved = nativeStyle(for: size) ?? nearestStyle(for: size, fallback: style)
+        return Font.system(resolved).weight(weight)
+    }
+
+    /// Nearest public text style, so in-between sizes still scale with Dynamic Type.
+    nonisolated private static func nearestStyle(for size: CGFloat, fallback: Font.TextStyle) -> Font.TextStyle {
+        let table: [(CGFloat, Font.TextStyle)] = [
+            (11, .caption), (12, .caption), (13, .footnote), (15, .subheadline),
+            (16, .callout), (17, .body), (20, .title3), (22, .title2), (28, .title), (34, .largeTitle)
+        ]
+        return table.min(by: { abs($0.0 - size) < abs($1.0 - size) })?.1 ?? fallback
     }
 
     nonisolated private static func nativeStyle(for size: CGFloat) -> Font.TextStyle? {
@@ -36,11 +45,30 @@ extension Font {
     }
 }
 
+/// The public description of Inly SI. Use this sentence in About, the Privacy Policy, and onboarding.
+enum InlyModelCopy {
+    static let line = "IBM Granite 4.0 Micro, fine-tuned by Inly, running entirely on this iPhone, with a rule-based Basic fallback."
+}
+
+/// The only red. #690008. Logo, glows, and accents. Text, selected tabs, and control tints stay white or grey:
+/// this red is about 1.6:1 on black.
+enum InlyCrimson {
+    static let redChannel = 105.0 / 255.0
+    static let greenChannel = 0.0
+    static let blueChannel = 8.0 / 255.0
+    static var brand: Color { Color(red: redChannel, green: greenChannel, blue: blueChannel) }
+    static var uiColor: UIColor { UIColor(red: redChannel, green: greenChannel, blue: blueChannel, alpha: 1) }
+}
+
 enum HubTheme {
     static let bg = Color.black
     static let fg = Color(red: 0.953, green: 0.953, blue: 0.953)
-    static let muted = Color(red: 0.486, green: 0.486, blue: 0.486)
-    static let dim = Color(red: 0.29, green: 0.29, blue: 0.29)
+    /// Secondary text. Light enough to clear 4.5:1 on black.
+    static let muted = Color(white: 0.78)
+    /// Tertiary text. Still above 4.5:1 on black (the old #4A4A4A was not).
+    static let dim = Color(white: 0.64)
+    /// Selected tabs and control tints. White, not Inly red.
+    static let control = Color.white
     /// Secondary grey of the Inly SI profile's founder line (white at 72%). Shared with the launch motto
     /// (pub-nav-back-header, Ry t929u) so both are the exact same grey.
     static let founderGrey = Color.white.opacity(0.72)

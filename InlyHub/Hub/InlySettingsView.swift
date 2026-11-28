@@ -294,7 +294,7 @@ struct InlySettingsView: View {
                         SettingsNavRow(title: "Music", symbol: "music.note", tint: Self.tintSlate) { go(.music) }
                     }
                     if shows("Appearance", Self.generalRows[3].1) {
-                        SettingsValueRow(title: "Appearance", symbol: "circle.lefthalf.filled", tint: Self.tintDark, value: "Black")
+                        SettingsValueRow(title: "Appearance", symbol: "circle.lefthalf.filled", tint: Self.tintDark, value: "Always dark")
                     }
                     if shows("Bedtime reminder", Self.generalRows[4].1) {
                         Toggle(isOn: $bedtimeReminder) {
@@ -489,7 +489,7 @@ struct InlySettingsView: View {
                 destLink("Privacy Policy", .policy)
             }
 
-            Section("Danger zone") {
+            Section("Erase") {
                 Button("Clear chat", role: .destructive) { confirmClearChat = true }
                     .foregroundStyle(HubTheme.mark)
                 if cleared {

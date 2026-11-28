@@ -14,15 +14,15 @@ struct BlindTestQueueTests {
         let typed = "  What's 15% of 80?\n"
         check("prompt reaches Inly SI verbatim (spaces/newline kept)", BlindTestQueue.modelInput(typed: typed) == typed)
         let q = BlindTestQueue(url: url)
-        let qwen = "Inly SI · Qwen3-1.7B"
+        let modelName = "Inly SI · Granite 4.0 Micro"
 
         // 1. Model answered and was sent.
-        let m = q.record(prompt: typed, modelDraft: "12", model: qwen, outcome: "sent", heldBy: "", ms: 40, answer: "12", solverAnswered: true)
+        let m = q.record(prompt: typed, modelDraft: "12", model: modelName, outcome: "sent", heldBy: "", ms: 40, answer: "12", solverAnswered: true)
         check("model answered: result answered, awaiting grade", m.modelResult == .answered && m.status == "awaiting grade" && m.correctAnswer == nil)
-        check("model answered: source is the model", m.answerFromModel && m.answerSource == "model · \(qwen)" && !m.unsureGateFired)
+        check("model answered: source is the model", m.answerFromModel && m.answerSource == "model · \(modelName)" && !m.unsureGateFired)
 
         // 2. The leave-by shape: model drafted, gate held it, Basic solver answered (and was right).
-        let h = q.record(prompt: "leave-by", modelDraft: "Leave at 6:50", model: qwen, outcome: "heldUnsure", heldBy: "Brain A held",
+        let h = q.record(prompt: "leave-by", modelDraft: "Leave at 6:50", model: modelName, outcome: "heldUnsure", heldBy: "Brain A held",
                          ms: 10, answer: "Leave by [T-22 min]…", solverAnswered: true)
         check("held: gate fired, model abstained", h.unsureGateFired && h.modelResult == .abstained)
         check("held: shown answer source is the Basic/CompanionPractical fallback", !h.answerFromModel && h.answerSource.contains("CompanionPractical"))
@@ -33,7 +33,7 @@ struct BlindTestQueueTests {
         check("fallback right is NOT a model pass", !h2.countsAsModelPass && h2.status.hasPrefix("model not passed"))
 
         // 3. Held, no solver answer: hedge question.
-        let hq = q.record(prompt: "vague", modelDraft: "x", model: qwen, outcome: "heldUnsure", heldBy: "B", ms: 1, answer: "Which one?", solverAnswered: false)
+        let hq = q.record(prompt: "vague", modelDraft: "x", model: modelName, outcome: "heldUnsure", heldBy: "B", ms: 1, answer: "Which one?", solverAnswered: false)
         check("held without solver: source is the unsure question", hq.answerSource.contains("unsure") && !hq.answerFromModel)
 
         // 4. No model ran (Basic drafted, e.g. simulator) — even 'sent' is a fallback.
@@ -49,7 +49,7 @@ struct BlindTestQueueTests {
         let m2 = q.cases.first { $0.id == m.id }!
         check("model right + shown from model = model pass", m2.modelResult == .right && m2.countsAsModelPass)
         check("model right drops any typed correct answer", m2.correctAnswer == nil)
-        let w = q.record(prompt: "w", modelDraft: "13", model: qwen, outcome: "sent", heldBy: "", ms: 1, answer: "13", solverAnswered: false)
+        let w = q.record(prompt: "w", modelDraft: "13", model: modelName, outcome: "sent", heldBy: "", ms: 1, answer: "13", solverAnswered: false)
         let secret = "The right answer is SECRET-XYZ"
         q.grade(w.id, model: .wrong, shown: .wrong, correctAnswer: "  \(secret)  ")
         let w2 = q.cases.first { $0.id == w.id }!
@@ -68,7 +68,7 @@ struct BlindTestQueueTests {
               && q2.cases.first { $0.id == h.id }?.answerFromModel == false)
         q2.grade(UUID(), model: .right, shown: .right, correctAnswer: nil)
         check("unknown id is ignored", q2.tally == (1, 4, 0))
-        let e = q2.record(prompt: "q3", modelDraft: "a", model: qwen, outcome: "sent", heldBy: "", ms: 1, answer: "a", solverAnswered: false)
+        let e = q2.record(prompt: "q3", modelDraft: "a", model: modelName, outcome: "sent", heldBy: "", ms: 1, answer: "a", solverAnswered: false)
         q2.grade(e.id, model: .wrong, shown: .wrong, correctAnswer: "   ")
         check("blank correct answer stored as none", q2.cases.first { $0.id == e.id }?.correctAnswer == nil)
         try? FileManager.default.removeItem(at: dir)

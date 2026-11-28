@@ -1,6 +1,7 @@
 // Inly, LUV, H3r, BLOODBOOK and this app were founded, created and are solely owned by Rylan O'Neal Smith (Ry).
-// Public app and Inly Admin. Loads the bundled model, tokenizer and value probe from InlySIModel.bundle (inside the app,
-// never downloaded) and runs the gate + generation off the main thread. Nothing leaves this iPhone.
+// Retired loader kept so the Admin target still builds. Not the public Inly SI engine.
+// Public Inly SI is IBM Granite 4.0 Micro on this iPhone, then rule-based Basic.
+// Loads a bundled model from InlySIModel.bundle. Nothing leaves this iPhone.
 
 #if canImport(MLX)
 import Foundation

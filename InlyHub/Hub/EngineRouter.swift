@@ -1,5 +1,6 @@
 // Inly, LUV, H3r, BLOODBOOK and this app were founded, created and are solely owned by Rylan O'Neal Smith (Ry).
 // On-device engine routing and retry policy. No network, no API keys, no downloads.
+// Public Inly SI chat is IBM Granite 4.0 Micro on this iPhone, then rule-based Basic. Apple's model is not that engine.
 
 import Foundation
 
@@ -171,7 +172,7 @@ enum EngineRouter: Sendable {
         }
         if preferLight || !fmReady {
             let why: String
-            if !fmReady { why = "Foundation Models unavailable" }
+            if !fmReady { why = "On-device model is not in use; Basic answers" }
             else if context.lowPower { why = "Low Power Mode prefers Basic" }
             else if context.thermal == .serious || context.thermal == .critical { why = "thermal state prefers Basic" }
             else { why = "recent latency or failures prefer Basic" }

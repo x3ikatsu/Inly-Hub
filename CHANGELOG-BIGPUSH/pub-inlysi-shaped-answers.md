@@ -5,6 +5,8 @@
 or lives under `InlyAdmin/`.
 **Approved by:** Ry, t555u ("A"), from Nick Prince's post on fluid UI (https://x.com/Nickprince/status/2122787647299125570).
 
+**Model, current:** Public Inly SI is IBM Granite 4.0 Micro on the iPhone, then rule-based Basic. The bundled-model line below is the 18 Nov 2026 note and is not the public engine.
+
 ## Why
 Chat answers are a lot of reading. For questions that a control answers better than a paragraph, Inly SI now answers with
 one short line plus one small, live, Inly-designed part, so it feels like an interactive flow instead of a feed. It never
@@ -34,7 +36,7 @@ generates arbitrary UI: only a fixed library of parts can be drawn, and only fro
    attachment text (untrusted envelope), or when the calm map is already showing.
 3. **Basic rules (all engines, deterministic):** fuzzy nudge -> leave slider -> sleep -> checklist -> dial -> timeline -> choices.
 4. **Model tier** only for choices/lists/comparisons/plans the rules missed, and never when the "I'm unsure" gate asked a question:
-   Apple Intelligence via guided generation (`@Generable ShapedGen`, can only output the allowed fields) -> bundled Qwen3-1.7B MLX
+   Apple Intelligence via guided generation (`@Generable ShapedGen`, can only output the allowed fields) -> the bundled on-device model then in Admin (retired; public Inly SI is IBM Granite 4.0 Micro, then Basic)
    model (only if already loaded; JSON prompt, temperature 0.2, 220 tokens, 10 s timeout) -> nothing.
 5. **Validator** (`ShapedValidator`): known kind, version 1, length limits, 2-4 options, 1-8 items, 2-8 steps, 2-3 cards, sane
    slider/dial ranges; every string re-screened with `InlySIUnsureGate.screen` (no racism, crisis wording, medical claims,

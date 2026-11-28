@@ -226,7 +226,7 @@ final class BugWatchRuntime {
     }
 
     static var buildNumber: String {
-        (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String) ?? "271044"
+        (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String) ?? BugWatchEngine.bundleBuild
     }
 
     static var deviceName: String {
@@ -325,7 +325,7 @@ struct BugWatchView: View {
                             Text(event.fixed ? (event.notice.isEmpty ? "Caught and fixed" : event.notice) : "Logged")
                                 .font(.inly(16, weight: .medium))
                                 .foregroundStyle(HubTheme.fg)
-                            Text("\(event.kind) · \(event.date.formatted(date: .abbreviated, time: .shortened))")
+                            Text("\(BugWatchEngine.plainKind(event.kind)) · \(event.date.formatted(date: .abbreviated, time: .shortened))")
                                 .font(.inly(13))
                                 .foregroundStyle(HubTheme.muted)
                         }
@@ -347,7 +347,7 @@ struct BugWatchView: View {
                             Text(report.title)
                                 .font(.inly(16, weight: .medium))
                                 .foregroundStyle(HubTheme.fg)
-                            Text("\(report.kind) · \(report.date.formatted(date: .abbreviated, time: .shortened))")
+                            Text("\(BugWatchEngine.plainKind(report.kind)) · \(report.date.formatted(date: .abbreviated, time: .shortened))")
                                 .font(.inly(13))
                                 .foregroundStyle(HubTheme.muted)
                             if shareOn {

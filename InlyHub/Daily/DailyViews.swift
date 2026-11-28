@@ -10,7 +10,8 @@ enum DailyInk {
     #if INLY_ADMIN
     static let accent = Color(red: 232 / 255, green: 90 / 255, blue: 90 / 255) // #E85A5A, ~6:1 on black
     #else
-    static let accent = InlyCrimson.brand // #690008 (t810u/t816u). Colours text: 1.6:1 on black, below WCAG AA, intentional
+    /// Text on black. Inly red stays on the logo and glows; this grey clears contrast.
+    static let accent = Color(white: 0.92)
     #endif
 }
 

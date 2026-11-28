@@ -248,7 +248,8 @@ public enum InlyDoctor {
     public static let profileWarnDays: Double = 14
     public static let modelLoadWarnMs: Double = 20_000
     public static let modelRequired = ["model.safetensors", "config.json", "tokenizer.json", "value_probe.f16", "value_probe.json"]
-    /// Size of the bundled Qwen3-1.7B 4-bit weights as shipped on 17 Nov 2026.
+    /// Byte size recorded 17 Nov 2026 for the weights then in the bundle. Not a name for the public model.
+    /// Public Inly SI is IBM Granite 4.0 Micro on device, then rule-based Basic. The title string below is Admin code and is unchanged here.
     public static let expectedModelBytes: Int64 = 968_080_210
     public static let modelTitle = "Qwen3-1.7B (4-bit MLX)"
 

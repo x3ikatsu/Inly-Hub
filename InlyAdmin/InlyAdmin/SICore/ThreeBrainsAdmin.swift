@@ -3,6 +3,7 @@
 // Inly SI drafts, Core's Brain A (helpful, true, on your side) and Brain B (hard lines) both have to approve, or the
 // "I'm unsure" gate answer goes out instead. No extra model: on a phone the brains borrow the same bundled
 // IBM Granite 4.0 Micro that Inly SI already has in memory; in the Simulator (no Metal for MLX) they run their rules only.
+// Public line: IBM Granite 4.0 Micro, fine-tuned by Inly, running entirely on this iPhone, with a rule-based Basic fallback.
 // The public app doesn't link this. Nothing leaves this iPhone.
 
 #if !INLY_ADMIN

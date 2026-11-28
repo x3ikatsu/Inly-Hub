@@ -318,10 +318,8 @@ struct AboutView: View {
                     .tracking(-0.4)
                     .foregroundStyle(HubTheme.fg)
                     .padding(.bottom, 10)
-                FeedBody(text: "Inly SI runs on your iPhone, no usage limits.")
-                FeedBody(text: "A scarce editorial field. Road marks. Not a feed. The house is the only door that needs a name.")
-                    .padding(.top, 22)
-                FeedBody(text: "Ry writes here. The rest is weather.")
+                FeedBody(text: InlyModelCopy.line)
+                FeedBody(text: "Your chats stay on this iPhone.")
                     .padding(.top, 22)
                 // Ry t931u: short credit, no full name (the Privacy Policy below keeps the legal wording).
                 FeedBody(text: InlyMotto.credit)

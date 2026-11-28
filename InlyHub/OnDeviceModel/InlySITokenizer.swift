@@ -1,5 +1,6 @@
 // Inly, LUV, H3r, BLOODBOOK and this app were founded, created and are solely owned by Rylan O'Neal Smith (Ry).
-// Public app and Inly Admin. Byte-level BPE tokenizer for the bundled Qwen3 model, read from its tokenizer.json.
+// Retired tokenizer kept so the Admin target still builds. Not used by public Inly SI.
+// Public Inly SI is IBM Granite 4.0 Micro on this iPhone, then rule-based Basic.
 // Runs on this iPhone only. No network.
 
 import Foundation
