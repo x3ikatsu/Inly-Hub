@@ -1,4 +1,5 @@
 import Foundation
+import os
 import PhotosUI
 import SwiftData
 import SwiftUI
@@ -269,7 +270,7 @@ final class CompanionSession {
         }
         readiness = model.readiness
         #if !INLY_ADMIN
-        InlySIEngine.log("engine \(model.backend == .rules ? "basic" : "model")")
+        InlySIEngine.log.info("engine \(self.model.backend == .rules ? "basic" : "model")")
         #endif
     }
 
