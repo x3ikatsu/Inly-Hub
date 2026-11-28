@@ -188,11 +188,11 @@ struct HubRootView: View {
         }
         #if INLY_ADMIN
         // Inly Admin only (Ry's private build): the SI · Admin chip on the home feed. Compiled out of the public app.
-        .modifier(InlyAdminOverlay(visible: model.showLogo && chat.progress < 0.02))
-        // Find on this screen (pub-screen-search). Magnifier, find bar, and the space-bar hook.
-        .modifier(ScreenSearchHost())
+        .modifier(InlyAdminOverlay(visible: model.showLogo && chat.progress < 0.02 && !AdminSearchTab.shared.isOpen))
+        // Search lives in the bottom bar. This only installs the double-space hook.
+        .modifier(AdminSearchHost())
         // Devices act as one (pub-sync-nearby, pub-sync-web): which device you're on, follow, chats, Bloodbook.
-        .modifier(InlySyncBridge(model: model, chat: chat, companion: companion, chipVisible: model.showLogo && chat.progress < 0.02))
+        .modifier(InlySyncBridge(model: model, chat: chat, companion: companion, chipVisible: model.showLogo && chat.progress < 0.02 && !AdminSearchTab.shared.isOpen))
         // Focus on me time (pub-inlysi-focus-on-me). Mini bar, intro, wrap-up.
         .modifier(FocusOnMeHost())
         // Brighter reds in the dark (pub-inlysi-adaptive-red). Color only; never layout.
@@ -800,7 +800,7 @@ private struct HomeLogoOverlay: View {
     var logoEntering: Bool
 
     var body: some View {
-        if model.showLogo || logoEntering || pull.active {
+        if showMark {
             HomeMarkView(
                 flat: pull.flat,
                 lift: pull.lift,
@@ -827,6 +827,15 @@ private struct HomeLogoOverlay: View {
             .padding(.top, InlyHeaderLayout.rowTop)
             .transition(.opacity)
         }
+    }
+
+    private var showMark: Bool {
+        guard model.showLogo || logoEntering || pull.active else { return false }
+        #if INLY_ADMIN
+        return !AdminSearchTab.shared.isOpen
+        #else
+        return true
+        #endif
     }
 }
 

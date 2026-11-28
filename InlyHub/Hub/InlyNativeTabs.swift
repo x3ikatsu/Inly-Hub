@@ -89,6 +89,8 @@ struct InlyTabShell<Content: View>: View {
             // beside the tab capsule and the field at the bottom.
             Tab("Search", systemImage: "magnifyingglass", value: AdminTabID.search, role: .search) {
                 AdminSearchScreen(ownsField: false)
+                    .searchable(text: $adminSearch.query, prompt: "Find on this screen")
+                    .searchFocused($adminSearchFocused)
                     .toolbarVisibility(hideBar ? .hidden : .visible, for: .tabBar)
                     .toolbarBackground(HubTheme.nav, for: .tabBar)
                     .toolbarBackgroundVisibility(.visible, for: .tabBar)
@@ -105,8 +107,6 @@ struct InlyTabShell<Content: View>: View {
         }
         .tint(Self.selectedTint)
         #if INLY_ADMIN
-        .searchable(text: $adminSearch.query, prompt: "Find on this screen")
-        .searchFocused($adminSearchFocused)
         .onChange(of: adminSearch.isOpen) { _, open in
             // 271079: leaving Search must drop the field's focus, or the next tab shows the field and the keyboard.
             if !open { adminSearchFocused = false }
