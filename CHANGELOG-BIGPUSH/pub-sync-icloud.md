@@ -24,7 +24,7 @@ A second transport for the same sync state, for when devices aren't on the same 
 2. In Xcode, InlyAdmin target › Signing & Capabilities › **+ iCloud** › tick CloudKit › select `iCloud.com.inly.hub.admin`. This adds the entitlements file.
 3. InlyAdmin target › Build Settings › Active Compilation Conditions (Debug and Release): add **`INLY_SYNC_ICLOUD`**.
 4. Build Inly Admin. In CloudKit Console, the `SyncEntry` record type is created on first save in Development; deploy the schema to Production before a TestFlight/Release build.
-5. Optional, for end-to-end encryption of everything: turn on Advanced Data Protection on the iPhone (Settings › your name › iCloud).
+5. The sync is already sealed on the iPhone. Advanced Data Protection is Apple's separate account setting. It is not what makes these records end-to-end encrypted, and it is not required.
 
 ## Permissions and privacy
 
@@ -35,7 +35,7 @@ A second transport for the same sync state, for when devices aren't on the same 
 
 * Not exercised against CloudKit yet (no container). Typechecked with and without `INLY_SYNC_ICLOUD` in the full Admin module.
 * Fetch is polling (60 s) rather than push subscriptions; fine for v1, a `CKDatabaseSubscription` is the follow-up.
-* Without Advanced Data Protection, Apple holds the keys for `encryptedValues`.
+* The sync key is in iCloud Keychain. Apple stores ciphertext in `encryptedValues`, with or without Advanced Data Protection.
 
 ## How to test
 
@@ -49,7 +49,7 @@ A second transport for the same sync state, for when devices aren't on the same 
 * New `InlyAdmin/InlyAdmin/InlyAdmin.entitlements`: the public app's two entitlements (HealthKit, Sign in with Apple) plus `com.apple.developer.icloud-services = [CloudKit]`, `com.apple.developer.icloud-container-identifiers = [iCloud.com.inly.hub.admin]` and `com.apple.developer.weatherkit = true` (pub-inlysi-live-picture / pub-her-living-worlds). No `aps-environment`: v1 polls every 60 s and uses no CloudKit subscriptions; add it together with the `CKDatabaseSubscription` follow-up.
 * `InlyAdmin.xcodeproj` › InlyAdmin target, Debug and Release: `CODE_SIGN_ENTITLEMENTS` changed from `../InlyHub/InlyHub.entitlements` to `InlyAdmin/InlyAdmin.entitlements` (so the Admin capabilities never leak into the public app), and `INLY_SYNC_ICLOUD` added to Active Compilation Conditions. The widget extension is unchanged.
 * Safety copy of every file touched: `ios/.safety-icloud-weatherkit-20261117-200119/`.
-* The switch is still opt-in and off by default: `icloudOn` reads `UserDefaults.bool(inlySync.icloud)` (false when unset), and with the flag `InlySyncCloud.available = true`, so the Devices › iCloud toggle is enabled and its footer switches to the "iCloud is off unless you turn it on…" copy. No CloudKit call happens until the switch is turned on.
+* The switch defaults to on: `icloudOn` is true when `inlySync.icloud` has never been set (`InlySyncService`). Turning it off stops new uploads. An earlier note in this file said the switch was off by default. That was the 17 Nov state, before Ry set the default to on.
 
 **Team:** `PSX3PDT778` ("Rylan Smith"). Xcode's cached preference still labels it "Personal Team", but the profiles it issues now last one year and include Sign in with Apple, WeatherKit and iCloud, which a free team can't get, so it is the paid team.
 

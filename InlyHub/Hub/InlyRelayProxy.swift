@@ -1,21 +1,21 @@
 // Inly, LUV, H3r, BLOODBOOK and this app were founded, created and are solely owned by Rylan O'Neal Smith (Ry).
-// GB-48 (Ry, 26 Nov 2026): the Hub side of Inly's rotating privacy relay. Purpose: privacy only. Outside services
-// see an Inly relay instead of the person's own IP address. It is never used to get around a platform's checks:
-// the exit changes only on Inly Admin's fixed schedule (every 6 hours), never because a request failed or was
-// refused, and a failure never moves traffic to another exit, only back to a direct connection.
+// Not active. No relays are running, and nothing calls the session below yet. Apple Maps, Shazam, Sign in with
+// Apple, and Apple Music open their own connections and would not be routed through this even after a relay exists.
 //
-// How it works
-//  - iOS 17+ Network framework ProxyConfiguration (SOCKS5 or HTTP CONNECT) on the one URLSession every outbound Hub
-//    request already uses (InlyNetwork.data). Nothing else in the Hub opens connections.
-//  - Config-driven. The relays (Inly's own, on the Mind PC) are not up yet, so with no config the Hub goes direct,
-//    exactly as before. Config comes from Application Support/InlyRelay/relay.json (delivered later by Inly Admin /
-//    Mind) or the app's Info.plist key `InlyRelay`. A relay key, when the relays need one, lives in the Keychain
-//    (service com.inly.relay, account = exit host); it is never logged or written to the config.
+// Design, for when Inly's own relays exist. Purpose: privacy only. It is never used to get around a platform's checks:
+// the exit would change only on Inly Admin's fixed schedule (every 6 hours), never because a request failed or was
+// refused, and a failure would only fall back to a direct connection.
+//
+// How it would work
+//  - iOS 17+ Network framework ProxyConfiguration (SOCKS5 or HTTP CONNECT) on InlyNetwork.data(for:), which has no
+//    callers today. Other Hub code does not use this session.
+//  - Config-driven. With no config the Hub goes direct. Config would come from Application Support/InlyRelay/relay.json
+//    or the Info.plist key `InlyRelay`. A relay key, if one is ever needed, lives in the Keychain
+//    (service com.inly.relay, account = exit host) and is never logged.
 //  - Exit = floor((now - epoch) / rotation) mod exits.count; rotation is 6 h unless Admin sets otherwise.
-//  - Graceful fallback: if the relay can't be reached, the request is retried once directly and the relay rests for
-//    5 minutes. People never see an error because a relay is down.
-//  - Every route decision goes through InlyShield.check(.relayRoute(...)) (one security step).
-//  - New users are on automatically (enrolled at first launch). Existing installs keep going direct for now.
+//  - If a relay can't be reached, the request is retried once directly and the relay rests for 5 minutes.
+//  - Every route decision goes through InlyShield.check(.relayRoute(...)).
+//  - Enrolment can mark a new install as willing. That does not route traffic while no relay is configured.
 
 import Foundation
 import Network

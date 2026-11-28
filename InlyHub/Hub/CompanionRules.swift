@@ -230,7 +230,7 @@ enum CompanionRules: Sendable {
             return InlySIVoiceKnowledge.loadedAnswer
         case .about:
             return fill(pick([
-                "Inly is a private space on this iPhone, built around human desire, the mind, and the divine. Two houses: LUV, which is fashion, and H3r, which is horror, including Bloodbook. Nothing leaves the device.",
+                "Inly is a private space on this iPhone, built around human desire, the mind, and the divine. Two houses: LUV, which is fashion, and H3r, which is horror, including Bloodbook. Your chats and journal stay on this iPhone. Maps, Shazam, Sign in with Apple, and Apple Music send something to Apple only if you turn them on.",
                 "A field on this iPhone. LUV is the fashion house. H3r is the horror house, and Bloodbook lives there. I stay with you here; I don't go to the cloud.",
                 "Inly is the room on this iPhone where you can check in. LUV and H3r are the two houses. I am Inly SI, and I stay on the phone.",
             ], seed: seed, avoid: avoid), name: name, health: health)

@@ -49,7 +49,7 @@ later from `QUEUE.md`.
 | pub-sheet-grabber | Every sheet (Settings, Profile, Memories, Sessions, Future Self, Voice) shows exactly one grabber, in both apps |
 | pub-her-living-art | Bloodbook and RR art draws live; Deeper zooms in, Enough eases out; only the image is affected; no main-thread stalls |
 | pub-screen-search | Admin: double space on an empty field opens find; normal typing, double space between words and the period shortcut never do; magnifier opens it with the keyboard down; next/previous move between matches |
-| pub-sync-nearby / pub-sync-icloud / pub-sync-web | Devices screen shows; iCloud off by default; web is local only (no public address) |
+| pub-sync-nearby / pub-sync-icloud / pub-sync-web | Devices screen shows; iCloud on by default, sealed on the iPhone with or without Advanced Data Protection; web is local only (no public address) |
 | pub-inlysi-live-picture | Off by default; each source has its own switch; sources and confidence shown; "set a focus" works |
 | pub-her-living-worlds | World chips show; reports carry confidence; leaving works |
 | pub-her-look-around | Admin: Drag / Motion switch persists; only the artwork moves (layout frames identical); fresh world per visit and identical world for the same `-inlyWorldSeed`; Deeper pins faint then stronger, tap or hold in the middle finds one, light haptic, report with source and reliability and Believe/Doubt, "N of M found"; Deeper 2 adds less reliable pins; Enough hides them; lightning glitch (`-inlyGlitchNow YES`): one pale flash at most, tear, new location, unfound pins lost, Inly SI line captioned; never during the first-run intro; Reduce Motion: fade, no flash, subtle Motion; RR look-around without pins; seeds and events in InlySICore |

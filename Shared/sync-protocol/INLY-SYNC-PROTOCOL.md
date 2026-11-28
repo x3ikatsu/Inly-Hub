@@ -173,12 +173,17 @@ Unknown `t` values are ignored (forward compatibility). Every message carries `v
 Screens for `nav.focus.screen`: `home`, `si`, `bloodbook`, `rr`, `goals`, `settings`, `other`.
 Deleting a chat writes tombstones for `si.chat.<id>` and its messages; receivers back up before deleting.
 
-## 9. iCloud (optional, off by default)
+## 9. iCloud (Admin, on by default)
 
 Same entries, stored as CloudKit records in the user's **private** database, zone `InlySync`, record type
-`SyncEntry`, record name = key, with `v` and `s` in `encryptedValues` (end-to-end encrypted with the user's iCloud
-keys when Advanced Data Protection is on; encrypted at rest otherwise). Merge rule identical to section 2. Built
-behind the `INLY_SYNC_ICLOUD` compile flag because the CloudKit container needs Ry's paid developer account.
+`SyncEntry`. The record name is a keyed hash of the field key. The whole entry is sealed on the iPhone with
+ChaCha20-Poly1305 under a 256-bit key kept in the Keychain and shared only between that person's own devices
+through iCloud Keychain. The sealed box is what CloudKit stores in `encryptedValues`. Apple stores ciphertext
+only, with or without Advanced Data Protection. There is no Recovery Key yet. The merge rule is the same as
+section 2. This is the Admin container. The public Hub does not use it.
+
+The compile flag `INLY_SYNC_ICLOUD` exists because the CloudKit container needs a paid developer account. When
+the flag is on, the Devices switch defaults to on. Turning it off stops new uploads.
 
 ## 10. Versioning
 

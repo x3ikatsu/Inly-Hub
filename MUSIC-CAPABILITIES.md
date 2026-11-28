@@ -6,7 +6,7 @@
 | Saving playlists (`MusicLibrary.createPlaylist`) | Sync Library on, Apple Music subscriber | Expected to work; unverified | Same |
 | MusicKit catalog / Apple Music API (not used) | MusicKit App Service on the App ID | n/a | Only if we ever add catalog search |
 | Mic mode (AVAudioEngine tap, in-memory) | `NSMicrophoneUsageDescription` | Works | Works |
-| ShazamKit **Shazam catalog** (`SHSession()`, worldwide) | ShazamKit App Service on the App ID + network | Opt-in switch built (Ry approved 16 Nov: fingerprint only); expected to fail to match without the App Service, so it falls back to nothing (no error to the user) | Enable ShazamKit under the App ID’s App Services, then test on device |
+| ShazamKit **Shazam catalog** (`SHSession()`, worldwide) | ShazamKit App Service on the App ID + network | Opt-in, off until turned on. A fingerprint is built on the iPhone and sent to Apple. The recording is not sent. The App Store nutrition label must say that fingerprint goes to Apple. It is not an on-device-only match. | Enable ShazamKit under the App ID’s App Services, then test on device |
 | ShazamKit **custom catalog** (`SHSession(catalog:)`) | A bundled `InlyLocalSongs.shazamcatalog` | Works on-device once a catalog is bundled (switch hidden until then) | Same |
 
 Isolation: the app defaults to MainActor. Every framework callback in this feature is nonisolated

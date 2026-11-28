@@ -27,7 +27,7 @@ Every opt-in path goes through `InlyNetwork`:
 
 | Path | Purpose shown | Host (typical) | Opt-in |
 |---|---|---|---|
-| iCloud sync | Syncing to iCloud | icloud.com | The iCloud switch, off by default |
+| iCloud sync | Syncing to iCloud | icloud.com | The iCloud switch, on by default. The record is sealed on the iPhone with or without Advanced Data Protection. |
 | Sign in with Apple | Signing in with Apple / Checking Sign in with Apple | appleid.apple.com | The person taps Sign in with Apple |
 | Shazam (worldwide catalog only) | Identifying this song | shazam.apple.com | The worldwide Shazam opt-in. A bundled local catalog stays on this iPhone and is not logged. |
 | Apple Maps / Calm map | Getting directions / Looking up a place | maps.apple.com | The Apple Maps switch |
