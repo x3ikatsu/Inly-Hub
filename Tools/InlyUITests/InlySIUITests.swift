@@ -577,6 +577,10 @@ final class InlySIUITests: XCTestCase {
     }
 
     /// After a find on Home, LUV does not keep the search field, and LUV's own text is findable.
+    func testAdminSearchFindsScreenTextThenLuv() {
+        testAdminSearchThenLuv()
+    }
+
     func testAdminSearchThenLuv() {
         let app = searchLaunch()
         sleep(4)
