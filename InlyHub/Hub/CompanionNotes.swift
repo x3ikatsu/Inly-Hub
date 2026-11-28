@@ -99,7 +99,7 @@ enum NoteKeeper {
     }
 
     static func exportAll(in context: ModelContext) -> [InlyBackupMemory] {
-        fetched(in: context).map { InlyBackupMemory(id: $0.id.uuidString, text: $0.text, forgottenAt: $0.forgottenAt) }
+        fetched(in: context).map { InlyBackupMemory(id: $0.id.uuidString, text: $0.text, forgottenAt: $0.forgottenAt, kind: $0.kindRaw) }
     }
 
     static func restore(_ note: CompanionNote, in context: ModelContext) {

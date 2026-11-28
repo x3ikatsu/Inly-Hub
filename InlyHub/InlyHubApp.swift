@@ -67,6 +67,7 @@ struct InlyHubApp: App {
             .preferredColorScheme(.dark)
             #if !INLY_ADMIN
             .inlyPrivacyCurtain(enabled: lock.unlocked)
+            .modifier(InlyBackupSheets())
             #endif
             .onChange(of: scenePhase, initial: true) { _, phase in
                 lock.scenePhaseChanged(phase)
@@ -82,6 +83,7 @@ struct InlyHubApp: App {
                         let context = InlyStore.container.mainContext
                         InlyForgottenPurge.run(in: context)
                         await InlyHubBackup.restoreIfNeeded(in: context)
+                        InlyBackupUI.shared.refresh()
                     }
                 }
                 #endif

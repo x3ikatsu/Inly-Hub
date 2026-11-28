@@ -6,6 +6,8 @@
 	<true/>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>InlyHubCloudBackup</key>
+	<false/>
 	<key>InlyMinimumSupportedBuild</key>
 	<integer>271044</integer>
 	<key>NSAppleMusicUsageDescription</key>

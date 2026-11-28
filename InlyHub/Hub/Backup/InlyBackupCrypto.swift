@@ -5,49 +5,89 @@ import CryptoKit
 import Foundation
 
 nonisolated struct InlyBackupSnapshot: Codable, Equatable, Sendable {
+    static let formatVersion = 2
+    var formatVersion: Int = InlyBackupSnapshot.formatVersion
     var revision: Int
     var savedAt: Date
-    var journal: [String]
+    var journal: [InlyBackupJournal]
     var chats: [InlyBackupChat]
     var memories: [InlyBackupMemory]
-    var sealedPrefs: Data
+    var learned: [InlyBackupMemory]
+    /// Preferences opened on this iPhone, then sealed inside the backup. Empty when they could not be opened.
+    var prefs: [InlyPrefBlob]
+}
+
+nonisolated struct InlyBackupJournal: Codable, Equatable, Sendable {
+    var text: String
+    var date: Date
+    var source: String
+}
+
+nonisolated struct InlyBackupLine: Codable, Equatable, Sendable {
+    var role: String
+    var text: String
+    var date: Date
 }
 
 nonisolated struct InlyBackupChat: Codable, Equatable, Sendable {
     var title: String
-    var lines: [String]
+    var startedAt: Date
+    var lines: [InlyBackupLine]
 }
 
 nonisolated struct InlyBackupMemory: Codable, Equatable, Sendable {
     var id: String
     var text: String
     var forgottenAt: Date?
+    var kind: String? = nil
+}
+
+nonisolated struct InlyPrefBlob: Codable, Equatable, Sendable {
+    var name: String
+    var bytes: Data
 }
 
 nonisolated enum InlyBackupCrypto {
-    static let recordStem = "hub-backup"
+    /// One record in the person's private database. The name does not depend on the backup key.
+    static let recordName = "inly-hub-backup"
+    /// Crockford base32. 32 symbols, so a 5-bit index is always in range.
+    static let recoverySymbols = Array("0123456789ABCDEFGHJKMNPQRSTVWXYZ")
 
     static func boxKey(_ key: SymmetricKey) -> SymmetricKey {
-        HKDF<SHA256>.deriveKey(inputKeyMaterial: key, info: Data("inly.hub.backup.box.v1".utf8), outputByteCount: 32)
+        HKDF<SHA256>.deriveKey(inputKeyMaterial: key, info: Data("inly.hub.backup.box.v2".utf8), outputByteCount: 32)
     }
 
-    static func recordName(key: SymmetricKey) -> String {
-        let nameKey = HKDF<SHA256>.deriveKey(inputKeyMaterial: key, info: Data("inly.hub.backup.name.v1".utf8), outputByteCount: 32)
-        let mac = HMAC<SHA256>.authenticationCode(for: Data(recordStem.utf8), using: nameKey)
-        return "hb-" + Data(mac).prefix(20).map { String(format: "%02x", $0) }.joined()
+    static func aad(revision: Int) -> Data {
+        var data = Data("inly.hub.backup.aad.v2".utf8)
+        var rev = Int64(revision).bigEndian
+        withUnsafeBytes(of: &rev) { data.append(contentsOf: $0) }
+        data.append(contentsOf: Data(recordName.utf8))
+        return data
+    }
+
+    static func nextRevision(highWater: Int, now: Int) -> Int { max(highWater + 1, now) }
+
+    static func accepts(revision: Int, highWater: Int) -> Bool { revision >= highWater }
+
+    static func shouldUpload(localEmpty: Bool, serverHasRecord: Bool) -> Bool {
+        !(localEmpty && serverHasRecord)
+    }
+
+    static func mayUpload(enabled: Bool, noticeSeen: Bool, pendingDelete: Bool) -> Bool {
+        enabled && noticeSeen && !pendingDelete
     }
 
     static func seal(_ snapshot: InlyBackupSnapshot, key: SymmetricKey) -> Data? {
         guard let plain = try? JSONEncoder().encode(snapshot) else { return nil }
-        let name = recordName(key: key)
-        return try? ChaChaPoly.seal(plain, using: boxKey(key), authenticating: Data(name.utf8)).combined
+        return try? ChaChaPoly.seal(plain, using: boxKey(key), authenticating: aad(revision: snapshot.revision)).combined
     }
 
-    static func open(_ box: Data, key: SymmetricKey) -> InlyBackupSnapshot? {
-        let name = recordName(key: key)
+    static func open(_ box: Data, key: SymmetricKey, revision: Int) -> InlyBackupSnapshot? {
         guard let sealed = try? ChaChaPoly.SealedBox(combined: box),
-              let plain = try? ChaChaPoly.open(sealed, using: boxKey(key), authenticating: Data(name.utf8)) else { return nil }
-        return try? JSONDecoder().decode(InlyBackupSnapshot.self, from: plain)
+              let plain = try? ChaChaPoly.open(sealed, using: boxKey(key), authenticating: aad(revision: revision)),
+              let snapshot = try? JSONDecoder().decode(InlyBackupSnapshot.self, from: plain),
+              snapshot.revision == revision else { return nil }
+        return snapshot
     }
 
     static func wrapBackupKey(_ backup: SymmetricKey, recovery: SymmetricKey) -> Data? {
@@ -68,35 +108,65 @@ nonisolated enum InlyBackupCrypto {
 
     static func displayRecoveryKey(_ key: SymmetricKey) -> String {
         let raw = key.withUnsafeBytes { Data($0) }
-        let alphabet = Array("ABCDEFGHJKLMNPQRSTUVWXYZ234567")
-        var bits = 0
-        var value = 0
-        var out = ""
-        for byte in raw {
-            value = (value << 8) | Int(byte)
-            bits += 8
-            while bits >= 5 {
-                out.append(alphabet[(value >> (bits - 5)) & 31])
-                bits -= 5
-            }
-        }
-        if bits > 0 { out.append(alphabet[(value << (5 - bits)) & 31]) }
-        return stride(from: 0, to: out.count, by: 4).map { i in
-            let start = out.index(out.startIndex, offsetBy: i)
-            let end = out.index(start, offsetBy: min(4, out.distance(from: start, to: out.endIndex)))
-            return String(out[start..<end])
+        let body = encodeBase32(raw) + String(recoverySymbols[checksum(raw)])
+        return stride(from: 0, to: body.count, by: 4).map { i in
+            let start = body.index(body.startIndex, offsetBy: i)
+            let end = body.index(start, offsetBy: min(4, body.distance(from: start, to: body.endIndex)))
+            return String(body[start..<end])
         }.joined(separator: " ")
     }
 
     static func recoveryKey(from display: String) -> SymmetricKey? {
-        let alphabet = Array("ABCDEFGHJKLMNPQRSTUVWXYZ234567")
-        let cleaned = display.uppercased().filter { alphabet.contains($0) }
-        guard !cleaned.isEmpty else { return nil }
+        let cleaned = Array(normalizeRecovery(display))
+        guard cleaned.count >= 2 else { return nil }
+        let check = cleaned.last
+        let payload = String(cleaned.dropLast())
+        guard let raw = decodeBase32(payload), raw.count >= 32 else { return nil }
+        let key = Data(raw.prefix(32))
+        guard recoverySymbols[checksum(key)] == check else { return nil }
+        return SymmetricKey(data: key)
+    }
+
+    static func encodeBase32(_ data: Data) -> String {
+        var bits = 0
+        var value = 0
+        var out = ""
+        for byte in data {
+            value = (value << 8) | Int(byte)
+            bits += 8
+            while bits >= 5 {
+                out.append(recoverySymbols[(value >> (bits - 5)) & 31])
+                bits -= 5
+            }
+        }
+        if bits > 0 { out.append(recoverySymbols[(value << (5 - bits)) & 31]) }
+        return out
+    }
+
+    static func checksum(_ data: Data) -> Int {
+        Int(SHA256.hash(data: data).first ?? 0) & 31
+    }
+
+    private static func normalizeRecovery(_ display: String) -> String {
+        var out = ""
+        for ch in display.uppercased() {
+            switch ch {
+            case "I", "L": out.append("1")
+            case "O": out.append("0")
+            case " ", "-": continue
+            default:
+                if recoverySymbols.contains(ch) { out.append(ch) }
+            }
+        }
+        return out
+    }
+
+    private static func decodeBase32(_ text: String) -> Data? {
         var bits = 0
         var value = 0
         var raw = Data()
-        for ch in cleaned {
-            guard let index = alphabet.firstIndex(of: ch) else { return nil }
+        for ch in text {
+            guard let index = recoverySymbols.firstIndex(of: ch) else { return nil }
             value = (value << 5) | index
             bits += 5
             if bits >= 8 {
@@ -104,8 +174,71 @@ nonisolated enum InlyBackupCrypto {
                 bits -= 8
             }
         }
-        guard raw.count >= 32 else { return nil }
-        return SymmetricKey(data: raw.prefix(32))
+        return raw
+    }
+}
+
+nonisolated enum InlyBackupDecisions {
+    enum Read: Equatable { case found, notFound, failed }
+    enum KeyPlan: Equatable { case useExisting, createNew, retryLater }
+    enum StorePlan: Equatable { case add, update, abort }
+    enum EnclavePurpose: Equatable { case wrap, unwrap }
+    enum EnclavePlan: Equatable { case useExisting, create, leaveAlone }
+    enum RestoreMark: Equatable { case restored, confirmedNone, notReady }
+    enum SwitchEvent: Equatable { case userOn, userOff, confirmOff, cancelOff }
+    struct SwitchState: Equatable { var on: Bool; var asking: Bool; var deleting: Bool }
+
+    static func keyPlan(_ read: Read) -> KeyPlan {
+        switch read {
+        case .found: return .useExisting
+        case .notFound: return .createNew
+        case .failed: return .retryLater
+        }
+    }
+
+    static func storePlan(_ read: Read) -> StorePlan {
+        switch read {
+        case .found: return .update
+        case .notFound: return .add
+        case .failed: return .abort
+        }
+    }
+
+    static func enclavePlan(_ read: Read, purpose: EnclavePurpose) -> EnclavePlan {
+        switch (purpose, read) {
+        case (.unwrap, .found): return .useExisting
+        case (.unwrap, _): return .leaveAlone
+        case (.wrap, .found): return .useExisting
+        case (.wrap, .notFound): return .create
+        case (.wrap, .failed): return .leaveAlone
+        }
+    }
+
+    static func markRestoreTried(_ mark: RestoreMark) -> Bool {
+        switch mark {
+        case .restored, .confirmedNone: return true
+        case .notReady: return false
+        }
+    }
+
+    static func reduceSwitch(_ state: SwitchState, _ event: SwitchEvent) -> SwitchState {
+        switch event {
+        case .userOn: return SwitchState(on: true, asking: false, deleting: false)
+        case .userOff: return SwitchState(on: true, asking: true, deleting: false)
+        case .confirmOff: return SwitchState(on: false, asking: false, deleting: true)
+        case .cancelOff: return SwitchState(on: true, asking: false, deleting: false)
+        }
+    }
+}
+
+enum InlyKeyWipe {
+    /// Zeroes the caller's buffer. Returns true only when those same bytes are now zero.
+    static func wipe(_ bytes: inout [UInt8]) -> Bool {
+        guard !bytes.isEmpty else { return false }
+        for index in bytes.indices { bytes[index] = 0 }
+        let cleared = bytes.allSatisfy { $0 == 0 }
+        bytes.removeAll()
+        return cleared
     }
 }
 
@@ -120,6 +253,10 @@ nonisolated enum InlyForgotten {
     static func isExpired(forgottenAt: Date?, now: Date) -> Bool {
         guard let forgottenAt else { return false }
         return now.timeIntervalSince(forgottenAt) >= window
+    }
+
+    static func includeInBackup(forgottenAt: Date?, now: Date) -> Bool {
+        !isExpired(forgottenAt: forgottenAt, now: now)
     }
 }
 
@@ -143,8 +280,12 @@ nonisolated enum InlyKeyWrap {
     static func unwrap(_ wrapped: InlyWrappedKey, using privateKey: P256.KeyAgreement.PrivateKey) -> Data? {
         guard let ephemeral = try? P256.KeyAgreement.PublicKey(x963Representation: wrapped.ephemeralPublic),
               let shared = try? privateKey.sharedSecretFromKeyAgreement(with: ephemeral) else { return nil }
+        return open(ciphertext: wrapped.ciphertext, shared: shared)
+    }
+
+    static func open(ciphertext: Data, shared: SharedSecret) -> Data? {
         let kek = shared.hkdfDerivedSymmetricKey(using: SHA256.self, salt: salt, sharedInfo: info, outputByteCount: 32)
-        guard let box = try? AES.GCM.SealedBox(combined: wrapped.ciphertext) else { return nil }
+        guard let box = try? AES.GCM.SealedBox(combined: ciphertext) else { return nil }
         return try? AES.GCM.open(box, using: kek)
     }
 }
