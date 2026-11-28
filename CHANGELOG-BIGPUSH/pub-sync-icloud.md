@@ -70,7 +70,7 @@ Xcode did refresh the App ID's profile (created 8:02 PM ET): it already has iClo
 
 **State in PublicUpdateStore:** still `held` (it moves to `awaiting-confirm` only when the device build signs with the entitlement). Hold reason updated to the portal step.
 
-**Test note:** the rigorous runner builds with `CODE_SIGNING_ALLOWED=NO`, so the simulator app has no iCloud entitlement; turning the iCloud switch on there makes `CKContainer(identifier:)` raise. Simulator runs check only that the switch is enabled and off by default and never flip it; the on/off round trip is a device check once the container exists.
+**Test note:** the rigorous runner builds with `CODE_SIGNING_ALLOWED=NO`, so the simulator app has no iCloud entitlement; turning the iCloud switch on there makes `CKContainer(identifier:)` raise. Simulator runs check only that the switch is enabled. It is on by default on a fresh install. Do not flip it in that unsigned simulator build. The on/off round trip is a device check once the container exists.
 
 ## Retry — 8:13 PM ET, Nov 17 2026
 

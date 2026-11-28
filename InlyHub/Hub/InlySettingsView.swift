@@ -201,7 +201,7 @@ struct InlySettingsView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This permanently erases your chats, History, journal, profile, learning notes, memory notes, Future Self entries, and app preferences stored by Inly Hub on this iPhone. The encrypted iCloud copy is deleted too, and it is not replaced with an empty one. If iCloud cannot confirm that, Settings says the copy is still there. It cannot be undone. It does not delete data in the Health app.")
+            Text("This permanently erases your chats, History, journal, profile, learning notes, memory notes, Future Self entries, and app preferences stored by Inly Hub on this iPhone. That erase on this iPhone is immediate. The encrypted iCloud copy is deleted too, and it is not replaced with an empty one. If iCloud cannot confirm that, Settings says the copy is still there. It cannot be undone. It does not delete data in the Health app.")
         }
         .confirmationDialog("Clear the current chat?", isPresented: $confirmClearChat, titleVisibility: .visible) {
             Button("Clear chat", role: .destructive) {
@@ -729,7 +729,7 @@ struct InlySettingsView: View {
                 backupSwitch = InlyBackupDecisions.reduceSwitch(backupSwitch, .cancelOff)
             }
         } message: {
-            Text("The encrypted copy in your iCloud is deleted after iCloud confirms. What is on this iPhone stays here.")
+            Text("Inly deletes the encrypted copy after iCloud confirms, and shows Deleting until then. If iCloud cannot confirm, Settings says the copy is still there. What is on this iPhone stays here.")
         }
         .confirmationDialog("Replace the Recovery Key?", isPresented: $confirmReplaceKey, titleVisibility: .visible) {
             Button("Show a new key") {
@@ -744,8 +744,8 @@ struct InlySettingsView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text(InlyHubBackup.hasRecoveryWrap
-                 ? "This replaces the Recovery Key you wrote down before. The old one will not open the copy."
-                 : "Write the key down. It is shown only once.")
+                 ? "This replaces the Recovery Key you wrote down before. The old one will not open the copy. The copy can still be opened with iCloud Keychain. It is lost only if you lose both."
+                 : "Write the key down. It is shown only once. The copy can be opened with iCloud Keychain, or with this key. It is lost only if you lose both.")
         }
         .sheet(isPresented: $showRecovery, onDismiss: { recoveryWords = "" }) {
             RecoveryKeySheet(words: recoveryWords) { showRecovery = false }

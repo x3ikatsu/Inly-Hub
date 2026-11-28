@@ -790,7 +790,7 @@ private struct MoreCoach: View {
         #if INLY_ADMIN
         legacy
         #else
-        CoachChrome(kicker: "On this iPhone", bodyText: "Your chats and journal stay on this iPhone.") {
+        CoachChrome(kicker: "On this iPhone", bodyText: "Your chats and journal stay on this iPhone. An encrypted copy can be kept in your iCloud unless you turn it off.") {
             CalmOnPhoneStage()
         } dock: {
             EmptyView()
