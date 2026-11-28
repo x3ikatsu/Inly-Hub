@@ -52,7 +52,8 @@ public final class BBSIFeedEngine {
     /// Fired for Stay, Deeper and Enough, with the session depth *before* Deeper increments it.
     /// The host (Bloodbook) records these into BBRsi, the on-device book.
     @ObservationIgnored public var onChoice: ((_ depth: Int, _ act: BBSIAct) -> Void)?
-    /// Bloodbook depth 0...2. Deeper raises it by one, capped at 2. Recovers from a kept Stay.
+    /// Bloodbook depth. Admin: 0...2, Deeper raises it by one, capped at 2. Public (GB-33): no cap.
+    /// Recovers from a kept Stay.
     public private(set) var depth: Int = 0
     /// Living artwork camera + ink. Eased toward Stay / Deeper / Enough.
     @ObservationIgnored public var living = LivingArtLook.State()
@@ -94,6 +95,9 @@ public final class BBSIFeedEngine {
         depth = Self.depth(in: timeline)
         if resumed, depth > 0 {
             living.snap(depth: depth, act: .stay)
+            #if !INLY_ADMIN
+            living.snapDeep(depth: depth, seed: timeline.params.seed)
+            #endif
         }
     }
 
@@ -115,6 +119,17 @@ public final class BBSIFeedEngine {
             living.glitchSeed = c.glitchSeed
             living.flash = c.flash
         }
+        #if !INLY_ADMIN
+        if let look = look360 {
+            look.tick(dt: Float(dt))
+            let b = look.basis
+            living.view360 = true
+            living.camRight = b.right
+            living.camUp = b.up
+            living.camForward = b.forward
+            living.lookSpeed = look.speed
+        }
+        #endif
         living.tick(dt: Float(dt), reduceMotion: reduceMotion, paused: livingPaused)
         let stepDt = 1.0 / Double(BBSISim.stepRate)
         switch mode {
@@ -203,13 +218,14 @@ public final class BBSIFeedEngine {
         persistIfStayed()
     }
 
-    /// Deeper: go one layer in, up to depth 2. Logs a `.deeper` event so Stay and
+    /// Deeper: go one layer in (Admin: up to depth 2; public: no limit, GB-33). Logs a `.deeper` event so Stay and
     /// Enough replay the harder sky. Returns true when depth actually rose, so
     /// the view can play the cut (whoosh + swipe) — not when already at 2.
     @discardableResult
     public func deeper() -> Bool {
         guard mode == .forward else { return false }
         let from = depth
+        #if INLY_ADMIN
         let next = min(2, from + 1)
         timeline.inject(.deeper, x: Float(next))
         depth = next
@@ -217,13 +233,37 @@ public final class BBSIFeedEngine {
         living.choose(depth: next, act: .deeper, reduceMotion: reduceMotion)
         onChoice?(from, .deeper)
         return next > from
+        #else
+        // GB-33: no cap. Every press goes one level further in (camera flight, lens punch, ink, cut, sound,
+        // a harder sky); every 30...50 presses it zooms through into a new dimension. The sim reads the
+        // logged depth with its own min(x, 2), so the weather kick per press stays the same size.
+        let next = from + 1
+        timeline.inject(.deeper, x: Float(next))
+        depth = next
+        sound?.cue(.deeper)
+        lastDeeperJumped = living.deeper(depth: next, seed: params.seed, reduceMotion: reduceMotion)
+        onChoice?(from, .deeper)
+        return true
+        #endif
     }
+
+    #if !INLY_ADMIN
+    /// GB-33 360: the phone-as-a-window camera. Nil keeps the old fixed framing.
+    @ObservationIgnored public var look360: BBSILook360?
+    /// GB-33: true when the last Deeper crossed into a new dimension.
+    @ObservationIgnored public private(set) var lastDeeperJumped = false
+    /// The world you are in (0 = this session's own sky).
+    public var dimension: Int { living.jump >= 0 ? living.pendingDimension : living.dimension }
+    #endif
 
     /// Enough: unravel from now back to the first frame over 6-10 minutes.
     public func enough() {
         guard mode == .forward else { return }
         onChoice?(depth, .enough)
         living.choose(depth: 0, act: .enough, reduceMotion: reduceMotion)
+        #if !INLY_ADMIN
+        living.returnHome(reduceMotion: reduceMotion)
+        #endif
         unravelFrom = timeline.seconds
         unravelDuration = BBSIStretch.duration(forSpent: unravelFrom)
         unravelElapsed = 0

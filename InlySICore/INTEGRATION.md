@@ -15,7 +15,7 @@ Admin glue lives in `ios/InlyAdmin/InlyAdmin/SICore/`:
 
 | Feature | Core id | How | Writes | Reads |
 |---|---|---|---|---|
-| Engine order (Apple Intelligence → MLX Qwen3 → Basic) | `si.engine` | Pull from `AdminEngineDiagnostics.shared.turns` | `engine.answered` (engine, route, ms) | — |
+| Engine order (public: IBM Granite 4.0 Micro on device, then rule-based Basic; Apple's model is Admin only) | `si.engine` | Pull from `AdminEngineDiagnostics.shared.turns` | `engine.answered` (engine, route, ms) | — |
 | "I'm unsure" gate | `si.unsure-gate` | Pull, same source | `gate.unsure`, `gate.answered`. Crisis and racism routes are skipped entirely. | — |
 | Inly SI chat | `si.chat` | **Push (consumer):** `CompanionSession.prepareContext` → `InlySICoreRuntime.chatKnown` under `#if INLY_ADMIN` | via sessions | memory, goals, music, usage + (if shared) location, calendar, story, voice |
 | Memory notes | `si.memory-notes` | Pull from `MemoryNoteStore`; `reconcile` forgets deleted notes; `focus:` notes left to Focus on me | facts, user-confirmed, syncable | — |

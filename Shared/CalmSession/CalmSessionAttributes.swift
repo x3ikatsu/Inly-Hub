@@ -82,16 +82,13 @@ enum InlyPaletteResolver {
 /// Shaded toward black (RGB mixed with #000): lower value, hue and saturation held.
 /// Do not make these "darker" by lowering opacity or mixing toward grey.
 enum InlyPalette {
-    /// Primary crimson. Old #C1121F, mixed 28% black.
-    static let baseMark = Color(red: 139 / 255, green: 13 / 255, blue: 22 / 255)
-    /// Wide glow / bloom. Old #6E0810, mixed 30% black.
-    static let baseDeep = Color(red: 77 / 255, green: 6 / 255, blue: 11 / 255)
-    /// Caret and compact accents. Old #FF2D2D, mixed 30% black.
-    static let baseCaret = Color(red: 179 / 255, green: 32 / 255, blue: 32 / 255)
-    /// Hot filament along a stroke. Old #FF9E9E was washed; this is a saturated ember, then shaded.
-    static let baseHot = Color(red: 199 / 255, green: 56 / 255, blue: 56 / 255)
-    /// Crossing highlight. Still luminous, a touch deeper than #FFF0F0.
-    static let baseCore = Color(red: 255 / 255, green: 227 / 255, blue: 224 / 255)
+    /// The only red, #690008. Glow and accent. Opacity carries depth; no second red.
+    static let baseMark = Color(red: 105.0 / 255.0, green: 0, blue: 8.0 / 255.0)
+    static let baseDeep = Color(red: 105.0 / 255.0, green: 0, blue: 8.0 / 255.0)
+    static let baseCaret = Color(red: 105.0 / 255.0, green: 0, blue: 8.0 / 255.0)
+    static let baseHot = Color(red: 105.0 / 255.0, green: 0, blue: 8.0 / 255.0)
+    /// Highlight on a glow. White, not a second red.
+    static let baseCore = Color.white
 
     static var mark: Color { InlyPaletteResolver.resolved("mark", base: baseMark) }
     static var deep: Color { InlyPaletteResolver.resolved("deep", base: baseDeep) }

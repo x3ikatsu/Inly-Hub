@@ -11,6 +11,16 @@ struct CalmBreathingView: View {
     @State private var showSound = false
 
     var body: some View {
+        #if INLY_ADMIN
+        legacyBody
+        #else
+        // 271074 (Ry 3:20 AM): black, the official logo breathing with soft #690008 light, no words, Core Haptics,
+        // End as an icon. Admin keeps `legacyBody` unchanged.
+        CalmBreathScreen(onEnd: onEnd)
+        #endif
+    }
+
+    private var legacyBody: some View {
         ZStack {
             Color.black.ignoresSafeArea()
             VStack(spacing: 28) {
@@ -18,11 +28,21 @@ struct CalmBreathingView: View {
                 BreathingLogoIndicator(session: session, reduceMotion: reduceMotion, beatGlow: music.consent.calmFollowsMusic ? music.glow : 0)
                     .frame(width: 240, height: 240)
                     .frame(maxWidth: .infinity)
+                #if INLY_ADMIN
                 Text(session.phase.label)
                     .font(.inly(15, weight: .medium))
                     .tracking(1.4)
                     .textCase(.uppercase)
                     .foregroundStyle(HubTheme.muted)
+                #else
+                // 271059: no small grey HOLD/EXHALE tag. The logo shows the phase; this is a plain, readable guide.
+                Text(Self.guide(session.phase))
+                    .font(.inly(22, weight: .semibold))
+                    .foregroundStyle(Color.white.opacity(0.94))
+                    .contentTransition(.opacity)
+                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.45), value: session.phase)
+                    .accessibilityIdentifier("calm.guide")
+                #endif
                 if CalmWhisperScript.speaks(in: session.kind) {
                     VStack(spacing: 10) {
                         CalmWhisperWave(speaking: session.isSpeaking, reduceMotion: reduceMotion)
@@ -45,9 +65,15 @@ struct CalmBreathingView: View {
                 }
                 Text(timerInterval: session.sessionRange, countsDown: true)
                     .monospacedDigit()
+                    #if INLY_ADMIN
                     .font(.inly(15, weight: .medium))
                     .foregroundStyle(Color.white.opacity(0.7))
+                    #else
+                    .font(.system(size: 20, weight: .medium, design: .rounded))   // 271059: readable (was 15 pt at 70%)
+                    .foregroundStyle(Color.white.opacity(0.88))
+                    #endif
                     .multilineTextAlignment(.center)
+                    .accessibilityLabel("Time left")
                 Button {
                     session.end()
                     onEnd()
@@ -98,6 +124,17 @@ struct CalmBreathingView: View {
 }
 
 /// The Inly mark fills, swells and dims with the breath. Reduce Motion keeps scale still and uses fill + opacity only.
+extension CalmBreathingView {
+    /// Sentence-case guide under the logo (public).
+    static func guide(_ phase: CalmBreathPhase) -> String {
+        switch phase {
+        case .inhale: return "Breathe in"
+        case .hold: return "Stay with it"
+        case .exhale: return "Breathe out"
+        }
+    }
+}
+
 struct BreathingLogoIndicator: View {
     var session: CalmSession
     var reduceMotion: Bool
@@ -112,13 +149,37 @@ struct BreathingLogoIndicator: View {
             let span = max(0.1, end.timeIntervalSince(start))
             let progress = min(1, max(0, now.timeIntervalSince(start) / span))
             let values = Self.look(phase: session.phase, progress: progress, now: now, reduceMotion: reduceMotion)
+            #if INLY_ADMIN
             Canvas { ctx, size in
                 InlyNeonMark.drawBreathing(&ctx, in: size, fill: values.fill, glow: min(1.25, values.glow + CGFloat(beatGlow) * 1.6), pulse: values.pulse)
             }
             .opacity(values.opacity)
             .scaleEffect(reduceMotion ? 1 : values.pulse)
+            #else
+            // 271059: the heavy, crisp logo. In: swells (0.9 -> 1.06) and brightens while crimson fills out from the
+            // crossing. Hold: full, pulsing softly. Out: crimson drains back to the crossing as it dims and settles.
+            let v = Self.heavyLook(phase: session.phase, progress: progress, now: now, reduceMotion: reduceMotion)
+            Canvas { ctx, size in
+                InlyNeonMark.drawBreathingHeavy(&ctx, in: size, fill: v.fill, light: min(1, v.light + CGFloat(beatGlow)))
+            }
+            .opacity(v.opacity)
+            .scaleEffect(reduceMotion ? 1 : v.scale)
+            #endif
         }
         .accessibilityLabel("Breathing indicator, \(session.phase.label)")
+    }
+
+    static func heavyLook(phase: CalmBreathPhase, progress p: CGFloat, now: Date, reduceMotion: Bool) -> (fill: CGFloat, light: CGFloat, scale: CGFloat, opacity: CGFloat) {
+        let e = p * p * (3 - 2 * p)   // ease in-out
+        switch phase {
+        case .inhale:
+            return (e, 0.25 + 0.75 * e, 0.9 + 0.16 * e, 0.78 + 0.22 * e)
+        case .hold:
+            let wave = reduceMotion ? 0 : CGFloat(0.5 + 0.5 * sin(now.timeIntervalSinceReferenceDate * 2 * .pi / 2))
+            return (1, 0.8 + 0.2 * wave, 1.06 + 0.015 * wave, 1)
+        case .exhale:
+            return (1 - e, 1 - 0.85 * e, 1.06 - 0.16 * e, 1 - 0.22 * e)
+        }
     }
 
     private static func look(phase: CalmBreathPhase, progress: CGFloat, now: Date, reduceMotion: Bool) -> (fill: CGFloat, glow: CGFloat, pulse: CGFloat, opacity: CGFloat) {

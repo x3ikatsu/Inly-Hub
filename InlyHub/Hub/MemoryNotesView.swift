@@ -5,6 +5,8 @@ import SwiftUI
 
 /// Settings: "What I remember". Confirm-only notes the companion keeps, with source and a 60-day stale flag.
 struct MemoryNotesView: View {
+    /// settings-native: pushed inside Settings (native back + title) instead of closing Settings for a sheet.
+    var embedded: Bool = false
     var onClose: () -> Void
     @Environment(\.modelContext) private var context
     @State private var notes: [MemoryNote] = []
@@ -12,8 +14,38 @@ struct MemoryNotesView: View {
     @State private var draft = ""
 
     var body: some View {
+        #if !INLY_ADMIN
+        // 271059: one Memory screen in the public app (InlyMemoryView.swift).
+        InlyMemoryView(embedded: embedded, onClose: onClose)
+        #else
+        adminBody
+        #endif
+    }
+
+    @ViewBuilder
+    private var adminBody: some View {
+        if embedded {
+            content
+                .navigationTitle("What I remember")
+                .navigationBarTitleDisplayMode(.large)
+        } else {
+            NavigationStack {
+                content
+                    .navigationTitle("What I remember")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarLeading) {
+                            Button(action: onClose) { Label("Close", systemImage: "xmark").labelStyle(.iconOnly) }
+                                .accessibilityLabel("Close")
+                        }
+                    }
+            }
+            .preferredColorScheme(.dark)
+        }
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 0) {
-            header
             if notes.isEmpty {
                 Text("Nothing here yet. When something is worth keeping, Inly will ask before it remembers it. Everything stays on this iPhone.")
                     .font(.inly(15))
@@ -28,15 +60,19 @@ struct MemoryNotesView: View {
                         row(note)
                     }
                 }
-                .listStyle(.plain)
+                .listStyle(.insetGrouped)
                 .scrollContentBackground(.hidden)
             }
         }
-        .background(HubTheme.bg.ignoresSafeArea())
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(InlySettingsView.page.ignoresSafeArea())
         .preferredColorScheme(.dark)
         .onAppear { reload() }
         .alert("Edit note", isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
             TextField("Note", text: $draft)
+                        #if !INLY_ADMIN
+                        .inlySensitiveInput()
+                        #endif
             Button("Save") {
                 if let note = editing {
                     MemoryNoteStore.update(note, text: draft, in: context)
@@ -112,9 +148,8 @@ struct MemoryNotesView: View {
             .buttonStyle(.plain)
         }
         .padding(.vertical, 8)
-        .listRowInsets(EdgeInsets(top: 8, leading: 28, bottom: 8, trailing: 18))
-        .listRowBackground(Color.clear)
-        .listRowSeparatorTint(.white.opacity(0.08))
+        .listRowBackground(InlySettingsView.card)
+        .listRowSeparatorTint(InlySettingsView.divider)
     }
 
     private func reload() {

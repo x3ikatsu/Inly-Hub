@@ -129,7 +129,7 @@ final class BugWatchRuntime {
         apply(action, kind: kind)
         let line = BugWatchEngine.notice(for: action, kind: kind) ?? ""
         if let context {
-            context.insert(BugEvent(kind: kind.rawValue, mitigation: action.rawValue, notice: line, detail: BugWatchEngine.redact(detail), fixed: action != .none))
+            context.insert(BugEvent(kind: kind.rawValue, mitigation: action.rawValue, notice: line, detail: InlyShield.redact(detail), fixed: action != .none))
             prune(in: context)
             _ = BugWatchSave.commit(context)
         }
@@ -145,7 +145,7 @@ final class BugWatchRuntime {
                 build: Self.buildNumber,
                 device: Self.deviceName,
                 os: Self.osName,
-                logs: [BugWatchEngine.redact(detail)],
+                logs: [InlyShield.redact(detail)],
                 mitigation: action,
                 notice: line
             )
@@ -226,7 +226,7 @@ final class BugWatchRuntime {
     }
 
     static var buildNumber: String {
-        (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String) ?? "271044"
+        (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String) ?? BugWatchEngine.bundleBuild
     }
 
     static var deviceName: String {
@@ -263,7 +263,7 @@ nonisolated final class BugWatchMetricSink: NSObject, MXMetricManagerSubscriber 
             return "metric hang-histogram \(hangs)"
         }
         Task { @MainActor in
-            let summary = raw.map { BugWatchEngine.redact($0) }.joined(separator: "; ")
+            let summary = raw.map { InlyShield.redact($0) }.joined(separator: "; ")
             BugWatchRuntime.shared.capture(kind: .metricKit, detail: summary.isEmpty ? "metric payload" : summary, mitigate: false)
         }
     }
@@ -325,7 +325,7 @@ struct BugWatchView: View {
                             Text(event.fixed ? (event.notice.isEmpty ? "Caught and fixed" : event.notice) : "Logged")
                                 .font(.inly(16, weight: .medium))
                                 .foregroundStyle(HubTheme.fg)
-                            Text("\(event.kind) · \(event.date.formatted(date: .abbreviated, time: .shortened))")
+                            Text("\(BugWatchEngine.plainKind(event.kind)) · \(event.date.formatted(date: .abbreviated, time: .shortened))")
                                 .font(.inly(13))
                                 .foregroundStyle(HubTheme.muted)
                         }
@@ -347,7 +347,7 @@ struct BugWatchView: View {
                             Text(report.title)
                                 .font(.inly(16, weight: .medium))
                                 .foregroundStyle(HubTheme.fg)
-                            Text("\(report.kind) · \(report.date.formatted(date: .abbreviated, time: .shortened))")
+                            Text("\(BugWatchEngine.plainKind(report.kind)) · \(report.date.formatted(date: .abbreviated, time: .shortened))")
                                 .font(.inly(13))
                                 .foregroundStyle(HubTheme.muted)
                             if shareOn {

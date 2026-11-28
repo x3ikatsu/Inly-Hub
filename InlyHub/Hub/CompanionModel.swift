@@ -55,7 +55,7 @@ enum CompanionReadiness: Equatable {
 }
 
 
-/// Which on-device backend is answering. Foundation Models is preferred when ready.
+/// Which on-device backend is answering. Public chat uses the bundled model, then Basic. Apple's model is Admin only.
 enum CompanionBackend: Equatable, Sendable {
     case appleIntelligence
     case rules
@@ -63,20 +63,30 @@ enum CompanionBackend: Equatable, Sendable {
     case mlx
 
     var label: String {
+        #if INLY_ADMIN
         switch self {
         case .appleIntelligence: return "On-device (Apple Intelligence)"
         case .rules: return "On-device (basic)"
         case .mlx: return "On-device (Inly SI model)"
         }
+        #else
+        // 271059 (Ry pt993u: "with devices like mine, on-device and basic is basically the same, combine them"):
+        // one mode in the public app. The low-memory fallback is an internal detail of On-device, never a label.
+        return "On-device"
+        #endif
     }
 
     /// Short line shown inside the companion header pill.
     var shortMode: String {
+        #if INLY_ADMIN
         switch self {
         case .appleIntelligence: return "On-device"
         case .rules: return "Basic"
         case .mlx: return "On-device"
         }
+        #else
+        return "Granite · on device"
+        #endif
     }
 
     var usesAppleIntelligence: Bool { self == .appleIntelligence }
@@ -105,7 +115,7 @@ enum CompanionFailure {
     case other
 }
 
-/// The seam for backends. Apple's on-device model today; an MLX Qwen3.5-2B backend can conform later.
+/// The seam for backends. Public Inly SI is IBM Granite 4.0 Micro on this iPhone, then rule-based Basic. Apple's model is Admin only.
 @MainActor
 protocol CompanionModel: AnyObject {
     var readiness: CompanionReadiness { get }
@@ -214,7 +224,7 @@ enum CompanionPersona {
 }
 
 
-/// Picks Foundation Models when it is ready, otherwise the on-device rule companion.
+/// Public: IBM Granite 4.0 Micro when its sources are on the phone, otherwise rule-based Basic. Apple's model is Admin only.
 enum CompanionModels {
     @MainActor
     static func make() -> any CompanionModel {
@@ -224,8 +234,12 @@ enum CompanionModels {
         if force == "rules" { return RuleCompanion() }
         #endif
         if BugWatchRuntime.prefersBasicMode { return RuleCompanion() }
+        #if INLY_ADMIN
         let apple = AppleCompanionModel()
         if apple.readiness.isReady { return apple }
+        #endif
+        // Public app (Ry t817u, 19 Nov 2026): Apple's model is not used for Inly SI chat at all. Dense IBM Granite 4.0
+        // Micro (bundled, Swift/MLX, layer-14 unsure probe) answers; Basic when it can't run (Simulator, low memory, heat).
         // Phones without Apple Intelligence (e.g. iPhone 14): the bundled model + unsure gate; Basic if it can't run.
         #if INLY_ADMIN
         if let mlx = AdminEngine.makeModel(appleReady: false) { return mlx }

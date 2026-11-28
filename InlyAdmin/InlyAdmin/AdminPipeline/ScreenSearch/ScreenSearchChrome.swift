@@ -56,6 +56,14 @@ final class ScreenSearchInstallController: UIViewController {
 
     private func installWindow() {
         guard searchWindow == nil else { return }
+        // 271077: reuse the session's window if the installer was rebuilt; never make a second one.
+        if let existing = ScreenSearchSession.shared.chromeWindowStrong {
+            existing.isHidden = false
+            searchWindow = existing as? ScreenSearchPassthroughWindow
+            ScreenSearchSession.shared.chromeWindow = existing
+            ScreenSearchSession.shared.trace("installer reused window")
+            return
+        }
         let scene = view.window?.windowScene
             ?? UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first
         guard let scene else { return }
@@ -68,6 +76,8 @@ final class ScreenSearchInstallController: UIViewController {
         window.isHidden = false
         searchWindow = window
         ScreenSearchSession.shared.chromeWindow = window
+        ScreenSearchSession.shared.chromeWindowStrong = window
+        ScreenSearchSession.shared.trace("installer made window")
         ScreenSearchSession.shared.ignoreView = host.view
     }
 }
@@ -94,6 +104,9 @@ private struct ScreenSearchChrome: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .ignoresSafeArea()
         .animation(reduceMotion ? .easeOut(duration: 0.15) : AdminTheme.ease, value: session.isOpen)
+        .onChange(of: session.focusTick) { _, _ in
+            if session.isOpen { findFocused = true }
+        }
         .onChange(of: session.isOpen) { _, open in
             if open {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) { findFocused = true }

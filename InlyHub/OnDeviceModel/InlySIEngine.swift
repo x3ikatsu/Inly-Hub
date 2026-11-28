@@ -1,8 +1,7 @@
 // Inly, LUV, H3r, BLOODBOOK and this app were founded, created and are solely owned by Rylan O'Neal Smith (Ry).
-// Engine choice for Inly SI, public app and Inly Admin:
-//   Foundation Models where Apple Intelligence is ready  ->  bundled Inly SI model + "I'm unsure" gate (e.g. iPhone 14)
-//   ->  Basic as the fallback: low power, heat, tight memory, the model failed to load, or the Simulator.
-// The model ships inside the app (Qwen3-1.7B 4-bit, Apache-2.0). Never downloaded; nothing leaves the phone.
+// Retired loader kept so the Admin target still builds. Not the public Inly SI engine.
+// Public Inly SI is IBM Granite 4.0 Micro on this iPhone, then rule-based Basic.
+// Those Granite sources are not in this checkout. This file must not be on the public path.
 // Crisis flow, the racism rule and the reply screen always run before and after the model (InlySIUnsureGate).
 
 import Foundation
@@ -57,7 +56,7 @@ enum InlySIEngine {
         return EngineStats(available: ok, latencyMs: 1_500, failureRate: 0, bundled: isBundled)
     }
 
-    /// Foundation Models first; the bundled model + gate when it isn't available; Basic under load or as the last resort.
+    /// Admin build only. Public Inly SI does not compile this file.
     static func pick(_ context: RouteContext) -> RouteChoice {
         let base = EngineRouter.pick(context)
         if base.engine == .foundationModels { return base }

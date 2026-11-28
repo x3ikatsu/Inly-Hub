@@ -403,6 +403,7 @@ nonisolated enum MoodPlaylist {
 
 // MARK: - Evals
 
+#if !INLY_ADMIN
 nonisolated enum MusicEvals {
     static func run(hubPath: String? = nil) -> (passed: Int, failed: Int, lines: [String]) {
         var passed = 0, failed = 0
@@ -560,3 +561,4 @@ nonisolated enum MusicEvals {
         return (passed, failed, lines)
     }
 }
+#endif

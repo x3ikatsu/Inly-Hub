@@ -41,7 +41,8 @@ struct NetworkLivePillHost: ViewModifier {
                 ending: ending?.id == entry.id,
                 endFraction: endFraction
             )
-            .padding(.top, 8)
+            // Sit just under the header row so the banner never covers the logo on Home or at the top of a chat.
+            .padding(.top, InlyHeaderLayout.rowTop + InlyHeaderLayout.markHeight + 6)
             .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
             .accessibilityIdentifier("network-live-pill")
             .onTapGesture {

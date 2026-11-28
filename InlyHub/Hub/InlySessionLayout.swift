@@ -100,6 +100,7 @@ struct InlySessionLayout: Sendable {
     var peakMessages: Double
 }
 
+#if !INLY_ADMIN
 enum InlySessionPacker: Sendable {
     static let minRadius = 5.0
     static let maxRadius = 22.0
@@ -292,7 +293,11 @@ enum InlySessionPacker: Sendable {
         if let ai = events.first(where: { $0.engine == "Apple Intelligence" }) {
             add("Apple Intelligence", ai)
         } else if let basic = events.first(where: { $0.engine == "Basic" }) {
+            #if INLY_ADMIN
             add("Basic on this iPhone", basic)
+            #else
+            add("On-device, on this iPhone", basic)   // 271059: one mode
+            #endif
         }
         return items
     }
@@ -435,3 +440,4 @@ enum InlySessionPacker: Sendable {
         return (passed, failed, lines)
     }
 }
+#endif

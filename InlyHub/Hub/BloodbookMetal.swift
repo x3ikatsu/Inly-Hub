@@ -306,10 +306,10 @@ final class BloodbookRenderer: NSObject, MTKViewDelegate {
     private static func log(_ text: String) {
         #if DEBUG
         print("Inly bloodbook: \(text)")
-        #endif
         guard let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
         let url = dir.appendingPathComponent("bloodbook-debug.txt")
         let prev = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
         try? (prev + text + "\n").write(to: url, atomically: true, encoding: .utf8)
+        #endif
     }
 }

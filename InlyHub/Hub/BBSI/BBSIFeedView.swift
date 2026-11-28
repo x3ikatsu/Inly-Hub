@@ -3,9 +3,16 @@ import SwiftUI
 import UIKit
 
 nonisolated enum BBSIPalette {
+    #if INLY_ADMIN
     static let mark = Color(red: 139 / 255, green: 13 / 255, blue: 22 / 255)
     static let deep = Color(red: 77 / 255, green: 6 / 255, blue: 11 / 255)
     static let hot = Color(red: 199 / 255, green: 56 / 255, blue: 56 / 255)
+    #else
+    // Public: Inly crimson tokens (t810u).
+    static let mark = InlyCrimson.brand
+    static let deep = InlyCrimson.brand
+    static let hot = InlyCrimson.brand
+    #endif
     static let core = Color(red: 255 / 255, green: 227 / 255, blue: 224 / 255)
 }
 
@@ -20,6 +27,11 @@ public struct BBSIFeedView: View {
     /// -1.3...1.3, in units of view width. The swipe starts off the left edge.
     @State private var cutSwipe: CGFloat = -1.3
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    #if !INLY_ADMIN
+    /// GB-33 360: the phone-as-a-window look. Drag state, and whether motion look is on (for the toggle).
+    @State private var lastDrag: CGSize = .zero
+    @State private var motionLook = false
+    #endif
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.scenePhase) private var scenePhase
     /// In-app "Reduce flashing" (also on whenever the system's Dim Flashing Lights is on).
@@ -53,14 +65,52 @@ public struct BBSIFeedView: View {
                     .accessibilityElement()
                     .accessibilityLabel("Bloodbook")
                     .accessibilityValue(feedValue)
-                    .accessibilityHint(engine.mode == .forward ? "A living sky. Double tap to send a gust of wind." : "")
+                    .accessibilityHint(engine.mode == .forward ? skyHint : "")
                     .accessibilityAddTraits(.allowsDirectInteraction)
+                    #if !INLY_ADMIN
+                    .accessibilityAction(named: "Recenter view") { engine.look360?.recenter() }
+                    .accessibilityAction(named: "Turn left") { engine.look360?.turn(by: -45) }
+                    .accessibilityAction(named: "Turn right") { engine.look360?.turn(by: 45) }
+                    .accessibilityAction(named: "Look up") { engine.look360?.tilt(by: 30) }
+                    .accessibilityAction(named: "Look down") { engine.look360?.tilt(by: -30) }
+                    .simultaneousGesture(
+                        DragGesture(minimumDistance: 6)
+                            .onChanged { g in
+                                let d = CGSize(width: g.translation.width - lastDrag.width, height: g.translation.height - lastDrag.height)
+                                lastDrag = g.translation
+                                engine.look360?.drag(dx: Float(d.width), dy: Float(d.height), width: Float(geo.size.width))
+                            }
+                            .onEnded { _ in lastDrag = .zero }
+                    )
+                    .onTapGesture(count: 2) { engine.look360?.recenter() }
+                    #endif
                     .onTapGesture(coordinateSpace: .local) { p in
                         guard geo.size.width > 0 else { return }
                         engine.touch(u: p.x / geo.size.width, v: p.y / geo.size.height, aspect: geo.size.width / max(geo.size.height, 1))
                     }
 
                 VStack(spacing: 0) {
+                    #if !INLY_ADMIN
+                    // 271074 calm H3r (houses mockup 07): the H3r mark instead of the BLOODBOOK title, a faint cloud
+                    // instead of the weather word. VoiceOver keeps "Bloodbook" and the weather.
+                    VStack(spacing: 6) {
+                        CalmHouseMark(kind: .her, size: 34, glow: 0.7)
+                            .accessibilityElement()
+                            .accessibilityLabel("Bloodbook")
+                            .accessibilityAddTraits(.isHeader)
+                        Image(systemName: "cloud")
+                            .font(.system(size: 11, weight: .regular))
+                            .foregroundStyle(BBSIPalette.core.opacity(0.32))
+                            .id(engine.weather.label)
+                            .transition(.opacity)
+                            .animation(reduceMotion ? nil : .easeInOut(duration: 1.2), value: engine.weather)
+                            .accessibilityLabel("Weather: \(engine.weather.label)")
+                    }
+                    .padding(.top, titleTop)
+                    .contextMenu {
+                        Toggle(isOn: $reduceFlashingPref) { Label("Reduce flashing", systemImage: "bolt.slash") }
+                    }
+                    #else
                     VStack(spacing: 3) {
                         Text("Bloodbook")
                             .font(Font.custom(".AppleSystemUIFont", size: 13, relativeTo: .caption).weight(.semibold))
@@ -79,18 +129,47 @@ public struct BBSIFeedView: View {
                     .contextMenu {
                         Toggle(isOn: $reduceFlashingPref) { Label("Reduce flashing", systemImage: "bolt.slash") }
                     }
+                    #endif
                     Spacer()
                     controls
                         .padding(.bottom, controlsBottom)
                 }
                 .padding(.horizontal, 24)
 
+                #if !INLY_ADMIN
+                if engine.look360?.motionAvailable == true {
+                    VStack {
+                        HStack {
+                            Spacer()
+                            Button {
+                                motionLook.toggle()
+                                engine.look360?.setMotion(motionLook)
+                            } label: {
+                                Image(systemName: motionLook ? "gyroscope" : "hand.draw")
+                                    .font(Font.custom(".AppleSystemUIFont", size: 15, relativeTo: .body).weight(.semibold))
+                                    .foregroundStyle(BBSIPalette.core.opacity(0.7))
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(Circle())
+                            }
+                            .buttonStyle(.plain)
+                            .glassEffect(.regular.tint(BBSIPalette.mark.opacity(0.22)).interactive(), in: .circle)
+                            .accessibilityLabel("Motion look")
+                            .accessibilityValue(motionLook ? "On" : "Off")
+                            .accessibilityHint("When on, turn and tilt your phone to look around the sky. When off, drag to look around.")
+                        }
+                        .padding(.top, titleTop - 4)
+                        .padding(.trailing, 16)
+                        Spacer()
+                    }
+                }
+                #endif
+
                 if cut {
                     LinearGradient(
                         colors: [
                             .clear,
                             Color(red: 1, green: 236 / 255, blue: 228 / 255).opacity(0.72),
-                            Color(red: 120 / 255, green: 8 / 255, blue: 8 / 255).opacity(0.35),
+                            BloodbookGlow.ember.opacity(0.35),
                             .clear
                         ],
                         startPoint: .leading,
@@ -116,6 +195,18 @@ public struct BBSIFeedView: View {
         .statusBarHidden(engine.mode != .forward)
         .onAppear {
             engine.reduceMotion = reduceMotion
+            #if !INLY_ADMIN
+            if engine.look360 == nil {
+                let look = BBSILook360()
+                engine.look360 = look
+                // Reduce Motion: the calmer mode starts drag-only (motion look stays one tap away).
+                look.start(calm: reduceMotion)
+                motionLook = look.motionOn
+                #if DEBUG
+                Self.installLookScript(look, engine: engine)
+                #endif
+            }
+            #endif
             engine.reduceFlashing = reduceFlashingPref || MADimFlashingLightsEnabled()
             engine.livingPaused = !isActive || ProcessInfo.processInfo.isLowPowerModeEnabled
             engine.onClosed = onClose
@@ -131,6 +222,35 @@ public struct BBSIFeedView: View {
                     if rose2 { playCut() }
                 }
             }
+            #if !INLY_ADMIN
+            // GB-33 simulator check: `-inlyDeeperAuto N` presses Deeper N times, every `-inlyDeeperEvery` seconds
+            // (default 2.5), after `-inlyDeeperDelay` seconds (default 4), and logs each press with the live fps.
+            let autoN = UserDefaults.standard.integer(forKey: "inlyDeeperAuto")
+            if autoN > 0 {
+                let every = max(UserDefaults.standard.double(forKey: "inlyDeeperEvery"), 0.3)
+                let every2 = UserDefaults.standard.object(forKey: "inlyDeeperEvery") == nil ? 2.5 : every
+                let delay = UserDefaults.standard.object(forKey: "inlyDeeperDelay") == nil ? 4 : UserDefaults.standard.double(forKey: "inlyDeeperDelay")
+                Task { @MainActor in
+                    try? await Task.sleep(for: .seconds(delay))
+                    // `-inlyDeeperPassive YES`: the same loop and log without pressing (an fps control run).
+                    let passive = UserDefaults.standard.bool(forKey: "inlyDeeperPassive")
+                    for i in 1...autoN {
+                        let rose = passive ? false : engine.deeper()
+                        if rose { playCut() }
+                        let st = engine.stats
+                        print(String(format: "GB33 press %d depth %d dim %d jumped %d cut %d fps %.1f target %d gpu %.2f lens %.3f dolly %.2f",
+                                     i, engine.depth, engine.dimension, engine.lastDeeperJumped ? 1 : 0, rose && !reduceMotion ? 1 : 0,
+                                     st.fps, st.targetFPS, st.gpuMs, engine.living.zoom, engine.living.dolly))
+                        // `-inlyDeeperHold "1,4,20"`: linger after these presses (and every jump) for clean stills.
+                        let hold = (UserDefaults.standard.string(forKey: "inlyDeeperHold") ?? "").split(separator: ",").compactMap { Int($0) }
+                        let linger = hold.contains(i) || (engine.lastDeeperJumped && !hold.isEmpty) ? 8.0 : 0
+                        try? await Task.sleep(for: .seconds((engine.lastDeeperJumped ? max(every2, 3.0) : every2) + linger))
+                    }
+                    let st = engine.stats
+                    print(String(format: "GB33 done depth %d dim %d fps %.1f target %d gpu %.2f", engine.depth, engine.dimension, st.fps, st.targetFPS, st.gpuMs))
+                }
+            }
+            #endif
             #endif
         }
         .onChange(of: isActive) { _, active in
@@ -157,6 +277,10 @@ public struct BBSIFeedView: View {
             }
         }
         .onDisappear {
+            #if !INLY_ADMIN
+            engine.look360?.stop()
+            engine.look360 = nil
+            #endif
             engine.persistIfStayed()
             engine.sound?.stop()
         }
@@ -168,11 +292,86 @@ public struct BBSIFeedView: View {
         }
     }
 
+    private var skyHint: String {
+        #if INLY_ADMIN
+        "A living sky. Double tap to send a gust of wind."
+        #else
+        "A living sky all around you. Turn or tilt your phone, or drag, to look around. Double tap to look ahead again. Tap to send a gust of wind."
+        #endif
+    }
+
+    #if !INLY_ADMIN && DEBUG
+    /// Simulator checks (no gyro there). `-inlyLookSweep S`: a full 360 turn then up 60 and down 60, every S seconds.
+    /// `-inlyLookTour "0:0,90:0,180:0,270:0,0:60,0:-60"`: hold each yaw:pitch (degrees) for `-inlyLookHold` s (6).
+    /// Both start after `-inlyLookDelay` s (6) and log "GB33 look ..." with the live fps.
+    static func installLookScript(_ look: BBSILook360, engine: BBSIFeedEngine) {
+        let d = UserDefaults.standard
+        let delay = d.object(forKey: "inlyLookDelay") == nil ? 6.0 : d.double(forKey: "inlyLookDelay")
+        let rad = Float.pi / 180
+        if d.double(forKey: "inlyLookSweep") > 0 {
+            let S = d.double(forKey: "inlyLookSweep")
+            look.scripted = { t in
+                guard t > delay else { return SIMD2(0, BBSILook360.basePitch) }
+                let x = (t - delay).truncatingRemainder(dividingBy: S) / S
+                if x < 0.6 { return SIMD2(Float(x / 0.6) * 360 * rad, BBSILook360.basePitch) }
+                let y = (x - 0.6) / 0.4   // 0 -> +60 -> -60 -> 0
+                let p = y < 0.25 ? y / 0.25 * 60 : (y < 0.75 ? 60 - (y - 0.25) / 0.5 * 120 : -60 + (y - 0.75) / 0.25 * 60)
+                return SIMD2(0, Float(p) * rad)
+            }
+        } else if let tour = d.string(forKey: "inlyLookTour") {
+            let stops: [SIMD2<Float>] = tour.split(separator: ",").compactMap {
+                let v = $0.split(separator: ":").compactMap { Float($0) }
+                return v.count == 2 ? SIMD2(v[0] * rad, v[1] * rad) : nil
+            }
+            let hold = d.object(forKey: "inlyLookHold") == nil ? 6.0 : d.double(forKey: "inlyLookHold")
+            guard !stops.isEmpty else { return }
+            look.scripted = { t in
+                guard t > delay else { return SIMD2(0, BBSILook360.basePitch) }
+                let i = min(Int((t - delay) / hold), stops.count - 1)
+                return stops[i]
+            }
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(delay + 0.2))
+                for (i, s) in stops.enumerated() {
+                    try? await Task.sleep(for: .seconds(hold * 0.6))
+                    let st = engine.stats
+                    print(String(format: "GB33 look %d yaw %.0f pitch %.0f fps %.1f target %d", i, s.x / rad, s.y / rad, st.fps, st.targetFPS))
+                    try? await Task.sleep(for: .seconds(hold * 0.4))
+                }
+            }
+            return
+        } else { return }
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(delay))
+            while engine.look360 === look {
+                try? await Task.sleep(for: .seconds(1))
+                let st = engine.stats
+                print(String(format: "GB33 sweep yaw %.0f pitch %.0f fps %.1f target %d", look.yaw / rad, look.pitch / rad, st.fps, st.targetFPS))
+            }
+        }
+    }
+    #endif
+
+    private var deeperHint: String {
+        #if INLY_ADMIN
+        engine.depth >= 2
+            ? "Already at the deepest layer. Another Deeper hardens the sky again, without going further."
+            : "Takes the sky one layer deeper, up to two times. The camera eases into the artwork, and finer ink and grain resolve as you go."
+        #else
+        "Takes the sky one layer deeper, as many times as you like. The camera flies into the artwork and finer ink resolves. Every few dozen layers it carries you through into a new world."
+        #endif
+    }
+
     private var feedValue: String {
         switch engine.mode {
         case .forward:
             var v = "\(engine.weather.label). " + (engine.stayed ? "Kept for next time" : "A new sky for this session")
+            #if INLY_ADMIN
             if engine.depth > 0 { v += ". Depth \(engine.depth) of 2" }
+            #else
+            if engine.depth > 0 { v += ". Depth \(engine.depth)" + (engine.dimension > 0 ? ", world \(engine.dimension + 1)" : "") }
+            if let look = engine.look360 { v += ". " + look.spokenHeading.prefix(1).uppercased() + look.spokenHeading.dropFirst() }
+            #endif
             return v
         case .unraveling: return "Unraveling, \(clock(engine.remaining)) left"
         case .resting, .closed: return "Back at the first frame"
@@ -180,6 +379,90 @@ public struct BBSIFeedView: View {
     }
 
     @ViewBuilder private var controls: some View {
+        #if INLY_ADMIN
+        legacyControls
+        #else
+        calmControls
+        #endif
+    }
+
+    #if !INLY_ADMIN
+    /// 271074 calm Bloodbook controls: round glass icons (same glyphs), no words on screen. VoiceOver keeps every
+    /// label and hint; Stay announces "Kept…" instead of showing it. Stay adds a soft double pulse.
+    @ViewBuilder private var calmControls: some View {
+        switch engine.mode {
+        case .forward:
+            GlassEffectContainer(spacing: 18) {
+                HStack(spacing: 18) {
+                    iconButton(engine.stayed ? "Staying" : "Stay", icon: engine.stayed ? "pin.fill" : "pin", lit: engine.stayed,
+                               hint: "Keeps this exact moment, picture and sound, for the next time you open Bloodbook.") {
+                        haptic()
+                        engine.stay()
+                        CalmHaptics.orb(1)
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) { CalmHaptics.orb(2) }
+                        UIAccessibility.post(notification: .announcement, argument: "Kept. It'll be right here next time.")
+                        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.9)) { stayNote = true }
+                        Task {
+                            try? await Task.sleep(for: .seconds(1.2))
+                            stayNote = false
+                        }
+                    }
+                    iconButton("Deeper", icon: "square.3.layers.3d", lit: false, hint: deeperHint) {
+                        haptic()
+                        let rose = engine.deeper()
+                        if rose { playCut() }
+                    }
+                    iconButton("Enough", icon: "hourglass.bottomhalf.filled", lit: false,
+                               hint: "Slowly unwinds this session's weather back to its first sky over about \(Int(BBSIStretch.duration(forSpent: engine.seconds) / 60)) minutes. The camera eases back out and the ink settles.") {
+                        haptic()
+                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.6)) { engine.enough() }
+                    }
+                }
+            }
+        case .unraveling:
+            VStack(spacing: 14) {
+                Text(clock(engine.remaining))
+                    .font(.system(size: 22, weight: .light, design: .rounded).monospacedDigit())
+                    .foregroundStyle(BBSIPalette.core.opacity(0.78))
+                    .accessibilityLabel("Unraveling, \(clock(engine.remaining)) left")
+                Button { confirmStop = true } label: {
+                    Image(systemName: "xmark")
+                        .font(Font.custom(".AppleSystemUIFont", size: 15, relativeTo: .subheadline).weight(.semibold))
+                        .foregroundStyle(BBSIPalette.core.opacity(0.8))
+                        .frame(width: 44, height: 44)
+                }
+                .buttonStyle(.plain)
+                .glassEffect(.regular.tint(BBSIPalette.deep.opacity(0.35)).interactive(), in: .circle)
+                .accessibilityLabel("Stop unraveling")
+            }
+            .transition(.opacity)
+        case .resting, .closed:
+            Image(systemName: "arrow.counterclockwise")
+                .font(.system(size: 14))
+                .foregroundStyle(BBSIPalette.core.opacity(0.45))
+                .accessibilityLabel("Back to the beginning")
+                .transition(.opacity)
+        }
+    }
+
+    private func iconButton(_ title: String, icon: String, lit: Bool, hint: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundStyle(BBSIPalette.core)
+                .frame(width: 54, height: 54)
+                .background(Circle().fill(BBSIPalette.mark.opacity(lit ? 0.85 : 0)))
+                .shadow(color: BBSIPalette.mark.opacity(lit ? 0.9 : 0), radius: lit ? 12 : 0)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .glassEffect(.regular.tint(BBSIPalette.mark.opacity(0.28)).interactive(), in: .circle)
+        .accessibilityLabel(title)
+        .accessibilityHint(hint)
+    }
+    #endif
+
+    @ViewBuilder private var legacyControls: some View {
         switch engine.mode {
         case .forward:
             VStack(spacing: 12) {
@@ -204,9 +487,7 @@ public struct BBSIFeedView: View {
                             }
                         }
                         glassButton("Deeper", icon: "square.3.layers.3d",
-                                    hint: engine.depth >= 2
-                                    ? "Already at the deepest layer. Another Deeper hardens the sky again, without going further."
-                                    : "Takes the sky one layer deeper, up to two times. The camera eases into the artwork, and finer ink and grain resolve as you go.") {
+                                    hint: deeperHint) {
                             haptic()
                             let rose = engine.deeper()
                             if rose { playCut() }
@@ -286,6 +567,9 @@ public struct BBSIFeedView: View {
                                 s.fps, s.targetFPS, s.gpuMs, s.sceneScale, s.step))
                     Text("seed \(String(engine.params.seed))")
                         .textSelection(.enabled)
+                    #if !INLY_ADMIN
+                    Text(String(format: "depth %d  world %d  lens %.2f  fly %.1f km", engine.depth, engine.dimension, engine.living.zoom, engine.living.dolly))
+                    #endif
                 }
                 .font(.system(size: 10, design: .monospaced))
                 .foregroundStyle(.white.opacity(0.75))

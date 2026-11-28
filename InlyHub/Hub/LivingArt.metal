@@ -6,9 +6,16 @@
 #include <SwiftUI/SwiftUI_Metal.h>
 using namespace metal;
 
+#ifdef INLY_PUBLIC
+// Public InlyHub: Inly crimson #690008 and its same-hue members (t810u). INLY_PUBLIC is set only in InlyHub.xcodeproj.
+constant half3 DEEP = half3(105.0h, 0.0h, 8.0h) / 255.0h;
+constant half3 CRIM = half3(105.0h, 0.0h, 8.0h) / 255.0h;
+constant half3 HOT  = half3(105.0h, 0.0h, 8.0h) / 255.0h;
+#else
 constant half3 DEEP = half3(77.0h, 6.0h, 11.0h) / 255.0h;
 constant half3 CRIM = half3(139.0h, 13.0h, 22.0h) / 255.0h;
 constant half3 HOT  = half3(199.0h, 56.0h, 56.0h) / 255.0h;
+#endif
 constant half3 CORE = half3(255.0h, 227.0h, 224.0h) / 255.0h;
 
 static float hash21(float2 p) {

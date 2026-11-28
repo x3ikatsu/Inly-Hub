@@ -361,8 +361,60 @@ public struct RelayHealth: Codable, Sendable, Hashable {
     }
 }
 
+// MARK: push to the public app (Ry, 22 Nov 2026)
+// "you tell me the new builds pass testing, i tell you to push it to the admin side, i confirm the update;
+//  Inly Admin pushes it to the public app." After Face ID, Inly Admin signs a confirm for exactly one item with the
+// pairing key and sends it to the Mac relay over the local, encrypted session. The relay checks the signature and
+// that the item is a reviewed public build, then installs that build on this iPhone. Nothing is uploaded.
+
+public struct PublishConfirm: Codable, Sendable, Hashable {
+    public var itemId: String
+    public var publicBuild: String
+    public var deviceId: String
+    public var confirmedAt: Int64      // unix seconds, signed as text
+    public var nonce: Data             // 16 random bytes
+    public var tag: Data               // HMAC-SHA256(pairing key, domain | item | build | device | time | nonce)
+
+    public static let domain = Data("inlyadmin/publish/v1".utf8)
+
+    public static func signature(key: Data, itemId: String, publicBuild: String, deviceId: String,
+                                 confirmedAt: Int64, nonce: Data) -> Data {
+        AdminWire.hmac(key: key, [domain, Data(itemId.utf8), Data(publicBuild.utf8), Data(deviceId.utf8),
+                                  Data(String(confirmedAt).utf8), nonce])
+    }
+
+    public static func make(key: Data, itemId: String, publicBuild: String, deviceId: String,
+                            now: Date = Date()) -> PublishConfirm {
+        let t = Int64(now.timeIntervalSince1970)
+        let n = AdminWire.random(16)
+        return PublishConfirm(itemId: itemId, publicBuild: publicBuild, deviceId: deviceId, confirmedAt: t, nonce: n,
+                              tag: signature(key: key, itemId: itemId, publicBuild: publicBuild, deviceId: deviceId,
+                                             confirmedAt: t, nonce: n))
+    }
+
+    /// Constant-time check of the tag against the pairing key.
+    public func verifies(key: Data) -> Bool {
+        nonce.count == 16 && AdminWire.same(tag, Self.signature(key: key, itemId: itemId, publicBuild: publicBuild,
+                                                                deviceId: deviceId, confirmedAt: confirmedAt, nonce: nonce))
+    }
+}
+
+public struct PublishStatus: Codable, Sendable, Hashable {
+    public var itemId: String
+    public var publicBuild: String
+    public var state: String           // queued, building, installing, installed, failed
+    public var detail: String
+    public var installedBuild: String?
+    public var updatedAt: Date
+    public init(itemId: String, publicBuild: String, state: String, detail: String, installedBuild: String? = nil,
+                updatedAt: Date = Date()) {
+        self.itemId = itemId; self.publicBuild = publicBuild; self.state = state; self.detail = detail
+        self.installedBuild = installedBuild; self.updatedAt = updatedAt
+    }
+}
+
 public struct AdminMessage: Codable, Sendable {
-    public var type: String   // auth, authok, request, ack, status, preview, decision, list, ping, enqueue, goal, goal-edit, run-tonight, goals, queue, health, testfeed, testreport, testshot, testframe, doctor, doctor-report, teaching, teaching-report
+    public var type: String   // auth, authok, request, ack, status, preview, decision, list, ping, enqueue, goal, goal-edit, run-tonight, goals, queue, health, testfeed, testreport, testshot, testframe, doctor, doctor-report, teaching, teaching-report, wellbeing, wellbeing-report, publish, publish-list, publish-status
     public var request: ChangeRequest?
     public var preview: Preview?
     public var status: StatusUpdate?
@@ -383,8 +435,15 @@ public struct AdminMessage: Codable, Sendable {
     /// Types: doctor (phone → Mac, request a run), doctor-report (Mac → phone).
     public var doctorReport: Data?
     /// Inly SI teaching (Ry, 18 Nov 2026): read-only JSON bundles from the Mac. Optional, so older peers ignore them.
-    /// Types: teaching / teaching-report (scorecard, cases, lessons, exams).
+    /// Types: teaching / teaching-report (scorecard, cases, lessons, exams), wellbeing / wellbeing-report (private check).
     public var teachingReport: Data?
+    public var wellbeingReport: Data?
+    /// Push to the public app (22 Nov 2026). Optional, so older peers ignore them.
+    /// publish (phone → Mac): one signed confirm. publish-list (phone → Mac): ask for every push status.
+    /// publish-status (Mac → phone): statuses, plus the item ids the Mac holds a reviewed, not-yet-installed build for.
+    public var publish: PublishConfirm?
+    public var publishStatuses: [PublishStatus]?
+    public var publishOffers: [String]?
     public init(type: String) { self.type = type }
 }
 

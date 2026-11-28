@@ -36,6 +36,7 @@ struct AsphaltPlate: View {
     }
 }
 
+#if !INLY_ADMIN
 struct FeedFigure: View {
     var id: FigureID
     var onOpen: (FigureID) -> Void
@@ -58,6 +59,7 @@ struct FeedFigure: View {
         .accessibilityLabel("Expand image")
     }
 }
+#endif
 
 struct FigureLightbox: View {
     var id: FigureID

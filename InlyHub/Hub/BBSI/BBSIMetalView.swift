@@ -50,6 +50,12 @@ final class BBSIRenderer: NSObject, MTKViewDelegate {
     private var lastThermalCheck: CFTimeInterval = 0
     private var thermal: ProcessInfo.ThermalState = .nominal
     private let gpuMs = OSAllocatedUnfairLock(initialState: 0.0)
+    #if !INLY_ADMIN
+    /// Volumetric sky tier (0 best). Two slow seconds step down; six fast ones step back up.
+    private var volTier = 0
+    private var slowSeconds = 0
+    private var fastSeconds = 0
+    #endif
 
     init(engine: BBSIFeedEngine) { self.engine = engine }
 
@@ -113,6 +119,11 @@ final class BBSIRenderer: NSObject, MTKViewDelegate {
         }
         let enhanced = engine.mode != .forward
         var q = BBSIQuality.pick(pro: pro, enhanced: enhanced, thermal: thermal)
+        #if !INLY_ADMIN
+        let vol = BBSIVolumetric.quality(base: q, pro: pro, enhanced: enhanced, tier: volTier, thermal: thermal, nativeScale: view.window?.screen.nativeScale ?? 2)
+        q = vol.0
+        gpu.volSteps = vol.1
+        #endif
         if lowPower { q.fps = min(q.fps, 24) }
         if q != quality || view.drawableSize.width < 2 { quality = q; apply(view) }
 
@@ -134,6 +145,19 @@ final class BBSIRenderer: NSObject, MTKViewDelegate {
             frames = 0
             windowStart = now
             engine.record(fps: fps, gpuMs: gpuMs.withLock { $0 }, quality: quality)
+            #if !INLY_ADMIN
+            let ms = gpuMs.withLock { $0 }
+            let budget = 1000.0 / Double(max(quality.fps, 1)) * 0.8
+            if ms > budget || fps < Double(quality.fps) * 0.85 {
+                slowSeconds += 1; fastSeconds = 0
+            } else if ms < budget * 0.45 {
+                fastSeconds += 1; slowSeconds = 0
+            } else {
+                slowSeconds = 0; fastSeconds = 0
+            }
+            if slowSeconds >= 2, volTier < BBSIVolumetric.maxTier { volTier += 1; slowSeconds = 0 }
+            if fastSeconds >= 6, volTier > 0 { volTier -= 1; fastSeconds = 0 }
+            #endif
         }
     }
 }

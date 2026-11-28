@@ -33,11 +33,29 @@ nonisolated enum MetalWarmup {
         guard !already else { return }
         DispatchQueue.global(qos: .userInitiated).async {
             let t0 = CACurrentMediaTime()
-            _ = fieldPipeline()
+            #if !INLY_ADMIN
+            _ = fieldPipeline()   // intro field: the Inly Admin build has no intro field, so it skips this compile
+            #endif
             _ = bloodbookPipeline()
             let ms = (CACurrentMediaTime() - t0) * 1000
             LaunchClock.mark(String(format: "metal prewarm done %.0f", ms))
         }
+        #if !INLY_ADMIN
+        // Public Bloodbook sky: start its off-main compile and noise bake during the splash, so opening
+        // the feed adopts a ready pipeline instead of waiting (cold compile is seconds in the simulator).
+        #if DEBUG
+        // Launch A/B only: `-inlyBBNoPrewarm YES` leaves the sky to warm when the feed opens.
+        let skip = UserDefaults.standard.bool(forKey: "inlyBBNoPrewarm")
+        #else
+        let skip = false
+        #endif
+        if !skip {
+            Task { @MainActor in
+                await BBSIGPU.warm()
+                LaunchClock.mark("bbsi sky ready")
+            }
+        }
+        #endif
     }
 
     static func fieldPipeline() -> Warm? {

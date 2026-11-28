@@ -443,10 +443,14 @@ enum AdminProactiveRuntime {
     static let tidyTaskId = "com.inly.admin.memoryTidy"
 
     static func install() {
-        BGTaskScheduler.shared.register(forTaskWithIdentifier: tidyTaskId, using: nil) { task in
+        // 271077: the launch handler used to run on BGTaskScheduler's own queue while this closure
+        // is MainActor-isolated (the target's default), so Swift's isolation check killed the app
+        // (SIGTRAP) the moment iOS woke it for the nightly task. Run it on the main queue.
+        BGTaskScheduler.shared.register(forTaskWithIdentifier: tidyTaskId, using: .main) { task in
             guard let task = task as? BGProcessingTask else { return }
-            task.expirationHandler = {
-                task.setTaskCompleted(success: false)
+            task.expirationHandler = { @Sendable in
+                nonisolated(unsafe) let expired = task
+                expired.setTaskCompleted(success: false)
             }
             Task { @MainActor in
                 MemoryTidyStore.shared.run(reason: "nightly", apply: true)
@@ -455,6 +459,30 @@ enum AdminProactiveRuntime {
             }
         }
         schedule()
+        // Heavy-run Live Activity keeper: background refresh is runtime too (HeavyRunKeeper.swift).
+        BGTaskScheduler.shared.register(forTaskWithIdentifier: heavyRunTaskId, using: .main) { task in
+            guard let task = task as? BGAppRefreshTask else { return }
+            task.expirationHandler = { @Sendable in
+                nonisolated(unsafe) let expired = task
+                expired.setTaskCompleted(success: false)
+            }
+            Task { @MainActor in
+                TestRunLiveController.shared.kick()
+                try? await Task.sleep(for: .seconds(3))
+                scheduleHeavyRunRefresh()
+                task.setTaskCompleted(success: true)
+            }
+        }
+        scheduleHeavyRunRefresh()
+    }
+
+    static let heavyRunTaskId = "com.inly.admin.heavyRunRenew"
+
+    /// iOS decides when (often 15+ min apart); this only asks.
+    static func scheduleHeavyRunRefresh() {
+        let req = BGAppRefreshTaskRequest(identifier: heavyRunTaskId)
+        req.earliestBeginDate = Date(timeIntervalSinceNow: 15 * 60)
+        BGTaskScheduler.shared.submitTaskRequest(req) { _ in }
     }
 
     static func schedule() {

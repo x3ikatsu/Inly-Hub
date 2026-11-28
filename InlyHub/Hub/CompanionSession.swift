@@ -236,6 +236,16 @@ final class CompanionSession {
         NotificationCenter.default.addObserver(forName: UIApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.clearPreviews() }
         }
+        #if !INLY_ADMIN
+        // pub-basic-fallback: a memory pause starting or ending re-picks the engine, so the header shows Basic while
+        // the model is paused and Inly SI again as soon as it can run.
+        NotificationCenter.default.addObserver(forName: .inlySIAvailabilityChanged, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, !self.isReplying else { return }
+                self.refreshReadiness()
+            }
+        }
+        #endif
     }
 
     /// Launch: move pre-history messages into one chat, check the saved chat still exists, apply the idle rule.
@@ -258,6 +268,9 @@ final class CompanionSession {
             model = CompanionModels.make()
         }
         readiness = model.readiness
+        #if !INLY_ADMIN
+        InlySIEngine.log("engine \(model.backend == .rules ? "basic" : "model")")
+        #endif
     }
 
     func refresh(in context: ModelContext) {
@@ -362,6 +375,13 @@ final class CompanionSession {
         let mine = ChatMessage(role: .me, text: shown, session: chat.id)
         context.insert(mine)
         chat.lastAt = mine.date
+        #if !INLY_ADMIN
+        // pub-basic-fallback (Ry t937s4056): while Basic is answering, check on every message whether Inly SI's model
+        // can run now, and switch back as soon as it can (memory freed, pause over, Low Power Mode off).
+        if !modelInjected, model.backend == .rules {
+            refreshReadiness()
+        }
+        #endif
         readiness = model.readiness
 
         // Crisis is handled by the harness, even when the on-device model is unavailable.
@@ -388,6 +408,17 @@ final class CompanionSession {
             onReply?()
             return mine.id
         }
+
+        #if !INLY_ADMIN
+        // 271059: how and why Inly SI talks in Calm. Official short answer, all engines.
+        // Does not change the RSI v2 persona (sealed v3 first-turn prompts stay byte-identical).
+        if !untrusted, let line = InlySIVoiceKnowledge.reply(to: shown) {
+            context.insert(ChatMessage(date: mine.date.addingTimeInterval(0.001), role: .inly, text: line, session: chat.id))
+            try? context.save()
+            onReply?()
+            return mine.id
+        }
+        #endif
 
         if case .unavailable(let reason) = readiness {
             let output = CompanionHarness.handle(HarnessInput(message: planText, journalSnippets: tools.recentJournal(in: context), state: harness, policy: tools.currentPolicy()))
@@ -520,7 +551,7 @@ final class CompanionSession {
             // pub-source-confidence: note where this reply came from (rules on this iPhone, nothing sent).
             AnswerProvenance.shared.note(replyID: reply.id, userText: text, replyText: reply.text, notice: reply.notice,
                                          backend: backend, known: NoteKeeper.known(in: context),
-                                         healthAllowed: InlyAccessStore.allows(.health))
+                                         healthAllowed: InlyShield.allows(.health))
             #endif
             try? context.save()
             onReply?()
@@ -626,7 +657,13 @@ final class CompanionSession {
                     reply.text = failure == .declined
                         ? "I can't go further with that message. We can talk about something else."
                         : "I stopped there. We can try another way."
+                    #if INLY_ADMIN
                     BugWatchRuntime.shared.modelFailure(decision.reason)
+                    #else
+                    // pub-basic-fallback: a decline is an honest answer from the model, not a failure, so it no longer
+                    // sends Inly SI to Basic for 15 minutes. Real errors still report (and fall back) as before.
+                    if failure != .declined { BugWatchRuntime.shared.modelFailure(decision.reason) }
+                    #endif
                     SessionErrorMetric.record(sessionHadError: true)
                     return
                 }
@@ -668,7 +705,11 @@ final class CompanionSession {
         case .critical: thermal = .critical
         default: thermal = .nominal
         }
+        #if INLY_ADMIN
         let fmReady = !BugWatchRuntime.prefersBasicMode && (model.backend.usesAppleIntelligence || AppleCompanionModel().readiness.isReady)
+        #else
+        let fmReady = false   // public app: never Apple's model for Inly SI chat (Ry t817u); Granite, then Basic
+        #endif
         #if INLY_ADMIN
         let mlxStats = AdminEngine.mlxStats()
         #else

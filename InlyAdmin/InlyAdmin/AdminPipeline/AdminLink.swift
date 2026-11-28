@@ -1,6 +1,8 @@
 // Inly, LUV, H3r, BLOODBOOK, Steady and this app were founded, created and are solely owned by Rylan O'Neal Smith (Ry).
-// Inly Admin only: finds Ry's Mac on the local network (Bonjour), pairs once with the 6-digit code,
-// then talks over a mutually authenticated, encrypted session. No cloud, no accounts.
+// Inly Admin only: connects to the Inly SI Mind relay at a host and port set in settings
+// (no Bonjour, no local-network-only bind), pairs once with the 6-digit code, then talks
+// over a mutually authenticated, encrypted session. The pairing key stays in the Keychain,
+// ThisDeviceOnly. The public Inly Hub app does not include this.
 
 import CryptoKit
 import Foundation
@@ -34,7 +36,7 @@ final class AdminLink {
     var fingerprint: String? { pairing.map { AdminWire.fingerprint($0.key) } }
     var isPaired: Bool { pairing != nil }
 
-    private var browser: NWBrowser?
+    private var browser: NWBrowser? // unused on the configured-address path; cancelled on disconnect
     private var conn: NWConnection?
     private var leaveId: UUID?
     private var buffer = Data()
@@ -130,14 +132,32 @@ final class AdminLink {
         sealed(m)
     }
 
+    /// Push to the public app: send one signed confirm (made right after Face ID). If the Mac isn't connected yet it
+    /// stays in PublicPushStore's saved outbox and goes out as soon as the session is up.
+    func pushToPublic(_ c: PublishConfirm) {
+        guard authed else { connect(); return }
+        var m = AdminMessage(type: "publish"); m.publish = c
+        sealed(m)
+    }
+
+    /// Every saved confirm the Mac hasn't answered yet, then ask for all push statuses.
+    private func flushPublicPushes() {
+        for c in PublicPushStore.shared.outbox {
+            var m = AdminMessage(type: "publish"); m.publish = c
+            sealed(m)
+        }
+        sealed(AdminMessage(type: "publish-list"))
+    }
+
     /// admin-inly-doctor: ask the Mac to run its health checks. The running relay ignores this until the big-push reinstall.
     func requestDoctor() {
         sealed(AdminMessage(type: "doctor"))
     }
 
-    /// Inly SI scorecard: read-only ask. The running relay ignores it until it
+    /// Inly SI scorecard and the private behaviour check: read-only asks. The running relay ignores them until it
     /// is reinstalled with TeachingExport (admin push).
     func requestTeaching() { sealed(AdminMessage(type: "teaching")) }
+    func requestWellbeing() { sealed(AdminMessage(type: "wellbeing")) }
 
     func seedDemoIfAsked() {
         #if DEBUG && targetEnvironment(simulator)
@@ -163,7 +183,7 @@ final class AdminLink {
                 paired: isPaired,
                 fingerprint: fingerprint,
                 listening: phase == .connected,
-                bind: "Bonjour _inlyadmin._tcp, local and private addresses only",
+                bind: "Configured Inly SI Mind address",
                 lastRun: "No overnight run yet.",
                 phoneBuild: "Inly Admin demo"
             )
@@ -195,7 +215,7 @@ final class AdminLink {
             paired: isPaired,
             fingerprint: fingerprint,
             listening: phase == .connected,
-            bind: "Bonjour _inlyadmin._tcp, local and private addresses only",
+            bind: "Configured Inly SI Mind address",
             lastRun: "Last night finished 2 steps. One step is waiting on you.",
             phoneBuild: "Inly Admin demo"
         )
@@ -225,31 +245,44 @@ final class AdminLink {
 
     private func open() {
         if let ep = directEndpoint { start(ep); return }
-        phase = .searching
-        searchGeneration += 1
-        let gen = searchGeneration
-        let b = NWBrowser(for: .bonjour(type: AdminWire.serviceType, domain: nil), using: .tcp)
-        b.browseResultsChangedHandler = { [weak self] results, _ in
-            MainActor.assumeIsolated {
-                guard let self, self.conn == nil, let first = results.first else { return }
-                self.browser?.cancel(); self.browser = nil
-                self.start(first.endpoint)
-            }
+        if let ep = AdminRelaySettings.endpoint {
+            start(ep)
+            return
         }
-        b.stateUpdateHandler = { [weak self] st in
-            MainActor.assumeIsolated {
-                if case .failed(let e) = st { self?.fail("Can't search the local network (\(e)). Check Settings › Privacy › Local Network.") }
-            }
+        fail("Set the Inly SI Mind server address in Inly SI · Admin settings first.")
+    }
+
+    /// Network policy for the current connection: configured host:port, pinned relay id and key fingerprint.
+    private func networkGuard() -> AdminNetworkGuard {
+        var pinned: AdminPinnedRelay?
+        if let p = pairing {
+            pinned = AdminPinnedRelay(
+                relayId: p.relayId,
+                keyFingerprint: AdminWire.fingerprint(p.key),
+                serviceName: nil,
+                host: AdminRelaySettings.host.isEmpty ? nil : AdminRelaySettings.host,
+                port: AdminRelaySettings.isConfigured ? AdminRelaySettings.port : nil
+            )
         }
-        b.start(queue: .main)
-        browser = b
-        DispatchQueue.main.asyncAfter(deadline: .now() + 12) { [weak self] in
-            MainActor.assumeIsolated {
-                guard let self, self.phase == .searching, self.searchGeneration == gen else { return }
-                self.browser?.cancel(); self.browser = nil
-                self.fail("Couldn't find your Mac. Make sure it's on the same Wi-Fi and the relay is running.")
-            }
-        }
+        var g = AdminNetworkGuard(
+            pinned: pinned,
+            pairingWindowOpen: mode == "pair",
+            allowLoopbackRelay: false,
+            configuredHost: AdminRelaySettings.isConfigured ? AdminRelaySettings.host : nil,
+            configuredPort: AdminRelaySettings.isConfigured ? AdminRelaySettings.port : nil
+        )
+        #if DEBUG && targetEnvironment(simulator)
+        g.allowLoopbackRelay = true
+        #endif
+        return g
+    }
+
+    private func interface(of path: NWPath) -> AdminNetworkInterface {
+        if path.usesInterfaceType(.wifi) { return .wifi }
+        if path.usesInterfaceType(.wiredEthernet) { return .wiredEthernet }
+        if path.usesInterfaceType(.cellular) { return .cellular }
+        if path.usesInterfaceType(.loopback) { return .loopback }
+        return .other
     }
 
     private func start(_ ep: NWEndpoint) {
@@ -264,12 +297,14 @@ final class AdminLink {
         }
         if let id = leaveId { InlyNetwork.end(id, status: .cancelled) }
         leaveId = InlyNetwork.begin(host: host, feature: .sync, capability: "relay",
-                                    purpose: "Talking to your Mac", optedIn: true)
+                                    purpose: "Talking to Inly SI Mind", optedIn: true)
         c.stateUpdateHandler = { [weak self] st in
             MainActor.assumeIsolated {
                 guard let self, self.conn === c else { return }
                 switch st {
-                case .ready: self.ready()
+                case .ready:
+                    if !self.allowPath(c) { return }
+                    self.ready()
                 case .failed(let e): self.fail("Connection failed (\(e)).")
                 case .cancelled: self.endLeave(.cancelled); if self.phase == .connected { self.phase = .idle }
                 default: break
@@ -299,6 +334,30 @@ final class AdminLink {
                 self.receive(c)
             }
         }
+    }
+
+    /// Drop the connection if the resolved host:port or the path's interface is not allowed.
+    private func allowPath(_ c: NWConnection) -> Bool {
+        let path = c.currentPath
+        let iface = path.map(interface(of:)) ?? .unknown
+        var host = ""
+        var port: UInt16 = 0
+        if case .hostPort(let h, let p) = c.endpoint {
+            host = "\(h)"
+            port = p.rawValue
+        } else if AdminRelaySettings.isConfigured {
+            host = AdminRelaySettings.host
+            port = AdminRelaySettings.port
+        } else {
+            fail("Set the Inly SI Mind server address in Inly SI · Admin settings first.")
+            return false
+        }
+        let verdict = networkGuard().check(.hostPort(host: host, port: port), over: iface)
+        if case .deny(let why) = verdict {
+            fail(why)
+            return false
+        }
+        return true
     }
 
     private func ready() {
@@ -334,7 +393,7 @@ final class AdminLink {
 
     private static func explain(_ e: Error) -> String {
         switch e as? WireError {
-        case .auth?: return "The Mac couldn't prove it's yours. Nothing was sent."
+        case .auth?: return "The server couldn't prove it's yours. Nothing was sent."
         case .replay?: return "Dropped a repeated message (replay protection)."
         default: return "The connection was closed for safety."
         }
@@ -369,6 +428,7 @@ final class AdminLink {
                 for s in m.statuses ?? [] { states[s.id] = s }
                 let queued = outbox; outbox = []
                 for q in queued { sealed(q) }
+                flushPublicPushes()
                 autoSend(); sendHealth()
                 return
             }
@@ -377,7 +437,7 @@ final class AdminLink {
         }
         let f = try AdminCoding.decode(HandshakeFrame.self, frame)
         switch f.t {
-        case "fail": fail(f.reason ?? "The Mac refused pairing.")
+        case "fail": fail(f.reason ?? "Inly SI Mind refused pairing.")
         case "hello2": try hello2(f)
         case "pair2":
             guard mode == "pair", let pk = f.pk, pk.count == 32, let rid = f.relayId else { throw WireError.badFrame }
@@ -405,7 +465,7 @@ final class AdminLink {
             pairing = rec
             pendingKey = nil; pairEph = nil; code = []
             conn?.cancel(); conn = nil
-            items.append(AdminChatItem(requestId: nil, kind: .note("Paired with your Mac. Fingerprint \(AdminWire.fingerprint(k)), which should match the one on the Mac.")))
+            items.append(AdminChatItem(requestId: nil, kind: .note("Paired with Inly SI Mind. Fingerprint \(AdminWire.fingerprint(k)), which should match the one on the server.")))
             phase = .idle
             connect()
         default: throw WireError.protocolError(f.t)
@@ -437,6 +497,9 @@ final class AdminLink {
         guard mode == "session", let p = pairing, let eph = sessionEph, let epk = f.pk, epk.count == 32,
               let nb = f.nonce, nb.count == 32, let rid = f.relayId,
               AdminWire.same(Data(rid.utf8), Data(p.relayId.utf8)) else { throw WireError.auth }
+        guard networkGuard().confirmHandshake(relayId: rid, keyFingerprint: AdminWire.fingerprint(p.key)) else {
+            throw WireError.auth
+        }
         let shared = try eph.sharedSecretFromKeyAgreement(with: .init(rawRepresentation: epk))
         keys = AdminWire.sessionKeys(pairKey: p.key, ephemeral: shared, deviceId: p.deviceId, relayId: p.relayId,
                                      epkPhone: eph.publicKey.rawRepresentation, epkRelay: epk, nPhone: helloNonce, nRelay: nb)
@@ -478,10 +541,14 @@ final class AdminLink {
             if let s = m.testShot { TestRunnerStore.shared.ingestImage(name: s.name, jpeg: s.jpeg) }
         case "testframe":
             if let s = m.testShot { TestRunnerStore.shared.ingestFrame(s.jpeg) }
+        case "publish-status":
+            PublicPushStore.shared.ingest(m.publishStatuses ?? [])
         case "doctor-report":
             if let d = m.doctorReport { InlyDoctorStore.shared.ingestMacReport(d) }
         case "teaching-report":
             if let d = m.teachingReport { InlySITeachingStore.shared.ingestTeaching(d) }
+        case "wellbeing-report":
+            if let d = m.wellbeingReport { InlySITeachingStore.shared.ingestWellbeing(d) }
         default: break
         }
     }

@@ -88,7 +88,7 @@ struct InlySyncDevicesView: View {
                 } header: { Text("How devices connect") } footer: {
                     Text(InlySyncCloud.available
                          ? "Nearby connects directly over your Wi-Fi, encrypted, with no server. iCloud is on by default; it keeps an end-to-end encrypted copy in your private iCloud so devices catch up when they're apart. Only your devices hold the key, so Apple stores locked copies only."
-                         : "Nearby connects directly over your Wi-Fi, encrypted, with no server. \(InlySyncCloudGate.unavailableText).")
+                         : "Nearby connects directly over your Wi-Fi, encrypted, with no server. \(InlySyncCloudGate.thisApp == .admin ? InlySyncCloudGate.viaMacText : InlySyncCloudGate.unavailableText + ".")")
                 }
 
                 if InlySyncCloud.available, sync.icloudOn, !InlySyncCloud.shared.statusText.isEmpty {

@@ -1,12 +1,12 @@
 // Inly, LUV, H3r, BLOODBOOK and this app were founded, created and are solely owned by Rylan O'Neal Smith (Ry).
-// Inly SI's on-device voice. The only voice bundled today is Inly SI (tiny-voca F2),
-// kept exactly as it sounds, used for the whispered lines during Calm.
+// Inly SI's on-device voice. The voice bundled for Calm is Phonon 31M Zoey
+// (Apache-2.0), used for the pre-recorded lines during Calm.
 
 import AVFoundation
 import SwiftUI
 
 enum InlyVoiceID: String, CaseIterable, Identifiable, Sendable {
-    /// The on-device Inly SI voice (tiny-voca F2).
+    /// The on-device Inly SI voice (Phonon 31M Zoey in Calm).
     case inly
 
     var id: String { rawValue }
@@ -19,7 +19,7 @@ enum InlyVoiceID: String, CaseIterable, Identifiable, Sendable {
 
     var detail: String {
         switch self {
-        case .inly: return "On this iPhone. The same voice as the whispered lines during Calm."
+        case .inly: return "On this iPhone. The same voice Inly SI uses during Calm."
         }
     }
 }
@@ -37,7 +37,7 @@ enum InlyVoicePrefs {
     }
 }
 
-/// Settings: pick Inly SI's on-device voice, preview it, and reach the Calm whisper levels.
+/// Settings: pick Inly SI's on-device voice, preview it, and reach the Calm voice levels.
 struct InlyVoiceSettingsView: View {
     @State private var selected = InlyVoicePrefs.id
     @State private var player: AVAudioPlayer?
@@ -82,10 +82,10 @@ struct InlyVoiceSettingsView: View {
             } header: {
                 Text("Inly SI's voice")
             } footer: {
-                Text("Inly SI uses this voice on this iPhone. It is never sent away, and it is not a cloud voice. Reading any reply aloud will be available once this same voice can speak any line here. Until then, it is used for the whispered lines during Calm.")
+                Text("Inly SI uses this voice on this iPhone. It is never sent away, and it is not a cloud voice. Reading any reply aloud will be available once this same voice can speak any line here. Until then, it is used for the pre-recorded lines during Calm.")
             }
             Section {
-                Button("Whispers and weather") { showCalmSound = true }
+                Button("Voice and weather") { showCalmSound = true }
                     .foregroundStyle(HubTheme.fg)
                     .accessibilityIdentifier("voice.calmSound")
             } header: {
@@ -120,7 +120,7 @@ struct InlyVoiceSettingsView: View {
     private func play(_ url: URL) {
         do {
             let p = try AVAudioPlayer(contentsOf: url)
-            p.volume = 0.7
+            p.volume = InlyTestAudio.muted ? 0 : 0.7
             p.prepareToPlay()
             p.play()
             player = p

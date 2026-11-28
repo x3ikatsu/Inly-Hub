@@ -19,6 +19,57 @@ struct MusicSettingsView: View {
     }
 
     var body: some View {
+        content
+        .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
+        .background(HubTheme.bg)
+        .navigationTitle("Music")
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear {
+            music.refreshSystem()
+            #if DEBUG
+            switch UserDefaults.standard.string(forKey: "inlyMusicAsk") {
+            case "music": asking = .music
+            case "mic": asking = .mic
+            case "worldwide": asking = .worldwide
+            default: break
+            }
+            #endif
+        }
+        .onChange(of: scenePhase) { _, p in if p == .active { music.refreshSystem() } }
+        .confirmationDialog("Clear the kept Bloodbook sky?", isPresented: $confirmClearSky, titleVisibility: .visible) {
+            Button("Clear kept sky", role: .destructive) { HubHaptics.warning(); BBSIStore.standard.clear() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Next time, Bloodbook starts a new sky.")
+        }
+        .sheet(item: $asking) { ask in
+            MusicAskSheet(kind: ask == .music ? .music : (ask == .mic ? .mic : .worldwide)) { yes in
+                asking = nil
+                guard yes else { return }
+                Task {
+                    switch ask {
+                    case .music: await music.setAppleMusic(true)
+                    case .mic: await music.setMic(true)
+                    case .worldwide: music.set(\.recognizeWorldwide, true)
+                    }
+                }
+            }
+            .presentationDetents([.height(360)])
+            .hubSheetChrome()
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        #if INLY_ADMIN
+        legacyForm
+        #else
+        calmForm
+        #endif
+    }
+
+    private var legacyForm: some View {
         Form {
             if music.consent.canReadMusic {
                 Section {
@@ -97,44 +148,6 @@ struct MusicSettingsView: View {
                 Text("The weather leans toward the song's mood. With Mic mode, rain swells with the bass and strong hits bring lightning, never more than once every 4 seconds. Reduce flashing, Dim Flashing Lights and Reduce Motion keep lightning soft and slow. With everything off, Bloodbook plays its own sky. A kept sky (Stay) is saved only on this iPhone.")
             }
         }
-        .formStyle(.grouped)
-        .scrollContentBackground(.hidden)
-        .background(HubTheme.bg)
-        .navigationTitle("Music")
-        .navigationBarTitleDisplayMode(.inline)
-        .onAppear {
-            music.refreshSystem()
-            #if DEBUG
-            switch UserDefaults.standard.string(forKey: "inlyMusicAsk") {
-            case "music": asking = .music
-            case "mic": asking = .mic
-            case "worldwide": asking = .worldwide
-            default: break
-            }
-            #endif
-        }
-        .onChange(of: scenePhase) { _, p in if p == .active { music.refreshSystem() } }
-        .confirmationDialog("Clear the kept Bloodbook sky?", isPresented: $confirmClearSky, titleVisibility: .visible) {
-            Button("Clear kept sky", role: .destructive) { HubHaptics.warning(); BBSIStore.standard.clear() }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Next time, Bloodbook starts a new sky.")
-        }
-        .sheet(item: $asking) { ask in
-            MusicAskSheet(kind: ask == .music ? .music : (ask == .mic ? .mic : .worldwide)) { yes in
-                asking = nil
-                guard yes else { return }
-                Task {
-                    switch ask {
-                    case .music: await music.setAppleMusic(true)
-                    case .mic: await music.setMic(true)
-                    case .worldwide: music.set(\.recognizeWorldwide, true)
-                    }
-                }
-            }
-            .presentationDetents([.height(360)])
-            .hubSheetChrome()
-        }
     }
 
     private func binding(_ key: WritableKeyPath<MusicConsent, Bool>) -> Binding<Bool> {
@@ -157,6 +170,97 @@ struct MusicSettingsView: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 }
+
+#if !INLY_ADMIN
+// MARK: 271074 calm Settings › Music (mockup 03)
+// One card per consent: one switch (all start off), one plain line, and More with the original detail word for word.
+// Shazam carries an arrow glyph because it is the one that sends something (a fingerprint) to Apple.
+extension MusicSettingsView {
+    var calmForm: some View {
+        Form {
+            if music.consent.canReadMusic {
+                Section {
+                    MusicNowPlayingRow(song: music.song, mood: music.mood, playing: music.isPlaying, listening: music.mic.isListening)
+                }
+            }
+
+            Section {
+                CalmConsentCard(symbol: "music.note", title: "Apple Music", line: "Sees song info, never the audio.",
+                                isOn: Binding(
+                                    get: { music.consent.appleMusicOn && music.consent.appleMusicSystem == .granted },
+                                    set: { on in
+                                        if on, music.consent.appleMusicSystem != .granted { asking = .music }
+                                        else { Task { await music.setAppleMusic(on) } }
+                                    }),
+                                identifier: "music.appleMusic") {
+                    Toggle("Inly SI can play, pause, skip and queue", isOn: binding(\.siControlsMusic))
+                        .tint(HubTheme.mark)
+                        .disabled(!music.consent.canReadMusic)
+                    Toggle("Calm breathing follows the music", isOn: binding(\.calmFollowsMusic))
+                        .tint(HubTheme.mark)
+                        .disabled(!music.consent.canReadMusic)
+                    note("Inly reads the song that's playing, your recent plays and your library on this iPhone. Apple Music keeps the audio itself locked, so Inly only sees song info like genre and length. Playlists are only saved after you say yes, and every action has Undo.")
+                }
+                systemLine(music.consent.appleMusicSystem, name: "Apple Music")
+            }
+
+            Section {
+                CalmConsentCard(symbol: "waveform", title: "Room mic", line: "Hears music in the room. Never records.",
+                                isOn: Binding(
+                                    get: { music.consent.micOn && music.consent.micSystem == .granted },
+                                    set: { on in
+                                        if on, music.consent.micSystem != .granted { asking = .mic }
+                                        else { Task { await music.setMic(on) } }
+                                    }),
+                                identifier: "music.mic") {
+                    if MusicMic.localCatalog() != nil {
+                        Toggle("Recognize bundled songs (on this iPhone)", isOn: binding(\.recognizeSongs))
+                            .tint(HubTheme.mark)
+                            .disabled(!music.consent.canListen)
+                    }
+                    note("Only while Bloodbook or Calm is open. The mic hears music playing out loud and turns the bass into light on this iPhone. Audio is never recorded or saved. It works through speakers, not headphones.")
+                }
+                if case .headphones = music.mic.state {
+                    note("Headphones are connected, so the mic can't hear the music. Play it through the speaker.")
+                } else if case .unavailable(let why) = music.mic.state {
+                    note(why)
+                }
+                systemLine(music.consent.micSystem, name: "Microphone")
+            }
+
+            Section {
+                CalmConsentCard(symbol: "shazam.logo", title: "Name songs", line: "Sends a fingerprint to Apple.", leavesPhone: true,
+                                isOn: Binding(
+                                    get: { music.consent.recognizeWorldwide },
+                                    set: { on in
+                                        if on { asking = .worldwide } else { music.set(\.recognizeWorldwide, false) }
+                                    }),
+                                disabled: !music.consent.canListen,
+                                identifier: "music.shazam") {
+                    note("Shazam makes a short fingerprint of the song on this iPhone and sends only that fingerprint to Apple to name it. No audio is sent or saved. Everything else in Mic mode stays on this iPhone.")
+                }
+            }
+
+            Section {
+                CalmConsentCard(symbol: "cloud.sun", title: "Sky follows the song", line: "Bloodbook's weather leans toward the song.",
+                                isOn: binding(\.bloodbookReacts),
+                                disabled: !music.consent.canReadMusic && !music.consent.canListen,
+                                identifier: "music.sky") {
+                    note("The weather leans toward the song's mood. With Mic mode, rain swells with the bass and strong hits bring lightning, never more than once every 4 seconds. Reduce flashing, Dim Flashing Lights and Reduce Motion keep lightning soft and slow. With everything off, Bloodbook plays its own sky. A kept sky (Stay) is saved only on this iPhone.")
+                    Button("Clear kept Bloodbook sky", role: .destructive) { confirmClearSky = true }
+                        .disabled(!BBSIStore.standard.hasStay)
+                }
+                Toggle(isOn: $reduceFlashing) {
+                    Label("Reduce flashing", systemImage: "bolt.slash")
+                }
+                .tint(HubTheme.mark)
+                .accessibilityIdentifier("music.reduceFlashing")
+            }
+            .listRowBackground(InlySettingsView.card)
+        }
+    }
+}
+#endif
 
 /// Explains the iOS prompt before it appears, so the Allow sheet is never a surprise.
 struct MusicAskSheet: View {

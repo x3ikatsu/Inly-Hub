@@ -121,7 +121,21 @@ nonisolated enum InlyNetwork {
         let id = begin(host: host, feature: feature, capability: capability, purpose: purpose,
                        optedIn: optedIn, expectedBytes: sent > 0 ? sent : nil)
         do {
+            #if INLY_ADMIN
             let (data, resp) = try await auditSession.data(for: request)
+            #else
+            // GB-48: through Inly's privacy relay when it's on and up; otherwise (or if it can't be reached) direct.
+            let session = InlyRelayProxy.session(Self.configureSession)
+            let relayed = InlyRelayProxy.lastRoute == "relay"
+            let result: (Data, URLResponse)
+            do {
+                result = try await session.data(for: request)
+            } catch where relayed && InlyRelayProxy.isRelayUnreachable(error, method: request.httpMethod ?? "GET") {
+                InlyRelayProxy.markDown()
+                result = try await InlyRelayProxy.directSession(Self.configureSession).data(for: request)
+            }
+            let (data, resp) = result
+            #endif
             let expected: Int?
             if let http = resp as? HTTPURLResponse, let raw = http.value(forHTTPHeaderField: "Content-Length"), let n = Int(raw) {
                 expected = n + sent
@@ -138,16 +152,23 @@ nonisolated enum InlyNetwork {
         }
     }
 
+    #if INLY_ADMIN
     private static let auditSession: URLSession = {
         let cfg = URLSessionConfiguration.ephemeral
+        configureSession(cfg)
+        return URLSession(configuration: cfg)
+    }()
+    #endif
+
+    /// Settings shared by the direct and the relayed session (no cache; DEBUG network probe).
+    static func configureSession(_ cfg: URLSessionConfiguration) {
         cfg.urlCache = nil
         #if DEBUG
         var proto = cfg.protocolClasses ?? []
         proto.insert(InlyNetworkURLProbe.self, at: 0)
         cfg.protocolClasses = proto
         #endif
-        return URLSession(configuration: cfg)
-    }()
+    }
 }
 
 nonisolated enum InlyNetworkEnd { case succeeded, failed, cancelled }

@@ -2,7 +2,8 @@
 // Inly Admin only. Wires InlySICore's three brains (Ry, 18 Nov 2026) into Inly Admin's Inly SI:
 // Inly SI drafts, Core's Brain A (helpful, true, on your side) and Brain B (hard lines) both have to approve, or the
 // "I'm unsure" gate answer goes out instead. No extra model: on a phone the brains borrow the same bundled
-// Qwen3-1.7B that Inly SI already has in memory; in the Simulator (no Metal for MLX) they run their rules only.
+// IBM Granite 4.0 Micro that Inly SI already has in memory; in the Simulator (no Metal for MLX) they run their rules only.
+// Public line: IBM Granite 4.0 Micro, fine-tuned by Inly, running entirely on this iPhone, with a rule-based Basic fallback.
 // The public app doesn't link this. Nothing leaves this iPhone.
 
 #if !INLY_ADMIN
@@ -54,7 +55,7 @@ enum AdminThreeBrains {
         #if targetEnvironment(simulator)
         return "Simulator: MLX needs the iPhone's GPU, so Inly SI drafts with Basic and both brains run their rules only."
         #else
-        if InlySIEngineCoreState.loaded { return "Both brains borrow Qwen3-1.7B, already in memory for Inly SI, plus the rules. No extra model." }
+        if InlySIEngineCoreState.loaded { return "Both brains borrow IBM Granite 4.0 Micro, already in memory for Inly SI, plus the rules. No extra model." }
         return "Model not loaded yet, so both brains run their rules only. Ask Inly SI something to load it."
         #endif
     }
@@ -118,7 +119,7 @@ enum AdminThreeBrains {
             }
             if InlySIEngineCoreState.loaded,
                let g = await InlySIEngineCore.shared.generate(system: InlySIPersona.mlx, turns: [], message: prompt, onText: { _ in }) {
-                return (g.text, "Inly SI · Qwen3-1.7B")
+                return (g.text, "Inly SI · IBM Granite 4.0 Micro")
             }
         }
         #endif
@@ -170,7 +171,7 @@ final class ThreeBrainsCompanion: CompanionModel {
                 } catch { continuation.finish(throwing: error); return }
                 let source: String
                 if case .racism? = safety { source = AdminThreeBrains.racismSource }
-                else { source = inner.backend == .mlx ? "Inly SI · Qwen3-1.7B" : "Inly SI" }
+                else { source = inner.backend == .mlx ? "Inly SI · IBM Granite 4.0 Micro" : "Inly SI" }
                 let run = await AdminThreeBrains.review(prompt: message, draft: draft, source: source,
                                                         draftMs: Date().timeIntervalSince(t0) * 1000)
                 continuation.yield(run.shown)

@@ -2,12 +2,14 @@ import SwiftUI
 
 /// Feed header mark, ported from `src/components/hub/home-mark.tsx`.
 /// At rest: the crossed Inly logo at the top of Home.
-/// On pull: the two thin strokes flatten into one horizontal glowing line (`flat` 0...1).
-/// While refreshing (`pulse`): that line pulses and emits small red sparks.
+/// On pull: the two thin strokes flatten into one horizontal line (`flat` 0...1).
+/// While refreshing (`pulse`): that line breathes slowly (1.6 s). No sparks, no glow.
 /// When the refresh ends, the line springs back into the cross and the pulse stops.
 /// Reduce Motion: the crossed logo stays put; a simple fade marks the refresh. No sparks.
 struct HomeMarkView: View {
     var flat: CGFloat = 0
+    /// GB-49: 0 = at its normal size and place at the top; 1 = grown and lowered into the pull gap (public app).
+    var lift: CGFloat = 0
     var live: Bool = false
     var pulse: Bool = false
     var hidden: Bool = false
@@ -15,28 +17,84 @@ struct HomeMarkView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    // refresh-weight (Ry t880u/t881u, 19 Nov 2026: "slower, beautiful, get rid of that sparkly shit, high rez",
+    // "it needs weight"). Clean vector strokes in #690008 only: no glow layers, no blur, no sparks, no rasters while
+    // it moves. The mark is heavy:
+    //  - Following the finger: a critically damped spring (mass 2.4, stiffness 120, damping 34, zeta 1.00), so the
+    //    strokes lag a little behind the pull and never bounce. The pull itself is eased in (smoothstep), so it
+    //    starts slowly and gathers.
+    //  - Letting go / settling: mass 3.0, stiffness 70, damping 27 (zeta 0.93): one tiny overshoot (<1%), lands in
+    //    about 0.9 s, then HomePull plays a light tap.
+    //  - Refreshing: the flat line breathes, 1.6 s per cycle, ease-in-out (a cosine), 62-100% of its length.
+    static let follow = Animation.interpolatingSpring(mass: 2.4, stiffness: 120, damping: 34)
+    static let settle = Animation.interpolatingSpring(mass: 3.0, stiffness: 70, damping: 27)
+    static let breath: Double = 1.6
+    static var red: Color { InlyMiniTabBar.red }
+
     var body: some View {
-        let shownFlat: CGFloat = reduceMotion ? 0 : min(max(flat, 0), 1)
-        let sparksOn = pulse && !reduceMotion
-        ZStack {
-            stage(flat: shownFlat, pulse: pulse, reduceMotion: reduceMotion)
-            if sparksOn {
-                LineSparks(flat: shownFlat)
-            }
-        }
-        .frame(height: 56)
-        .frame(maxWidth: .infinity)
-        .opacity(hidden ? 0 : (reduceMotion && pulse ? 0.55 : 1))
-        .offset(y: hidden ? -36 : 0)
-        .allowsHitTesting(false)
-        .modifier(MarkEnter(active: entering && !hidden))
-        .animation(live ? nil : .timingCurve(0.16, 1, 0.28, 1, duration: 1.08), value: hidden)
-        .animation(live ? nil : .spring(response: 0.48, dampingFraction: 0.72), value: shownFlat)
-        .animation(.easeInOut(duration: 0.28), value: pulse)
+        #if INLY_ADMIN
+        let raw: CGFloat = reduceMotion ? 0 : min(max(flat, 0), 1)
+        let shownFlat = raw * raw * (3 - 2 * raw)
+        stage(flat: shownFlat)
+            .frame(height: 56)
+            .frame(maxWidth: .infinity)
+            .opacity(hidden ? 0 : (reduceMotion && pulse ? 0.55 : 1))
+            .offset(y: hidden ? -36 : 0)
+            .allowsHitTesting(false)
+            .modifier(MarkEnter(active: entering && !hidden))
+            .animation(live ? nil : .timingCurve(0.16, 1, 0.28, 1, duration: 1.08), value: hidden)
+            .animation(reduceMotion ? nil : (live ? Self.follow : Self.settle), value: shownFlat)
+            .animation(.easeInOut(duration: 0.6), value: pulse)
+        #else
+        // GB-49: the morph tracks the finger 1:1 while it is down (no animation), and springs (response 0.5,
+        // damping 0.6) on release, when the refresh ends, and when the logo returns to the top.
+        let e: CGFloat = reduceMotion ? 0 : min(max(flat, 0), 1)
+        let l: CGFloat = reduceMotion ? 0 : min(max(lift, 0), 1)
+        heavyStage(e: e, lift: l)
+            .frame(height: 56)
+            .frame(maxWidth: .infinity)
+            .opacity(hidden ? 0 : (reduceMotion && pulse ? 0.55 : 1))
+            .offset(y: hidden ? -36 : 0)
+            .allowsHitTesting(false)
+            .modifier(MarkEnter(active: entering && !hidden))
+            .animation(live ? nil : .timingCurve(0.16, 1, 0.28, 1, duration: 1.08), value: hidden)
+            .animation(reduceMotion || live ? nil : InlyLogoTrace.spring, value: e)
+            .animation(reduceMotion || live ? nil : InlyLogoTrace.spring, value: l)
+        #endif
     }
 
+    #if INLY_ADMIN
     @ViewBuilder
-    private func stage(flat: CGFloat, pulse: Bool, reduceMotion: Bool) -> some View {
+    private func stage(flat: CGFloat) -> some View {
+        legacyStage(flat: flat)
+    }
+    #endif
+
+    #if !INLY_ADMIN
+    /// GB-49 (Ry, 26 Nov 2026), replacing 271059's "heavy mark": pulling morphs the official logo's two strokes into
+    /// one thin line (InlyLogoMorph.swift, traced from the official asset) while the logo grows a little and drops
+    /// into the pull gap; the line breathes while the feed refreshes; then it springs back into the cross and the logo
+    /// springs back to its original size and its place at the top. At rest this is the official InlyLogo image.
+    /// Reduce Motion: no morph, a quiet fade.
+    @ViewBuilder
+    private func heavyStage(e: CGFloat, lift: CGFloat) -> some View {
+        if reduceMotion {
+            InlyAppLogo()
+                .frame(width: 56, height: 56)
+                .opacity(pulse ? 0.7 : 1)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            TimelineView(.animation(paused: !pulse)) { timeline in
+                InlyLogoMorphStage(e: e, lift: lift, breath: pulse ? Self.breathe(timeline.date) : 1, pulsing: pulse)
+            }
+            .frame(height: 56)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+    #endif
+
+    @ViewBuilder
+    private func legacyStage(flat: CGFloat) -> some View {
         if reduceMotion {
             InlyAppLogo()
                 .frame(width: 56, height: 56)
@@ -44,118 +102,59 @@ struct HomeMarkView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             GeometryReader { geo in
-                let width = 56 + flat * (geo.size.width - 88)
-                // At rest the header shows the app-icon logo. The live strokes take over
-                // as the pull flattens the mark (and for the refresh pulse).
-                let rest: Double = pulse ? 0 : Double(max(0, 1 - flat * 6))
+                let maxW = geo.size.width * 0.62
+                let width = 56 + flat * (maxW - 56)
+                // At rest only the app logo shows; the vector strokes take over as the pull starts and are removed
+                // (not just faded) once the mark is back at rest, so nothing lingers at the top of the feed.
+                let strokes: Double = pulse ? 1 : Double(min(1, flat * 6))
                 ZStack {
-                    pulsingStrokes(flat: flat, pulse: pulse, width: min(max(width, 56), geo.size.width * 0.86))
-                        .opacity(1 - rest)
+                    if strokes > 0.001 {
+                        breathingStrokes(flat: flat, width: width)
+                            .opacity(strokes)
+                    }
                     InlyAppLogo()
                         .frame(width: 56, height: 56)
-                        .opacity(rest)
+                        .opacity(1 - strokes)
                 }
-                .frame(width: min(max(width, 56), geo.size.width * 0.86), height: 56)
+                .frame(width: width, height: 56)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .frame(height: 56)
         }
     }
 
-    private func pulsingStrokes(flat: CGFloat, pulse: Bool, width: CGFloat) -> some View {
+    private func breathingStrokes(flat: CGFloat, width: CGFloat) -> some View {
         TimelineView(.animation(paused: !pulse)) { timeline in
-            let beat: CGFloat = pulse ? pulseBeat(timeline.date) : 1
-            let mid = (pulse ? 2.55 : 2.25) * (0.86 + 0.14 * beat)
-            let glow = (pulse ? 1.2 : 1) * (0.82 + 0.18 * beat)
-            // The two strokes rotate onto the horizontal. The diagonal fades out as they
-            // meet, so the refresh state is one line, not a doubled bar.
+            let b: CGFloat = pulse ? Self.breathe(timeline.date) : 1
+            // Thickness answers the pull a little: 2.2 pt at rest to 3.0 pt flat.
+            let weight = 2.2 + 0.8 * flat
             ZStack {
-                stroke(turn: 90 * (1 - flat), length: 56 * InlyNeonMark.verticalLength, mid: mid, glow: glow)
-                stroke(
-                    turn: InlyAppLogo.diagonalDegrees * (1 - flat),
-                    length: 56 * InlyNeonMark.diagonalLength,
-                    mid: mid,
-                    glow: glow
-                )
-                .opacity(max(0, 1 - flat * 1.12))
+                VectorStroke(length: (56 + flat * (width - 56)) * (pulse ? 0.62 + 0.38 * b : 1), weight: weight)
+                    .rotationEffect(.degrees(90 * (1 - flat)))
+                VectorStroke(length: (56 * InlyNeonMark.diagonalLength) * (1 - flat) + flat * width, weight: weight)
+                    .rotationEffect(.degrees(InlyAppLogo.diagonalDegrees * (1 - flat)))
+                    .opacity(max(0, 1 - flat * 1.12))
             }
+            .foregroundStyle(Self.red)
         }
-        .frame(width: width, height: 56)
+        .frame(width: max(width, 80), height: 56)
     }
 
-    private func stroke(turn: CGFloat, length: CGFloat, mid: CGFloat, glow: CGFloat) -> some View {
-        let grown = length + flat * 200
-        return NeonTaperBar(length: grown, midWidth: mid, glow: glow)
-            .rotationEffect(.degrees(turn))
-    }
-
-    private func pulseBeat(_ date: Date) -> CGFloat {
-        let t = date.timeIntervalSinceReferenceDate
-        return CGFloat(0.5 + 0.5 * sin(t * 2 * Double.pi / 0.72))
+    /// 0...1...0 over one breath, eased in and out (cosine).
+    static func breathe(_ date: Date) -> CGFloat {
+        let t = date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: breath) / breath
+        return CGFloat(0.5 - 0.5 * cos(t * 2 * .pi))
     }
 }
 
-/// Small red sparks that lift off the flattened line while the feed refreshes.
-/// Driven by time, so they loop for as long as the pulse is on and vanish the instant it stops.
-private struct LineSparks: View {
-    var flat: CGFloat
-
-    // Lift and fall a short way from the line so they stay in view (the header is only 56pt tall).
-    private let sparks: [(x: CGFloat, vy: CGFloat, vx: CGFloat, wait: Double, dur: Double, size: CGFloat)] = [
-        (-0.42, -14,  3, 0.00, 0.95, 3.6),
-        (-0.28,  12, -2, 0.16, 1.05, 3.2),
-        (-0.14, -16,  4, 0.08, 0.85, 3.8),
-        ( 0.00, -18,  0, 0.24, 1.10, 4.2),
-        ( 0.12,  14, -3, 0.04, 0.90, 3.4),
-        ( 0.26, -15,  5, 0.20, 1.00, 3.6),
-        ( 0.40,  11, -4, 0.12, 0.88, 3.3),
-        (-0.34, -10,  2, 0.28, 0.80, 3.1),
-        ( 0.18, -17,  2, 0.36, 1.00, 3.8),
-        ( 0.32,  13, -5, 0.10, 0.92, 3.2),
-        (-0.08, -13,  1, 0.32, 1.08, 4.0),
-        ( 0.08,  10, -2, 0.44, 0.78, 3.0),
-        (-0.22, -12,  3, 0.52, 0.96, 3.5),
-        ( 0.36, -14, -3, 0.60, 0.86, 3.4),
-    ]
-
+/// One straight stroke with round caps, centred: a vector path, crisp at any scale.
+private struct VectorStroke: View {
+    var length: CGFloat
+    var weight: CGFloat
     var body: some View {
-        TimelineView(.animation) { timeline in
-            let t = timeline.date.timeIntervalSinceReferenceDate
-            Canvas { ctx, size in
-                let line = min(size.width * 0.86, 56 + flat * (size.width - 88))
-                let midY = size.height / 2
-                let midX = size.width / 2
-                for s in sparks {
-                    var u = (t - s.wait) / s.dur
-                    u -= floor(u)
-                    if u < 0 { continue }
-                    let fade = u < 0.15 ? u / 0.15 : max(0, 1 - (u - 0.15) / 0.85)
-                    guard fade > 0.02 else { continue }
-                    let x = midX + s.x * line + CGFloat(u) * s.vx * 4
-                    let y = midY + CGFloat(u) * s.vy
-                    let r = s.size * (1 - 0.35 * CGFloat(u))
-                    ctx.drawLayer { layer in
-                        layer.opacity = 0.85 * fade
-                        layer.addFilter(.blur(radius: 3.2))
-                        layer.fill(
-                            Path(ellipseIn: CGRect(x: x - r * 2.2, y: y - r * 2.2, width: r * 4.4, height: r * 4.4)),
-                            with: .color(InlyPalette.caret)
-                        )
-                    }
-                    ctx.drawLayer { layer in
-                        layer.opacity = fade
-                        layer.fill(
-                            Path(ellipseIn: CGRect(x: x - r * 0.55, y: y - r * 0.55, width: r * 1.1, height: r * 1.1)),
-                            with: .color(InlyPalette.hot)
-                        )
-                    }
-                }
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: 96)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+        Capsule(style: .continuous)
+            .frame(width: max(length, weight), height: weight)
+            .accessibilityHidden(true)
     }
 }
 
@@ -181,23 +180,5 @@ private struct MarkEnter: ViewModifier {
                 played = true
             }
         }
-    }
-}
-
-/// One tapered neon bar. Used by the home header; rotation and length stay with the caller.
-struct NeonTaperBar: View {
-    var length: CGFloat
-    var midWidth: CGFloat
-    var glow: CGFloat = 1
-
-    var body: some View {
-        Canvas { ctx, size in
-            let y = size.height / 2
-            let a = CGPoint(x: 0, y: y)
-            let b = CGPoint(x: size.width, y: y)
-            InlyNeonMark.stroke(&ctx, from: a, to: b, midWidth: midWidth, glow: glow)
-        }
-        .frame(width: length, height: max(28, midWidth * 16))
-        .accessibilityHidden(true)
     }
 }

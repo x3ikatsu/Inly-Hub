@@ -50,6 +50,21 @@
 				InlyHub-DeviceTest.entitlements,
 				InlyHub.entitlements,
 				PrivacyInfo.xcprivacy,
+				OnDeviceModel/InlySIModel.bundle,
+				Daily/DailyViews.swift,
+				Hub/CompanionView.swift,
+				Hub/FutureSelfView.swift,
+				Hub/HomeMarkView.swift,
+				Hub/HomePull.swift,
+				Hub/HubModel.swift,
+				Hub/HubRootView.swift,
+				Hub/InlyMiniTabBar.swift,
+				Hub/InlySettingsView.swift,
+				Hub/InlyNativeTabs.swift,
+				Hub/MemoryNotesView.swift,
+				Hub/Panes.swift,
+				Hub/TabHoldMenu.swift,
+				Hub/Theme.swift,
 			);
 			target = A10000000000000000000005 /* InlyAdmin */;
 		};
@@ -270,7 +285,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/bash;
-			shellScript = "set -euo pipefail\n# Inly Admin only: the admin app takes the public Info.plist as is, then adds what the admin pipeline needs.\nPL=\"${TARGET_BUILD_DIR}/${INFOPLIST_PATH}\"\n/usr/libexec/PlistBuddy -c \"Delete :NSBonjourServices\" \"$PL\" 2>/dev/null || true\n/usr/libexec/PlistBuddy -c \"Add :NSBonjourServices array\" -c \"Add :NSBonjourServices:0 string _inlyadmin._tcp\" -c \"Add :NSBonjourServices:1 string _inlysync._tcp\" \"$PL\"\n# Never distributable: drop the App Store export-compliance key.\n/usr/libexec/PlistBuddy -c \"Delete :ITSAppUsesNonExemptEncryption\" \"$PL\" 2>/dev/null || true\n# Nightly on-device memory tidy (BGProcessingTask). Admin only; the public Info.plist is not edited.\n/usr/libexec/PlistBuddy -c \"Delete :UIBackgroundModes\" \"$PL\" 2>/dev/null || true\n/usr/libexec/PlistBuddy -c \"Add :UIBackgroundModes array\" -c \"Add :UIBackgroundModes:0 string processing\" \"$PL\"\n/usr/libexec/PlistBuddy -c \"Delete :BGTaskSchedulerPermittedIdentifiers\" \"$PL\" 2>/dev/null || true\n/usr/libexec/PlistBuddy -c \"Add :BGTaskSchedulerPermittedIdentifiers array\" -c \"Add :BGTaskSchedulerPermittedIdentifiers:0 string com.inly.admin.memoryTidy\" \"$PL\"\n# Live picture and living worlds (pub-inlysi-live-picture, pub-her-living-worlds). Admin only; the public Info.plist is not edited.\n/usr/libexec/PlistBuddy -c \"Set :NSLocationWhenInUseUsageDescription Only for what you turn on, like Apple Maps travel times, places and weather on the Live picture, or home or out in Bloodbook and RR. Inly uses your location while you are using the app. For weather, a rough location (about 1 km) goes to Apple WeatherKit. For travel times, the route start and destination go to Apple. Your location is never saved or used for ads.\" \"$PL\"\n/usr/libexec/PlistBuddy -c \"Set :NSCalendarsFullAccessUsageDescription Only if you turn on Calendar for For you or the Live picture, Inly reads events on this iPhone to suggest cards and to count how full your day is. Event names and times stay on this iPhone and are never sent away.\" \"$PL\"\ntouch \"${DERIVED_FILE_DIR}/inly-admin-plist.stamp\"\n";
+			shellScript = "set -euo pipefail\n# Inly Admin only: the admin app takes the public Info.plist as is, then adds what the admin pipeline needs.\nPL=\"${TARGET_BUILD_DIR}/${INFOPLIST_PATH}\"\n/usr/libexec/PlistBuddy -c \"Delete :NSBonjourServices\" \"$PL\" 2>/dev/null || true\n/usr/libexec/PlistBuddy -c \"Add :NSBonjourServices array\" -c \"Add :NSBonjourServices:0 string _inlyadmin._tcp\" -c \"Add :NSBonjourServices:1 string _inlysync._tcp\" \"$PL\"\n# Never distributable: drop the App Store export-compliance key.\n/usr/libexec/PlistBuddy -c \"Delete :ITSAppUsesNonExemptEncryption\" \"$PL\" 2>/dev/null || true\n# Nightly on-device memory tidy (BGProcessingTask). Admin only; the public Info.plist is not edited.\n/usr/libexec/PlistBuddy -c \"Delete :UIBackgroundModes\" \"$PL\" 2>/dev/null || true\n/usr/libexec/PlistBuddy -c \"Add :UIBackgroundModes array\" -c \"Add :UIBackgroundModes:0 string processing\" -c \"Add :UIBackgroundModes:1 string fetch\" \"$PL\"\n/usr/libexec/PlistBuddy -c \"Delete :BGTaskSchedulerPermittedIdentifiers\" \"$PL\" 2>/dev/null || true\n/usr/libexec/PlistBuddy -c \"Add :BGTaskSchedulerPermittedIdentifiers array\" -c \"Add :BGTaskSchedulerPermittedIdentifiers:0 string com.inly.admin.memoryTidy\" -c \"Add :BGTaskSchedulerPermittedIdentifiers:1 string com.inly.admin.heavyRunRenew\" \"$PL\"\n# Heavy-run Live Activity: frequent updates while a heavy run is going (NSSupportsLiveActivities is already in the shared plist).\n/usr/libexec/PlistBuddy -c \"Delete :NSSupportsLiveActivitiesFrequentUpdates\" \"$PL\" 2>/dev/null || true\n/usr/libexec/PlistBuddy -c \"Add :NSSupportsLiveActivitiesFrequentUpdates bool true\" \"$PL\"\n# Live picture and living worlds (pub-inlysi-live-picture, pub-her-living-worlds). Admin only; the public Info.plist is not edited.\n/usr/libexec/PlistBuddy -c \"Set :NSLocationWhenInUseUsageDescription Only for what you turn on, like Apple Maps travel times, places and weather on the Live picture, or home or out in Bloodbook and RR. Inly uses your location while you are using the app. For weather, a rough location (about 1 km) goes to Apple WeatherKit. For travel times, the route start and destination go to Apple. Your location is never saved or used for ads.\" \"$PL\"\n/usr/libexec/PlistBuddy -c \"Set :NSCalendarsFullAccessUsageDescription Only if you turn on Calendar for For you or the Live picture, Inly reads events on this iPhone to suggest cards and to count how full your day is. Event names and times stay on this iPhone and are never sent away.\" \"$PL\"\ntouch \"${DERIVED_FILE_DIR}/inly-admin-plist.stamp\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -355,7 +370,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = InlyAdmin/InlyAdmin.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 21;
+				CURRENT_PROJECT_VERSION = 28;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
@@ -402,7 +417,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = InlyAdmin/InlyAdmin.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 21;
+				CURRENT_PROJECT_VERSION = 28;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
@@ -446,7 +461,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 21;
+				CURRENT_PROJECT_VERSION = 28;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ../InlyHubWidgets/Info.plist;
@@ -480,7 +495,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 21;
+				CURRENT_PROJECT_VERSION = 28;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ../InlyHubWidgets/Info.plist;

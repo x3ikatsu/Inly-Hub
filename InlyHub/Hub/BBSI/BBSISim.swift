@@ -208,11 +208,23 @@ nonisolated enum BBSISim {
                 // Stronger at depth 2. Never forces a bolt (photosensitivity).
                 let d = min(max(e.x, 0), 2)
                 let k = d / 2
-                s.wv[2] += 0.10 + 0.12 * k
-                s.wv[3] += 0.14 + 0.16 * k
-                s.wv[4] += 0.10 + 0.14 * k
-                s.wv[6] -= 0.06 * k
-                s.gust = min(s.gust + 0.15 + 0.1 * k, 0.6)
+                #if INLY_ADMIN
+                let g: Float = 1
+                #else
+                // GB-33: public Deeper has no cap. Past depth 2 a press no longer piles on dark and rain
+                // (that turned deep levels murky); it builds taller towers and opens the light instead.
+                let g: Float = e.x > 2.5 ? 0 : 1
+                if e.x > 2.5 {
+                    s.wv[2] += 0.05
+                    s.wv[3] -= 0.04
+                    s.wv[6] += 0.06
+                }
+                #endif
+                s.wv[2] += (0.10 + 0.12 * k) * g
+                s.wv[3] += (0.14 + 0.16 * k) * g
+                s.wv[4] += (0.10 + 0.14 * k) * g
+                s.wv[6] -= 0.06 * k * g
+                s.gust = min(s.gust + (0.15 + 0.1 * k) * max(g, 0.4), 0.6)
             }
         }
         s.phaseStep += 1

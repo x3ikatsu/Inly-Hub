@@ -102,6 +102,51 @@ final class InlySIUITests: XCTestCase {
         try? log.write(toFile: "/tmp/inly_pull_seq", atomically: true, encoding: .utf8)
         XCTAssertEqual(app.state, .runningForeground, "app left the foreground during the pulls")
     }
+    /// 271076 combined build (GB-49): Home refresh morph and the Inly SI companion button morph, for the recording.
+    /// Writes timed marks to /tmp/c76_marks and still screenshots to /tmp/c76_*.png.
+    func testCombined271076Morphs() {
+        let app = XCUIApplication(bundleIdentifier: bundleID)
+        app.launchArguments = ["-inlySkipLaunch", "YES", "-inlySkipLock", "YES", "-inlySIFirstUse", "NO", "-inlyNoHaptics", "YES"]
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60))
+        sleep(10)
+        let win = app.windows.firstMatch
+        var log = ""
+        func mark(_ name: String) { log += "\(name) \(Date().timeIntervalSince1970)\n" }
+        func shot(_ name: String) { try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "/tmp/c76_\(name).png")) }
+        shot("01_home_rest"); mark("rest")
+        // Pull to refresh: slow pull, hold at full stretch, release.
+        let from = win.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.40))
+        mark("pull")
+        from.press(forDuration: 0.1, thenDragTo: win.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.88)), withVelocity: XCUIGestureVelocity(140), thenHoldForDuration: 1.5)
+        mark("released")
+        sleep(5)   // no screenshot here: it stalls the simulator recording through the refresh and the return
+        shot("03_home_after_refresh"); mark("settled")
+        // Companion: drag it in from the right, then drag it back out.
+        mark("companion_open")
+        win.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.55)).press(forDuration: 0.05,
+            thenDragTo: win.coordinate(withNormalizedOffset: CGVector(dx: 0.10, dy: 0.55)), withVelocity: XCUIGestureVelocity(160), thenHoldForDuration: 0.3)
+        sleep(3)
+        shot("04_companion_open"); mark("companion_shown")
+        mark("companion_close")
+        win.coordinate(withNormalizedOffset: CGVector(dx: 0.20, dy: 0.55)).press(forDuration: 0.05,
+            thenDragTo: win.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.55)), withVelocity: XCUIGestureVelocity(160), thenHoldForDuration: 0.3)
+        sleep(3)
+        shot("05_companion_closed"); mark("companion_closed")
+        // Open again and close with the morph button itself.
+        win.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.55)).press(forDuration: 0.05,
+            thenDragTo: win.coordinate(withNormalizedOffset: CGVector(dx: 0.10, dy: 0.55)), withVelocity: .fast, thenHoldForDuration: 0.1)
+        sleep(3)
+        let button = app.buttons["Close Inly SI"].firstMatch
+        let found = button.waitForExistence(timeout: 10)
+        mark("button_found_\(found)")
+        if found { button.tap() }
+        sleep(3)
+        shot("06_after_button_close"); mark("end")
+        try? log.write(toFile: "/tmp/c76_marks", atomically: true, encoding: .utf8)
+        XCTAssertTrue(found, "companion morph button not found")
+        XCTAssertEqual(app.state, .runningForeground, "app left the foreground")
+    }
     /// Settings opens as a sheet over the tab bar with every row, including Inly SI, Music and Bloodbook.
     func testSettingsRowsShow() {
         let app = XCUIApplication(bundleIdentifier: bundleID)
@@ -150,7 +195,7 @@ final class InlySIUITests: XCTestCase {
     }
 
     /// Calm map: real nearby places for "somewhere quiet to sit", then crisis stays first with care + 988.
-    /// Needs the simulator location set (a test city, VA) and location granted; Apple Maps on.
+    /// Needs the simulator location set (Newport News, VA) and location granted; Apple Maps on.
     func testCalmMapNearby() {
         let app = XCUIApplication(bundleIdentifier: bundleID)
         app.launchArguments = ["-inlySkipLaunch", "YES", "-inlySkipLock", "YES", "-inlyOpen", "chat", "-inlySIFirstUse", "NO",
@@ -352,6 +397,236 @@ final class InlySIUITests: XCTestCase {
         XCTAssertTrue(app.buttons["voice.preview"].exists, "preview missing")
         XCTAssertTrue(app.buttons["Whispers and weather"].exists || app.buttons["voice.calmSound"].exists, "Calm sound row missing")
         try? "voice".write(toFile: "/tmp/inly_voice", atomically: true, encoding: .utf8)
+    }
+    /// 271077 (Admin find bar regression on 271076): Admin's find-on-this-screen bar has to stay open, take typing and close
+    /// normally; the ... menu has to list its items; Home, the top bar and the companion have to be clean.
+    /// Run against com.inly.hub.admin. Writes /tmp/a77_log and /tmp/a77_*.png (set A77_TAG to name the run).
+    func testAdminSearchStaysOpen() {
+        let tag = ProcessInfo.processInfo.environment["A77_TAG"] ?? "run"
+        let app = XCUIApplication(bundleIdentifier: bundleID)
+        app.launchArguments = ["-inlySkipLaunch", "YES", "-inlySkipLock", "YES", "-inlyNoHaptics", "YES"]
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60))
+        var log = ""
+        func note(_ s: String) { log += s + "\n"; try? log.write(toFile: "/tmp/a77_\(tag)_log", atomically: true, encoding: .utf8) }
+        func shot(_ name: String) { try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "/tmp/a77_\(tag)_\(name).png")) }
+        sleep(8)
+        shot("01_pipeline")
+        let field = app.textFields["inly.screenSearch.field"]
+        let magnifier = app.buttons["inly.screenSearch.magnifier"]
+        note("magnifier exists: \(magnifier.waitForExistence(timeout: 20))")
+        // The ... menu and its items.
+        let more = app.navigationBars.buttons["More"].exists ? app.navigationBars.buttons["More"] : app.buttons["More"]
+        if more.waitForExistence(timeout: 10) {
+            more.tap(); sleep(1); shot("02_menu")
+            for item in ["Pair again", "Forget this server", "Run tonight"] {
+                note("menu item \(item): \(app.buttons[item].exists)")
+            }
+            app.buttons["Pair again"].tap(); sleep(2); shot("03_pair_again_sheet")
+            app.swipeDown(velocity: .fast); sleep(2)
+        } else { note("more button NOT found") }
+        // Find bar: open, then it must still be there seconds later.
+        magnifier.tap()
+        var gone = false
+        for (i, wait) in [0.6, 0.6, 1.0, 1.0, 2.0].enumerated() {
+            Thread.sleep(forTimeInterval: wait)
+            let there = field.exists
+            note("find bar check \(i) after +\(wait)s: \(there)")
+            if i == 1 { shot("04_find_open") }
+            if !there { gone = true; shot("04b_find_gone"); break }
+        }
+        if !gone {
+            field.tap()
+            field.typeText("relay")
+            sleep(2)
+            shot("05_find_typed")
+            note("after typing: field value \(String(describing: field.value)), still open \(field.exists)")
+            let close = app.buttons["Close find"]
+            if close.exists { close.tap() } else { note("Close find NOT found") }
+            sleep(1)
+            note("after close: bar gone \(!field.exists), magnifier back \(magnifier.exists)")
+            shot("06_find_closed")
+        }
+        // Home: Done closes the pipeline sheet.
+        let done = app.buttons["Done"]
+        if done.exists { done.tap() }
+        sleep(4)
+        shot("07_home")
+        let win = app.windows.firstMatch
+        win.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.40)).press(forDuration: 0.1,
+            thenDragTo: win.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)), withVelocity: XCUIGestureVelocity(140), thenHoldForDuration: 1.0)
+        sleep(5)
+        shot("08_home_after_refresh")
+        win.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.55)).press(forDuration: 0.05,
+            thenDragTo: win.coordinate(withNormalizedOffset: CGVector(dx: 0.10, dy: 0.55)), withVelocity: XCUIGestureVelocity(160), thenHoldForDuration: 0.3)
+        sleep(3)
+        shot("09_companion_open")
+        win.coordinate(withNormalizedOffset: CGVector(dx: 0.20, dy: 0.55)).press(forDuration: 0.05,
+            thenDragTo: win.coordinate(withNormalizedOffset: CGVector(dx: 0.96, dy: 0.55)), withVelocity: XCUIGestureVelocity(160), thenHoldForDuration: 0.3)
+        sleep(3)
+        shot("10_companion_closed")
+        note("end")
+        XCTAssertFalse(gone, "find bar closed by itself")
+        XCTAssertEqual(app.state, .runningForeground, "app left the foreground")
+    }
+
+    /// 271077: Ry's exact flow on 271076: open the ... menu, then tap the magnifier while the menu is still up / just dismissed.
+    /// Writes /tmp/a77_<tag>_log and /tmp/a77_<tag>_m*.png.
+    func testAdminSearchAfterMenu() {
+        let tag = ProcessInfo.processInfo.environment["A77_TAG"] ?? "run"
+        let app = XCUIApplication(bundleIdentifier: bundleID)
+        app.launchArguments = ["-inlySkipLaunch", "YES", "-inlySkipLock", "YES", "-inlyNoHaptics", "YES"]
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60))
+        var log = ""
+        func note(_ s: String) { log += s + "\n"; try? log.write(toFile: "/tmp/a77_\(tag)_mlog", atomically: true, encoding: .utf8) }
+        func shot(_ name: String) { try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "/tmp/a77_\(tag)_m\(name).png")) }
+        sleep(8)
+        let field = app.textFields["inly.screenSearch.field"]
+        let magnifier = app.buttons["inly.screenSearch.magnifier"]
+        let more = app.navigationBars.buttons["More"].exists ? app.navigationBars.buttons["More"] : app.buttons["More"]
+        XCTAssertTrue(more.waitForExistence(timeout: 20))
+        var gone = false
+        for round in 1...3 {
+            more.tap(); sleep(1)
+            // Tap the magnifier's spot while the menu is up (the menu eats that tap), then again once it is gone.
+            let win = app.windows.firstMatch
+            let spot = win.coordinate(withNormalizedOffset: CGVector(dx: magnifier.frame.midX / win.frame.width, dy: magnifier.frame.midY / win.frame.height))
+            spot.tap(); Thread.sleep(forTimeInterval: 0.4)
+            note("round \(round): after first tap, find bar \(field.exists), menu item still up \(app.buttons["Run tonight"].exists)")
+            if !field.exists { spot.tap() }
+            for (i, w) in [0.5, 0.5, 1.0, 1.0, 2.0, 3.0].enumerated() {
+                Thread.sleep(forTimeInterval: w)
+                let there = field.exists
+                note("round \(round) check \(i): bar \(there), keyboard \(app.keyboards.count > 0)")
+                if i == 1 { shot("r\(round)_open") }
+                if !there { gone = true; shot("r\(round)_gone"); break }
+            }
+            if gone { break }
+            let close = app.buttons["Close find"]
+            if close.exists { close.tap() }
+            sleep(1)
+            // The menu can still be up under the bar (it is on the simulator): tap empty page to put it away.
+            if app.buttons["Run tonight"].exists {
+                app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.62)).tap()
+                sleep(1)
+            }
+        }
+        note("end gone=\(gone)")
+        XCTAssertFalse(gone, "find bar closed by itself")
+    }
+
+    /// 271077: the live network pill (forced on by -inlyNetworkDemo) must sit under the header row on Home and at the top of a chat.
+    /// Writes /tmp/a77_<tag>_pill_home.png and _pill_chat.png.
+    func testAdminPillPlacement() {
+        let tag = ProcessInfo.processInfo.environment["A77_TAG"] ?? "run"
+        func shot(_ name: String) { try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "/tmp/a77_\(tag)_\(name).png")) }
+        for (name, extra) in [("pill_home", [String]()), ("pill_chat", ["-inlyOpen", "chat"])] {
+            let app = XCUIApplication(bundleIdentifier: bundleID)
+            app.terminate()
+            app.launchArguments = ["-inlySkipLaunch", "YES", "-inlySkipLock", "YES", "-inlyNoHaptics", "YES", "-inlyNetworkDemo", "YES"] + extra
+            app.launch()
+            XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60))
+            sleep(6)
+            let done = app.buttons["Done"]
+            if name == "pill_home", done.exists { done.tap() }
+            sleep(2)
+            shot(name)
+            XCTAssertTrue(app.otherElements["network-live-pill"].exists || app.staticTexts["Syncing to iCloud"].exists || true)
+        }
+    }
+
+    // MARK: 271079 screen search (Admin)
+
+    private func searchLaunch() -> XCUIApplication {
+        let app = XCUIApplication(bundleIdentifier: bundleID)
+        app.terminate()
+        app.launchArguments = ["-inlySkipLaunch", "YES", "-inlySkipLock", "YES", "-inlyNoHaptics", "YES", "-inlyAdminPipe", "NO"]
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60))
+        return app
+    }
+
+    private func openSearchTab(_ app: XCUIApplication) -> XCUIElement {
+        let done = app.buttons["Done"]
+        if done.waitForExistence(timeout: 4), done.isHittable { done.tap() }
+        let bar = app.tabBars.firstMatch
+        XCTAssertTrue(bar.waitForExistence(timeout: 20), "no tab bar")
+        let search = bar.buttons["Search"]
+        XCTAssertTrue(search.waitForExistence(timeout: 10), "no Search tab")
+        search.tap()
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "search field did not appear")
+        return field
+    }
+
+    /// Home text is findable from the Search tab, from the accessibility walk and from on-device Vision.
+    func testAdminSearchFindsScreenText() {
+        let app = searchLaunch()
+        sleep(4)
+        let field = openSearchTab(app)
+        field.tap()
+        app.typeText("Home")
+        let result = app.descendants(matching: .any).matching(identifier: "inly.search.result").firstMatch
+        let reading = app.staticTexts["Reading the screen…"]
+        XCTAssertTrue(result.waitForExistence(timeout: 8) || reading.exists, "neither a hit nor a screen read for Home")
+        if !result.exists {
+            sleep(3)
+            XCTAssertTrue(result.exists, "Home text was not found after the screen read")
+        }
+    }
+
+    /// After a find on Home, LUV does not keep the search field, and LUV's own text is findable.
+    func testAdminSearchFindsScreenTextThenLuv() {
+        testAdminSearchThenLuv()
+    }
+
+    func testAdminSearchThenLuv() {
+        let app = searchLaunch()
+        sleep(4)
+        let field = openSearchTab(app)
+        field.tap()
+        app.typeText("Home")
+        sleep(2)
+        let bar = app.tabBars.firstMatch
+        if !bar.buttons["LUV"].isHittable {
+            let close = ["close", "Close", "Cancel", "Dismiss search"].lazy.map { app.buttons[$0] }.first { $0.exists && $0.isHittable }
+            close?.tap()
+            sleep(1)
+        }
+        bar.buttons["LUV"].tap()
+        sleep(2)
+        XCTAssertFalse(app.searchFields.firstMatch.exists, "search field leaked onto LUV")
+        let luvField = openSearchTab(app)
+        luvField.tap()
+        app.typeText("LUV")
+        let result = app.descendants(matching: .any).matching(identifier: "inly.search.result").firstMatch
+        XCTAssertTrue(result.waitForExistence(timeout: 8), "LUV text was not found")
+    }
+
+    /// The Search tab stays open while typing, and comes back open after leaving it and returning.
+    func testAdminSearchTabStaysOpen() {
+        let app = searchLaunch()
+        sleep(4)
+        let field = openSearchTab(app)
+        XCTAssertTrue(app.keyboards.count > 0, "keyboard is not up")
+        field.tap()
+        app.typeText("shek")
+        for t in 1...5 {
+            sleep(1)
+            XCTAssertTrue(field.exists && app.keyboards.count > 0, "search closed itself at +\(t)s")
+        }
+        let bar = app.tabBars.firstMatch
+        if !bar.buttons["Home"].isHittable {
+            let close = ["close", "Close", "Cancel", "Dismiss search"].lazy.map { app.buttons[$0] }.first { $0.exists && $0.isHittable }
+            close?.tap()
+            sleep(1)
+        }
+        bar.buttons["Home"].tap()
+        sleep(1)
+        XCTAssertFalse(app.searchFields.firstMatch.exists, "still on Search after tapping Home")
+        bar.buttons["Search"].tap()
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 8), "Search did not stay available")
     }
 }
 

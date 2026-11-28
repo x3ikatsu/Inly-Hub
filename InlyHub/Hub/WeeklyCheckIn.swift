@@ -246,8 +246,16 @@ final class WeeklyCheckInStore {
     }
 
     private func persistDatesNow() {
+        #if INLY_ADMIN
         InlyProtectedPrefs.setData(Self.encodeDates(unlocks), forKey: Self.unlocksKey)
         InlyProtectedPrefs.setData(Self.encodeDates(freeStarts), forKey: Self.freeKey)
+        #else
+        // GB-27: noteUnlock runs during the app's first SwiftUI commit; the encrypted write now happens off the
+        // main thread (in order, flushed when the app leaves the foreground). The values are in the shared
+        // in-memory bag immediately, so reads in this launch see them.
+        InlyProtectedPrefs.setDataDeferred(Self.encodeDates(unlocks), forKey: Self.unlocksKey)
+        InlyProtectedPrefs.setDataDeferred(Self.encodeDates(freeStarts), forKey: Self.freeKey)
+        #endif
     }
 
     private func persistDarkHours() {
@@ -330,6 +338,9 @@ enum WeeklyCheckInScheduler {
         let content = UNMutableNotificationContent()
         content.title = WeeklyCheckInCopy.title
         content.body = WeeklyCheckInCopy.notificationBody
+        #if !INLY_ADMIN
+        InlyComsecNotifications.harden(content)
+        #endif
         content.sound = .default
         content.categoryIdentifier = "inly.weeklyBloodbookCheckIn"
         content.threadIdentifier = "inly.weekly-checkin"
@@ -430,6 +441,13 @@ enum WeeklyCheckInNotify {
     static let categoryId = "inly.weeklyBloodbookCheckIn"
 
     @MainActor
+    static func installDelegate() {
+        if UNUserNotificationCenter.current().delegate == nil {
+            UNUserNotificationCenter.current().delegate = WeeklyCheckInNotifyDelegate.shared
+        }
+    }
+
+    @MainActor
     static func install() {
         let open = UNNotificationAction(identifier: "open", title: "Open", options: [.foreground])
         let later = UNNotificationAction(identifier: "later", title: "Not this week", options: [])
@@ -478,14 +496,32 @@ struct WeeklyCheckInHost: ViewModifier {
         content
             .sheet(isPresented: $store.isPresented) {
                 WeeklyCheckInView(store: store, onOpenBloodbook: { model.openBloodbook() })
+                    #if INLY_ADMIN
                     .presentationDetents([.medium, .large])
+                    #else
+                    // GB-35: at the medium height the last link ("Open Bloodbook") sat cut off at the screen edge.
+                    .presentationDetents([.large])
+                    #endif
                     .presentationDragIndicator(.visible)
                     .preferredColorScheme(.dark)
             }
             .onAppear {
+                #if INLY_ADMIN
                 WeeklyCheckInNotify.install()
                 store.noteUnlock()
                 Task { await handleForeground() }
+                #else
+                // GB-27 launch: the notification delegate is set at once (a tap on a check-in notification at cold
+                // launch still lands), but the category registration, the unlock note and the weekly scheduling run
+                // after the first frame instead of inside the first SwiftUI commit.
+                WeeklyCheckInNotify.installDelegate()
+                Task { @MainActor in
+                    try? await Task.sleep(for: .milliseconds(1200))
+                    WeeklyCheckInNotify.install()
+                    store.noteUnlock()
+                    await handleForeground()
+                }
+                #endif
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active {
@@ -559,6 +595,10 @@ struct WeeklyCheckInView: View {
     var onOpenBloodbook: () -> Void
     @State private var note = ""
     @Environment(\.dismiss) private var dismiss
+    #if !INLY_ADMIN
+    /// 271074: optional one-tap mood (0 dim ... 4 bright). On this iPhone only; see WeeklyCheckInMood.
+    @State private var mood: Int?
+    #endif
 
     private var calendar: Calendar { .current }
     private var monday: Date { WeeklyCheckInTiming.monday(for: .now, calendar: calendar) }
@@ -568,6 +608,14 @@ struct WeeklyCheckInView: View {
     }
 
     var body: some View {
+        #if INLY_ADMIN
+        legacyBody
+        #else
+        calmBody
+        #endif
+    }
+
+    private var legacyBody: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
@@ -589,6 +637,9 @@ struct WeeklyCheckInView: View {
                     }
                     if store.isEnabled {
                         TextField(WeeklyCheckInCopy.prompt, text: $note, axis: .vertical)
+                        #if !INLY_ADMIN
+                        .inlySensitiveInput()
+                        #endif
                             .font(.inly(17))
                             .foregroundStyle(HubTheme.fg)
                             .lineLimit(2...5)
@@ -618,6 +669,10 @@ struct WeeklyCheckInView: View {
                         .font(.inly(15, weight: .medium))
                         .foregroundStyle(InlyPalette.mark)
                         .frame(maxWidth: .infinity)
+                        #if !INLY_ADMIN
+                        .padding(.vertical, 10)
+                        .contentShape(Rectangle())
+                        #endif
                         .accessibilityIdentifier("weeklyCheckIn.openBloodbook")
                     } else {
                         Text(WeeklyCheckInCopy.offLine)
@@ -635,6 +690,9 @@ struct WeeklyCheckInView: View {
                 .padding(.top, 12)
                 .padding(.bottom, 28)
             }
+            #if !INLY_ADMIN
+            .contentMargins(.bottom, 24, for: .scrollContent)
+            #endif
             .background(HubTheme.bg.ignoresSafeArea())
             .navigationTitle(WeeklyCheckInCopy.title)
             .navigationBarTitleDisplayMode(.inline)
@@ -697,6 +755,9 @@ struct WeeklyCheckInView: View {
     }
 
     private func setAside() {
+        #if !INLY_ADMIN
+        CalmHaptics.dull()
+        #endif
         store.markDismissed(monday: monday)
         #if INLY_ADMIN
         CheckInTracker.shared.record(id: current?.id ?? "bb-week", kind: "bloodbook-weekly", family: "bloodbook-weekly", action: .ignored)
@@ -711,3 +772,158 @@ struct WeeklyCheckInView: View {
         return "Week of " + f.string(from: date)
     }
 }
+
+#if !INLY_ADMIN
+// MARK: 271074 calm weekly check-in (mockup 05)
+// The breathing logo instead of a title bar, one short line, the day arc for "usually free", five mood orbs
+// (optional), one underlined field, Done, Not this week, a sky icon for Open Bloodbook, and dots for earlier weeks.
+extension WeeklyCheckInView {
+    static let calmHeadline = "This week"
+    static let calmInvitation = "A minute, when you're ready."
+    static let calmPrompt = "How are you?"
+
+    var calmBody: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    CalmBreathingHalo(size: 54)
+                        .padding(.leading, 4)
+                        .padding(.vertical, 8)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(Self.calmHeadline)
+                            .font(.system(size: 30, weight: .regular, design: .serif))
+                            .foregroundStyle(HubTheme.fg)
+                            .accessibilityAddTraits(.isHeader)
+                        Text(Self.calmInvitation)
+                            .font(.inly(16))
+                            .foregroundStyle(HubTheme.muted)
+                    }
+                    if store.isEnabled {
+                        if let rec = current, !rec.source.isEmpty {
+                            CalmDayArc(time: rec.scheduledAt)
+                        }
+                        CalmMoodOrbs(level: Binding(get: { mood }, set: { new in
+                            mood = new
+                            WeeklyCheckInMood.set(new, for: monday)
+                        }))
+                        VStack(spacing: 6) {
+                            TextField(Self.calmPrompt, text: $note, axis: .vertical)
+                                .inlySensitiveInput()
+                                .font(.inly(17))
+                                .foregroundStyle(HubTheme.fg)
+                                .lineLimit(1...4)
+                                .accessibilityLabel(WeeklyCheckInCopy.prompt)
+                                .accessibilityIdentifier("weeklyCheckIn.note")
+                            Rectangle().fill(HubTheme.fg.opacity(0.22)).frame(height: 1)
+                        }
+                        Button(action: complete) {
+                            Text(WeeklyCheckInCopy.done)
+                                .font(.inly(17, weight: .semibold))
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 14)
+                                .background(InlyPalette.mark, in: Capsule())
+                                .foregroundStyle(Color.white)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("weeklyCheckIn.done")
+                        Button(WeeklyCheckInCopy.notThisWeek) { setAside() }
+                            .font(.inly(15, weight: .medium))
+                            .foregroundStyle(HubTheme.muted)
+                            .frame(maxWidth: .infinity)
+                            .accessibilityIdentifier("weeklyCheckIn.dismiss")
+                        HStack {
+                            Spacer()
+                            Button {
+                                HubHaptics.select()
+                                onOpenBloodbook()
+                                dismiss()
+                            } label: {
+                                Image(systemName: "cloud.moon")
+                                    .font(.system(size: 19, weight: .regular))
+                                    .foregroundStyle(HubTheme.fg)
+                                    .frame(width: 48, height: 48)
+                                    .overlay(Circle().stroke(HubTheme.fg.opacity(0.25), lineWidth: 1))
+                                    .contentShape(Circle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(WeeklyCheckInCopy.openBloodbook)
+                            .accessibilityIdentifier("weeklyCheckIn.openBloodbook")
+                        }
+                    } else {
+                        Text(WeeklyCheckInCopy.offLine)
+                            .font(.inly(15))
+                            .foregroundStyle(HubTheme.muted)
+                    }
+                    HStack(spacing: 12) {
+                        Toggle(isOn: Binding(get: { store.isEnabled }, set: { store.isEnabled = $0 })) {
+                            Label("Mondays", systemImage: "calendar")
+                                .font(.inly(15))
+                                .foregroundStyle(HubTheme.fg)
+                        }
+                        .fixedSize()
+                        .tint(InlyPalette.mark)
+                        .accessibilityLabel("Offer a Bloodbook check-in each Monday")
+                        .accessibilityIdentifier("weeklyCheckIn.enabled")
+                        Spacer(minLength: 8)
+                        historyDots
+                    }
+                    .padding(.top, 6)
+                }
+                .padding(.horizontal, 24)
+                .padding(.top, 4)
+                .padding(.bottom, 28)
+            }
+            .contentMargins(.bottom, 24, for: .scrollContent)
+            .background(HubTheme.bg.ignoresSafeArea())
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button { dismiss() } label: {
+                        Image(systemName: "xmark")
+                    }
+                    .accessibilityLabel("Close")
+                    .accessibilityIdentifier("weeklyCheckIn.close")
+                }
+            }
+            .onAppear {
+                if let existing = current?.note, note.isEmpty { note = existing }
+                if mood == nil { mood = WeeklyCheckInMood.mood(for: monday) }
+                CalmHaptics.swell()
+                #if DEBUG
+                // 271074 test hook: -inlyMoodTap N runs the orb's tap path (haptic + store) after 3 s.
+                if UserDefaults.standard.object(forKey: "inlyMoodTap") != nil {
+                    let i = UserDefaults.standard.integer(forKey: "inlyMoodTap")
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                        CalmHaptics.orb(i)
+                        withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) { mood = i }
+                        WeeklyCheckInMood.set(i, for: monday)
+                        print("GB33 moodTap \(i) stored=\(String(describing: WeeklyCheckInMood.mood(for: monday)))")
+                    }
+                }
+                #endif
+            }
+        }
+    }
+
+    /// Earlier weeks as dots: filled = done, ring = set aside. VoiceOver reads each week.
+    private var historyDots: some View {
+        let recent = Array(past.prefix(8))
+        return HStack(spacing: 6) {
+            ForEach(recent) { rec in
+                Circle()
+                    .fill(rec.completedAt != nil ? HubTheme.fg.opacity(0.8) : Color.clear)
+                    .overlay(Circle().stroke(HubTheme.fg.opacity(0.5), lineWidth: 1))
+                    .frame(width: 8, height: 8)
+            }
+            ForEach(0..<max(0, 8 - recent.count), id: \.self) { _ in
+                Circle().stroke(HubTheme.fg.opacity(0.18), lineWidth: 1).frame(width: 8, height: 8)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(WeeklyCheckInCopy.historyTitle)
+        .accessibilityValue(recent.isEmpty ? WeeklyCheckInCopy.emptyHistory
+                            : recent.map { weekLabel($0.monday) + ", " + $0.statusLine }.joined(separator: "; "))
+        .accessibilityIdentifier(recent.isEmpty ? "weeklyCheckIn.history.empty" : "weeklyCheckIn.history")
+    }
+}
+#endif

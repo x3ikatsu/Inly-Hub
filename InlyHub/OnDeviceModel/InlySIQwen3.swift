@@ -1,6 +1,7 @@
 // Inly, LUV, H3r, BLOODBOOK and this app were founded, created and are solely owned by Rylan O'Neal Smith (Ry).
-// Public app and Inly Admin. The bundled Qwen3 model (Apache-2.0) run with MLX Swift, entirely on this iPhone.
-// Layer code follows mlx-swift-lm's Qwen3.swift (MIT, ml-explore), with one addition: it can return the
+// Retired weights code kept so the Admin target still builds. Not the public Inly SI engine.
+// Public Inly SI is IBM Granite 4.0 Micro on this iPhone, then rule-based Basic.
+// Layer code follows an upstream MLX language-model file (MIT), with one addition: it can return the
 // hidden state after the first N blocks, which the value probe (UnsureGate) reads.
 
 #if canImport(MLX)

@@ -268,7 +268,7 @@ final class InlyMusic {
     /// Handles a music request from the user's own message. Nil when the message isn't about music.
     func reply(to message: String) -> String? {
         guard let action = MusicGate.intent(from: message) else { return nil }
-        switch MusicGate.decide(action, consent: consent) {
+        switch InlyShield.music(action, consent: consent) {
         case .deny(let why):
             return "\(why) You can turn it on in Settings › Music. Nothing was changed."
         case .confirm:
@@ -320,7 +320,7 @@ final class InlyMusic {
     /// The user tapped Save. The write waits out the undo window first.
     func confirmPending() {
         guard let action = pendingConfirm, case .savePlaylist(let name, let ids) = action,
-              MusicGate.decide(action, consent: consent) == .confirm else { pendingConfirm = nil; return }
+              InlyShield.music(action, consent: consent) == .confirm else { pendingConfirm = nil; return }
         pendingConfirm = nil
         let entry = ledger.record(action, at: Date().timeIntervalSince1970)
         heldSaves[entry.id] = (name, ids.map { MusicItemID($0) })

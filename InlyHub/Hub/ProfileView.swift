@@ -27,6 +27,15 @@ struct ProfileView: View {
     private var empty: Bool { displayName.isEmpty }
 
     var body: some View {
+        #if INLY_ADMIN
+        legacyBody
+        #else
+        nativeBody
+        #endif
+    }
+
+    /// Inly Admin keeps this layout unchanged (frozen for Admin; public uses `nativeBody`).
+    private var legacyBody: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
@@ -39,7 +48,7 @@ struct ProfileView: View {
                     }
                     Button(action: onNotes) {
                         HStack {
-                            Label("What Inly SI remembers", systemImage: "text.book.closed")
+                            Label(MemoryName.pick("What Inly SI remembers"), systemImage: "text.book.closed")
                                 .foregroundStyle(HubTheme.fg)
                             Spacer()
                             Image(systemName: "chevron.right")
@@ -237,6 +246,186 @@ struct ProfileView: View {
         }
     }
 
+    #if !INLY_ADMIN
+    // MARK: - Public profile (pub-nav-back-header, Ry t922u): Nov 19 theme, Apple Settings style.
+
+    /// Apple Account-style header, inset grouped rows with SF Symbol tiles, a real Journal section, the shared
+    /// native close button and a readable native Edit button. #690008 is the only red.
+    private var nativeBody: some View {
+        NavigationStack {
+            List {
+                Section {
+                    nativeHeader
+                        .frame(maxWidth: .infinity)
+                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 12, trailing: 16))
+                        .listRowBackground(Color.clear)
+                }
+
+                Section {
+                    SettingsNavRow(title: MemoryName.pick("What Inly SI remembers"), symbol: "brain.head.profile", tint: InlySettingsView.tintSlate, action: onNotes)
+                        .accessibilityIdentifier("profile.memories")
+                    SettingsNavRow(title: "Your sessions", symbol: "point.3.connected.trianglepath.dotted", tint: InlySettingsView.tintInk) { showSessions = true }
+                        .accessibilityIdentifier("profile.sessions")
+                }
+                .listRowBackground(InlySettingsView.card)
+                .listRowSeparatorTint(InlySettingsView.divider)
+
+                Section {
+                    if entries.isEmpty {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("No journal entries yet")
+                                .font(.body.weight(.medium))
+                                .foregroundStyle(Color(uiColor: .label))
+                            Text("Hold or double-tap a line in the chat to keep it here, or start a new one.")
+                                .font(.subheadline)
+                                .foregroundStyle(Color(uiColor: .secondaryLabel))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding(.vertical, 6)
+                        .accessibilityElement(children: .combine)
+                    } else {
+                        ForEach(entries) { entry in
+                            nativeRow(entry)
+                        }
+                        .onDelete { offsets in
+                            for i in offsets { delete(entries[i]) }
+                        }
+                    }
+                    Button { composing = true } label: {
+                        SettingsLabel(title: "New entry", symbol: "square.and.pencil", tint: InlySettingsView.tintGray)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("New entry")
+                    .accessibilityIdentifier("profile.journal.new")
+                } header: {
+                    Text("Journal")
+                } footer: {
+                    Text("Your journal stays on this iPhone.")
+                }
+                .listRowBackground(InlySettingsView.card)
+                .listRowSeparatorTint(InlySettingsView.divider)
+            }
+            .listStyle(.insetGrouped)
+            .environment(\.defaultMinListRowHeight, 52)
+            .scrollContentBackground(.hidden)
+            .background(InlySettingsView.page.ignoresSafeArea())
+            .navigationTitle("Profile")
+            .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    InlyCloseButton(action: onClose)
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    // Native text bar button in the system glass, in the label colour (white on black) so it reads.
+                    // It was #690008 on glass (1.6:1), nearly invisible (Ry t922u).
+                    Button("Edit") { editingProfile = true }
+                        .foregroundStyle(Color(uiColor: .label))
+                        .dynamicTypeSize(DynamicTypeSize.xSmall ... DynamicTypeSize.accessibility5)
+                        .accessibilityIdentifier("profile.edit")
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+        .sheet(item: $editing) { entry in
+            JournalEditor(entry: entry)
+        }
+        .sheet(isPresented: $composing) {
+            JournalEditor(entry: nil)
+        }
+        .sheet(isPresented: $editingProfile) {
+            ProfileEditSheet(name: $name, bio: $bio, photo: $photo)
+        }
+        .sheet(isPresented: $showSessions) {
+            InlySessionsView(onClose: { showSessions = false })
+                .hubSheetChrome()
+        }
+        .onAppear {
+            name = IntroMemory.savedName
+            bio = IntroMemory.bio
+            photo = IntroMemory.loadPhoto()
+        }
+    }
+
+    /// Apple Account header: centred photo, name, then the bio as a secondary line.
+    private var nativeHeader: some View {
+        VStack(spacing: 10) {
+            nativeAvatar
+            VStack(spacing: 3) {
+                Text(empty ? "Add your name" : displayName)
+                    .font(.system(size: 24, weight: .semibold))
+                    .foregroundStyle(Color(uiColor: .label))
+                    .multilineTextAlignment(.center)
+                if !bio.isEmpty {
+                    Text(bio)
+                        .font(.subheadline)
+                        .foregroundStyle(Color(uiColor: .secondaryLabel))
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var nativeAvatar: some View {
+        Group {
+            if let photo {
+                Image(uiImage: photo)
+                    .resizable()
+                    .interpolation(.high)
+                    .scaledToFill()
+            } else {
+                ZStack {
+                    Color(uiColor: .systemGray2)
+                    if empty {
+                        Image(systemName: "person.fill")
+                            .font(.system(size: 40, weight: .regular))
+                            .foregroundStyle(.white)
+                    } else {
+                        Text(IntroMemory.initials(from: displayName))
+                            .font(.system(size: 36, weight: .semibold))
+                            .foregroundStyle(.white)
+                    }
+                }
+            }
+        }
+        .frame(width: 96, height: 96)
+        .clipShape(Circle())
+        .accessibilityLabel(photo != nil ? "Profile photo" : (empty ? "Profile photo, none yet" : "Profile initials"))
+        .accessibilityIdentifier("profile.avatar")
+    }
+
+    private func nativeRow(_ entry: JournalEntry) -> some View {
+        Button { editing = entry } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(entry.text.components(separatedBy: .newlines).first ?? entry.text)
+                        .foregroundStyle(Color(uiColor: .label))
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 6) {
+                        Text(JournalDate.string(entry.date))
+                        Text("·")
+                        Text(entry.source == .chat ? "Kept from chat" : "Written")
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(Color(uiColor: .secondaryLabel))
+                }
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(Color(uiColor: .tertiaryLabel))
+            }
+            .padding(.vertical, 4)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            Button("Edit", systemImage: "pencil") { editing = entry }
+            Button("Delete", systemImage: "trash", role: .destructive) { delete(entry) }
+        }
+    }
+    #endif
+
     private func delete(_ entry: JournalEntry) {
         withAnimation(HubTheme.ease) {
             context.delete(entry)
@@ -251,8 +440,13 @@ struct ProfileEditSheet: View {
     @Binding var photo: UIImage?
     @Environment(\.dismiss) private var dismiss
     @State private var picked: PhotosPickerItem?
+    @State private var photoDraft: ProfilePhotoDraft = .unchanged
+
+    private var displayedPhoto: UIImage? { photoDraft.displayed(current: photo) }
 
     var body: some View {
+        let photoLabel = displayedPhoto == nil ? "Choose" : "Change"
+        let photoMuted = HubTheme.muted
         NavigationStack {
             Form {
                 Section {
@@ -260,22 +454,20 @@ struct ProfileEditSheet: View {
                         HStack {
                             Text("Photo")
                             Spacer()
-                            Text(photo == nil ? "Choose" : "Change")
-                                .foregroundStyle(HubTheme.muted)
+                            Text(photoLabel)
+                                .foregroundStyle(photoMuted)
                         }
                     }
                     .onChange(of: picked) { _, item in
                         Task {
                             if let item, let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) {
-                                IntroMemory.savePhoto(image)
-                                photo = image
+                                photoDraft = .picking(image)
                             }
                         }
                     }
-                    if photo != nil {
+                    if displayedPhoto != nil {
                         Button("Remove photo", role: .destructive) {
-                            IntroMemory.clearPhoto()
-                            photo = nil
+                            photoDraft = .removed
                         }
                     }
                     TextField("Name", text: $name)
@@ -306,6 +498,18 @@ struct ProfileEditSheet: View {
                         IntroMemory.saveBio(bio)
                         name = IntroMemory.savedName
                         bio = IntroMemory.bio
+                        switch photoDraft.commit(
+                            save: { image in
+                                IntroMemory.savePhoto(image)
+                                return IntroMemory.loadPhoto() ?? image
+                            },
+                            clear: { IntroMemory.clearPhoto() }
+                        ) {
+                        case .leaveUnchanged:
+                            break
+                        case .set(let saved):
+                            photo = saved
+                        }
                         dismiss()
                     }
                     .tint(HubTheme.caret)
@@ -337,6 +541,9 @@ struct JournalEditor: View {
                         .allowsHitTesting(false)
                 }
                 TextEditor(text: $text)
+                        #if !INLY_ADMIN
+                        .inlySensitiveInput()
+                        #endif
                     .font(.inly(16))
                     .lineSpacing(4)
                     .foregroundStyle(HubTheme.fg)

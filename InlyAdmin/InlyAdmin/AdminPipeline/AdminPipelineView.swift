@@ -8,10 +8,12 @@ import SwiftUI
 struct AdminPipelineView: View {
     @State private var link = AdminLink()
     @State private var updates = PublicUpdateStore()
+    private var push: PublicPushStore { PublicPushStore.shared }
     @State private var draft = ""
     @State private var asGoal = false
     @State private var addToTonight = true
     @State private var code = ""
+    @State private var serverAddress = AdminRelaySettings.display
     @State private var showPair = false
     @State private var rejectId: String?
     @State private var rejectUpdateId: String?
@@ -37,8 +39,8 @@ struct AdminPipelineView: View {
                     }
                     ToolbarItem(placement: .topBarTrailing) {
                         Menu {
-                            Button(link.isPaired ? "Pair again" : "Pair with Mac") { showPair = true }
-                            if link.isPaired { Button("Forget this Mac", role: .destructive) { link.forgetPairing() } }
+                            Button(link.isPaired ? "Pair again" : "Pair with Inly SI Mind") { showPair = true }
+                            if link.isPaired { Button("Forget this server", role: .destructive) { link.forgetPairing() } }
                             Button("Run tonight") { link.runTonight() }
                         } label: { Image(systemName: "ellipsis") }
                     }
@@ -97,6 +99,9 @@ struct AdminPipelineView: View {
         .onReceive(NotificationCenter.default.publisher(for: InlySITeachingStore.requestTeaching)) { _ in
             link.requestTeaching()
         }
+        .onReceive(NotificationCenter.default.publisher(for: InlySITeachingStore.requestWellbeing)) { _ in
+            link.requestWellbeing()
+        }
     }
 
     // MARK: dashboard
@@ -110,23 +115,26 @@ struct AdminPipelineView: View {
                 InlyDoctorSection()
                 GoalsMorningReportView(report: GoalsMorningReport.make(goals: link.goals, queue: link.queue, lastRun: link.health?.lastRun))
                 CheckInTrackingSection()
-                publicUpdatesSection
+                publicUpdatesSection.id("admin-public")
                 TestRunnerSection()
                 queueSection
                 goalsSection
                 MemoryTidySection().id("admin-tidy")
                 InlySICoreEntry(goals: link.goals, queue: link.queue)
                 lastRunSection
-                AdminEngineSection()
+                AdminEngineSection().id("admin-engine")
                 composer
             }
             .padding(16)
             .padding(.bottom, 20)
             .onAppear {
                 #if DEBUG && targetEnvironment(simulator)
-                if UserDefaults.standard.string(forKey: "inlyAdminFocus") == "tidy" {
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
-                        proxy.scrollTo("admin-tidy", anchor: .top)
+                if let focus = UserDefaults.standard.string(forKey: "inlyAdminFocus") {
+                    let target = focus == "tidy" ? "admin-tidy" : (focus == "engine" ? "admin-engine" : (focus == "public" ? "admin-public" : nil))
+                    if let target {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+                            proxy.scrollTo(target, anchor: .top)
+                        }
                     }
                 }
                 #endif
@@ -199,14 +207,52 @@ struct AdminPipelineView: View {
     private var publicUpdatesSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             sectionLabel("Confirm for the public app")
-            Text("Every finished public-app update waits here. Nothing moves to the public app until you confirm that item with Face ID.")
+            Text("Every finished public-app update waits here. Nothing moves to the public app until you confirm that item with Face ID. Then your Mac installs that build on this iPhone over your own connection.")
                 .font(AdminTheme.text(12))
                 .foregroundStyle(AdminTheme.muted)
-            ForEach(sortedUpdates) { item in
+            let pending = sortedUpdates.filter { $0.state == "awaiting-confirm" }
+            let pushed = sortedUpdates.filter { $0.state != "awaiting-confirm" && push.status(for: $0.id) != nil }
+                .sorted { (push.status(for: $0.id)?.updatedAt ?? .distantPast) > (push.status(for: $1.id)?.updatedAt ?? .distantPast) }
+            let rest = sortedUpdates.filter { $0.state != "awaiting-confirm" && push.status(for: $0.id) == nil }
+            if pending.isEmpty {
+                Text("Nothing waiting for Face ID.")
+                    .font(AdminTheme.text(12))
+                    .foregroundStyle(AdminTheme.muted)
+            } else {
+                ForEach(pending) { item in
+                    NavigationLink(value: item) {
+                        row(title: item.title, detail: "Public build \(item.publicBuild)", state: "preview-ready")
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            ForEach(pushed) { item in
                 NavigationLink(value: item) {
-                    row(title: item.title, detail: "Public build \(item.publicBuild)", state: item.state == "awaiting-confirm" ? "preview-ready" : item.state)
+                    VStack(alignment: .leading, spacing: 0) {
+                        row(title: item.title, detail: "Public build \(item.publicBuild)", state: item.state)
+                        if let st = push.status(for: item.id) {
+                            PublicPushLine(status: st)
+                                .padding(.bottom, 10)
+                                .transition(.opacity)
+                        }
+                    }
                 }
                 .buttonStyle(.plain)
+            }
+            if !rest.isEmpty {
+                DisclosureGroup {
+                    ForEach(rest) { item in
+                        NavigationLink(value: item) {
+                            row(title: item.title, detail: "Public build \(item.publicBuild)", state: item.state)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                } label: {
+                    Text("Already reviewed (\(rest.count))")
+                        .font(AdminTheme.text(13, weight: .semibold))
+                        .foregroundStyle(AdminTheme.muted)
+                }
+                .tint(AdminTheme.muted)
             }
         }
     }
@@ -395,6 +441,17 @@ struct AdminPipelineView: View {
         .onDisappear { CheckInTracker.shared.markIgnoredIfNoAction(id: p.id, kind: "queue-preview", family: family) }
     }
 
+    /// Review screenshots shipped inside Admin for a public-update item (queue only; nothing is fetched).
+    static func bundledShots(_ item: PublicUpdateItem) -> [(name: String, image: UIImage)] {
+        (item.screenshots ?? []).compactMap { file in
+            let base = (file as NSString).deletingPathExtension, ext = (file as NSString).pathExtension
+            guard let url = Bundle.main.url(forResource: base, withExtension: ext.isEmpty ? "jpg" : ext),
+                  let img = UIImage(contentsOfFile: url.path) else { return nil }
+            let label = base.replacingOccurrences(of: "review-bigpush-", with: "").split(separator: "-").dropFirst().joined(separator: " ")
+            return (label, img)
+        }
+    }
+
     private func publicReview(_ item: PublicUpdateItem) -> some View {
         AdminReviewView(
             title: item.title,
@@ -404,6 +461,7 @@ struct AdminPipelineView: View {
             state: item.state == "awaiting-confirm" ? "preview-ready" : item.state,
             holdReason: item.holdReason,
             architecture: item.architecture,
+            screenshotPairs: Self.bundledShots(item),
             testsLine: item.testsLine,
             buildNumber: "public \(item.publicBuild)",
             canApprove: item.state == "awaiting-confirm",
@@ -415,7 +473,11 @@ struct AdminPipelineView: View {
             onApprove: {
                 CheckInTracker.shared.record(id: item.id, kind: "public-update", family: item.trackingFamily, action: .approved)
                 updates.confirm(item.id)
-            }
+                // Ry's flow: this Face ID confirm is what pushes the build. One signed confirm for this one item.
+                if let c = push.confirmSigned(itemId: item.id, publicBuild: item.publicBuild) { link.pushToPublic(c) }
+            },
+            approveNote: "Face ID confirms this item only. Your Mac then installs public build \(item.publicBuild) on this iPhone over your own connection. Nothing is uploaded to TestFlight or the App Store.",
+            footer: AnyView(PublicPushPanel(item: item) { c in link.pushToPublic(c) })
         )
         .onAppear { CheckInTracker.shared.record(id: item.id, kind: "public-update", family: item.trackingFamily, action: .opened) }
         .onDisappear { CheckInTracker.shared.markIgnoredIfNoAction(id: item.id, kind: "public-update", family: item.trackingFamily) }
@@ -527,10 +589,21 @@ struct AdminPipelineView: View {
     private var pairSheet: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 16) {
-                Text("On your Mac, open Terminal and run:")
+                Text("Inly SI Mind server address (host or host:port). Default port is 8710. Nothing is hardcoded.")
                     .font(AdminTheme.text(14))
                     .foregroundStyle(AdminTheme.muted)
-                Text("inlyadmin-relay pair")
+                TextField("mind.example.com:8710", text: $serverAddress)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.URL)
+                    .font(AdminTheme.mono(14))
+                    .padding(12)
+                    .overlay(Rectangle().stroke(AdminTheme.line.opacity(0.4), lineWidth: 0.6))
+                    .onAppear { if serverAddress.isEmpty { serverAddress = AdminRelaySettings.display } }
+                Text("On Inly SI Mind, run:")
+                    .font(AdminTheme.text(14))
+                    .foregroundStyle(AdminTheme.muted)
+                Text("python -m inly_admin_relay pair")
                     .font(AdminTheme.mono(14))
                     .foregroundStyle(AdminTheme.fg)
                 Text("Type the 6-digit code it shows. It works once and expires after 5 minutes.")
@@ -543,29 +616,35 @@ struct AdminPipelineView: View {
                     .padding(12)
                     .overlay(Rectangle().stroke(AdminTheme.line.opacity(0.4), lineWidth: 0.6))
                 Button {
-                    link.pair(code: code); code = ""; showPair = false
+                    if let parsed = AdminRelaySettings.parse(serverAddress) {
+                        AdminRelaySettings.save(host: parsed.host, port: parsed.port)
+                        serverAddress = AdminRelaySettings.display
+                        link.pair(code: code); code = ""; showPair = false
+                    }
                 } label: {
                     Text("Pair").frame(maxWidth: .infinity).padding(.vertical, 10)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(AdminTheme.line)
-                .disabled(code.filter(\.isNumber).count != 6)
+                .disabled(code.filter(\.isNumber).count != 6 || AdminRelaySettings.parse(serverAddress) == nil)
                 Spacer()
             }
             .padding(20)
             .background(AdminTheme.bg)
-            .navigationTitle("Pair with Mac")
+            .navigationTitle("Pair with Inly SI Mind")
             .navigationBarTitleDisplayMode(.inline)
         }
-        .presentationDetents([.medium])
+        .presentationDetents([.medium, .large])
         .hubSheetChrome()
     }
 
     private var phaseText: String {
         switch link.phase {
-        case .idle: return link.isPaired ? "Paired · \(link.fingerprint ?? "")" : "Not paired with a Mac"
-        case .searching: return "Looking for your Mac on this Wi-Fi…"
-        case .connecting: return "Connecting…"
+        case .idle:
+            if !AdminRelaySettings.isConfigured { return "Set the Inly SI Mind server address to connect." }
+            return link.isPaired ? "Paired · \(link.fingerprint ?? "")" : "Not paired with Inly SI Mind"
+        case .searching: return "Connecting to Inly SI Mind…"
+        case .connecting: return "Connecting to Inly SI Mind…"
         case .pairing(let n): return "Pairing… \(n)/6"
         case .connected: return "Connected · encrypted · \(link.fingerprint ?? "")"
         case .failed(let s): return s

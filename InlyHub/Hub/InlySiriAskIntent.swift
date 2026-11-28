@@ -20,8 +20,8 @@ struct AskInlySIAboutScreenIntent: AppIntent {
             InlySiriAskPolicy.decide(
                 enabled: InlySiriAskPolicy.isEnabled,
                 screen: InlySiriScreenBroker.current,
-                healthAllowed: InlyAccessStore.allows(.health),
-                journalAllowed: InlyAccessStore.allows(.journal)
+                healthAllowed: InlyShield.allows(.health),
+                journalAllowed: InlyShield.allows(.journal)
             )
         }
         switch decision {

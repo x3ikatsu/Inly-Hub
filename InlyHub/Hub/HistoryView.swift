@@ -11,6 +11,136 @@ struct HistoryView: View {
     @Query(sort: \ChatSession.lastAt, order: .reverse) private var chats: [ChatSession]
 
     var body: some View {
+        #if INLY_ADMIN
+        legacyBody
+        #else
+        nativeBody
+        #endif
+    }
+
+    #if !INLY_ADMIN
+    // pub-nav-back-header (Ry t932u): History in the Nov 19 theme. Inline nav (shared glass back button, centred
+    // "History", the sessions + compose actions in one glass capsule like Apple's grouped bar buttons) over an
+    // inset-grouped list with system grays. Same data, same actions: resume, swipe/hold to delete, sessions, new chat.
+    private var nativeBody: some View {
+        VStack(spacing: 0) {
+            nativeHeader
+            if chats.isEmpty {
+                Text("No past chats yet.")
+                    .font(.inly(17))
+                    .foregroundStyle(InlySettingsView.value)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                List {
+                    ForEach(days, id: \.day) { group in
+                        Section(label(for: group.day)) {
+                            ForEach(group.chats) { chat in
+                                nativeRow(chat)
+                            }
+                        }
+                    }
+                }
+                .listStyle(.insetGrouped)
+                .scrollContentBackground(.hidden)
+                .listSectionSpacing(20)
+                .environment(\.defaultMinListRowHeight, 52)
+                .accessibilityIdentifier("history.list")
+            }
+        }
+        .background(InlySettingsView.page.ignoresSafeArea())
+        .preferredColorScheme(.dark)
+    }
+
+    private var nativeHeader: some View {
+        ZStack {
+            Text("History")
+                .font(.inly(17, weight: .semibold))
+                .foregroundStyle(.white)
+                .accessibilityAddTraits(.isHeader)
+            HStack {
+                InlyBackButton(label: "Back to chat", placement: .floating, action: onBack)
+                Spacer()
+                HStack(spacing: 0) {
+                    Button {
+                        session.sessionsShown = true
+                    } label: {
+                        InlyNavIcon(systemName: "point.3.connected.trianglepath.dotted", label: "Your sessions")
+                            .frame(width: 44, height: InlyNavMetrics.circle)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Your sessions")
+                    Button {
+                        session.startNewChat()
+                        onOpen()
+                    } label: {
+                        InlyNavIcon(systemName: "square.and.pencil", label: "New chat")
+                            .frame(width: 44, height: InlyNavMetrics.circle)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("New chat")
+                }
+                .padding(.horizontal, 4)
+                .glassEffect(.regular.interactive(), in: Capsule())
+            }
+        }
+        .padding(.horizontal, InlyNavMetrics.edge)
+        .padding(.top, 6)
+        .padding(.bottom, 8)
+    }
+
+    private func nativeRow(_ chat: ChatSession) -> some View {
+        let current = chat.id == session.currentSessionID
+        return Button {
+            session.resume(chat)
+            onOpen()
+        } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(chat.title.isEmpty ? "Untitled" : chat.title)
+                        .font(.inly(17))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                    Text(chat.lastAt.formatted(date: .omitted, time: .shortened))
+                        .font(.inly(13))
+                        .foregroundStyle(InlySettingsView.value)
+                }
+                Spacer(minLength: 8)
+                if current {
+                    Text("Current")
+                        .font(.inly(15))
+                        .foregroundStyle(InlySettingsView.value)
+                }
+                Image(systemName: "chevron.forward")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(InlySettingsView.chevron)
+            }
+            .padding(.vertical, 4)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .listRowBackground(InlySettingsView.card)
+        .listRowSeparatorTint(InlySettingsView.divider)
+        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+            Button(role: .destructive) {
+                delete(chat)
+            } label: {
+                Label("Delete", systemImage: "trash")
+            }
+        }
+        .contextMenu {
+            Button("Open", systemImage: "arrow.uturn.backward") {
+                session.resume(chat)
+                onOpen()
+            }
+            Button("Delete", systemImage: "trash", role: .destructive) { delete(chat) }
+        }
+    }
+    #endif
+
+    private var legacyBody: some View {
         VStack(spacing: 0) {
             header
             if chats.isEmpty {
@@ -50,6 +180,7 @@ struct HistoryView: View {
     private var header: some View {
         ZStack {
             HStack {
+                #if INLY_ADMIN
                 Button(action: onBack) {
                     Image(systemName: "chevron.left")
                         .font(.inly(17, weight: .regular))
@@ -58,6 +189,10 @@ struct HistoryView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Back to chat")
+                #else
+                // pub-nav-back-header (Ry t921u): the one shared native back button, same as every public screen.
+                InlyBackButton(label: "Back to chat", placement: .floating, action: onBack)
+                #endif
                 Spacer()
                 Button {
                     session.sessionsShown = true
@@ -89,7 +224,12 @@ struct HistoryView: View {
                 .textCase(.uppercase)
                 .foregroundStyle(HubTheme.muted)
         }
+        #if INLY_ADMIN
         .padding(.horizontal, 6)
+        #else
+        .padding(.leading, InlyNavMetrics.edge)
+        .padding(.trailing, 6)
+        #endif
         .padding(.top, 6)
         .padding(.bottom, 10)
     }

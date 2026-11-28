@@ -11,9 +11,9 @@ Native SwiftUI app. Open `InlyHub.xcodeproj` in **Xcode 27**. The app on the pho
 ## Ship
 1. Product → Archive
 2. Distribute App → App Store Connect
-3. Version `1.0.0` (build `271004`)
+3. Version `1.0.0` (build `271081`)
 4. Screenshots from an iPhone running iOS 27
-5. Encryption: already marked as exempt (`ITSAppUsesNonExemptEncryption = false`)
+5. Encryption: `ITSAppUsesNonExemptEncryption` is `false` in `InlyHub/Info.plist`. That is the standard-crypto exemption answer, for Ry to confirm in App Store Connect. It is not a legal conclusion. The app uses CryptoKit only: AES-GCM-256 for sealed preferences and ChaCha20-Poly1305 where Admin sync seals records. It does not ship a proprietary cipher. HTTPS and Keychain are Apple's. A later change that adds its own cipher, or encryption that is not a standard OS algorithm, would need this key answered again.
 
 Requires **Xcode 26** or newer and **iOS 26**. The bars are the system `NavigationStack` and `.toolbar`. Liquid Glass is drawn by the system. Do not paint a custom background behind them.
 
@@ -32,4 +32,4 @@ This private repo is a source-only snapshot of Inly (Nov 18, 2026). It is meant 
 - `TESTING/`, `Tools/`, `CHANGELOG-BIGPUSH/` — tests, Mac relay/evals, changelog
 - `teaching/` — `score.py`, `lessons.md`, and `test_score.py` for the Mac–Inly Admin Network teaching track
 
-The on-device Qwen3-1.7B 4-bit MLX weights are not in git. See `MODELS.md`.
+Public Inly SI: IBM Granite 4.0 Micro, fine-tuned by Inly, running entirely on this iPhone, with a rule-based Basic fallback. The fine-tune sources and weights are not in git. See `MODELS.md`. `DEVELOPMENT_TEAM` is left empty for Ry to set locally. Build `271081` is one above the newest build named so far (`271080`); Ry should confirm.

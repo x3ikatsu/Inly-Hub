@@ -5,6 +5,7 @@ import simd
 import QuartzCore
 import SwiftUI
 
+#if !INLY_ADMIN
 /// CPU-side physics for the intro field, ported from intro-plate.tsx.
 /// Ticked only from the Metal draw loop. Not @Observable.
 /// 271028: 16 explicit-Euler substeps (same constants as the web) to stay stable.
@@ -476,6 +477,7 @@ enum FieldUniformPack {
         return true
     }
 }
+#endif
 
 /// Wall-clock frame times from Metal draw loops, for the compare note.
 nonisolated enum FrameTimer: Sendable {
@@ -549,6 +551,7 @@ nonisolated enum FrameTimer: Sendable {
     }
 }
 
+#if !INLY_ADMIN
 struct IntroFieldView: View {
     var body: some View {
         FieldMetalView()
@@ -826,11 +829,12 @@ extension FieldRenderer {
             lines.append(String(format: "body[%d] xy=(%.4f, %.4f) z=%.4f r=%.4f shown=%.2f", i, b.x, b.y, b.z, b.w, i < pack.shown.count ? pack.shown[i] : 0))
         }
         let text = lines.joined(separator: "\n")
+        #if DEBUG
         if let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
             try? text.write(to: dir.appendingPathComponent("field-debug.txt"), atomically: true, encoding: .utf8)
         }
-        #if DEBUG
         print("Inly field: \(text)")
         #endif
     }
 }
+#endif

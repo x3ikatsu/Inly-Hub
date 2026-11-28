@@ -96,15 +96,13 @@ struct HomeFeed: View {
     }
 
     private func replay() {
-        withAnimation(.easeOut(duration: 0.16)) { shown = false }
+        // refresh-calm (Ry's videos, 19 Nov 2026): the cards used to fade out and back in, so mid-refresh the whole feed
+        // sat at ~30%. They now stay at full strength; only the quiet "Updated just now" fades in.
         hideTask?.cancel()
         hideTask = Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(170))
             guard !Task.isCancelled else { return }
-            withAnimation(.easeOut(duration: 0.2)) { updated = true }
-            withAnimation(reduceMotion ? .easeOut(duration: 0.3) : .spring(response: 0.5, dampingFraction: 0.86)) {
-                shown = true
-            }
+            withAnimation(.easeOut(duration: 0.3)) { updated = true }
             try? await Task.sleep(for: .seconds(2.6))
             guard !Task.isCancelled else { return }
             withAnimation(.easeOut(duration: 0.6)) { updated = false }
@@ -123,6 +121,15 @@ struct LuvView: View {
 struct LuvSlotView: View {
     var kind: LuvPick
     var body: some View {
+        #if INLY_ADMIN
+        legacy
+        #else
+        // 271074 calm LUV room (houses mockup 04): LUV mark, unlit glyph, the room name. VoiceOver reads `copy`.
+        CalmLuvRoom(kind: kind, sentence: copy)
+        #endif
+    }
+
+    private var legacy: some View {
         VStack(alignment: .leading, spacing: 20) {
             FeedDate(text: FeedDate.today)
             LuvGlyph(kind: kind, heavy: true)
@@ -135,11 +142,20 @@ struct LuvSlotView: View {
     }
 
     private var copy: String {
+        #if INLY_ADMIN
         switch kind {
         case .a: "Held. A circle is the first placeholder."
         case .b: "Two rails. Nothing else yet."
         case .c: "A diamond for the third seat."
         }
+        #else
+        // 271059: the rooms are named (TabHoldMenu.luvName); the copy says plainly that nothing is out yet.
+        switch kind {
+        case .a: "Collections. LUV's collections land here first. The first one isn't out yet."
+        case .b: "Lookbook. Looks from each collection, page by page, once the first one is out."
+        case .c: "Drops. Limited releases from LUV show here before anywhere else."
+        }
+        #endif
     }
 }
 
@@ -164,24 +180,16 @@ struct SplitView: View {
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
-            VStack(alignment: .leading, spacing: 0) {
-                FeedDate(text: FeedDate.today)
-                TwinMark(letter: pick == .rr ? "R" : "B", heavy: true)
-                    .foregroundStyle(HubTheme.fg)
-                    .frame(width: 72, height: 50)
-                    .padding(.top, 48)
-                if pick == .rr {
-                    FeedBody(text: "RR is the other wing.")
-                        .padding(.top, 22)
-                    #if INLY_ADMIN
-                    // Living worlds (pub-her-living-worlds): reports from RR while you were away. Fiction.
-                    LivingWorldChip(world: .rr)
-                        .padding(.top, 18)
-                    #endif
-                }
+            #if !INLY_ADMIN
+            if pick == .rr {
+                // 271074 calm RR (houses mockup 08): the H3r mark and the lit RR twin mark; no words on screen.
+                CalmRRPage()
+            } else {
+                legacyColumn
             }
-            .padding(.horizontal, 28)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            #else
+            legacyColumn
+            #endif
             #if INLY_ADMIN
             // pub-her-look-around: RR gets look-around (Drag or Motion) on its artwork; no pins.
             if pick == .rr {
@@ -200,6 +208,27 @@ struct SplitView: View {
         .onDisappear { if pick == .rr { HerExplore.rr.pause() } }
         #endif
     }
+
+    private var legacyColumn: some View {
+            VStack(alignment: .leading, spacing: 0) {
+                FeedDate(text: FeedDate.today)
+                TwinMark(letter: pick == .rr ? "R" : "B", heavy: true)
+                    .foregroundStyle(HubTheme.fg)
+                    .frame(width: 72, height: 50)
+                    .padding(.top, 48)
+                if pick == .rr {
+                    FeedBody(text: "RR is the other wing.")
+                        .padding(.top, 22)
+                    #if INLY_ADMIN
+                    // Living worlds (pub-her-living-worlds): reports from RR while you were away. Fiction.
+                    LivingWorldChip(world: .rr)
+                        .padding(.top, 18)
+                    #endif
+                }
+            }
+            .padding(.horizontal, 28)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
 }
 
 /// Compact BB / RR switch for the top of H3r. Black track, Inly-red selected pill, haptic on change.
@@ -211,7 +240,11 @@ struct HerWingSwitch: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var wing
 
+    #if INLY_ADMIN
     private static let selected = Color(red: 233 / 255, green: 52 / 255, blue: 38 / 255)
+    #else
+    private static let selected = InlyCrimson.brand   // selected pill fill (t810u)
+    #endif
 
     var body: some View {
         HStack(spacing: 0) {
@@ -285,12 +318,11 @@ struct AboutView: View {
                     .tracking(-0.4)
                     .foregroundStyle(HubTheme.fg)
                     .padding(.bottom, 10)
-                FeedBody(text: "Inly SI runs on your iPhone, no usage limits.")
-                FeedBody(text: "A scarce editorial field. Road marks. Not a feed. The house is the only door that needs a name.")
+                FeedBody(text: InlyModelCopy.line)
+                FeedBody(text: "Your chats stay on this iPhone.")
                     .padding(.top, 22)
-                FeedBody(text: "Ry writes here. The rest is weather.")
-                    .padding(.top, 22)
-                FeedBody(text: "Inly, LUV, H3r, BLOODBOOK, Bloodbook and this app were founded, created and are solely owned by Rylan O'Neal Smith (Ry).")
+                // Ry t931u: short credit, no full name (the Privacy Policy below keeps the legal wording).
+                FeedBody(text: InlyMotto.credit)
                     .padding(.top, 22)
                 Button { showPolicy = true } label: {
                     HStack(spacing: 8) {

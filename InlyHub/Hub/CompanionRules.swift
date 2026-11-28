@@ -20,7 +20,7 @@ enum CompanionRules: Sendable {
     }
 
     enum Intent: String, Sendable, Equatable {
-        case greeting, howAreYou, identity, naming, thanks, smallTalk, bugReport
+        case greeting, howAreYou, identity, naming, thanks, smallTalk, bugReport, calmVoice
         case mood, stress, anxiety, sleep, anger
         case breathe, journalPrompt, journalSave, health, bloodbook
         case about, practical, fallback
@@ -80,6 +80,7 @@ enum CompanionRules: Sendable {
         // unless the message also carries stress or distress, which is answered first.
         if CrisisDetector.match(raw) == nil, !hasDistress(text), CompanionPractical.matches(raw) { return .practical }
         if CompanionToolPolicy.looksLikeHealthQuestion(text) { return .health }
+        if InlySIVoiceKnowledge.matches(raw) { return .calmVoice }
         if isAbout(text) { return .about }
         if isJournalPrompt(text) { return .journalPrompt }
         if isShortFollowUp(text), let last = recent.last(where: { !$0.fromUser }) {
@@ -225,9 +226,11 @@ enum CompanionRules: Sendable {
             ], seed: seed, avoid: avoid), name: name, health: health)
         case .bloodbook:
             return "Opening Bloodbook."
+        case .calmVoice:
+            return InlySIVoiceKnowledge.loadedAnswer
         case .about:
             return fill(pick([
-                "Inly is a private space on this iPhone, built around human desire, the mind, and the divine. Two houses: LUV, which is fashion, and H3r, which is horror, including Bloodbook. Nothing leaves the device.",
+                "Inly is a private space on this iPhone, built around human desire, the mind, and the divine. Two houses: LUV, which is fashion, and H3r, which is horror, including Bloodbook. Your chats and journal stay on this iPhone. Maps, Shazam, Sign in with Apple, and Apple Music send something to Apple only if you turn them on.",
                 "A field on this iPhone. LUV is the fashion house. H3r is the horror house, and Bloodbook lives there. I stay with you here; I don't go to the cloud.",
                 "Inly is the room on this iPhone where you can check in. LUV and H3r are the two houses. I am Inly SI, and I stay on the phone.",
             ], seed: seed, avoid: avoid), name: name, health: health)
@@ -240,6 +243,7 @@ enum CompanionRules: Sendable {
             ], seed: seed, avoid: avoid), name: name, health: health)
         case .identity:
             if looksLikeWhoIsRy(message) {
+                #if INLY_ADMIN
                 if name.isEmpty {
                     return fill(pick([
                         "Ry is Rylan O'Neal Smith, who founded Inly, LUV, H3r, and Bloodbook.",
@@ -250,6 +254,19 @@ enum CompanionRules: Sendable {
                     "Ry is Rylan O'Neal Smith, who founded Inly, LUV, H3r, and Bloodbook. You're {name}.",
                     "Rylan O'Neal Smith, known as Ry, founded this. You are {name}. I am Inly SI, on this iPhone.",
                 ], seed: seed, avoid: avoid), name: name, health: health)
+                #else
+                // Ry t931u: public identity answers credit "Inly, Inc. by Ry", never the full name.
+                if name.isEmpty {
+                    return fill(pick([
+                        "Ry founded Inly, LUV, H3r, and Bloodbook. Inly, Inc. by Ry.",
+                        "Inly, Inc. by Ry. Ry founded this. I am Inly SI, on this iPhone.",
+                    ], seed: seed, avoid: avoid), name: name, health: health)
+                }
+                return fill(pick([
+                    "Ry founded Inly, LUV, H3r, and Bloodbook. Inly, Inc. by Ry. You're {name}.",
+                    "Inly, Inc. by Ry. Ry founded this. You are {name}. I am Inly SI, on this iPhone.",
+                ], seed: seed, avoid: avoid), name: name, health: health)
+                #endif
             }
             return fill(pick([
                 "I'm Inly SI, a private companion that lives only on this iPhone.",

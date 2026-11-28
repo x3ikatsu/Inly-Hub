@@ -1,19 +1,86 @@
 // Inly, LUV, H3r, BLOODBOOK and this app were founded, created and are solely owned by Rylan O'Neal Smith (Ry).
 //
-// Inly SI's whisper during Calm: a few quiet lines in the tiny-voca F2 voice over
-// rain, wind and soft distant thunder. Presence, not narration.
-// The voice is tiny-voca F2 exactly as the model speaks it (no pitch or voice change),
-// made breathy and close with DSP (Tools/CalmVoice/gen.py: lower level, LPC breath
-// texture blended over the same voice, close-mic low shelf, soft high shelf) and
-// softened again here with an on-device EQ. Weather is the BBSI procedural
-// soundscape synth. Everything plays on this iPhone; nothing is sent anywhere.
+// Inly SI's voice during Calm: a few quiet pre-recorded lines in Phonon 31M Zoey
+// (Apache-2.0, chosen by Ry; v4 clarity pass, Nov 22 2026) over rain and soft
+// distant thunder. Presence, not narration. The clips are already mixed (slow,
+// soft, close, clear, even level), so the public app plays them as bundled — no
+// extra EQ or room on top, which would dull the approved clarity pass. Weather is
+// CalmRain in the public app (Bloodbook's synth in Admin). Everything plays on
+// this iPhone; nothing is sent anywhere. No ElevenLabs and no Apple voice.
 
 import AVFoundation
 import Foundation
+
+/// Test runs only (DEBUG builds, launch argument `-inlyMuteAudio YES`): every sound Inly plays goes out at volume 0,
+/// so UI tests on Ry's Mac stay silent. Playback, timing and the on-screen voice/weather states are unchanged.
+/// `-inlyAudioCapture YES` also records exactly what the Calm engine renders (its main mix, before the speaker) to
+/// tmp/inly-audio-capture.wav for 45 s, with the speaker silent. Release builds never read either flag.
+enum InlyTestAudio {
+    static var muted: Bool {
+        #if DEBUG
+        return UserDefaults.standard.bool(forKey: "inlyMuteAudio") || capture
+        #else
+        return false
+        #endif
+    }
+    static var capture: Bool {
+        #if DEBUG
+        return UserDefaults.standard.bool(forKey: "inlyAudioCapture")
+        #else
+        return false
+        #endif
+    }
+
+    #if DEBUG
+    /// Main mix -> silent sink -> speaker. The tap on the main mix sees the full signal; the sink plays it at 0.
+    static func wire(_ engine: AVAudioEngine) {
+        guard muted else { return }
+        let main = engine.mainMixerNode
+        let fmt = main.outputFormat(forBus: 0)
+        let sink = AVAudioMixerNode()
+        engine.attach(sink)
+        engine.disconnectNodeOutput(main)
+        engine.connect(main, to: sink, format: fmt)
+        engine.connect(sink, to: engine.outputNode, format: fmt)
+        sink.outputVolume = 0
+        guard capture else { return }
+        let url = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("inly-audio-capture.wav")
+        try? FileManager.default.removeItem(at: url)
+        let rec = CaptureFile(url: url, seconds: 45)
+        // Format nil: the tap follows whatever rate the engine settles on when it starts (44.1 or 48 kHz).
+        main.installTap(onBus: 0, bufferSize: 4096, format: nil, block: tapBlock(rec))
+    }
+
+    /// Built outside the main actor: the tap runs on the audio thread.
+    nonisolated private static func tapBlock(_ rec: CaptureFile) -> AVAudioNodeTapBlock {
+        { buffer, _ in rec.write(buffer) }
+    }
+
+    nonisolated final class CaptureFile: @unchecked Sendable {
+        private let url: URL
+        private let seconds: Double
+        private var file: AVAudioFile?
+        private var left: AVAudioFramePosition = 0
+        private var done = false
+        init(url: URL, seconds: Double) { self.url = url; self.seconds = seconds }
+        func write(_ b: AVAudioPCMBuffer) {
+            guard !done else { return }
+            if file == nil {
+                file = try? AVAudioFile(forWriting: url, settings: b.format.settings, commonFormat: b.format.commonFormat, interleaved: b.format.isInterleaved)
+                left = AVAudioFramePosition(seconds * b.format.sampleRate)
+            }
+            guard let f = file else { done = true; return }
+            do { try f.write(from: b) } catch { done = true; file = nil; return }
+            left -= AVAudioFramePosition(b.frameLength)
+            if left <= 0 { done = true; file = nil }   // closes the file and finalizes the header
+        }
+    }
+    #endif
+}
 import SwiftUI
 
 extension CalmWhisperScript {
-    /// Kinds that get the whisper. Bloodbook keeps its own soundscape.
+    /// Kinds that get the spoken lines. Bloodbook keeps its own soundscape.
     static func speaks(in kind: CalmSessionKind) -> Bool { kind == .breathing || kind == .windDown }
 
     static func lineID(phase: CalmBreathPhase, cycle: Int, isLast: Bool) -> String? {
@@ -47,7 +114,7 @@ enum CalmAudioPrefs {
     static var ambienceLabel: String? {
         if silence || (!weatherAudible && !voiceAudible) { return "Silent" }
         if weatherAudible { return "Rain · soft thunder" }
-        return "Whisper only"
+        return "Voice only"
     }
 
     static func clear() {
@@ -66,6 +133,14 @@ final class CalmWhisperAudio {
     private let room = AVAudioUnitReverb()
     private let voiceMix = AVAudioMixerNode()
     private let weatherMix = AVAudioMixerNode()
+    #if !INLY_ADMIN
+    /// 271059 #9: shapes the rain under the voice. The synth's rain is band-passed white noise up to 5.2 kHz plus
+    /// sparse impulses (patter), right in the band the whisper lives in, so the voice sat ~7 dB over a hiss. A
+    /// low-pass takes the hiss and the patter's sharp edges out, and a dip at 3 kHz clears room for the words.
+    private let rain = CalmRain()
+    /// While a line plays the rain ducks to 45% (the synth glides its master over 60 ms, so no zipper noise).
+    private var speakingUntil = Date.distantPast
+    #endif
     private var weather: BBSIVoice?
     private var weatherSource: AVAudioSourceNode?
     private var buffers: [String: AVAudioPCMBuffer] = [:]
@@ -97,6 +172,7 @@ final class CalmWhisperAudio {
         let out = engine.outputNode.outputFormat(forBus: 0)
         let sr = out.sampleRate > 0 ? out.sampleRate : 48_000
         guard let stereo = AVAudioFormat(standardFormatWithSampleRate: sr, channels: 2) else { return }
+        #if INLY_ADMIN
         // Weather: the BBSI rain / wind / thunder synth, driven gently below.
         let w = BBSIVoice(params: BBSIParams.make(seed: 0xCA1A_5EED), restore: nil)
         weather = w
@@ -105,6 +181,15 @@ final class CalmWhisperAudio {
         engine.attach(src)
         engine.attach(weatherMix)
         engine.connect(src, to: weatherMix, format: stereo)
+        #else
+        // 271059 #9: Calm's own soft rain (CalmRain.swift), not the Bloodbook weather synth.
+        let src = CalmRain.makeSource(rain, format: stereo)
+        weatherSource = src
+        engine.attach(src)
+        engine.attach(weatherMix)
+        engine.connect(src, to: weatherMix, format: stereo)
+        NSLog("InlyCalmAudio build: CalmRain at %.0f Hz", sr)
+        #endif
         engine.connect(weatherMix, to: engine.mainMixerNode, format: stereo)
         // Voice: close and soft. Low shelf for proximity, soft high shelf, a small room.
         let low = eq.bands[0]
@@ -113,6 +198,14 @@ final class CalmWhisperAudio {
         high.filterType = .highShelf; high.frequency = 6500; high.gain = -3; high.bypass = false
         room.loadFactoryPreset(.smallRoom)
         room.wetDryMix = 8
+        #if !INLY_ADMIN
+        // 271059 Zoey v4: play the approved clips as bundled. The old tiny-voca
+        // chain (low shelf +2 dB, high shelf -3 dB, small room at 8%) would dull them.
+        low.bypass = true
+        high.bypass = true
+        room.wetDryMix = 0
+        room.bypass = true
+        #endif
         for n in [player, eq, room, voiceMix] as [AVAudioNode] { engine.attach(n) }
         let mono = AVAudioFormat(standardFormatWithSampleRate: 24_000, channels: 1)
         engine.connect(player, to: eq, format: mono)
@@ -125,6 +218,22 @@ final class CalmWhisperAudio {
             try? f.read(into: b)
             buffers[id] = b
         }
+        #if DEBUG
+        // Test only: `-inlyCalmVoiceSource silence|tone` swaps every line for digital silence or a -12 dBFS 1 kHz
+        // tone of the same length, to measure what the voice chain itself adds. `-inlyCalmNoRoom YES` bypasses the room.
+        if let mode = UserDefaults.standard.string(forKey: "inlyCalmVoiceSource"), mode == "silence" || mode == "tone" {
+            for (id, b) in buffers {
+                guard let nb = AVAudioPCMBuffer(pcmFormat: b.format, frameCapacity: b.frameLength), let ch = nb.floatChannelData else { continue }
+                nb.frameLength = b.frameLength
+                let sr = b.format.sampleRate
+                for i in 0..<Int(b.frameLength) { ch[0][i] = mode == "tone" ? Float(0.25 * sin(2 * Double.pi * 1000 * Double(i) / sr)) : 0 }
+                buffers[id] = nb
+            }
+        }
+        if UserDefaults.standard.bool(forKey: "inlyCalmNoRoom") { room.bypass = true }
+        NSLog("InlyCalmAudio voice source=%@ room=%@", UserDefaults.standard.string(forKey: "inlyCalmVoiceSource") ?? "files", room.bypass ? "off" : "on")
+        InlyTestAudio.wire(engine)
+        #endif
     }
 
     /// Starts the weather (and readies the voice) unless the person chose silence.
@@ -138,6 +247,11 @@ final class CalmWhisperAudio {
         // Playback so it is heard with the ringer switch off; mixes with the person's own audio.
         InlyAudioSession.activate({ session in
             try? session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+            #if !INLY_ADMIN
+            // 271059 #9: Calm isn't latency-sensitive; a larger I/O buffer gives the audio thread headroom, so a busy
+            // moment can't drop a cycle (a dropped cycle is a gap of silence, heard as a tick).
+            try? session.setPreferredIOBufferDuration(0.04)
+            #endif
             try session.setActive(true)
         }) { [weak self] _ in
             guard let self, self.startToken == token else { return }
@@ -172,7 +286,11 @@ final class CalmWhisperAudio {
         if starting { starting = false; InlyAudioSession.deactivate(); return }
         guard running else { return }
         player.stop()
+        #if INLY_ADMIN
         weather?.set { $0.master = 0 }
+        #else
+        rain.master = 0
+        #endif
         engine.pause()
         running = false
         InlyAudioSession.deactivate()
@@ -184,26 +302,38 @@ final class CalmWhisperAudio {
         if CalmAudioPrefs.silence { player.stop() }
     }
 
-    /// Whispers one line. Returns how long it lasts, or nil if the voice is off.
+    /// Speaks one line. Returns how long it lasts, or nil if the voice is off.
     @discardableResult
     func say(_ id: String) -> TimeInterval? {
         guard running, CalmAudioPrefs.voiceAudible, let b = buffers[id] else { return nil }
         player.scheduleBuffer(b, at: nil, options: .interrupts)
         if !player.isPlaying { player.play() }
-        return Double(b.frameLength) / b.format.sampleRate
+        let seconds = Double(b.frameLength) / b.format.sampleRate
+        #if !INLY_ADMIN
+        speakingUntil = Date().addingTimeInterval(seconds + 0.25)
+        drive(dt: 0)   // duck now, not on the next 100 ms tick
+        #endif
+        return seconds
     }
 
     /// Steady rain, a slow wind and a soft, far thunder roll every half minute or so.
     private func drive(dt: Double) {
+        #if !INLY_ADMIN
+        simTime += dt
+        if simTime > nextThunder + 10 { nextThunder = simTime + Double.random(in: 24...44) }
+        rain.thunderAt = nextThunder
+        rain.master = Date() < speakingUntil ? 0.45 : 1.0
+        #else
         guard let weather else { return }
         simTime += dt
         let t = simTime
         if t > nextThunder + 6 { nextThunder = t + Double.random(in: 24...44) }
         let thunderAt = nextThunder
+        let master: Float = 0.8
         weather.set {
             $0.simTime = t
             $0.rate = 1
-            $0.master = 0.8
+            $0.master = master
             $0.rain = 0.72
             $0.wind = Float(0.32 + 0.08 * sin(t / 9))
             $0.dark = 0.45
@@ -212,6 +342,7 @@ final class CalmWhisperAudio {
             $0.thunderAt = thunderAt
             $0.thunderPower = 0.3
         }
+        #endif
     }
 }
 
@@ -259,7 +390,7 @@ struct CalmSoundSettings: View {
                     Text("No voice and no weather. Just the breathing light.")
                 }
                 Section {
-                    Toggle("Inly SI whispers", isOn: $voiceOn)
+                    Toggle("Inly SI's voice", isOn: $voiceOn)
                         .accessibilityIdentifier("calm.voiceOn")
                     LabeledContent("Voice") {
                         Slider(value: $voiceVolume, in: 0...1)

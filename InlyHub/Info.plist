@@ -37,7 +37,7 @@
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>
-		<string></string>
+		<string>InlyBlack</string>
 		<key>UIImageName</key>
 		<string></string>
 	</dict>

@@ -71,10 +71,9 @@ static float segDist(float2 p, float2 a, float2 b) {
     return length(pa - ba * h);
 }
 
-constant float3 DEEP = float3(77.0, 6.0, 11.0) / 255.0;
-constant float3 CRIM = float3(139.0, 13.0, 22.0) / 255.0;
-constant float3 HOT  = float3(199.0, 56.0, 56.0) / 255.0;
+\#(BBSIShaderPalette.msl)
 constant float3 CORE = float3(255.0, 227.0, 224.0) / 255.0;
+\#(BBSIShaderPalette.gradeMSL)
 
 // Overhead cloud deck: noise on a plane at height H, seen in perspective.
 // Returns (density, shade) where shade comes from a second tap toward the
@@ -343,6 +342,24 @@ static float rainLayer(float2 uv, float aspect, float t, float slant, float scal
     float2 q = float2(uv.x * aspect * scale, uv.y * scale * 0.22);
     q.x += q.y * slant;
     q.y -= t * speed;
+#ifdef BBSI_RAIN_STAGGER
+    // Public (GB-27): every drop used to start at the top of its grid cell, so drops lined up in
+    // rows and read as a lattice of vertical streaks in stills. Each column now gets its own
+    // vertical offset and speed, each drop its own start inside the cell, and the drop tapers
+    // at both ends instead of starting on a hard edge.
+    float hc = hash21(float2(floor(q.x), seed + 3.7));
+    q.y += hc * 13.0 + t * speed * (0.4 * hc - 0.2);
+    float2 id = floor(q);
+    float2 f = fract(q);
+    float h = hash21(id + seed);
+    float h2 = hash21(id + seed + 7.3);
+    float h3 = hash21(id + seed + 2.1);
+    float x = abs(f.x - (0.15 + 0.7 * h));
+    float len = 0.30 + 0.35 * h2;
+    float k = saturate((f.y - h3 * (1.0 - len)) / len);
+    float s = smoothstep(0.045, 0.0, x) * k * (1.0 - k) * 4.0 * step(k, 0.999) * step(0.001, k);
+    return s * step(0.45, h2) * 0.8;
+#else
     float2 id = floor(q);
     float2 f = fract(q);
     float h = hash21(id + seed);
@@ -351,11 +368,17 @@ static float rainLayer(float2 uv, float aspect, float t, float slant, float scal
     float len = 0.35 + 0.4 * h2;
     float s = smoothstep(0.045, 0.0, x) * smoothstep(0.0, 0.1, f.y) * (1.0 - smoothstep(len - 0.1, len, f.y));
     return s * step(0.45, h2);
+#endif
 }
 
 
 static float2 livingZoomed(float2 uv, float z, float2 focus) {
+#ifdef BBSI_DEEP_FLIGHT
+    // Public (GB-33): the scene pass renders the zoom itself at full detail, so the composite never magnifies it.
+    return uv;
+#else
     return focus + (uv - focus) / max(z, 1.0);
+#endif
 }
 
 static float livingDepth(float2 p) {
@@ -389,7 +412,11 @@ static float2 livingSampleUV(float2 uv, constant U& u) {
     bool paused = u.living2.z > 0.5;
     if (!reduce && !paused) {
         float d = livingDepth(p);
+#ifdef BBSI_DEEP_FLIGHT
+        p += (uv - 0.5) * (d - 0.45) * (min(z, 1.6) - 1.0) * 0.18;   // the jump's big lens doesn't over-warp
+#else
         p += (uv - 0.5) * (d - 0.45) * (z - 1.0) * 0.18;
+#endif
         float t = u.living.w;
         float amp = u.living.y * 0.010;
         float2 w = float2(fbm(p * 2.0 + t * 0.05, 2), fbm(p * 2.0 + float2(4.2, -t * 0.04), 2)) - 0.5;
@@ -437,6 +464,9 @@ static float3 livingApply(float3 c, float2 p, constant U& u, bool hq) {
 
 fragment float4 bbsi_composite(VOut in [[stage_in]],
                                constant U& u [[buffer(0)]],
+#ifdef BBSI_DEEP_FLIGHT
+                               constant float4* dv [[buffer(1)]],   // GB-33: VU (a, b, c, d) from the scene pass
+#endif
                                texture2d<float> scene [[texture(0)]]) {
     constexpr sampler smp(filter::linear, address::clamp_to_edge);
     bool hq = u.resTime.w > 0.5;
@@ -495,7 +525,7 @@ fragment float4 bbsi_composite(VOut in [[stage_in]],
         b += scene.sample(smp, uv + float2(cos(a), sin(a)) * rr * px).rgb;
     }
     b /= float(taps);
-    c += max(b - 0.14, 0.0) * (hq ? 0.9 : 0.6);
+    c += max(b - 0.14, 0.0) * (hq ? 0.9 : 0.6) * BBSI_BLOOM;
 
     if (hq) {
         float3 lo = (scene.sample(smp, uv + float2(px.x, 0)).rgb + scene.sample(smp, uv - float2(px.x, 0)).rgb
@@ -506,6 +536,10 @@ fragment float4 bbsi_composite(VOut in [[stage_in]],
     // Blood-red rain at full resolution. Falls with sim time, so in Enough it
     // rises back into the clouds.
     float rain = u.air.x;
+#ifdef BBSI_DEEP_FLIGHT
+    // 360: the rain streaks are drawn upright on screen, so they fade out as you look far up or down.
+    if (dv[7].w > 0.5) rain *= 1.0 - smoothstep(0.35, 0.9, abs(dv[6].y));
+#endif
     if (rain > 0.01) {
         float rm = u.windv.w > 0.5 ? 0.35 : 1.0;
         float slant = cos(u.windv.z) * 0.45 * u.air.w;
@@ -526,10 +560,44 @@ fragment float4 bbsi_composite(VOut in [[stage_in]],
     c *= 1.35;
     c = c / (1.0 + c * 0.22);
 
+#ifdef BBSI_DEEP_FLIGHT
+    // GB-33: the ink is procedural, so it zooms with the lens and is re-seeded every level: always sharp.
+    float2 inkP = focus + (uv - focus) / zLive + dv[3].z * float2(0.173, 0.091);
+    c = livingApply(c, inkP, u, hq);
+    {
+        // Speed lines streaming out from the focus while the camera flies; strongest through a dimension jump.
+        float jw = dv[2].w >= 0.0 ? smoothstep(0.0, 1.0, 1.0 - abs(2.0 * dv[2].w - 1.0)) : 0.0;
+        float amt = max(jw, saturate(dv[3].w) * 0.35) * (reduceLive ? 0.0 : 1.0);
+        if (amt > 0.002) {
+            float2 dq = (uvRaw - focus) * float2(aspect, 1.0);
+            float r = length(dq);
+            float ang = atan2(dq.y, dq.x);
+            float cell = floor(ang * 41.0);
+            float hs = hash21(float2(cell, 5.3));
+            float run = fract(r * 2.2 - t * (1.2 + 2.5 * jw) - hs * 7.0);
+            float line = step(0.78, hs) * smoothstep(0.08, 0.55, r) * smoothstep(0.0, 0.25, run) * (1.0 - smoothstep(0.35, 0.9, run));
+            c += CORE * line * amt * 0.22;
+        }
+        // Each world's tone curve, before the one-red grade (so it stays one red).
+        c = pow(max(c, 0.0), float3(max(dv[3].y, 0.3))) * max(dv[3].x, 0.0);
+    }
+#else
     c = livingApply(c, uv, u, hq);
+#endif
     float2 gp = floor(in.pos.xy / (hq ? 1.0 : 2.0));
     float gt = u.windv.w > 0.5 || u.living2.z > 0.5 ? 0.0 : fract(t * 7.13);
+#ifdef BBSI_GRAIN_PCG
+    // Public (GB-27): hash21 on a regular pixel grid has a per-column bias, which the dark grade lifted into
+    // faint vertical lines. An integer PCG hash per grain cell has no row or column structure.
+    uint gseed = uint(gt * 4096.0);
+    uint gh = (uint(gp.x) * 1597334677u) ^ (uint(gp.y) * 3812015801u) ^ (gseed * 2654435769u);
+    gh = gh * 747796405u + 2891336453u;
+    gh = ((gh >> ((gh >> 28u) + 4u)) ^ gh) * 277803737u;
+    gh = (gh >> 22u) ^ gh;
+    float g = float(gh) * (1.0 / 4294967296.0) - 0.5;
+#else
     float g = hash21(gp * 0.731 + gt * 91.0) - 0.5;
+#endif
     c += g * u.look.x * (hq ? 0.03 : 0.05) * (1.0 + 0.35 * (zLive - 1.0));
     // Lightning glitch (pub-her-look-around): torn bands lose a little colour, then one flash
     // toward a pale, low-saturation white (never saturated red), or a soft fade under Reduce Motion.
@@ -546,7 +614,32 @@ fragment float4 bbsi_composite(VOut in [[stage_in]],
     } else if (fl < 0.0) {
         c *= 1.0 - saturate(-fl);
     }
+    c = bbsiGrade(max(c, 0.0));
     return float4(max(c, 0.0), 1.0);
 }
+\#(BBSIShaderPalette.extraMSL)
 """#
+}
+
+
+/// The BBSI sky's brand reds. Public: Inly crimson (t810u); Admin unchanged.
+nonisolated enum BBSIShaderPalette {
+    #if INLY_ADMIN
+    static let msl = """
+    constant float3 DEEP = float3(77.0, 6.0, 11.0) / 255.0;
+    constant float3 CRIM = float3(139.0, 13.0, 22.0) / 255.0;
+    constant float3 HOT  = float3(199.0, 56.0, 56.0) / 255.0;
+    """
+    static let gradeMSL = "constant float BBSI_BLOOM = 1.0;\nstatic float3 bbsiGrade(float3 c) { return c; }"
+    static let extraMSL = ""
+    #else
+    static let msl = """
+    constant float3 DEEP = float3(105.0, 0.0, 8.0) / 255.0;
+    constant float3 CRIM = float3(105.0, 0.0, 8.0) / 255.0;
+    constant float3 HOT  = float3(105.0, 0.0, 8.0) / 255.0;
+    """
+    /// Public: live volumetric clouds and one-red grade (BBSIVolumetric, t1353u, t1357u).
+    static let gradeMSL = BBSIVolumetric.gradeMSL
+    static let extraMSL = BBSIVolumetric.msl
+    #endif
 }

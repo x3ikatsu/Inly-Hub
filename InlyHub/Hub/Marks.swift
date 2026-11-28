@@ -103,6 +103,39 @@ enum InlyNeonMark {
         )
     }
 
+    #if !INLY_ADMIN
+    /// 271059 (Ry: "the Inly logo itself is the indicator: heavier, richer, crisp"). The public breathing mark:
+    /// heavy solid #690008 strokes with crisp edges (no wide blur bloom, which read as a soft glow). The unfilled part
+    /// of each stroke is drawn as a fine #690008 outline, so the full logo is always there; crimson fills solid along
+    /// both strokes from the crossing out as the phase runs. `light` (0...1) only adds a tight halo of the same red.
+    static func drawBreathingHeavy(_ ctx: inout GraphicsContext, in size: CGSize, fill: CGFloat, light: CGFloat) {
+        let w = size.width, h = size.height
+        let s = min(w, h)
+        let mw = max(4, s * 0.105)
+        let red = InlyCrimson.brand
+        let a1 = CGPoint(x: v0.x * w, y: v0.y * h), b1 = CGPoint(x: v1.x * w, y: v1.y * h)
+        let a2 = CGPoint(x: d0.x * w, y: d0.y * h), b2 = CGPoint(x: d1.x * w, y: d1.y * h)
+        let t = min(max(fill, 0), 1)
+        let lo = 0.5 * (1 - t), hi = 0.5 * (1 + t)
+        let outline = StrokeStyle(lineWidth: max(1, s * 0.006), lineJoin: .round)
+        for (a, b) in [(a1, b1), (a2, b2)] {
+            ctx.stroke(tapered(a, b, midWidth: mw), with: .color(red), style: outline)
+        }
+        guard t > 0.004 else { return }
+        let l = min(max(light, 0), 1)
+        if l > 0.01 {
+            ctx.drawLayer { layer in
+                layer.opacity = 0.55 * l
+                layer.addFilter(.blur(radius: mw * 0.45))
+                for (a, b) in [(a1, b1), (a2, b2)] { layer.fill(tapered(a, b, midWidth: mw * 1.25, t0: lo, t1: hi), with: .color(red)) }
+            }
+        }
+        for (a, b) in [(a1, b1), (a2, b2)] {
+            ctx.fill(tapered(a, b, midWidth: mw, t0: lo, t1: hi), with: .color(red))
+        }
+    }
+    #endif
+
     /// Breathing indicator: a dim full-span track, then crimson filling from the
     /// crossing out along both strokes. `fill` is 0...1 for the current phase.
     /// `pulse` brightens the crossing (used on Hold). No edge fade.
@@ -327,6 +360,7 @@ struct LuvGlyph: View {
     }
 }
 
+#if !INLY_ADMIN
 struct SettingsMark: View {
     var body: some View {
         VStack(spacing: 5) {
@@ -387,3 +421,4 @@ struct HerFenceField: View {
         .accessibilityHidden(true)
     }
 }
+#endif

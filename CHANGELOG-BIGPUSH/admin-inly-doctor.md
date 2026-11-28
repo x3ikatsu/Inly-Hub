@@ -7,6 +7,8 @@ Public app: unchanged (271054). Admin only (`INLY_ADMIN`).
 Admin on phone: **not installed**; held for the one big push. Mac relay: source changed, **not installed** and the running LaunchAgent was not restarted.
 Date: 17 Nov 2026, America/New_York
 
+**Model, current:** Public Inly SI is IBM Granite 4.0 Micro on device, then rule-based Basic. The table row below is the 17 Nov 2026 check and is not the public engine.
+
 Ry asked for this in t592s / t596u, after seeing Plane Doctor (built-in health checks for self-hosted instances). He said yes to an Inly Admin "Inly Doctor" that flags problems before they break a build. Tonight's disk crunch and the empty iCloud container on the signing profile are the kind of problems it should catch.
 
 ## What changed and why
@@ -20,8 +22,8 @@ Until now, those problems showed up mid-build (the Mac dropping under 4 GB, a si
 | Free space on this Mac | Mac | Look under 6 GB, Fix under 4 GB. Lists the largest reclaimable caches. Warns not to delete `/tmp/inly-living-art-dd` while a test run is going. |
 | Admin relay | Mac | `com.inly.adminrelay` loaded and running, ports 8737 and 8738 listening, version from the installed binary. Look if the binary is older than source or a web port is down. Fix if the process is not running. The fix says not to reinstall until the one big push. |
 | Signing and provisioning | Mac | Team `PSX3PDT778`, App ID `com.inly.hub.admin`, profile expiry (Look inside 14 days, Fix if expired), `iCloud.com.inly.hub.admin` on the profile, entitlements match `InlyAdmin.entitlements`. |
-| On-device model | Phone (and the project copy on the Mac) | The Qwen3-1.7B 4-bit MLX bundle is present (`model.safetensors`, config, tokenizer, value probe), the weights are the expected size, load time on an iPhone (Look over 20 seconds). The simulator cannot load MLX; that is stated and is not a failure. |
-| Sync | Phone | Nearby and iCloud switches, `INLY_SYNC_ICLOUD` compiled in, container id, last error. iCloud off by default is Clear. |
+| On-device model | Phone (and the project copy on the Mac) | 17 Nov 2026: the then-bundled MLX weights were checked (`model.safetensors`, config, tokenizer, value probe), size, and iPhone load time (Look over 20 seconds). That model is retired. Public Inly SI is IBM Granite 4.0 Micro, then Basic. The simulator cannot load MLX; that is stated and is not a failure. |
+| Sync | Phone | Nearby and iCloud switches, `INLY_SYNC_ICLOUD` compiled in, container id, last error. iCloud on by default is Clear. |
 | What left your phone | Phone | Uses the public `NetworkLedger` interface only (`entries()`, `payloadSlip`, statuses). Empty is "Nothing has left your phone." A payload or raw URL in the ledger is a Fix. Recent failed requests are a Look. |
 | Bloodbook engine copies | Mac | `Tools/sync-bbsi.sh --check`. Drift is a Fix: run the sync script, then `--check` again. |
 | Rigorous test run | Mac | Latest `TESTING/reports/latest-run` plus a live feed that has been written in the last three minutes. Failures are a Fix; a run in progress, pending items, or no saved run are a Look. |

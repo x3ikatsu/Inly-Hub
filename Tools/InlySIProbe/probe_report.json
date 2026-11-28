@@ -1,5 +1,6 @@
 {
- "model": "Qwen3-1.7B-4bit",
+ "model": "retired-probe-not-granite",
+ "note": "Older probe. Not the public model and not a Granite result. Public Inly SI is IBM Granite 4.0 Micro on device, then rule-based Basic.",
  "layer": 8,
  "threshold": 0.49969109892845154,
  "valid_auc": 0.939802802283342,

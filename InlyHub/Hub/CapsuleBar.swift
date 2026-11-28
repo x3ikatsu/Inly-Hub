@@ -405,6 +405,7 @@ struct CapsuleBar: View {
     }
 }
 
+#if !INLY_ADMIN
 /// Compact Liquid Glass dock, sitting just above the home indicator.
 struct CapsuleDock: View {
     @Bindable var model: HubModel
@@ -563,6 +564,7 @@ private struct DockChrome<Content: View>: View {
         }
     }
 }
+#endif
 
 private struct DockTabPressStyle: ButtonStyle {
     var reduceTransparency: Bool

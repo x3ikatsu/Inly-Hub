@@ -9,20 +9,20 @@ import Foundation
 /// When Inly SI whispers, and what. Pure, so the evals can check it.
 nonisolated enum CalmWhisperScript {
     static let lines: [String: String] = [
-        "open": "I'm here. Just breathe with me.",
-        "in1": "Breathe in, slowly.",
-        "in2": "In, through the nose.",
-        "in3": "Let the air come in.",
-        "hold1": "Hold it, softly.",
-        "hold2": "Just a moment.",
+        "open": "Hey, I'm here. Just breathe with me.",
+        "in1": "Okay, breathe in, slow.",
+        "in2": "In through your nose.",
+        "in3": "Let the air fill you up.",
+        "hold1": "And hold it, softly.",
+        "hold2": "Just a second.",
         "out1": "And let it go.",
-        "out2": "Out, slow and long.",
+        "out2": "Out, nice and slow.",
         "out3": "Let your shoulders drop.",
-        "rain": "Listen to the rain.",
+        "rain": "Just listen to the rain.",
         "nofix": "Nothing to fix right now.",
-        "fine": "You're doing fine.",
-        "thunder": "Let the thunder pass.",
-        "close": "That's the end. Come back whenever you like.",
+        "fine": "You're doing so good.",
+        "thunder": "Let the thunder roll by.",
+        "close": "Okay, that's it. Come back whenever.",
     ]
 
     enum Step: Sendable { case inhale, hold, exhale }

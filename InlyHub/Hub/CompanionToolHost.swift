@@ -39,7 +39,7 @@ final class CompanionToolHost {
         #if INLY_DEVICE_TEST
         return ""
         #else
-        guard HealthBridge.isAvailable, InlyAccessStore.allows(.health) else { return "" }
+        guard HealthBridge.isAvailable, InlyShield.allows(.health) else { return "" }
         return await HealthBridge.recentSummary()
         #endif
     }
@@ -52,7 +52,7 @@ final class CompanionToolHost {
     }
 
     func run(_ request: ToolRequest, policy: ToolPolicy, in context: ModelContext) async -> ToolHostResult {
-        let decision = CompanionToolPolicy.decide(request, policy: policy)
+        let decision = InlyShield.tool(request, policy: policy)
         switch decision {
         case .deny(let reason):
             if request.name == .healthSummary {
@@ -116,6 +116,6 @@ final class CompanionToolHost {
             return ToolHostResult(outcome: .denied, message: "Nothing to remember.")
         }
         _ = MemoryNoteStore.save(text: cleaned, sourceRef: sourceRef, in: context)
-        return ToolHostResult(outcome: .ran, message: "Saved to What I remember.")
+        return ToolHostResult(outcome: .ran, message: "Saved to " + MemoryName.pick("What I remember") + ".")
     }
 }

@@ -264,6 +264,10 @@ enum WorkFocusMonitor {
         let used = WorkFocusVault.hasStoredState
             || WorkFocusStore.shared.source == "focus-filter"
         guard used else { return }
+        #if DEBUG && !INLY_ADMIN
+        // 271074 screenshot hook: -inlyNoFocusAsk YES keeps the system Focus prompt off the sim screenshots.
+        if UserDefaults.standard.bool(forKey: "inlyNoFocusAsk") { return }
+        #endif
         let center = INFocusStatusCenter.default
         if center.authorizationStatus == .notDetermined {
             center.requestAuthorization { _ in

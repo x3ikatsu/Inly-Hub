@@ -5,6 +5,13 @@ import Foundation
 
 enum BugWatchEngine: Sendable {
     static let schemaVersion = "inly.bugwatch.v1"
+
+    /// Marketing version and build from the running bundle. No hard-coded build number.
+    static var bundleBuild: String {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.0"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
+        return build.isEmpty ? version : "\(version) (\(build))"
+    }
     static let maxReports = 50
     /// This layer never initiates a network call. Sharing is a user-tapped share sheet only.
     static let makesNetworkCalls = false
@@ -49,7 +56,7 @@ enum BugWatchEngine: Sendable {
             case ignored
         }
 
-        mutating func ingest(_ text: String, screen: String = "", build: String = "271044", device: String = "iPhone", os: String = "iOS") -> Step {
+        mutating func ingest(_ text: String, screen: String = "", build: String = "", device: String = "iPhone", os: String = "iOS") -> Step {
             let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !trimmed.isEmpty else { return .ignored }
             if !awaitingClarification {
@@ -61,12 +68,13 @@ enum BugWatchEngine: Sendable {
             }
             awaitingClarification = false
             let steps = redact("\(firstMessage)\n\(trimmed)")
+            let resolvedBuild = build.isEmpty ? BugWatchEngine.bundleBuild : build
             let report = makeReport(
                 kind: .userReport,
                 title: title(from: firstMessage),
                 steps: steps,
                 screen: screenHint.isEmpty ? screen : screenHint,
-                build: build,
+                build: resolvedBuild,
                 device: device,
                 os: os,
                 logs: [redact("user report; no chat transcript attached")],
@@ -79,6 +87,25 @@ enum BugWatchEngine: Sendable {
     }
 
     static let clarifyingQuestion = "What were you doing when it went wrong, and what did you expect?"
+
+    /// Plain label for a stored kind. Unknown values stay generic so internal names are not shown.
+    static func plainKind(_ raw: String) -> String {
+        switch raw {
+        case "hang": return "The screen paused"
+        case "stuckNav": return "A screen didn't finish opening"
+        case "stuckSheet": return "A sheet stayed open"
+        case "stuckTray": return "A panel stayed open"
+        case "failedSave": return "A save didn't finish"
+        case "corruptCache": return "Something stored on this iPhone needed a reset"
+        case "modelFailure": return "Inly SI couldn't finish a reply"
+        case "missingPermission": return "A permission was off"
+        case "metricKit": return "The system reported a slow moment"
+        case "toolError": return "An on-device action didn't finish"
+        case "healthError": return "Apple Health couldn't be read"
+        case "userReport": return "A note you saved"
+        default: return "Something needed attention"
+        }
+    }
 
     static func looksLikeBug(_ raw: String) -> Bool {
         let text = normalize(raw)
@@ -128,7 +155,11 @@ enum BugWatchEngine: Sendable {
         case (.resetViewState, .stuckTray):
             return "Fixed a stuck composer tray."
         case (.fallbackBasic, _):
+            #if INLY_ADMIN
             return "Switched to Basic mode."
+            #else
+            return "Gave Inly SI's model a moment to recover."   // 271059: one On-device mode, no "Basic"
+            #endif
         case (.retrySave, _):
             return "Retried a save that had failed."
         case (.rebuildCache, _):
@@ -159,25 +190,8 @@ enum BugWatchEngine: Sendable {
         return (mitigation, line, mitigation == .resetViewState)
     }
 
-    static func redact(_ raw: String) -> String {
-        var text = raw
-        let patterns = [
-            #"([A-Z0-9._%+-]+)@([A-Z0-9.-]+\.[A-Z]{2,})"#,
-            #"\b(?:\+?1[-.\s]?)?(?:\(?\d{3}\)?[-.\s]?)\d{3}[-.\s]?\d{4}\b"#,
-            #"\b(?:Bearer|token|sk-|key)\s*[A-Za-z0-9_\-]{8,}\b"#,
-            // Secrets never go into reports: long hex / base64 blobs (keys, pairing secrets) and short one-time codes.
-            #"\b[0-9a-f]{32,}\b"#,
-            #"[A-Za-z0-9+/_\-]{40,}={0,2}"#,
-            #"\b(?:code|pin|otp|passcode|password|secret)\s*[:=#]?\s*\S{4,}"#,
-        ]
-        for pattern in patterns {
-            if let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) {
-                let range = NSRange(text.startIndex..., in: text)
-                text = regex.stringByReplacingMatches(in: text, options: [], range: range, withTemplate: "[redacted]")
-            }
-        }
-        return String(text.prefix(1_200))
-    }
+    /// Kept for old callers; the one redaction function is `InlyShield.redact`.
+    static func redact(_ raw: String) -> String { InlyShield.redact(raw) }
 
     static func makeReport(
         kind: Kind,

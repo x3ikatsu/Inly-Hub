@@ -201,6 +201,7 @@ enum JournalDate {
 }
 
 #if DEBUG
+#if !INLY_ADMIN
 enum JournalSeed {
     /// Mirrors the approved web mockup so screenshots have something to show.
     static func seedIfEmpty(_ context: ModelContext) {
@@ -242,4 +243,5 @@ enum HistorySeed {
         }
     }
 }
+#endif
 #endif

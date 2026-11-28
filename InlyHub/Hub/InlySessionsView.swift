@@ -9,11 +9,23 @@ import SwiftUI
 extension SwarmHouse {
     var color: Color {
         switch self {
+        #if INLY_ADMIN
         case .inlySI: Color(red: 0.910, green: 0.353, blue: 0.353)      // #E85A5A Inly red
         case .bloodbook: Color(red: 0.702, green: 0.125, blue: 0.125)   // #B32020 deeper red
+        #else
+        // pub-nav-back-header (Ry t932u): a balanced palette, #690008 for Inly SI and system grays for the rest,
+        // so Bloodbook no longer shares Inly SI's red and every house reads apart on the dark card.
+        case .inlySI: InlyCrimson.brand      // #690008 (t810u)
+        case .bloodbook: Color(uiColor: UIColor.systemGray5.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light)))   // #E5E5EA
+        case .calm: Color(uiColor: UIColor.systemGray.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark)))          // #8E8E93
+        case .journal: Color(uiColor: UIColor.systemGray2.resolvedColor(with: UITraitCollection(userInterfaceStyle: .dark)))      // #636366
+        case .futureSelf: Color(uiColor: UIColor.systemGray2.resolvedColor(with: UITraitCollection(userInterfaceStyle: .light)))  // #AEAEB2
+        #endif
+        #if INLY_ADMIN
         case .calm: Color(white: 0.62)
         case .journal: Color(white: 0.45)
         case .futureSelf: Color(white: 0.78)
+        #endif
         }
     }
 
@@ -45,6 +57,157 @@ struct InlySessionsView: View {
     private static let line = Color(white: 0.30)
 
     var body: some View {
+        #if INLY_ADMIN
+        legacyBody
+        #else
+        nativeBody
+        #endif
+    }
+
+    #if !INLY_ADMIN
+    // pub-nav-back-header (Ry t932u): same content, data and charts, in the Nov 19 theme: shared glass back button with
+    // an inline title, grouped cards on the system grouped background, one header style for every section.
+    private static let cardInset: CGFloat = 16
+    private static let cardPad: CGFloat = 16
+
+    private var nativeBody: some View {
+        GeometryReader { geo in
+            VStack(spacing: 0) {
+                nativeHeader
+                if loaded && swarm.empty {
+                    emptyState
+                } else {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 0) {
+                            groupCard { intro }
+                                .padding(.top, 8)
+                            sectionHeader("Timeline")
+                            groupCard { timeline.opacity(shown ? 1 : 0) }
+                            if !swarm.empty {
+                                sectionHeader("Share of my sessions, by month")
+                                groupCard { shareChartBody }
+                                sectionHeader("Messages to Inly SI per day, monthly average")
+                                groupCard { messageChartBody }
+                            }
+                            Text("Circle area shows how long each session was. Everything here stays on this iPhone.")
+                                .font(.inly(13))
+                                .foregroundStyle(InlySettingsView.value)
+                                .padding(.horizontal, Self.cardInset + Self.cardPad)
+                                .padding(.top, 8)
+                                .padding(.bottom, 40)
+                        }
+                    }
+                    .scrollIndicators(.hidden)
+                }
+            }
+            .background(InlySettingsView.page.ignoresSafeArea())
+            .overlay { if let selected { card(selected) } }
+            // The swarm is laid out for the card's inner width, so nothing (dots, month labels) runs past the card.
+            .task(id: "\(Int(geo.size.width))-\(inputs.count)") {
+                await relayout(width: geo.size.width - 2 * (Self.cardInset + Self.cardPad))
+            }
+        }
+        .preferredColorScheme(.dark)
+        .onAppear { load() }
+    }
+
+    private var nativeHeader: some View {
+        ZStack {
+            Text("Your sessions")
+                .font(.inly(17, weight: .semibold))
+                .foregroundStyle(.white)
+                .accessibilityAddTraits(.isHeader)
+            HStack {
+                InlyBackButton(label: "Back", placement: .floating, action: onClose)
+                Spacer()
+            }
+        }
+        .padding(.horizontal, InlyNavMetrics.edge)
+        .padding(.top, 14)
+        .padding(.bottom, 8)
+    }
+
+    private func sectionHeader(_ title: String) -> some View {
+        Text(title)
+            .font(.inly(15, weight: .semibold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, Self.cardInset + 4)
+            .padding(.top, 22)
+            .padding(.bottom, 8)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private func groupCard<C: View>(@ViewBuilder _ content: () -> C) -> some View {
+        content()
+            .padding(Self.cardPad)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(InlySettingsView.card, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .padding(.horizontal, Self.cardInset)
+    }
+
+    /// Month axis label for both charts: abbreviated ("Nov") and centred in its month, so it is never cut to "N".
+    private var monthAxis: some AxisContent {
+        AxisMarks(values: .stride(by: .month)) { _ in
+            AxisValueLabel(format: .dateTime.month(.abbreviated), centered: true)
+                .font(.inly(11)).foregroundStyle(InlySettingsView.value)
+        }
+    }
+
+    private var shareChartBody: some View {
+        Chart(swarm.share) { s in
+            BarMark(x: .value("Month", s.month, unit: .month), y: .value("Share", s.percent))
+                .foregroundStyle(by: .value("House", s.house.title))
+        }
+        .chartForegroundStyleScale(domain: SwarmHouse.allCases.map(\.title), range: SwarmHouse.allCases.map(\.color))
+        .chartYScale(domain: 0...100)
+        .chartYAxis {
+            AxisMarks(values: [0, 50, 100]) { v in
+                AxisGridLine().foregroundStyle(InlySettingsView.divider)
+                AxisValueLabel { Text("\(v.as(Int.self) ?? 0)%").font(.inly(11)).foregroundStyle(InlySettingsView.value) }
+            }
+        }
+        .chartXAxis { monthAxis }
+        .chartLegend(.hidden)
+        .frame(height: 160)
+        .accessibilityLabel("Share of sessions by month")
+    }
+
+    private var messageChartBody: some View {
+        let peak = max(1, swarm.daily.map(\.messages).max() ?? 1)
+        return Chart {
+            ForEach(swarm.daily) { d in
+                // Full-strength #690008 bars (were 55% opacity, too faint on black) with the white monthly average.
+                BarMark(x: .value("Day", d.day, unit: .day), y: .value("Messages", d.messages))
+                    .foregroundStyle(SwarmHouse.inlySI.color)
+                LineMark(x: .value("Day", d.day, unit: .day), y: .value("Average", d.monthAverage))
+                    .foregroundStyle(.white)
+                    .lineStyle(StrokeStyle(lineWidth: 1.5))
+                    .interpolationMethod(.stepCenter)
+            }
+        }
+        .chartYScale(domain: 0...Double(peak) * 1.1)
+        .chartYAxis {
+            AxisMarks(values: .automatic(desiredCount: 3)) { _ in
+                AxisGridLine().foregroundStyle(InlySettingsView.divider)
+                AxisValueLabel().font(.inly(11)).foregroundStyle(InlySettingsView.value)
+            }
+        }
+        .chartXAxis {
+            if swarm.daily.count > 45 {
+                monthAxis
+            } else {
+                AxisMarks(values: .stride(by: .weekOfYear)) { _ in
+                    AxisValueLabel(format: .dateTime.month(.abbreviated).day())
+                        .font(.inly(11)).foregroundStyle(InlySettingsView.value)
+                }
+            }
+        }
+        .frame(height: 160)
+        .accessibilityLabel("Messages to Inly SI per day, monthly average")
+    }
+    #endif
+
+    private var legacyBody: some View {
         GeometryReader { geo in
             VStack(spacing: 0) {
                 header
@@ -113,6 +276,7 @@ struct InlySessionsView: View {
                 .textCase(.uppercase)
                 .foregroundStyle(HubTheme.muted)
             HStack {
+                #if INLY_ADMIN
                 Button(action: onClose) {
                     Image(systemName: "chevron.left")
                         .font(.inly(17, weight: .regular))
@@ -121,10 +285,19 @@ struct InlySessionsView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Back")
+                #else
+                // pub-nav-back-header (Ry t921u): the one shared native back button, same as every public screen.
+                InlyBackButton(label: "Back", placement: .floating, action: onClose)
+                #endif
                 Spacer()
             }
         }
+        #if INLY_ADMIN
         .padding(.horizontal, 6)
+        #else
+        .padding(.leading, InlyNavMetrics.edge)
+        .padding(.trailing, 6)
+        #endif
         .padding(.top, 6)
         .padding(.bottom, 8)
     }
@@ -153,8 +326,10 @@ struct InlySessionsView: View {
                 .fixedSize(horizontal: false, vertical: true)
             legend
         }
+        #if INLY_ADMIN
         .padding(.horizontal, 24)
         .padding(.top, 4)
+        #endif
     }
 
     private var summaryLine: String {
@@ -226,7 +401,16 @@ struct InlySessionsView: View {
                         .tracking(1.6)
                         .foregroundStyle(Color(white: 0.5))
                         .fixedSize()
+                        #if INLY_ADMIN
                         .position(x: m.x, y: m.y)
+                        #else
+                        // A card-coloured backing so the hull and callout leaders pass behind the label, not through it.
+                        .padding(.horizontal, 4)
+                        .padding(.vertical, 1)
+                        .background(InlySettingsView.card, in: Capsule())
+                        // Placed clear of every bubble (Ry t932u follow-up): see monthLabelPoint.
+                        .position(Self.monthLabelPoint(m, in: s))
+                        #endif
                 }
                 ForEach(Array(s.callouts.enumerated()), id: \.offset) { _, c in
                     VStack(alignment: .leading, spacing: 1) {
@@ -251,6 +435,33 @@ struct InlySessionsView: View {
         .accessibilityValue(accessibilitySummary)
         .accessibilityIdentifier("sessions.swarm")
     }
+
+    #if !INLY_ADMIN
+    /// Where a month label goes so it never touches a bubble. Starts at the layout's spot (clamped inside the card, it
+    /// used to be cut at the left edge), then steps above the bubbles in its column, or below them if there is no room
+    /// above, whichever moves it less. Label box estimated from the 9 pt, 1.6-tracked caps plus its 4 pt backing.
+    static func monthLabelPoint(_ m: SwarmMonth, in s: SessionSwarm) -> CGPoint {
+        let w = Double(m.label.count) * 7.6 + 10, h = 15.0, gap = 3.0
+        let x = min(max(m.x, w / 2 + 2), max(w / 2 + 2, s.width - w / 2 - 2))
+        func hits(_ y: Double) -> [SwarmDot] {
+            s.dots.filter { abs($0.x - x) < w / 2 + $0.r + gap && abs($0.y - y) < h / 2 + $0.r + gap }
+        }
+        func search(_ up: Bool) -> Double? {
+            var y = m.y
+            for _ in 0..<200 {
+                let hit = hits(y)
+                if hit.isEmpty { return y }
+                y = up ? (hit.map { $0.y - $0.r }.min()! - h / 2 - gap - 0.5)
+                       : (hit.map { $0.y + $0.r }.max()! + h / 2 + gap + 0.5)
+            }
+            return nil
+        }
+        let top = h / 2, bottom = max(top, max(120, s.height) - h / 2)
+        let options = [search(true), search(false)].compactMap { $0 }.filter { $0 >= top && $0 <= bottom }
+        let y = options.min { abs($0 - m.y) < abs($1 - m.y) } ?? m.y
+        return CGPoint(x: x, y: y)
+    }
+    #endif
 
     private var accessibilitySummary: String {
         let parts = SwarmHouse.allCases.compactMap { h in (swarm.legend[h] ?? 0) > 0 ? "\(swarm.legend[h] ?? 0) \(h.title)" : nil }

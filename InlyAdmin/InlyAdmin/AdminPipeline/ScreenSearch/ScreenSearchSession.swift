@@ -15,6 +15,9 @@ struct ScreenSearchHit: Identifiable, Equatable {
     var text: String
     var rect: CGRect
     weak var view: UIView?
+    /// The scroll view the line was read from, when Vision found it and the view itself is gone.
+    weak var scroll: UIScrollView?
+    var scrollOffsetY: CGFloat?
 
     init(text: String, rect: CGRect, view: UIView?) {
         if let view {
@@ -53,6 +56,13 @@ final class ScreenSearchSession {
     @ObservationIgnored var magnifierRect: CGRect = .zero
     @ObservationIgnored var barRect: CGRect = .zero
     @ObservationIgnored weak var chromeWindow: UIWindow?
+    /// 271077: the session (not the install controller) owns the find window, so a SwiftUI rebuild
+    /// of the installer can never release or duplicate it while the bar is up.
+    @ObservationIgnored var chromeWindowStrong: UIWindow?
+    /// Bumped to ask the find field to take focus again (observed by the chrome).
+    var focusTick = 0
+    @ObservationIgnored private var openedAt = Date.distantPast
+    @ObservationIgnored private var openGeneration = 0
     fileprivate var detector = SpaceSearchDetector()
     fileprivate var lastTextByField: [ObjectIdentifier: String] = [:]
     private var applyingUndo = false
@@ -78,7 +88,24 @@ final class ScreenSearchSession {
             MainActor.assumeIsolated { self?.applyKeyboardFrame(frame) }
         })
         observers.append(center.addObserver(forName: UIResponder.keyboardWillHideNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.keyboardHeight = 0 }
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.keyboardHeight = 0
+                self.trace("keyboardWillHide open=\(self.isOpen) key=\(self.chromeWindow?.isKeyWindow == true)")
+                // The system drops the keyboard when the menu that was up at the tap finishes
+                // dismissing and hands key back to the app window. Take it back while the bar is
+                // up and still settling. A keyboard the user put away later stays away.
+                if self.isOpen, Date().timeIntervalSince(self.openedAt) < 4 { self.settle(after: 0.05) }
+            }
+        })
+        // Key-window changes while the bar is open (menu dismissal, sheet, alert): re-take key.
+        observers.append(center.addObserver(forName: UIWindow.didResignKeyNotification, object: nil, queue: .main) { [weak self] note in
+            let window = note.object as? UIWindow
+            MainActor.assumeIsolated {
+                guard let self, let window, window === self.chromeWindow else { return }
+                self.trace("chrome window resigned key; open=\(self.isOpen)")
+                if self.isOpen { self.settle(after: 0.05); self.settle(after: 0.4) }
+            }
         })
         func fieldHook(_ handle: @escaping @MainActor (ScreenSearchSession, Any?) -> Void) -> (Notification) -> Void {
             return { [weak self] note in
@@ -94,11 +121,52 @@ final class ScreenSearchSession {
         observers.append(center.addObserver(forName: UITextView.textDidEndEditingNotification, object: nil, queue: .main, using: fieldHook { $0.endedEditing($1) }))
     }
 
+    // MARK: 271077 trace + settle
+
+    /// Appends one line to Documents/search-trace.txt (capped). On-device only, never leaves the iPhone.
+    func trace(_ line: String) {
+        guard let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+        let url = dir.appendingPathComponent("search-trace.txt")
+        let stamp = String(format: "%.3f", ProcessInfo.processInfo.systemUptime)
+        let text = "\(stamp) \(line)\n"
+        if let handle = try? FileHandle(forWritingTo: url) {
+            defer { try? handle.close() }
+            let size = (try? handle.seekToEnd()) ?? 0
+            if size > 40_000 { try? handle.truncate(atOffset: 0) }
+            try? handle.write(contentsOf: Data(text.utf8))
+        } else {
+            try? text.write(to: url, atomically: true, encoding: .utf8)
+        }
+    }
+
+    /// Makes sure the find window is on screen, key, and the field has focus. Safe to call repeatedly.
+    func settle(after delay: TimeInterval) {
+        let generation = openGeneration
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.isOpen, generation == self.openGeneration else { return }
+                if let window = self.chromeWindow {
+                    if window.isHidden { window.isHidden = false; self.trace("settle: window was hidden") }
+                    if !window.isKeyWindow { window.makeKey(); self.trace("settle: made key") }
+                } else {
+                    self.trace("settle: NO chrome window")
+                }
+                if self.keyboardHeight < 1, Date().timeIntervalSince(self.openedAt) < 4 { self.focusTick += 1; self.trace("settle: refocus") }
+            }
+        }
+    }
+
     func open(haptic: Bool) {
         if !isOpen {
             isOpen = true
+            openedAt = Date()
+            openGeneration += 1
+            trace("open haptic=\(haptic) window=\(chromeWindow != nil) key=\(chromeWindow?.isKeyWindow == true)")
             // The find field lives in its own window; it has to be key to take the keyboard.
             chromeWindow?.makeKey()
+            // A menu that was still up at the tap hands key back to the app window as it finishes
+            // dismissing, which dropped the keyboard and the bar ~1 s after it opened on the iPhone.
+            for delay in [0.2, 0.5, 0.9, 1.4, 2.2] { settle(after: delay) }
             if haptic {
                 UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: 0.85)
             }
@@ -110,7 +178,9 @@ final class ScreenSearchSession {
     }
 
     func close() {
+        trace("close from \(Thread.callStackSymbols.dropFirst().prefix(4).map { String($0.suffix(60)) }.joined(separator: " | "))")
         isOpen = false
+        openGeneration += 1
         if chromeWindow?.isKeyWindow == true {
             UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
                 .flatMap(\.windows)
@@ -315,6 +385,17 @@ private final class DisplayLinkProxy: NSObject {
 }
 
 enum ScreenSearchIndexer {
+    /// Every visible string on screen, taken before the Search tab covers it.
+    static func snapshot() -> [ScreenSearchHit] {
+        guard let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first else { return [] }
+        var collected: [ScreenSearchHit] = []
+        var visited = Set<ObjectIdentifier>()
+        for window in scene.windows where !window.isHidden && !(window is ScreenSearchPassthroughWindow) && !isKeyboardWindow(window) {
+            walk(window, query: "\u{0}", ignoring: nil, visited: &visited, into: &collected)
+        }
+        return dedup(collected)
+    }
+
     static func hits(query: String, ignoring ignore: UIView?) -> [ScreenSearchHit] {
         let needle = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !needle.isEmpty else { return [] }
@@ -375,7 +456,7 @@ enum ScreenSearchIndexer {
         if view === ignore { return }
         if view.isHidden || view.alpha < 0.04 { return }
         if view is UITabBar || view is UINavigationBar { return }
-        if let text = extract(from: view), text.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil {
+        if let text = extract(from: view), query == "\u{0}" || text.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil {
             hits.append(ScreenSearchHit(text: text, rect: rect(of: view), view: view))
         }
         // SwiftUI often exposes visible text as accessibility elements that are not UIViews.
@@ -386,7 +467,7 @@ enum ScreenSearchIndexer {
                 } else if let obj = item as? NSObject {
                     let label = obj.accessibilityLabel ?? (obj.accessibilityValue as? String) ?? obj.accessibilityAttributedLabel?.string ?? ""
                     if !label.isEmpty, !skipLabels.contains(label),
-                       label.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil {
+                       query == "\u{0}" || label.range(of: query, options: [.caseInsensitive, .diacriticInsensitive]) != nil {
                         let frame = obj.accessibilityFrame
                         if !frame.isNull, !frame.isEmpty {
                             hits.append(ScreenSearchHit(text: label, rect: frame, view: view))
