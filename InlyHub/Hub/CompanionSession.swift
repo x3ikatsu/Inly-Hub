@@ -761,7 +761,6 @@ final class CompanionSession {
         )
         var live = ((try? context.fetch(descriptor)) ?? []).filter { !skip.contains($0.id) && !$0.text.isEmpty }
         let health = await tools.healthLine()
-        if !health.isEmpty { reply.omitsBackup = true }
         let journal = tools.recentJournal(in: context)
         // Leave room for instructions and the reply.
         let budget = max(600, Int(Double(model.contextTokens) * (squeeze ? 0.35 : 0.55)))
