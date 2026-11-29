@@ -14,12 +14,11 @@ import UIKit
 extension Notification.Name {
     static let inlyBugNotice = Notification.Name("inly.bugwatch.notice")
     static let inlyResetComposer = Notification.Name("inly.bugwatch.resetComposer")
-    static let inlyResetStuckUI = Notification.Name("inly.bugwatch.resetStuckUI")
     static let inlyRerequestPermission = Notification.Name("inly.bugwatch.requestPermission")
 }
 
 @Model
-final class BugEvent {
+nonisolated final class BugEvent {
     var id: UUID
     var date: Date
     var kind: String
@@ -40,7 +39,7 @@ final class BugEvent {
 }
 
 @Model
-final class BugReportEntry {
+nonisolated final class BugReportEntry {
     @Attribute(.unique) var id: UUID
     var date: Date
     var title: String
@@ -128,10 +127,21 @@ final class BugWatchRuntime {
         let action = mitigate ? BugWatchEngine.mitigate(kind) : .none
         apply(action, kind: kind)
         let line = BugWatchEngine.notice(for: action, kind: kind) ?? ""
-        if let context {
-            context.insert(BugEvent(kind: kind.rawValue, mitigation: action.rawValue, notice: line, detail: InlyShield.redact(detail), fixed: action != .none))
-            prune(in: context)
-            _ = BugWatchSave.commit(context)
+        // The insert, prune and save run on a background context, so logging a
+        // hang never adds a second hang on the main thread.
+        let writer = context.map { BugWatchWriter.shared(for: $0.container) }
+        if let writer {
+            let event = BugWatchWriter.Event(kind: kind.rawValue, mitigation: action.rawValue, notice: line, detail: InlyShield.redact(detail), fixed: action != .none)
+            let reportFailure = kind != .failedSave
+            let maxReports = BugWatchEngine.maxReports
+            Task.detached(priority: .utility) {
+                let saved = await writer.record(event, maxReports: maxReports)
+                if !saved && reportFailure {
+                    await MainActor.run {
+                        BugWatchRuntime.shared.capture(kind: .failedSave, detail: "background save failed", mitigate: true)
+                    }
+                }
+            }
         }
         if !line.isEmpty {
             NotificationCenter.default.post(name: .inlyBugNotice, object: nil, userInfo: ["text": line])
@@ -149,14 +159,19 @@ final class BugWatchRuntime {
                 mitigation: action,
                 notice: line
             )
-            save(report)
+            if let writer {
+                let entry = BugWatchWriter.Entry(id: UUID(uuidString: report.id) ?? UUID(), date: report.created, title: report.title, kind: report.kind.rawValue, screen: report.screen, json: report.json, markdown: report.markdown)
+                let maxReports = BugWatchEngine.maxReports
+                Task.detached(priority: .utility) { _ = await writer.record(entry, maxReports: maxReports) }
+            }
         }
     }
 
     func apply(_ action: BugWatchEngine.Mitigation, kind: BugWatchEngine.Kind) {
         switch action {
         case .resetViewState:
-            NotificationCenter.default.post(name: .inlyResetStuckUI, object: nil)
+            // Nothing listened for a general "reset stuck UI" notice, so it is no
+            // longer posted. The stuck tray still resets the composer.
             if kind == .stuckTray {
                 NotificationCenter.default.post(name: .inlyResetComposer, object: nil)
             }
@@ -248,6 +263,80 @@ final class BugWatchRuntime {
         #else
         "macOS"
         #endif
+    }
+}
+
+/// Writes BugWatch diagnostics off the main thread, one at a time, through its
+/// own ModelContext on the app's container. The main context picks the rows up
+/// when this one saves.
+actor BugWatchWriter {
+    struct Event: Sendable {
+        let kind: String
+        let mitigation: String
+        let notice: String
+        let detail: String
+        let fixed: Bool
+    }
+
+    struct Entry: Sendable {
+        let id: UUID
+        let date: Date
+        let title: String
+        let kind: String
+        let screen: String
+        let json: String
+        let markdown: String
+    }
+
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var current: (ObjectIdentifier, BugWatchWriter)?
+
+    nonisolated static func shared(for container: ModelContainer) -> BugWatchWriter {
+        lock.lock(); defer { lock.unlock() }
+        let key = ObjectIdentifier(container)
+        if let current, current.0 == key { return current.1 }
+        let writer = BugWatchWriter(container: container)
+        current = (key, writer)
+        return writer
+    }
+
+    private let context: ModelContext
+
+    private init(container: ModelContainer) {
+        let context = ModelContext(container)
+        context.autosaveEnabled = false
+        self.context = context
+    }
+
+    func record(_ e: Event, maxReports: Int) -> Bool {
+        context.insert(BugEvent(kind: e.kind, mitigation: e.mitigation, notice: e.notice, detail: e.detail, fixed: e.fixed))
+        return finish(maxReports: maxReports)
+    }
+
+    func record(_ e: Entry, maxReports: Int) -> Bool {
+        context.insert(BugReportEntry(id: e.id, date: e.date, title: e.title, kind: e.kind, screen: e.screen, json: e.json, markdown: e.markdown))
+        return finish(maxReports: maxReports)
+    }
+
+    private func finish(maxReports: Int) -> Bool {
+        let reports = (try? context.fetch(FetchDescriptor<BugReportEntry>(sortBy: [SortDescriptor(\.date, order: .reverse)]))) ?? []
+        if reports.count > maxReports {
+            for extra in reports[maxReports...] { context.delete(extra) }
+        }
+        let events = (try? context.fetch(FetchDescriptor<BugEvent>(sortBy: [SortDescriptor(\.date, order: .reverse)]))) ?? []
+        if events.count > 200 {
+            for extra in events[200...] { context.delete(extra) }
+        }
+        for i in 0..<3 {
+            do {
+                try context.save()
+                return true
+            } catch {
+                if i < 2 { Thread.sleep(forTimeInterval: [0.05, 0.15][i]) }
+            }
+        }
+        context.rollback()
+        return false
     }
 }
 
