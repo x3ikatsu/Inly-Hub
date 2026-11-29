@@ -54,6 +54,13 @@ struct InlyMiniTabBar: View {
     static let holdDelay: Double = 0.45
     #endif
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    #if !INLY_ADMIN
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
+    /// Hidden only after a downward scroll. VoiceOver and the LUV hold menu keep it visible.
+    private var publicBarVisible: Bool {
+        !model.barHidden || voiceOverEnabled || model.holdMenu != nil
+    }
+    #endif
 
     #if INLY_ADMIN
     static var red: Color { InlyTabShell<EmptyView>.glassMark }
@@ -63,8 +70,14 @@ struct InlyMiniTabBar: View {
 
     var body: some View {
         #if !INLY_ADMIN
-        // Public: the bar stays static while scrolling (no shrink/hide). X-like floating pill.
+        // Public: X-like pill. Hides with a downward slide + fade on scroll down; springs back
+        // on scroll up. Stays on screen during the LUV hold menu and while VoiceOver is running.
         bar
+            .opacity(publicBarVisible ? 1 : 0)
+            .offset(y: publicBarVisible ? 0 : NavGlass.height + NavGlass.bottomInset + 8)
+            .animation(reduceMotion ? .easeOut(duration: 0.18) : HubTheme.spring, value: publicBarVisible)
+            .allowsHitTesting(publicBarVisible)
+            .accessibilityHidden(!publicBarVisible)
         #else
         ZStack {
             if minimized {

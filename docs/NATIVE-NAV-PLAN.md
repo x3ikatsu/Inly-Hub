@@ -19,7 +19,8 @@ Tint: `#690008` is the only red. Logo marks are never redrawn. Share, Notify and
 
 4. **X-like floating pill (Ry, 29 Nov 2026, 11:58 ET).** The public bar matches the look and feel of X’s new iOS nav bar (reference only: `/workspace/inly/hub/refs/x-navbar/` and `/workspace/ry-videos/x-nav-reference.mp4`; the feed in that clip is another studio’s game and is not used).
    - Single floating pill, inset 18 pt left/right and 16 pt above the home indicator; fully rounded ends (`Capsule`); height 54 pt.
-   - Material: iOS glass effect (`.glassEffect(.regular, in: Capsule())`) over `.ultraThinMaterial` in a forced dark color scheme, plus a faint hairline. Dark glass, not light. Content can scroll and blur underneath. The bar stays static while scrolling (no shrink/hide).
+   - Material: iOS glass effect (`.glassEffect(.regular, in: Capsule())`) over `.ultraThinMaterial` in a forced dark color scheme, plus a faint hairline. Dark glass, not light. Content can scroll and blur underneath.
+   - **Hide on scroll (Ry, 29 Nov 2026, 12:56 ET):** the public pill slides down and fades with `HubTheme.spring` after a downward scroll past a small threshold (offset ≥ 12 pt and delta > 6). It reappears immediately (same spring, no delay) on any scroll up, at the top of the content, on a tab switch, and on a re-tap scroll-to-top. It stays visible during the LUV long-press menu and while VoiceOver is running. `dockClearance` does not change when the bar hides, so the feed does not jump. Admin is unchanged (still shrinks to the 48 pt circle via `barMini`).
    - Icons only, no labels. Medium-weight marks. Selected = solid/filled white (Home uses `house.fill`); unselected = outline or the same official mark, dimmed (`house` for Home; LUV and H3r marks as-is). No selection pill, underline, red tint or glow on the bar.
    - Logo marks are exactly as-is, never redrawn.
    - Tab switch is immediate, with a light haptic via `HubHaptics.select()`.
