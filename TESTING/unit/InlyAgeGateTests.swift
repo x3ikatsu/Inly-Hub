@@ -47,13 +47,29 @@ struct InlyAgeGateTests {
         check("a new install that has not passed stays blocked", !InlyAgeGate.hasPassed(armed))
         check("arming stores no birthdate", !storesBirthdate(armed))
 
-        check("backup off with a copy does not say the chats stay", InlyOnboardingPrivacy.nameLine(backupEnabled: false, encryptedCopyExists: true) == InlyOnboardingCopy.nameFallback)
-        check("backup on with no copy does not say the chats stay", InlyOnboardingPrivacy.nameLine(backupEnabled: true, encryptedCopyExists: false) == InlyOnboardingCopy.nameFallback)
-        check("backup off and no copy can say the chats stay", InlyOnboardingPrivacy.nameLine(backupEnabled: false, encryptedCopyExists: false) == InlyOnboardingCopy.stay)
-        check("backup on with a copy does not say the chats stay", InlyOnboardingPrivacy.nameLine(backupEnabled: true, encryptedCopyExists: true) == InlyOnboardingCopy.nameFallback)
+        check("backup off with a copy does not say the chats stay", InlyOnboardingPrivacy.stayLine(backupEnabled: false, encryptedCopyExists: true) == nil)
+        check("backup on with no copy does not say the chats stay", InlyOnboardingPrivacy.stayLine(backupEnabled: true, encryptedCopyExists: false) == nil)
+        check("backup off and no copy can say the chats stay", InlyOnboardingPrivacy.stayLine(backupEnabled: false, encryptedCopyExists: false) == InlyOnboardingCopy.stay)
+        check("backup on with a copy does not say the chats stay", InlyOnboardingPrivacy.stayLine(backupEnabled: true, encryptedCopyExists: true) == nil)
+
+        let stopped = UserDefaults(suiteName: "inly.agegate.stopped")!
+        stopped.removePersistentDomain(forName: "inly.agegate.stopped")
+        let stoppedBefore = Set(stopped.dictionaryRepresentation().keys)
+        check("under 18 chooses stop", InlyAgeGate.decide(says18OrOlder: false) == .stop)
+        InlyAgeGate.recordStop(stopped)
+        check("stop flag is set", InlyAgeGate.hasStopped(stopped))
+        check("stop does not pass", !InlyAgeGate.hasPassed(stopped))
+        let stoppedAdded = Set(stopped.dictionaryRepresentation().keys).subtracting(stoppedBefore)
+        check("only the stop flag is added", stoppedAdded == [InlyAgeGate.stoppedKey])
+        check("stop stores no birthdate", !storesBirthdate(stopped))
+        let relaunch = UserDefaults(suiteName: "inly.agegate.stopped")!
+        check("a relaunch still shows the stop", InlyAgeGate.hasStopped(relaunch))
+        check("a relaunch does not pass", !InlyAgeGate.hasPassed(relaunch))
+        check("a relaunch reads the same stop flag", relaunch.bool(forKey: InlyAgeGate.stoppedKey))
+
         let lines = [
-            InlyOnboardingCopy.houses, InlyOnboardingCopy.si, InlyOnboardingCopy.stay,
-            InlyOnboardingCopy.nameFallback, InlyOnboardingCopy.pass, InlyOnboardingCopy.under,
+            InlyOnboardingCopy.houses, InlyOnboardingCopy.si, InlyOnboardingCopy.askName,
+            InlyOnboardingCopy.stay, InlyOnboardingCopy.pass, InlyOnboardingCopy.under,
             InlyOnboardingCopy.stop
         ]
         check("onboarding lines do not promise an encrypted copy", lines.allSatisfy { !$0.localizedCaseInsensitiveContains("icloud") && !$0.localizedCaseInsensitiveContains("encrypt") })

@@ -153,9 +153,10 @@ nonisolated enum InlySISuggestions {
     }
 }
 
-/// One quiet 18+ tap. The only thing stored is the pass flag. Never a birthdate.
+/// The age tap stores two bools and nothing else. Never a birthdate.
 nonisolated enum InlyAgeGate {
     static let passKey = "inly.agePassed"
+    static let stoppedKey = "inly.ageStopped"
 
     enum Decision: Equatable, Sendable {
         case pass
@@ -170,9 +171,18 @@ nonisolated enum InlyAgeGate {
         defaults.bool(forKey: passKey)
     }
 
-    /// The pass flag and nothing else.
+    static func hasStopped(_ defaults: UserDefaults = .standard) -> Bool {
+        defaults.bool(forKey: stoppedKey)
+    }
+
+    /// The pass flag only.
     static func recordPass(_ defaults: UserDefaults = .standard) {
         defaults.set(true, forKey: passKey)
+    }
+
+    /// The stop flag only. A later launch reads this and shows the stop screen.
+    static func recordStop(_ defaults: UserDefaults = .standard) {
+        defaults.set(true, forKey: stoppedKey)
     }
 
     /// This install has reached the age tap and has not passed. Writes false on the same key.
@@ -185,6 +195,7 @@ nonisolated enum InlyAgeGate {
     /// People who already finished the one-time flow before the age tap existed are not asked.
     /// Runs only while the pass key has never been written. A saved name counts, same as the old gate.
     static func migrateLegacy(_ defaults: UserDefaults = .standard) {
+        guard !hasStopped(defaults) else { return }
         guard defaults.object(forKey: passKey) == nil else { return }
         let seen = defaults.bool(forKey: InlyTutorialMemory.seenKey)
         let legacyName = (defaults.string(forKey: InlyTutorialMemory.legacyNameKey) ?? "")
@@ -212,23 +223,24 @@ nonisolated enum InlyOnboardingFacts {
 
 /// The stay line only when backup is off and no encrypted copy exists.
 nonisolated enum InlyOnboardingPrivacy {
-    static func nameLine(backupEnabled: Bool, encryptedCopyExists: Bool) -> String {
+    static func stayLine(backupEnabled: Bool, encryptedCopyExists: Bool) -> String? {
         if !backupEnabled && !encryptedCopyExists {
             return InlyOnboardingCopy.stay
         }
-        return InlyOnboardingCopy.nameFallback
+        return nil
     }
 }
 
-/// Exact public onboarding lines. Zoey speaks one short line per screen.
+/// Exact public onboarding lines. Zoey speaks in plain words.
 /// She does not claim to remember, learn, run on the phone, or back anything up.
 nonisolated enum InlyOnboardingCopy {
-    static let houses = "Hi, I\u{2019}m Zoey. LUV and H3r sit either side of Home."
-    static let si = "Swipe left for basic mode. It gives set replies. I don\u{2019}t answer yet."
+    static let houses = "Hi, I\u{2019}m Zoey. This is Home. LUV is on the left, H3r on the right."
+    static let si = "Swipe left for basic mode. It only has set replies. I can\u{2019}t chat yet."
+    static let askName = "What should I call you?"
+    static let namePlaceholder = "Name (optional)"
     static let stay = "I don\u{2019}t take your chats off this iPhone."
-    static let nameFallback = "A name, if you want one."
     static let pass = "I\u{2019}m 18 or older"
     static let under = "I\u{2019}m under 18"
-    static let stop = "This is for adults."
+    static let stop = "Inly Hub is for adults 18 and over."
     static let continueTitle = "Continue"
 }

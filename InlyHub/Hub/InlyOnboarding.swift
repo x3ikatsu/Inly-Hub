@@ -45,23 +45,20 @@ struct InlyOnboardingFlow: View {
                 picture
                     .frame(maxWidth: 340)
                     .padding(.horizontal, 28)
-                QuietReveal(text: line)
-                    .padding(.top, 32)
-                    .padding(.horizontal, 32)
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 if stage == .name {
-                    nameField
-                        .padding(.top, 22)
+                    nameBlock
+                } else {
+                    QuietReveal(text: line)
+                        .padding(.top, 32)
                         .padding(.horizontal, 32)
-                    underButton
-                        .padding(.top, 18)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                Spacer(minLength: 96)
-            }
-            if stage == .houses || stage == .si {
-                corner(InlyOnboardingCopy.continueTitle, action: onContinue)
-            } else if stage == .name {
-                corner(InlyOnboardingCopy.pass, action: onPass)
+                if stage == .houses || stage == .si {
+                    primaryButton(InlyOnboardingCopy.continueTitle, action: onContinue)
+                        .padding(.top, 28)
+                        .padding(.horizontal, 28)
+                }
+                Spacer(minLength: 28)
             }
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.7), value: stage)
@@ -72,13 +69,38 @@ struct InlyOnboardingFlow: View {
         switch stage {
         case .houses: return InlyOnboardingCopy.houses
         case .si: return InlyOnboardingCopy.si
-        case .name:
-            return InlyOnboardingPrivacy.nameLine(
-                backupEnabled: InlyOnboardingFacts.backupEnabled(),
-                encryptedCopyExists: InlyOnboardingFacts.encryptedCopyExists()
-            )
+        case .name: return InlyOnboardingCopy.askName
         case .stop: return InlyOnboardingCopy.stop
         }
+    }
+
+    private var stayLine: String? {
+        InlyOnboardingPrivacy.stayLine(
+            backupEnabled: InlyOnboardingFacts.backupEnabled(),
+            encryptedCopyExists: InlyOnboardingFacts.encryptedCopyExists()
+        )
+    }
+
+    private var nameBlock: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            QuietReveal(text: InlyOnboardingCopy.askName)
+            nameField
+                .padding(.top, 16)
+            if let stayLine {
+                Text(stayLine)
+                    .font(.inly(17))
+                    .foregroundStyle(Color.white.opacity(0.86))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 18)
+                    .accessibilityLabel(stayLine)
+            }
+            primaryButton(InlyOnboardingCopy.pass, action: onPass)
+                .padding(.top, 28)
+            underButton
+                .padding(.top, 12)
+        }
+        .padding(.top, 32)
+        .padding(.horizontal, 28)
     }
 
     private var identifier: String {
@@ -98,7 +120,11 @@ struct InlyOnboardingFlow: View {
         case .si:
             InlyOnboardingSwipe()
         case .name:
-            InlyOnboardingNameMark(name: name)
+            if stayLine != nil {
+                InlyOnboardingChatsStay()
+            } else {
+                Color.clear.frame(height: 8)
+            }
         case .stop:
             ZStack {
                 InlyIntroOrbs(frozen: true)
@@ -111,7 +137,7 @@ struct InlyOnboardingFlow: View {
     }
 
     private var nameField: some View {
-        TextField("Name (optional)", text: $name)
+        TextField(InlyOnboardingCopy.namePlaceholder, text: $name)
             .textInputAutocapitalization(.words)
             .font(.inly(17))
             .foregroundStyle(Color.white.opacity(0.92))
@@ -130,32 +156,32 @@ struct InlyOnboardingFlow: View {
             onUnderage()
         } label: {
             Text(InlyOnboardingCopy.under)
-                .font(.inly(13))
-                .foregroundStyle(Color.white.opacity(0.45))
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
+                .font(.inly(17, weight: .semibold))
+                .foregroundStyle(Color.white)
+                .frame(maxWidth: .infinity)
+                .frame(height: 52)
+                .overlay(Capsule().stroke(Color.white, lineWidth: 1.5))
+                .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(InlyOnboardingCopy.under)
     }
 
-    private func corner(_ title: String, action: @escaping () -> Void) -> some View {
+    private func primaryButton(_ title: String, action: @escaping () -> Void) -> some View {
         Button {
             HubHaptics.enter()
             action()
         } label: {
             Text(title)
-                .font(.inly(15))
-                .foregroundStyle(Color.white.opacity(0.92))
-                .padding(.vertical, 14)
-                .padding(.horizontal, 4)
-                .contentShape(Rectangle())
+                .font(.inly(17, weight: .semibold))
+                .foregroundStyle(Color.black)
+                .frame(maxWidth: .infinity)
+                .frame(height: 52)
+                .background(Color.white, in: Capsule())
+                .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-        .padding(.trailing, 28)
-        .padding(.bottom, 36)
     }
 }
 
@@ -215,18 +241,9 @@ private struct InlyOnboardingHome: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(spacing: 28) {
-            HStack(spacing: 48) {
-                LuvMark(heavy: true)
-                    .foregroundStyle(Color.white.opacity(0.92))
-                HerMark(heavy: true)
-                    .foregroundStyle(Color.white.opacity(0.92))
-            }
-            .accessibilityHidden(true)
-            dock
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("LUV, Home, and H3r")
+        dock
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("LUV on the left, Home in the middle, H3r on the right")
     }
 
     private var dock: some View {
@@ -239,9 +256,9 @@ private struct InlyOnboardingHome: View {
                 tab(.her, focus: focus, time: time)
             }
             .padding(.horizontal, 8)
-            .frame(height: HubTheme.dockHeight)
+            .padding(.vertical, 14)
             .frame(maxWidth: HubTheme.dockMaxWidth)
-            .hubGlass(.dock, in: Capsule())
+            .hubGlass(.dock, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
         }
         .accessibilityHidden(true)
     }
@@ -262,11 +279,24 @@ private struct InlyOnboardingHome: View {
                     )
                     .frame(width: ring, height: ring)
             }
-            icon(id, heavy: on)
-                .scaleEffect(scale)
+            VStack(spacing: 6) {
+                icon(id, heavy: true)
+                    .scaleEffect(scale)
+                Text(label(id))
+                    .font(.inly(13, weight: .semibold))
+                    .foregroundStyle(Color.white)
+            }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: HubTheme.dockHeight)
+        .frame(minHeight: 72)
+    }
+
+    private func label(_ id: HubTab) -> String {
+        switch id {
+        case .luv: "LUV"
+        case .home: "Home"
+        case .her: "H3r"
+        }
     }
 
     private func pulse(on: Bool, time: TimeInterval) -> CGFloat {
@@ -303,38 +333,34 @@ private struct InlyOnboardingSwipe: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(spacing: 28) {
-            HStack(spacing: 10) {
-                Image(systemName: "chevron.left")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Color.white.opacity(0.7))
-                    .frame(width: 32, height: 32)
-                    .hubGlass(.regular, in: Circle())
-                Spacer(minLength: 8)
-                HStack(spacing: 8) {
-                    InlyAppLogo()
-                        .frame(width: 22, height: 22)
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text("Inly SI")
-                            .font(.inly(15, weight: .semibold))
-                            .foregroundStyle(Color.white)
-                        Text("Basic")
-                            .font(.inly(12))
-                            .foregroundStyle(Color.white.opacity(0.55))
-                    }
+        VStack(spacing: 22) {
+            HStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Basic")
+                        .font(.inly(17, weight: .semibold))
+                        .foregroundStyle(Color.white)
+                    Text("Set replies")
+                        .font(.inly(15))
+                        .foregroundStyle(Color.white.opacity(0.86))
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .hubGlass(.regular, in: Capsule())
+                .padding(.horizontal, 16)
+                .padding(.vertical, 14)
+                .hubGlass(.regular, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 Spacer(minLength: 8)
-                Color.clear.frame(width: 32, height: 32)
+                VStack(spacing: 4) {
+                    InlyAppLogo()
+                        .frame(width: 28, height: 28)
+                    Text("Home")
+                        .font(.inly(13, weight: .semibold))
+                        .foregroundStyle(Color.white)
+                }
             }
             swipeCue
-                .frame(height: 28)
+                .frame(height: 36)
         }
         .padding(.horizontal, 8)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Swipe left")
+        .accessibilityLabel("Swipe left to Basic. Set replies.")
     }
 
     private var swipeCue: some View {
@@ -368,53 +394,24 @@ private struct InlyOnboardingSwipe: View {
     }
 }
 
-/// Code-drawn profile mark. No photo asset.
-private struct InlyOnboardingNameMark: View {
-    var name: String
-
+/// A phone with the word Chats inside it. No arrow leaves the phone.
+private struct InlyOnboardingChatsStay: View {
     var body: some View {
-        ZStack {
-            Circle().fill(Color.white.opacity(0.06))
-            Circle().stroke(Color.white.opacity(0.16), lineWidth: 1)
-            if initials.isEmpty {
-                person
-                    .foregroundStyle(Color.white.opacity(0.72))
-                    .frame(width: 46, height: 46)
-            } else {
-                Text(initials)
-                    .font(.inly(28, weight: .semibold))
-                    .foregroundStyle(Color.white.opacity(0.92))
-            }
+        VStack(spacing: 10) {
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .stroke(Color.white.opacity(0.85), lineWidth: 1.5)
+                .frame(width: 120, height: 200)
+                .overlay {
+                    Text("Chats")
+                        .font(.inly(17, weight: .semibold))
+                        .foregroundStyle(Color.white)
+                }
+            Text("On this iPhone")
+                .font(.inly(15, weight: .semibold))
+                .foregroundStyle(Color.white)
         }
-        .frame(width: 96, height: 96)
         .frame(maxWidth: .infinity)
         .accessibilityHidden(true)
-    }
-
-    private var initials: String {
-        IntroMemory.initials(from: name)
-    }
-
-    private var person: some View {
-        Canvas { ctx, size in
-            let s = min(size.width, size.height) / 80
-            var head = Path()
-            head.addEllipse(in: CGRect(x: (40 - 14) * s, y: (30 - 14) * s, width: 28 * s, height: 28 * s))
-            ctx.fill(head, with: .foreground)
-            var body = Path()
-            body.move(to: CGPoint(x: 14 * s, y: 74 * s))
-            body.addCurve(
-                to: CGPoint(x: 40 * s, y: 48 * s),
-                control1: CGPoint(x: 18 * s, y: 58 * s),
-                control2: CGPoint(x: 27 * s, y: 48 * s)
-            )
-            body.addCurve(
-                to: CGPoint(x: 66 * s, y: 74 * s),
-                control1: CGPoint(x: 53 * s, y: 48 * s),
-                control2: CGPoint(x: 62 * s, y: 58 * s)
-            )
-            ctx.fill(body, with: .foreground)
-        }
     }
 }
 

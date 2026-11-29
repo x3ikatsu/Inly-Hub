@@ -79,6 +79,7 @@ struct LaunchView: View {
     }
 
     private func stop() {
+        InlyAgeGate.recordStop()
         let motion: Animation? = UIAccessibility.isReduceMotionEnabled ? nil : .easeInOut(duration: 0.7)
         withAnimation(motion) { stage = .stop }
     }
@@ -98,6 +99,7 @@ struct LaunchView: View {
 
     /// After the one-time tour has already been seen, only the age tap remains.
     static func openingStage() -> InlyOnboardingStage {
+        if InlyAgeGate.hasStopped() { return .stop }
         if InlyTutorialMemory.opening() == .returning, !InlyAgeGate.hasPassed() {
             return .name
         }
@@ -164,6 +166,7 @@ struct LaunchView: View {
         #endif
         #if !INLY_ADMIN
         InlyAgeGate.migrateLegacy()
+        if InlyAgeGate.hasStopped() { return .intro }
         #endif
         // Shown-once flag only. (The old check needed a saved name read from UserDefaults,
         // so skipping the name or the name moving to the Keychain re-showed the walkthrough.)
