@@ -238,10 +238,12 @@ struct H3rTitleScreen: View {
         }
         .fullScreenCover(isPresented: $landscape) {
             H3rLandscapePlayer(player: preview.player, onClose: { landscape = false })
+                .modifier(H3rPrivacyVeil())
         }
         .fullScreenCover(isPresented: $reading) {
             if let book = title.book {
                 H3rBookReader(book: book, onClose: { reading = false })
+                    .modifier(H3rPrivacyVeil())
             }
         }
     }
@@ -479,6 +481,26 @@ struct H3rSystemPlayer: UIViewControllerRepresentable {
 
     func updateUIViewController(_ c: AVPlayerViewController, context: Context) {
         if c.player !== player { c.player = player }
+    }
+}
+
+/// Security (PR 19 review): while the scene is .inactive (the lock animation, the app switcher, a system sheet over
+/// the app) the full-screen covers are hidden under true black, with no text. It lifts on .active. It never pauses:
+/// pulling down Control Center keeps the preview playing. Leaving for the background still pauses and closes the
+/// covers (H3rTitleScreen). It appears and disappears with no animation, so Reduce Motion has nothing to tone down.
+struct H3rPrivacyVeil: ViewModifier {
+    @Environment(\.scenePhase) private var scenePhase
+
+    func body(content: Content) -> some View {
+        content.overlay {
+            if scenePhase != .active {
+                Color.black
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                    .transaction { $0.animation = nil }
+            }
+        }
     }
 }
 
