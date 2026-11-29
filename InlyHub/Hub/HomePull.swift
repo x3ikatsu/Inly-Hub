@@ -259,14 +259,14 @@ final class HomePullHaptics {
     func fire() {
         played.append("fire"); guard !off else { return }
         #if canImport(UIKit)
-        medium.impactOccurred(); light.prepare()
+        medium.impactOccurred(); soft.prepare()
         #endif
     }
     func done() {
         played.append("done"); guard !off else { return }
         #if canImport(UIKit)
-        // refresh-weight (Ry t881u "it needs weight"): a light, soft landing tap when the mark settles.
-        light.impactOccurred(intensity: 0.55)
+        // A quiet landing tap once the line is back in the cross. Soft, not another firm tick.
+        soft.impactOccurred(intensity: 0.5)
         #endif
     }
 }
