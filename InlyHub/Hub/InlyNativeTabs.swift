@@ -79,6 +79,52 @@ struct InlyTabShell<Content: View>: View {
     }
 
     var body: some View {
+        #if INLY_ADMIN
+        systemTabView
+        #else
+        if Self.useSystemBar {
+            systemTabView
+        } else {
+            publicShell
+        }
+        #endif
+    }
+
+
+#if !INLY_ADMIN
+    /// Shipping public path: one content tree driven by `model.tab`, plus the floating pill.
+    /// The hidden three-page TabView is gone so the highlighted tab can never disagree with the page.
+    @ViewBuilder
+    private var publicShell: some View {
+        content()
+            #if DEBUG
+            .overlay(alignment: .topLeading) {
+                if UserDefaults.standard.bool(forKey: InlySettingsKey.perfMarks.rawValue) {
+                    Color.clear.frame(width: 1, height: 1)
+                        .accessibilityElement()
+                        .accessibilityLabel("\(model.tab.rawValue) ready")
+                        .accessibilityIdentifier("screen.\(model.tab.rawValue)")
+                }
+            }
+            #endif
+            .overlay {
+                if !hideBar {
+                    VStack {
+                        Spacer(minLength: 0)
+                        InlyMiniTabBar(model: model, minimized: false) { }
+                            .transaction { $0.animation = nil }
+                    }
+                    .padding(.horizontal, NavGlass.horizontalInset)
+                    .padding(.bottom, NavGlass.bottomInset)
+                    .ignoresSafeArea(.keyboard)
+                }
+            }
+            .onAppear { model.refreshProfile() }
+    }
+#endif
+
+    /// Admin, and the public DEBUG `-inlySystemTabBar YES` rollback, still use a system TabView.
+    private var systemTabView: some View {
         TabView(selection: selection) {
             #if INLY_ADMIN
             Tab(value: AdminTabID.hub(.luv)) { page(.luv) } label: { Label { Text("LUV") } icon: { adminHouseIcon(.luv, "LuvTab") } }

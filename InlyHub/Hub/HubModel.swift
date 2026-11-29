@@ -36,11 +36,15 @@ final class HubModel {
     /// nav-hold-menus: LUV's or H3r's hold menu (Home's hold menu is the profile card), and the tab it grows from.
     var holdMenu: HubTab? = nil
     var holdMenuAnchor: CGRect = .zero
+    /// Public: increment to scroll the current tab to the top and pop overlays (re-tap the selected tab).
+    var scrollToTopToken = 0
 
-    /// Hold a tab: Home opens the profile card; LUV and H3r open their own menu. Switches to that tab first, as Home did.
+    /// Hold a tab. Admin: Home opens the profile card; LUV and H3r open their own menu, after switching to that tab.
+    /// Public: only LUV has a hold menu (Collections / Lookbook / Drops). Home and H3r never open a hold menu.
     func openHoldMenu(_ t: HubTab, anchor: CGRect) {
         // pub-nav-glass (Ry t928u): the hold's heavier haptic fires in the tab bar the instant the hold is recognised,
         // so nothing here plays a second one.
+        #if INLY_ADMIN
         if t == .home {
             profileEntryFrame = anchor
             if tab != .home { select(.home) }
@@ -51,6 +55,25 @@ final class HubModel {
         apply(.none)
         holdMenuAnchor = anchor
         holdMenu = t
+        #else
+        guard t == .luv else { return }
+        if tab != .luv { select(.luv) }
+        apply(.none)
+        holdMenuAnchor = anchor
+        holdMenu = .luv
+        #endif
+    }
+
+    /// Public Home: open the in-screen profile menu (Memory, About, Settings) as a sheet.
+    func openProfileMenu() {
+        if tab != .home { select(.home) }
+        if !profileMenu { apply(.none); profileMenu = true }
+    }
+
+    /// Re-tap the current tab: dismiss overlays / LUV rooms / sheets, and scroll to the top. Never a popup.
+    func retapCurrentTab() {
+        apply(.none)
+        scrollToTopToken += 1
     }
     var sheet: HubSheet?
     var badge = false
@@ -235,7 +258,9 @@ final class HubModel {
         if menu || luvSplit != nil { return }
         if offset < 12 {
             setLogoHidden(false)
+            #if INLY_ADMIN
             if barMini { barMini = false }
+            #endif
             return
         }
         #if !INLY_ADMIN
@@ -243,10 +268,14 @@ final class HubModel {
         #endif
         if delta > 6 {
             if tab == .home && sheet == nil { setLogoHidden(true) }
+            #if INLY_ADMIN
             if !barMini { barMini = true; InlyMiniTabBar.navLog("barMini on offset=\(Int(offset)) delta=\(Int(delta)) tab=\(tab)") }
+            #endif
         } else if delta < -6 {
             if tab == .home && sheet == nil { setLogoHidden(false) }
+            #if INLY_ADMIN
             if barMini { barMini = false }
+            #endif
         }
     }
 
