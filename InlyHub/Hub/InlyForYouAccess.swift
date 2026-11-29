@@ -180,8 +180,8 @@ enum ForYouAccess {
     /// UI-test seed. Simulator only, never written as a real event or chat.
     static func debugContext(now: Date, calendar: Calendar) -> ForYouContext? {
         let d = UserDefaults.standard
-        guard d.string(forKey: "inlyForYouSeed") != nil else { return nil }
-        if d.bool(forKey: "inlyForYouReset") { ForYouPrefs.saveMemory(ForYouMemory()) }
+        guard d.string(forKey: InlySettingsKey.forYouSeed.rawValue) != nil else { return nil }
+        if d.bool(forKey: InlySettingsKey.forYouReset.rawValue) { ForYouPrefs.saveMemory(ForYouMemory()) }
         let work = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: now) ?? now
         var ctx = ForYouContext()
         ctx.places = [ForYouPlace(name: "work", minutes: 20, mode: .walking)]
@@ -190,8 +190,8 @@ enum ForYouAccess {
             ForYouChat(sessionID: UUID(uuidString: "00000000-0000-0000-0000-000000000001") ?? UUID(), title: "I have work at 9, when should I leave?", userText: "I have work at 9, when should I leave?", lastAt: now.addingTimeInterval(-30 * 60)),
             ForYouChat(sessionID: UUID(uuidString: "00000000-0000-0000-0000-000000000002") ?? UUID(), title: "Help me plan the evening", userText: "Help me plan the evening", lastAt: now.addingTimeInterval(-2 * 3600))
         ]
-        ctx.calendarAllowed = d.bool(forKey: "inlyForYouSeedCalendar")
-        ctx.remindersAllowed = d.bool(forKey: "inlyForYouSeedReminders")
+        ctx.calendarAllowed = d.bool(forKey: InlySettingsKey.forYouSeedCalendar.rawValue)
+        ctx.remindersAllowed = d.bool(forKey: InlySettingsKey.forYouSeedReminders.rawValue)
         if ctx.calendarAllowed {
             let soon = now.addingTimeInterval(90 * 60)
             ctx.events = [ForYouEvent(id: "seed-cal", title: "Standup", start: soon, isAllDay: false)]

@@ -87,7 +87,7 @@ struct HubRootView: View {
                             )
                             .onChange(of: model.sheet) { _, sheet in
                                 #if DEBUG
-                                if sheet == .settings, UserDefaults.standard.string(forKey: "inlyOpen") == "storage" {
+                                if sheet == .settings, UserDefaults.standard.string(forKey: InlySettingsKey.openRoute.rawValue) == "storage" {
                                     DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
                                         withAnimation(HubTheme.ease) {
                                             proxy.scrollTo("storage", anchor: .bottom)
@@ -286,7 +286,7 @@ struct HubRootView: View {
                 companion.refreshReadiness()
                 #if DEBUG
                 // Screenshot hook: keep the chat open when we asked to show it, even if the model is off.
-                if UserDefaults.standard.string(forKey: "inlyOpen") == "chat" {
+                if UserDefaults.standard.string(forKey: InlySettingsKey.openRoute.rawValue) == "chat" {
                     return
                 }
                 #endif
@@ -488,7 +488,7 @@ struct HubRootView: View {
     /// `-inlyOpen storage` (DEBUG only; release builds never read launch flags).
     private static var debugOpensStorage: Bool {
         #if DEBUG
-        return UserDefaults.standard.string(forKey: "inlyOpen") == "storage"
+        return UserDefaults.standard.string(forKey: InlySettingsKey.openRoute.rawValue) == "storage"
         #else
         return false
         #endif
@@ -502,8 +502,8 @@ struct HubRootView: View {
     /// Calm session / Live Activity: `-inlyStartCalm YES` opens the breathing session.
     private func debugLaunch() {
         let d = UserDefaults.standard
-        if d.object(forKey: "inlyWorkFocus") != nil || d.string(forKey: "inlyOpen") == "workfocus" {
-            workFocus.apply(active: d.string(forKey: "inlyOpen") == "workfocus" || d.bool(forKey: "inlyWorkFocus"), source: "debug")
+        if d.object(forKey: InlySettingsKey.workFocus.rawValue) != nil || d.string(forKey: InlySettingsKey.openRoute.rawValue) == "workfocus" {
+            workFocus.apply(active: d.string(forKey: InlySettingsKey.openRoute.rawValue) == "workfocus" || d.bool(forKey: InlySettingsKey.workFocus.rawValue), source: "debug")
         } else if workFocus.isActive, workFocus.source == "debug" {
             // A test launch with -inlyWorkFocus YES used to leave Work Focus on for every later
             // launch, so Bloodbook showed After hours. Debug-made state ends with the launch.
@@ -512,13 +512,13 @@ struct HubRootView: View {
         #if targetEnvironment(simulator)
         // Profile persistence test, test store only (never the real profile):
         // `-inlyProfileStore test -inlyResetTestProfile YES -inlySeedTestPhoto YES`.
-        if d.string(forKey: "inlyProfileStore") == "test" {
-            if d.bool(forKey: "inlyResetTestProfile") {
+        if d.string(forKey: InlySettingsKey.profileStore.rawValue) == "test" {
+            if d.bool(forKey: InlySettingsKey.resetTestProfile.rawValue) {
                 IntroMemory.saveName("")
                 IntroMemory.saveBio("")
                 IntroMemory.clearPhoto()
             }
-            if d.bool(forKey: "inlySeedTestPhoto") {
+            if d.bool(forKey: InlySettingsKey.seedTestPhoto.rawValue) {
                 let image = UIGraphicsImageRenderer(size: CGSize(width: 120, height: 120)).image { ctx in
                     #if INLY_ADMIN
                     UIColor(red: 0.91, green: 0.35, blue: 0.35, alpha: 1).setFill()
@@ -533,70 +533,70 @@ struct HubRootView: View {
         }
         #endif
         companion.refreshReadiness()
-        if d.bool(forKey: "inlyCleanChat") {
+        if d.bool(forKey: InlySettingsKey.cleanChat.rawValue) {
             companion.debugDeleteCurrent(in: context)
             companion.startNewChat()
         }
-        if d.bool(forKey: "inlyDemoRule") {
+        if d.bool(forKey: InlySettingsKey.demoRule.rawValue) {
             companion.debugSeedRuleConversation(in: context)
         }
         #if !INLY_ADMIN && DEBUG
         // GB-35: public screenshot hook. `-inlySend "<text>"` (or `-inlySIDemoSend`) opens the chat and sends
         // one message through the companion, like the Admin hook below. It never existed in the public build.
-        if let text = d.string(forKey: "inlySend") ?? d.string(forKey: "inlySIDemoSend"), !text.isEmpty {
+        if let text = d.string(forKey: InlySettingsKey.send.rawValue) ?? d.string(forKey: InlySettingsKey.siDemoSend.rawValue), !text.isEmpty {
             chat.open()
             companion.send(text, in: context)
         }
         #endif
         #if INLY_ADMIN && DEBUG
         // Inly Admin screenshot hook: `-inlySIDemoSend "<text>"` sends one message through the companion.
-        if let text = d.string(forKey: "inlySIDemoSend"), !text.isEmpty {
+        if let text = d.string(forKey: InlySettingsKey.siDemoSend.rawValue), !text.isEmpty {
             chat.open()
             companion.send(text, in: context)
         }
         #endif
-        if d.bool(forKey: "inlyShowPoem") {
+        if d.bool(forKey: InlySettingsKey.showPoem.rawValue) {
             companion.debugSeedPoemConversation(in: context)
         }
-        if d.bool(forKey: "inlyMusicDemo") {
+        if d.bool(forKey: InlySettingsKey.musicDemo.rawValue) {
             // Simulator only: sample song info and a steady fake beat. No mic, no Apple Music.
             InlyMusic.shared.startDemo()
-            if d.bool(forKey: "inlyMusicConfirm") { InlyMusic.shared.demoConfirm() }
-            if d.bool(forKey: "inlyMusicOffer") { InlyMusic.shared.demoOffer() }
-            if d.bool(forKey: "inlyMusicUndo") { InlyMusic.shared.demoUndo() }
+            if d.bool(forKey: InlySettingsKey.musicConfirm.rawValue) { InlyMusic.shared.demoConfirm() }
+            if d.bool(forKey: InlySettingsKey.musicOffer.rawValue) { InlyMusic.shared.demoOffer() }
+            if d.bool(forKey: InlySettingsKey.musicUndo.rawValue) { InlyMusic.shared.demoUndo() }
         }
-        if d.bool(forKey: "inlyMusicBB") { model.openBloodbook() }
-        if d.bool(forKey: "inlyStartCalm") {
+        if d.bool(forKey: InlySettingsKey.musicBB.rawValue) { model.openBloodbook() }
+        if d.bool(forKey: InlySettingsKey.startCalm.rawValue) {
             companion.showBreathing = true
         }
-        if d.bool(forKey: "inlyShowWindDown") {
+        if d.bool(forKey: InlySettingsKey.showWindDown.rawValue) {
             companion.debugSeedFutureSelf(in: context)
             companion.showWindDown = true
         }
-        switch d.string(forKey: "inlyOpen") {
+        switch d.string(forKey: InlySettingsKey.openRoute.rawValue) {
         case "chat", "companionProfile":
             // DEBUG: open even when Foundation Models is unavailable (RuleCompanion is ready on those devices).
             chat.open()
             // nav-bugs screenshot hook: `-inlyChatShift 0.5` freezes the chat half way through the swipe back.
-            if d.object(forKey: "inlyChatShift") != nil {
-                let shift = CGFloat(d.double(forKey: "inlyChatShift"))
+            if d.object(forKey: InlySettingsKey.chatShift.rawValue) != nil {
+                let shift = CGFloat(d.double(forKey: InlySettingsKey.chatShift.rawValue))
                 DispatchQueue.main.asyncAfter(deadline: .now() + 2) { chat.shift = shift }
             }
-            if d.bool(forKey: "inlyShowCrisis") {
+            if d.bool(forKey: InlySettingsKey.showCrisis.rawValue) {
                 companion.debugPresentCrisis(in: context)
-            } else if d.bool(forKey: "inlyShowBBOffer") {
+            } else if d.bool(forKey: InlySettingsKey.showBBOffer.rawValue) {
                 companion.debugPresentBloodbookOffer()
-            } else if d.bool(forKey: "inlyShowHealthWait") {
+            } else if d.bool(forKey: InlySettingsKey.showHealthWait.rawValue) {
                 companion.debugPresentHealthWait()
-            } else if d.bool(forKey: "inlyShowMindConfirm") {
+            } else if d.bool(forKey: InlySettingsKey.showMindConfirm.rawValue) {
                 companion.debugPresentMindConfirm()
-            } else if d.bool(forKey: "inlyShowWalk") {
+            } else if d.bool(forKey: InlySettingsKey.showWalk.rawValue) {
                 companion.debugPresentWalk()
-            } else if d.bool(forKey: "inlyShowRemember") {
+            } else if d.bool(forKey: InlySettingsKey.showRemember.rawValue) {
                 companion.debugPresentRemember()
-            } else if d.bool(forKey: "inlyShowStaleMemory") {
+            } else if d.bool(forKey: InlySettingsKey.showStaleMemory.rawValue) {
                 companion.debugPresentStaleMemory(in: context)
-            } else if d.bool(forKey: "inlyMorningFollowUp") {
+            } else if d.bool(forKey: InlySettingsKey.morningFollowUp.rawValue) {
                 companion.debugPresentMorningFollowUp(in: context)
             }
         case "settings", "storage", "music", "foryou", "voice", "whatleft", "network", "settingsMemories", "settingsFutureSelf":
@@ -606,7 +606,7 @@ struct HubRootView: View {
             model.showSettings()
         case "luvroom":   // 271074: LUV with a room picked (-inlyLuvPick a|b|c)
             model.select(.luv)
-            let pick = LuvPick(rawValue: d.string(forKey: "inlyLuvPick") ?? "a") ?? .a
+            let pick = LuvPick(rawValue: d.string(forKey: InlySettingsKey.luvPick.rawValue) ?? "a") ?? .a
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { model.select(.luv); model.pickLuv(pick) }
         #endif
         case "memories":

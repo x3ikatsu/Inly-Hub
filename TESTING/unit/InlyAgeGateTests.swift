@@ -1,10 +1,12 @@
 // Age tap: under 18 stops, 18 or older passes, and no birthdate is stored.
 // Run: TESTING/unit/run-age-gate-tests.sh
+#if INLY_XCTEST_HOST
+@testable import InlyHub
+#endif
 import Foundation
 
-@main
-struct InlyAgeGateTests {
-    static func main() {
+nonisolated enum InlyAgeGateChecks {
+    static func run() -> Int {
         var failed = 0
         func check(_ name: String, _ ok: Bool) {
             if ok { print("PASS \(name)") } else { failed += 1; print("FAIL \(name)") }
@@ -87,7 +89,7 @@ struct InlyAgeGateTests {
         check("the tour starts with Zoey", InlyOnboardingCopy.houses.hasPrefix("Hi, I\u{2019}m Zoey."))
 
         if failed == 0 { print("ALL PASS") } else { print("\(failed) FAILED") }
-        exit(failed == 0 ? 0 : 1)
+        return failed
     }
 
     /// Whole words only, so "ai" does not match inside "again".
@@ -111,3 +113,12 @@ struct InlyAgeGateTests {
         }
     }
 }
+
+#if !INLY_XCTEST_HOST
+@main
+struct InlyAgeGateTests {
+    static func main() {
+        exit(InlyAgeGateChecks.run() == 0 ? 0 : 1)
+    }
+}
+#endif

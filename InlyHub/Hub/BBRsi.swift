@@ -36,7 +36,7 @@ struct BBBook: Codable {
 }
 
 enum BBRsi {
-    private static let key = "inly-bb-rsi"
+    private static let key = InlySettingsKey.bbRsi.rawValue
     private static let acts: [BBAct] = [.stay, .deeper, .enough]
     private static let df = 3.0
     private static let gamma = 0.9

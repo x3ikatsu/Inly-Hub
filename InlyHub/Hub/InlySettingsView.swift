@@ -158,7 +158,7 @@ struct InlySettingsView: View {
             if startInStorage { path.append(Dest.storage) }
             if startInWhatLeft || NetworkLedgerRoute.consume() { path.append(Dest.whatLeft) }
             #if DEBUG
-            switch UserDefaults.standard.string(forKey: "inlyOpen") {
+            switch UserDefaults.standard.string(forKey: InlySettingsKey.openRoute.rawValue) {
             case "music": path.append(Dest.music)
             case "foryou": path.append(Dest.forYou)
             case "voice": path.append(Dest.voice)

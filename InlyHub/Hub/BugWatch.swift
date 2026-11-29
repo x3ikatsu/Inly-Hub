@@ -83,8 +83,8 @@ enum BugWatchSave {
 @MainActor
 final class BugWatchRuntime {
     static let shared = BugWatchRuntime()
-    static let shareKey = "inly.shareDiagnostics"
-    static let preferBasicKey = "inly.preferBasicUntil"
+    static let shareKey = InlySettingsKey.shareDiagnostics.rawValue
+    static let preferBasicKey = InlySettingsKey.preferBasicUntil.rawValue
 
     private var installed = false
     private var metricSink: BugWatchMetricSink?
@@ -398,8 +398,8 @@ struct BugWatchView: View {
 
 
 enum SessionErrorMetric {
-    private static let key = "inly.sessionErrorShares"
-    private static let dayKey = "inly.sessionErrorDay"
+    private static let key = InlySettingsKey.sessionErrorShares.rawValue
+    private static let dayKey = InlySettingsKey.sessionErrorDay.rawValue
 
     static func record(sessionHadError: Bool) {
         var series = load()

@@ -53,11 +53,11 @@ enum FutureSelfStore {
 }
 
 enum FutureSelfReminder {
-    static let enabledKey = "inlyFutureSelfReminder"
-    static let hourKey = "inlyFutureSelfReminderHour"
-    static let minuteKey = "inlyFutureSelfReminderMinute"
+    static let enabledKey = InlySettingsKey.futureSelfReminder.rawValue
+    static let hourKey = InlySettingsKey.futureSelfReminderHour.rawValue
+    static let minuteKey = InlySettingsKey.futureSelfReminderMinute.rawValue
     static let ident = "com.inly.hub.winddown"
-    static let morningShownKey = "inlyFutureSelfMorningDay"
+    static let morningShownKey = InlySettingsKey.futureSelfMorningDay.rawValue
 
     static var isEnabled: Bool {
         get { UserDefaults.standard.bool(forKey: enabledKey) }

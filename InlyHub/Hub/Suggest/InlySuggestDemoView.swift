@@ -25,10 +25,10 @@ enum InlySuggestDemoLaunch {
             let next = index + 1 < args.count ? args[index + 1] : ""
             return mode(named: next) ?? .play
         }
-        if let stored = UserDefaults.standard.string(forKey: "InlyDemoSuggest") {
+        if let stored = UserDefaults.standard.string(forKey: InlySettingsKey.demoSuggest.rawValue) {
             return mode(named: stored) ?? .play
         }
-        return UserDefaults.standard.bool(forKey: "InlyDemoSuggest") ? .play : .off
+        return UserDefaults.standard.bool(forKey: InlySettingsKey.demoSuggest.rawValue) ? .play : .off
     }
 
     private static func mode(named raw: String) -> Mode? {

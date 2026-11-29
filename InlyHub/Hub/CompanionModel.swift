@@ -142,8 +142,8 @@ enum CompanionPersona {
     /// Reads the Keychain copy (WorkFocusVault, nonisolated) so this can run off the main actor.
     private static var workFocusIsOn: Bool {
         #if DEBUG
-        if UserDefaults.standard.object(forKey: "inlyWorkFocus") != nil {
-            return UserDefaults.standard.bool(forKey: "inlyWorkFocus")
+        if UserDefaults.standard.object(forKey: InlySettingsKey.workFocus.rawValue) != nil {
+            return UserDefaults.standard.bool(forKey: InlySettingsKey.workFocus.rawValue)
         }
         #endif
         return WorkFocusVault.load().active

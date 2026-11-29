@@ -192,7 +192,7 @@ import QuartzCore
 @MainActor
 final class PullTrace {
     static let shared = PullTrace()
-    let on = UserDefaults.standard.bool(forKey: "inlyPullTrace")
+    let on = UserDefaults.standard.bool(forKey: InlySettingsKey.pullTrace.rawValue)
     private var handle: FileHandle?
     private var link: CADisplayLink?
     private init() {
@@ -237,7 +237,7 @@ final class HomePullHaptics {
     private let soft = UIImpactFeedbackGenerator(style: .soft)
     #endif
     #if DEBUG
-    private let off = UserDefaults.standard.bool(forKey: "inlyNoHaptics")
+    private let off = UserDefaults.standard.bool(forKey: InlySettingsKey.noHaptics.rawValue)
     #else
     private let off = false
     #endif

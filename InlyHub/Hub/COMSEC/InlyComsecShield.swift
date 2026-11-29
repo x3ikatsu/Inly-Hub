@@ -38,7 +38,7 @@ enum InlyComsecRuntime {
 /// (a spawned test binary has no Keychain access) and writes tmp/inly-comsec-selftest.json. Test account only.
 enum InlyComsecSelfTest {
     static func runIfRequested() {
-        guard UserDefaults.standard.bool(forKey: "inlyComsecSelfTest") else { return }
+        guard UserDefaults.standard.bool(forKey: InlySettingsKey.comsecSelfTest.rawValue) else { return }
         var r: [String: Bool] = [:]
         let key = InlySecureBytes(copying: Data(repeating: 9, count: 32))
         r["keychain_sync_saved"] = InlyComsecKeychain.save(key, .sync, account: "comsec-selftest")
@@ -73,7 +73,7 @@ struct InlyPrivacyCurtainModifier: ViewModifier {
 
     private var forced: Bool {
         #if DEBUG
-        UserDefaults.standard.bool(forKey: "inlyComsecCurtainPreview")  // screenshot hook only
+        UserDefaults.standard.bool(forKey: InlySettingsKey.comsecCurtainPreview.rawValue)  // screenshot hook only
         #else
         false
         #endif

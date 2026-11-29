@@ -36,7 +36,7 @@ public struct BBSIFeedView: View {
     @Environment(\.scenePhase) private var scenePhase
     /// In-app "Reduce flashing" (also on whenever the system's Dim Flashing Lights is on).
     @AppStorage(BBSIFeedView.reduceFlashingKey) private var reduceFlashingPref = false
-    public static let reduceFlashingKey = "bbsi.reduceFlashing"
+    public static let reduceFlashingKey = InlySettingsKey.bbsiReduceFlashing.rawValue
     private let showStats: Bool
     private let controlsBottom: CGFloat
     private let titleTop: CGFloat
@@ -212,7 +212,7 @@ public struct BBSIFeedView: View {
             engine.onClosed = onClose
             engine.sound?.start()
             #if DEBUG
-            if UserDefaults.standard.bool(forKey: "inlyLivingDemo") {
+            if UserDefaults.standard.bool(forKey: InlySettingsKey.livingDemo.rawValue) {
                 Task { @MainActor in
                     try? await Task.sleep(for: .seconds(2.2))
                     let rose = engine.deeper()
@@ -225,15 +225,15 @@ public struct BBSIFeedView: View {
             #if !INLY_ADMIN
             // GB-33 simulator check: `-inlyDeeperAuto N` presses Deeper N times, every `-inlyDeeperEvery` seconds
             // (default 2.5), after `-inlyDeeperDelay` seconds (default 4), and logs each press with the live fps.
-            let autoN = UserDefaults.standard.integer(forKey: "inlyDeeperAuto")
+            let autoN = UserDefaults.standard.integer(forKey: InlySettingsKey.deeperAuto.rawValue)
             if autoN > 0 {
-                let every = max(UserDefaults.standard.double(forKey: "inlyDeeperEvery"), 0.3)
-                let every2 = UserDefaults.standard.object(forKey: "inlyDeeperEvery") == nil ? 2.5 : every
-                let delay = UserDefaults.standard.object(forKey: "inlyDeeperDelay") == nil ? 4 : UserDefaults.standard.double(forKey: "inlyDeeperDelay")
+                let every = max(UserDefaults.standard.double(forKey: InlySettingsKey.deeperEvery.rawValue), 0.3)
+                let every2 = UserDefaults.standard.object(forKey: InlySettingsKey.deeperEvery.rawValue) == nil ? 2.5 : every
+                let delay = UserDefaults.standard.object(forKey: InlySettingsKey.deeperDelay.rawValue) == nil ? 4 : UserDefaults.standard.double(forKey: InlySettingsKey.deeperDelay.rawValue)
                 Task { @MainActor in
                     try? await Task.sleep(for: .seconds(delay))
                     // `-inlyDeeperPassive YES`: the same loop and log without pressing (an fps control run).
-                    let passive = UserDefaults.standard.bool(forKey: "inlyDeeperPassive")
+                    let passive = UserDefaults.standard.bool(forKey: InlySettingsKey.deeperPassive.rawValue)
                     for i in 1...autoN {
                         let rose = passive ? false : engine.deeper()
                         if rose { playCut() }
@@ -242,7 +242,7 @@ public struct BBSIFeedView: View {
                                      i, engine.depth, engine.dimension, engine.lastDeeperJumped ? 1 : 0, rose && !reduceMotion ? 1 : 0,
                                      st.fps, st.targetFPS, st.gpuMs, engine.living.zoom, engine.living.dolly))
                         // `-inlyDeeperHold "1,4,20"`: linger after these presses (and every jump) for clean stills.
-                        let hold = (UserDefaults.standard.string(forKey: "inlyDeeperHold") ?? "").split(separator: ",").compactMap { Int($0) }
+                        let hold = (UserDefaults.standard.string(forKey: InlySettingsKey.deeperHold.rawValue) ?? "").split(separator: ",").compactMap { Int($0) }
                         let linger = hold.contains(i) || (engine.lastDeeperJumped && !hold.isEmpty) ? 8.0 : 0
                         try? await Task.sleep(for: .seconds((engine.lastDeeperJumped ? max(every2, 3.0) : every2) + linger))
                     }
@@ -306,10 +306,10 @@ public struct BBSIFeedView: View {
     /// Both start after `-inlyLookDelay` s (6) and log "GB33 look ..." with the live fps.
     static func installLookScript(_ look: BBSILook360, engine: BBSIFeedEngine) {
         let d = UserDefaults.standard
-        let delay = d.object(forKey: "inlyLookDelay") == nil ? 6.0 : d.double(forKey: "inlyLookDelay")
+        let delay = d.object(forKey: InlySettingsKey.lookDelay.rawValue) == nil ? 6.0 : d.double(forKey: InlySettingsKey.lookDelay.rawValue)
         let rad = Float.pi / 180
-        if d.double(forKey: "inlyLookSweep") > 0 {
-            let S = d.double(forKey: "inlyLookSweep")
+        if d.double(forKey: InlySettingsKey.lookSweep.rawValue) > 0 {
+            let S = d.double(forKey: InlySettingsKey.lookSweep.rawValue)
             look.scripted = { t in
                 guard t > delay else { return SIMD2(0, BBSILook360.basePitch) }
                 let x = (t - delay).truncatingRemainder(dividingBy: S) / S
@@ -318,12 +318,12 @@ public struct BBSIFeedView: View {
                 let p = y < 0.25 ? y / 0.25 * 60 : (y < 0.75 ? 60 - (y - 0.25) / 0.5 * 120 : -60 + (y - 0.75) / 0.25 * 60)
                 return SIMD2(0, Float(p) * rad)
             }
-        } else if let tour = d.string(forKey: "inlyLookTour") {
+        } else if let tour = d.string(forKey: InlySettingsKey.lookTour.rawValue) {
             let stops: [SIMD2<Float>] = tour.split(separator: ",").compactMap {
                 let v = $0.split(separator: ":").compactMap { Float($0) }
                 return v.count == 2 ? SIMD2(v[0] * rad, v[1] * rad) : nil
             }
-            let hold = d.object(forKey: "inlyLookHold") == nil ? 6.0 : d.double(forKey: "inlyLookHold")
+            let hold = d.object(forKey: InlySettingsKey.lookHold.rawValue) == nil ? 6.0 : d.double(forKey: InlySettingsKey.lookHold.rawValue)
             guard !stops.isEmpty else { return }
             look.scripted = { t in
                 guard t > delay else { return SIMD2(0, BBSILook360.basePitch) }

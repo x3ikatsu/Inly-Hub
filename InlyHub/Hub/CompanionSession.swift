@@ -203,13 +203,13 @@ final class CompanionSession {
     private var store: ModelContext?
     /// Learn every this many new messages, even if the chat stays open.
     static let learnEvery = 6
-    private static let learnedKey = "inlyLearnedThrough"
+    private static let learnedKey = InlySettingsKey.learnedThrough.rawValue
 
     /// Most recent turns sent verbatim; older ones live in the chat's rolling summary.
     let maxTurns = 12
     /// After this long without a message, opening the chat starts a new one.
     static let idleLimit: TimeInterval = 6 * 60 * 60
-    private static let currentKey = "inlyCurrentSession"
+    private static let currentKey = InlySettingsKey.currentSession.rawValue
     private var model: any CompanionModel
     private let modelInjected: Bool
     private var task: Task<Void, Never>?

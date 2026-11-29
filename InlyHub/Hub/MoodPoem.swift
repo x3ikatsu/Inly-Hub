@@ -362,7 +362,7 @@ struct SplitMix64: RandomNumberGenerator, Sendable {
 }
 
 enum MoodPoemLog {
-    static let key = "inly.recentPoems"
+    static let key = InlySettingsKey.recentPoems.rawValue
     static let cap = 32
 
     static func recent() -> [String] {

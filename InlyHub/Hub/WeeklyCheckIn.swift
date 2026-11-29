@@ -50,11 +50,11 @@ struct WeeklyCheckInRecord: Codable, Equatable, Identifiable, Sendable {
 @Observable
 final class WeeklyCheckInStore {
     static let shared = WeeklyCheckInStore()
-    static let enabledKey = "inly.weeklyBloodbookCheckIn.enabled"
-    static let unlocksKey = "inly.weeklyBloodbookCheckIn.unlocks.v1"
-    static let freeKey = "inly.weeklyBloodbookCheckIn.free.v1"
-    static let recordsKey = "inly.weeklyBloodbookCheckIn.records.v1"
-    static let darkHoursKey = "inly.weeklyBloodbookCheckIn.darkHours.v1"
+    static let enabledKey = InlySettingsKey.weeklyBloodbookCheckInEnabled.rawValue
+    static let unlocksKey = InlySettingsKey.weeklyBloodbookCheckInUnlocksV1.rawValue
+    static let freeKey = InlySettingsKey.weeklyBloodbookCheckInFreeV1.rawValue
+    static let recordsKey = InlySettingsKey.weeklyBloodbookCheckInRecordsV1.rawValue
+    static let darkHoursKey = InlySettingsKey.weeklyBloodbookCheckInDarkHoursV1.rawValue
     static let notificationId = "com.inly.hub.weeklyBloodbookCheckIn"
     /// Legacy daily identifiers, cancelled so a daily check-in never fires.
     static let retiredDailyIds = [
@@ -555,7 +555,7 @@ struct WeeklyCheckInHost: ViewModifier {
                 #if DEBUG
                 if WeeklyCheckInLiveActivity.isActive() == false,
                    store.isPresented,
-                   UserDefaults.standard.bool(forKey: "inlyKeepWeeklyCheckIn") {
+                   UserDefaults.standard.bool(forKey: InlySettingsKey.keepWeeklyCheckIn.rawValue) {
                     // Calm end is handled elsewhere; weekly check-in uses its own dismiss intent.
                 }
                 #endif
@@ -565,8 +565,8 @@ struct WeeklyCheckInHost: ViewModifier {
     private func handleForeground() async {
         await WeeklyCheckInScheduler.reschedule(from: store)
         #if DEBUG
-        if UserDefaults.standard.bool(forKey: "inlyWeeklyCheckInNow")
-            || ["bbcheckin", "weeklycheckin"].contains(UserDefaults.standard.string(forKey: "inlyOpen") ?? "") {
+        if UserDefaults.standard.bool(forKey: InlySettingsKey.weeklyCheckInNow.rawValue)
+            || ["bbcheckin", "weeklycheckin"].contains(UserDefaults.standard.string(forKey: InlySettingsKey.openRoute.rawValue) ?? "") {
             await open(fromOffer: true)
             return
         }
@@ -906,8 +906,8 @@ extension WeeklyCheckInView {
                 CalmHaptics.swell()
                 #if DEBUG
                 // 271074 test hook: -inlyMoodTap N runs the orb's tap path (haptic + store) after 3 s.
-                if UserDefaults.standard.object(forKey: "inlyMoodTap") != nil {
-                    let i = UserDefaults.standard.integer(forKey: "inlyMoodTap")
+                if UserDefaults.standard.object(forKey: InlySettingsKey.moodTap.rawValue) != nil {
+                    let i = UserDefaults.standard.integer(forKey: InlySettingsKey.moodTap.rawValue)
                     DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
                         CalmHaptics.orb(i)
                         withAnimation(.spring(response: 0.4, dampingFraction: 0.7)) { mood = i }

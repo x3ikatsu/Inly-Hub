@@ -24,7 +24,7 @@ import Security
 #if !INLY_ADMIN
 @MainActor
 enum InlyRelayProxy {
-    static let enabledKey = "inly.relay.enabled"
+    static let enabledKey = InlySettingsKey.relayEnabled.rawValue
     static let downFor: TimeInterval = 5 * 60
 
     // MARK: Enrolment

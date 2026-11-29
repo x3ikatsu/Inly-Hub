@@ -346,7 +346,7 @@ struct InlyMiniTabBar: View {
         #if DEBUG
         // Keeps the nav-photos behaviour check's haptic log (`-inlyHapticLog YES`, tmp/haptics.log) now that the haptic
         // itself is SwiftUI's .sensoryFeedback(.selection).
-        if UserDefaults.standard.bool(forKey: "inlyHapticLog") {
+        if UserDefaults.standard.bool(forKey: InlySettingsKey.hapticLog.rawValue) {
             let u = FileManager.default.temporaryDirectory.appendingPathComponent("haptics.log")
             let line = Data("select \(Date().timeIntervalSince1970)\n".utf8)
             if let h = try? FileHandle(forWritingTo: u) { h.seekToEndOfFile(); h.write(line); try? h.close() } else { try? line.write(to: u) }
@@ -358,7 +358,7 @@ struct InlyMiniTabBar: View {
     /// DEBUG `-inlyHapticLog YES`: each touch on the bar, appended to tmp/navtouch.log (behaviour test diagnosis).
     static func navLog(_ s: String) {
         #if DEBUG
-        guard UserDefaults.standard.bool(forKey: "inlyHapticLog") else { return }
+        guard UserDefaults.standard.bool(forKey: InlySettingsKey.hapticLog.rawValue) else { return }
         let u = FileManager.default.temporaryDirectory.appendingPathComponent("navtouch.log")
         let line = Data("\(Date().timeIntervalSince1970) \(s)\n".utf8)
         if let h = try? FileHandle(forWritingTo: u) { h.seekToEndOfFile(); h.write(line); try? h.close() } else { try? line.write(to: u) }
@@ -436,7 +436,7 @@ struct SystemTabBarMirror: UIViewRepresentable {
 #if DEBUG
 /// DEBUG `-inlyHapticLog YES`: logs which view each touch lands on (never recognizes, never delays or cancels a touch).
 final class TouchLog: UIGestureRecognizer {
-    static var on: Bool { UserDefaults.standard.bool(forKey: "inlyHapticLog") }
+    static var on: Bool { UserDefaults.standard.bool(forKey: InlySettingsKey.hapticLog.rawValue) }
     init() { super.init(target: nil, action: nil); cancelsTouchesInView = false; delaysTouchesBegan = false; delaysTouchesEnded = false }
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
         for t in touches {

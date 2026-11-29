@@ -6,19 +6,19 @@
 import Foundation
 
 enum InlyProtectedPrefs {
-    static let nameKey = "inly.profileName"
-    static let bioKey = "inly.profileBio"
-    static let poemsKey = "inly.recentPoems"
-    static let bbRsiKey = "inly-bb-rsi"
-    static let bbSeasonsKey = "inly-bb-seasons"
-    static let bbKindsKey = "inly-bb-kinds"
-    static let bbHandKey = "inly-hand-bb"
+    static let nameKey = InlySettingsKey.profileName.rawValue
+    static let bioKey = InlySettingsKey.profileBio.rawValue
+    static let poemsKey = InlySettingsKey.recentPoems.rawValue
+    static let bbRsiKey = InlySettingsKey.bbRsi.rawValue
+    static let bbSeasonsKey = InlySettingsKey.bbSeasons.rawValue
+    static let bbKindsKey = InlySettingsKey.bbKinds.rawValue
+    static let bbHandKey = InlySettingsKey.handBb.rawValue
     /// Weekly Bloodbook check-in (plan item 8). Same key names as WeeklyCheckInStore.
-    static let weeklyRecordsKey = "inly.weeklyBloodbookCheckIn.records.v1"
-    static let weeklyUnlocksKey = "inly.weeklyBloodbookCheckIn.unlocks.v1"
-    static let weeklyFreeKey = "inly.weeklyBloodbookCheckIn.free.v1"
+    static let weeklyRecordsKey = InlySettingsKey.weeklyBloodbookCheckInRecordsV1.rawValue
+    static let weeklyUnlocksKey = InlySettingsKey.weeklyBloodbookCheckInUnlocksV1.rawValue
+    static let weeklyFreeKey = InlySettingsKey.weeklyBloodbookCheckInFreeV1.rawValue
     /// Stored as JSON [Int] here; UserDefaults held a plist array.
-    static let weeklyDarkHoursKey = "inly.weeklyBloodbookCheckIn.darkHours.v1"
+    static let weeklyDarkHoursKey = InlySettingsKey.weeklyBloodbookCheckInDarkHoursV1.rawValue
 
     private static let nameAccount = "inly.profileName"
     private static let bioAccount = "inly.profileBio"

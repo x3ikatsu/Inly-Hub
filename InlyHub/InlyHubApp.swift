@@ -119,7 +119,7 @@ struct InlyHubApp: App {
     /// `-inlySkipLaunch YES` is a screenshot hook that jumps straight to the hub.
     private static var startsInHub: Bool {
         #if DEBUG
-        UserDefaults.standard.bool(forKey: "inlySkipLaunch")
+        UserDefaults.standard.bool(forKey: InlySettingsKey.skipLaunch.rawValue)
         #else
         false
         #endif
@@ -130,7 +130,7 @@ struct InlyHubApp: App {
 /// Screenshot hook: `-inlyDynamicType xxxL` or `AX3`.
 private struct DebugDynamicType: ViewModifier {
     func body(content: Content) -> some View {
-        switch UserDefaults.standard.string(forKey: "inlyDynamicType")?.lowercased() {
+        switch UserDefaults.standard.string(forKey: InlySettingsKey.dynamicType.rawValue)?.lowercased() {
         case "xxxl", "xxxlarge":
             content.environment(\.dynamicTypeSize, .xxxLarge)
         case "ax3", "accessibility3":

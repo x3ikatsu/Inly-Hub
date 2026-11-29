@@ -33,7 +33,7 @@ enum CompanionChatStyle {
     static let popoverItems = ["Camera", "Photos", "Files"]
     static let hiddenItems = ["Scan"]
 
-    static let reactionKey = "inlyChatReaction"
+    static let reactionKey = InlySettingsKey.chatReaction.rawValue
     static let timestampGap: TimeInterval = 5 * 60
 
     static func showsTimestamp(previous: Date?, current: Date) -> Bool {

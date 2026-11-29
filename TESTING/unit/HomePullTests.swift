@@ -1,16 +1,20 @@
 // Feed refresh (Ry t838u/t839u): HomePull's state machine and the haptic triggers it drives, on the Mac (no simulator).
 // Haptics themselves can't be felt here or on the Simulator: these prove every trigger fires exactly once per event;
 // the feel is an on-device check for Ry.
+#if INLY_XCTEST_HOST
+@testable import InlyHub
+#endif
 import Foundation
 import SwiftUI
 
-@main
-struct HomePullTests {
+@MainActor
+enum HomePullChecks {
     static var failures = 0
     static func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") {
         print((ok ? "PASS " : "FAIL ") + name + (ok ? "" : "  " + detail())); if !ok { failures += 1 }
     }
-    static func main() async {
+    static func run() async -> Int {
+        failures = 0
         let p = HomePull()
         // 1:1 tracking while the finger is down
         p.phase(interacting: true)
@@ -59,6 +63,18 @@ struct HomePullTests {
         check("pull off Home (disabled) never arms", p.phase == .idle && p.thresholdTick == 2)
         let want = ["threshold", "threshold", "fire", "done", "fire", "done"]
         check("haptics played in order, once each: \(p.haptics.played.joined(separator: " "))", p.haptics.played == want, "want \(want)")
-        print(failures == 0 ? "ALL PASS" : "\(failures) FAILED"); exit(failures == 0 ? 0 : 1)
+        print(failures == 0 ? "ALL PASS" : "\(failures) FAILED")
+        return failures
     }
 }
+
+#if !INLY_XCTEST_HOST
+@MainActor
+@main
+struct HomePullTests {
+    static func main() async {
+        let failures = await HomePullChecks.run()
+        exit(failures == 0 ? 0 : 1)
+    }
+}
+#endif

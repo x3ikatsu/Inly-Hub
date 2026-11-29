@@ -8,7 +8,7 @@ extension Notification.Name {
 }
 
 nonisolated enum InlyOutboundLog {
-    static let storageKey = "inly.outboundUses"
+    static let storageKey = InlySettingsKey.outboundUses.rawValue
     static let nothing = "Nothing has left your phone."
 
     struct Use: Codable, Equatable, Sendable {

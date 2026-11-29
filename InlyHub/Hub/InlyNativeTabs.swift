@@ -25,7 +25,7 @@ struct InlyTabShell<Content: View>: View {
     /// DEBUG `-inlySystemTabBar YES`: today's system bar instead of InlyMiniTabBar (A/B behaviour check, rollback).
     static var useSystemBar: Bool {
         #if DEBUG
-        return UserDefaults.standard.bool(forKey: "inlySystemTabBar")
+        return UserDefaults.standard.bool(forKey: InlySettingsKey.systemTabBar.rawValue)
         #else
         return false
         #endif
@@ -38,7 +38,7 @@ struct InlyTabShell<Content: View>: View {
         #if DEBUG
         // Tint sweep hook (19 Nov 04:05 ET): `-inlyTabTintHex RRGGBB` renders the selected tab with this tint, so the
         // glass compensation can be measured on one build. Tests and screenshots never pass it.
-        if let h = UserDefaults.standard.string(forKey: "inlyTabTintHex"), let c = hexColor(h) { return c }
+        if let h = UserDefaults.standard.string(forKey: InlySettingsKey.tabTintHex.rawValue), let c = hexColor(h) { return c }
         #endif
         return glassMark
     }
@@ -223,7 +223,7 @@ struct InlyTabShell<Content: View>: View {
                     #if DEBUG
                     // pub-theme-checks load timing: a test-only marker that the tab's page is in the tree.
                     .overlay(alignment: .topLeading) {
-                        if UserDefaults.standard.bool(forKey: "inlyPerfMarks") {
+                        if UserDefaults.standard.bool(forKey: InlySettingsKey.perfMarks.rawValue) {
                             Color.clear.frame(width: 1, height: 1)
                                 .accessibilityElement()
                                 .accessibilityLabel("\(tab.rawValue) ready")
@@ -412,7 +412,7 @@ private struct HomeTabHold: UIViewRepresentable {
 
             addVoiceOverAction()
             #if DEBUG
-            if UserDefaults.standard.bool(forKey: "inlyDumpTabBar") { DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.dump() } }
+            if UserDefaults.standard.bool(forKey: InlySettingsKey.dumpTabBar.rawValue) { DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.dump() } }
             #endif
         }
 

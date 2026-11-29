@@ -53,7 +53,7 @@ enum InlySiriAskDecision: Equatable, Sendable {
 
 enum InlySiriAskPolicy: Sendable {
     static let defaultEnabled = false
-    static let defaultsKey = "inly.siriAskAboutScreen"
+    static let defaultsKey = InlySettingsKey.siriAskAboutScreen.rawValue
 
     static var isEnabled: Bool {
         get { UserDefaults.standard.bool(forKey: defaultsKey) }

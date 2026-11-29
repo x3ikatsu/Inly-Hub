@@ -1,0 +1,76 @@
+# Public Inly Hub only. Debug and Release simulator builds, then the Hub unit tests.
+# No secrets. Inly Admin is not built.
+
+name: Inly Hub
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+jobs:
+  hub:
+    name: Inly Hub
+    runs-on: xcode-27
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Select Xcode
+        run: |
+          set -euo pipefail
+          if [ -d /Applications/Xcode_27.2.app ]; then
+            sudo xcode-select -s /Applications/Xcode_27.2.app
+          elif [ -d /Applications/Xcode_27.app ]; then
+            sudo xcode-select -s /Applications/Xcode_27.app
+          fi
+          xcodebuild -version
+
+      - name: Choose simulator
+        id: sim
+        run: |
+          set -euo pipefail
+          line=$(xcrun simctl list devices available | grep -E 'iPhone 17 \(' | head -1 || true)
+          if [ -z "$line" ]; then
+            line=$(xcrun simctl list devices available | grep -E 'iPhone' | head -1)
+          fi
+          echo "Using $line"
+          udid=$(printf '%s\n' "$line" | sed -E 's/.*\(([0-9A-Fa-f-]+)\).*/\1/')
+          test -n "$udid"
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+
+      - name: Debug simulator build
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project InlyHub.xcodeproj \
+            -scheme InlyHub \
+            -configuration Debug \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Release simulator build
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project InlyHub.xcodeproj \
+            -scheme InlyHub \
+            -configuration Release \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Test
+        run: |
+          set -euo pipefail
+          xcodebuild test \
+            -project InlyHub.xcodeproj \
+            -scheme InlyHub \
+            -configuration Debug \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath DerivedData \
+            CODE_SIGNING_ALLOWED=NO

@@ -49,8 +49,8 @@ nonisolated enum InlyIntroTiming {
 /// it read the name from UserDefaults. Skipping the name, or the name moving into the Keychain
 /// (protected prefs), sent every launch back into onboarding.
 nonisolated enum InlyOnboardingMemory {
-    static let seenKey = "inly.seenOpen"
-    static let legacyNameKey = "inly.profileName"
+    static let seenKey = InlySettingsKey.seenOpen.rawValue
+    static let legacyNameKey = InlySettingsKey.profileName.rawValue
 
     enum Opening: Equatable {
         /// First launch after download: intro, then onboarding.
@@ -122,7 +122,7 @@ nonisolated enum InlyAppleSignInOutcome: Equatable {
 /// first time someone swipes to Inly SI. Same rule as onboarding: a UserDefaults flag set
 /// the moment it appears, so no update can bring it back; deleting the app resets it.
 nonisolated enum InlySIIntroMemory {
-    static let seenKey = "inly.seenInlySI"
+    static let seenKey = InlySettingsKey.seenInlySI.rawValue
 
     static func shouldShow(_ defaults: UserDefaults = .standard) -> Bool {
         !defaults.bool(forKey: seenKey)
@@ -155,8 +155,8 @@ nonisolated enum InlySISuggestions {
 
 /// The age tap stores two bools and nothing else. Never a birthdate.
 nonisolated enum InlyAgeGate {
-    static let passKey = "inly.agePassed"
-    static let stoppedKey = "inly.ageStopped"
+    static let passKey = InlySettingsKey.agePassed.rawValue
+    static let stoppedKey = InlySettingsKey.ageStopped.rawValue
 
     enum Decision: Equatable, Sendable {
         case pass
@@ -208,8 +208,8 @@ nonisolated enum InlyAgeGate {
 
 /// Local facts the onboarding line is allowed to trust. Same keys the backup stores.
 nonisolated enum InlyOnboardingFacts {
-    static let backupEnabledKey = "inly.hub.backup.enabled"
-    static let backupHighWaterKey = "inly.hub.backup.highWater"
+    static let backupEnabledKey = InlySettingsKey.hubBackupEnabled.rawValue
+    static let backupHighWaterKey = InlySettingsKey.hubBackupHighWater.rawValue
 
     static func backupEnabled(_ defaults: UserDefaults = .standard) -> Bool {
         defaults.bool(forKey: backupEnabledKey)

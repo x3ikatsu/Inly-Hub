@@ -41,7 +41,7 @@ nonisolated enum MetalWarmup {
         // the feed adopts a ready pipeline instead of waiting (cold compile is seconds in the simulator).
         #if DEBUG
         // Launch A/B only: `-inlyBBNoPrewarm YES` leaves the sky to warm when the feed opens.
-        let skip = UserDefaults.standard.bool(forKey: "inlyBBNoPrewarm")
+        let skip = UserDefaults.standard.bool(forKey: InlySettingsKey.bbNoPrewarm.rawValue)
         #else
         let skip = false
         #endif

@@ -1,14 +1,18 @@
 // GB-48: the privacy relay's config rules, on the Mac (no simulator): 6 h rotation on Admin's schedule, Inly-only
 // relays, decoding, and the no-config = direct default.
+#if INLY_XCTEST_HOST
+@testable import InlyHub
+#endif
 import Foundation
 
-@main
-struct InlyRelayConfigTests {
+@MainActor
+enum InlyRelayConfigChecks {
     static var failures = 0
     static func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") {
         print((ok ? "PASS " : "FAIL ") + name + (ok ? "" : "  " + detail())); if !ok { failures += 1 }
     }
-    static func main() {
+    static func run() -> Int {
+        failures = 0
         let exits = [InlyRelayConfig.Exit(host: "a.relay.mind.inly", port: 1080),
                      InlyRelayConfig.Exit(host: "b.relay.mind.inly", port: 1080),
                      InlyRelayConfig.Exit(host: "c.relay.mind.inly", port: 8443, kind: .httpConnect, tls: true)]
@@ -36,6 +40,17 @@ struct InlyRelayConfigTests {
         let tiny = InlyRelayConfig(exits: exits, rotationSeconds: 1, epoch: 0, inlyRelayDomains: ["relay.mind.inly"])
         check("rotation can't be set below 60 s", tiny.exit(at: t0.addingTimeInterval(59))?.index == 0)
         print(failures == 0 ? "ALL PASS" : "\(failures) FAILED")
+        return failures
+    }
+}
+
+#if !INLY_XCTEST_HOST
+@MainActor
+@main
+struct InlyRelayConfigTests {
+    static func main() {
+        let failures = InlyRelayConfigChecks.run()
         exit(failures == 0 ? 0 : 1)
     }
 }
+#endif

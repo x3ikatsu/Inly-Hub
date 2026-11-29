@@ -8,7 +8,7 @@
 
 import Foundation
 import XCTest
-#if canImport(InlyHub)
+#if INLY_XCTEST_HOST
 @testable import InlyHub
 #elseif canImport(InlyLocalFileSlicer)
 @testable import InlyLocalFileSlicer

@@ -30,7 +30,11 @@ nonisolated final class InlyPhoneEraseTests: XCTestCase {
     private static func seedAndErase() async throws {
         let context = InlyStore.container.mainContext
         let defaults = UserDefaults.standard
-        let keys = ["inly.seenOpen", "inly.pendingStartCalm", "inlyChatReaction"]
+        let keys = [
+            InlySettingsKey.seenOpen.rawValue,
+            InlySettingsKey.pendingStartCalm.rawValue,
+            InlySettingsKey.chatReaction.rawValue,
+        ]
         for key in keys { defaults.set("probe", forKey: key) }
 
         let account = "inly.erase.probe"

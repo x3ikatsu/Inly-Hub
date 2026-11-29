@@ -1,10 +1,12 @@
 // Activity banner state: working, progress, done, replace, stack, and dwell.
 // Run: TESTING/unit/run-activity-center-tests.sh
+#if INLY_XCTEST_HOST
+@testable import InlyHub
+#endif
 import Foundation
 
 @MainActor
-@main
-struct ActivityCenterTests {
+enum ActivityCenterChecks {
     static var failures = 0
 
     static func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") {
@@ -12,7 +14,8 @@ struct ActivityCenterTests {
         if !ok { failures += 1 }
     }
 
-    static func main() async {
+    static func run() async -> Int {
+        failures = 0
         var seq = 0
         func uid() -> UUID {
             seq += 1
@@ -120,6 +123,17 @@ struct ActivityCenterTests {
                 && !ActivityBannerDismiss.showsCheckmark(title: "Uploaded", phase: .working))
 
         print(failures == 0 ? "ALL PASS" : "\(failures) FAILED")
+        return failures
+    }
+}
+
+#if !INLY_XCTEST_HOST
+@MainActor
+@main
+struct ActivityCenterTests {
+    static func main() async {
+        let failures = await ActivityCenterChecks.run()
         exit(failures == 0 ? 0 : 1)
     }
 }
+#endif

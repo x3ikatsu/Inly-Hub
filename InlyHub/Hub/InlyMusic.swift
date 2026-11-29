@@ -14,8 +14,8 @@ import UIKit
 final class InlyMusic {
     static let shared = InlyMusic()
 
-    private static let consentKey = "inly-music-consent"
-    private static let offeredKey = "inly-music-offered-day"
+    private static let consentKey = InlySettingsKey.musicConsent.rawValue
+    private static let offeredKey = InlySettingsKey.musicOfferedDay.rawValue
 
     private(set) var consent: MusicConsent
     private(set) var song: SongInfo?
