@@ -84,6 +84,20 @@ doesn't overlap another title, and the price is TBD.
 H3r keeps its mark-only empty state until Wanhope's preview is live on Inly's own server: `H3rCatalog.current`
 only returns a title that is inside its window and has a playable preview from an Inly-owned host.
 
+### Wanhope title card (Ry's thumbs-up on Marketing's card, relayed by Marketing, Nov 29 2026)
+
+Marketing reported Ry's thumbs-up on the Wanhope title card. It sits on draft PR 19 for Ry to see; nothing merges.
+
+| Where | Before | After |
+|---|---|---|
+| Hub/H3rTitleView.swift H3rTitleCard (full-screen card before the preview) | none (no card) | "WANHOPE": the name "Wanhope" shown in caps, Aboreto Regular, #690008 on true black, tracking +110/1000 em, 45 pt (Dynamic Type up to 72 pt) |
+| H3rTitleCard VoiceOver label | none | "Wanhope" |
+| Title in the preview heading | "Wanhope" in SF Semibold | "Wanhope" in Aboreto Regular (same 34 pt, #690008) |
+
+Aboreto Regular (SIL Open Font License 1.1, copyright 2022 The Aboreto Project Authors) is bundled in the Hub target
+only, with its licence beside it: InlyHub/Fonts/OFL-Aboreto.txt. It is used for this title only; the UI stays SF.
+Like the rest of the title, the card only shows once Wanhope's preview is live on an Inly-owned host.
+
 ### H3r action strings compiled out (Security, PR 19 review)
 
 "Share", "Download", "Notify me" and "Buy" (Hub/H3rTitleView.swift H3rCopy) and their views now exist only when
