@@ -9,6 +9,7 @@
 
 #if !INLY_ADMIN
 import AVKit
+import CoreText
 import SwiftUI
 import UIKit
 
@@ -19,9 +20,9 @@ struct H3rTitle: Identifiable, Equatable, Sendable {
     var id: String
     /// The title as Ry names it.
     var name: String
-    /// PostScript name of this title's own typeface (each title gets its own face, bundled with its licence).
-    /// nil draws the title in SF. The app's interface is always SF.
-    var titleFontName: String? = nil
+    /// This title's own typeface (each title gets its own face, bundled with its licence). nil draws the title in
+    /// SF and skips the title card. The app's interface is always SF.
+    var titleFont: H3rTitleFont? = nil
     var genre: String? = nil
     /// The preview's real length. Previews run 5-15 min.
     var previewSeconds: Int? = nil
@@ -48,13 +49,50 @@ struct H3rBook: Equatable, Sendable {
     var pages: [String]
 }
 
+/// A title's own typeface, bundled in the Hub target only (InlyHub/Fonts, with its licence beside it) and registered
+/// for this process the first time the title is drawn. Admin excludes the files (InlyAdmin.xcodeproj exceptions) and
+/// compiles none of this file; the widget extension never sees InlyHub/.
+struct H3rTitleFont: Equatable, Sendable {
+    /// PostScript name, as used with Font.custom.
+    var postScriptName: String
+    /// Bundle resource name without extension: `<file>.ttf`, or `<file>.ttf.base64` (the same bytes, base64) when
+    /// the font had to be committed as text.
+    var file: String
+
+    /// Aboreto Regular, SIL Open Font License 1.1 (InlyHub/Fonts/OFL-Aboreto.txt). Wanhope's face only.
+    static let aboreto = H3rTitleFont(postScriptName: "Aboreto-Regular", file: "Aboreto-Regular")
+}
+
+@MainActor
+enum H3rTitleFonts {
+    private static var registered: Set<String> = []
+
+    /// Registers the face with Core Text once (process scope, never installed system-wide). If the file is missing
+    /// Font.custom falls back to SF, so nothing breaks.
+    static func register(_ font: H3rTitleFont) {
+        guard !registered.contains(font.postScriptName) else { return }
+        registered.insert(font.postScriptName)
+        if let url = Bundle.main.url(forResource: font.file, withExtension: "ttf") {
+            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+            return
+        }
+        guard let url = Bundle.main.url(forResource: font.file + ".ttf", withExtension: "base64"),
+              let text = try? Data(contentsOf: url),
+              let bytes = Data(base64Encoded: text, options: .ignoreUnknownCharacters),
+              let descriptors = CTFontManagerCreateFontDescriptorsFromData(bytes as CFData) as? [CTFontDescriptor],
+              !descriptors.isEmpty else { return }
+        CTFontManagerRegisterFontDescriptors(descriptors as CFArray, .process, true, nil)
+    }
+}
+
 enum H3rCatalog {
     /// The first H3r title (Ry, Inly All Hands, Nov 29 2026): "Wanhope". It stays up until the new year, so it
     /// leaves at the start of Jan 1 2027 on the phone's own clock (its last day is Dec 31 2026). It overlaps no
     /// other title. The price is TBD, so there is no price here and Buy stays compiled out. Its preview isn't on
     /// Inly's own server yet (`preview` nil, `ownHosts` empty), so `current` stays nil and H3r keeps its empty state
     /// until the stream is live.
-    static let wanhope = H3rTitle(id: "wanhope", name: "Wanhope", availableUntil: endOf2026)
+    /// Its title card (Ry approved, Nov 29 2026) is set in Aboreto Regular.
+    static let wanhope = H3rTitle(id: "wanhope", name: "Wanhope", titleFont: .aboreto, availableUntil: endOf2026)
 
     /// One title at a time, in order. No two titles overlap.
     static let schedule: [H3rTitle] = [wanhope]
@@ -178,6 +216,14 @@ struct H3rTitleScreen: View {
     @State private var landscape = false
     @State private var reading = false
     @State private var preview = H3rPreviewPlayer()
+    /// The title card has cut (or the title has no face of its own, so there is no card).
+    @State private var cardDone: Bool
+
+    init(title: H3rTitle) {
+        self.title = title
+        _cardDone = State(initialValue: title.titleFont == nil)
+        if let font = title.titleFont { H3rTitleFonts.register(font) }
+    }
 
     private var slide: Animation { reduceMotion ? .easeInOut(duration: 0.2) : HubTheme.spring }
 
@@ -219,7 +265,19 @@ struct H3rTitleScreen: View {
                 }
         )
         .accessibilityAction(named: H3rCopy.slideUpHint) { withAnimation(slide) { detailsUp.toggle() } }
-        .onAppear { preview.load(H3rCatalog.allowed(title.preview)); preview.playInline() }
+        // The title card plays first, on true black; the preview starts on its cut.
+        .overlay {
+            if !cardDone, let font = title.titleFont {
+                H3rTitleCard(name: title.name, font: font) {
+                    var cut = Transaction(animation: nil)
+                    cut.disablesAnimations = true
+                    withTransaction(cut) { cardDone = true }
+                    preview.playInline()
+                }
+                .transition(.identity)
+            }
+        }
+        .onAppear { preview.load(H3rCatalog.allowed(title.preview)); if cardDone { preview.playInline() } }
         .onDisappear { preview.pause() }
         // Turning the phone plays the preview landscape, full screen.
         .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
@@ -271,9 +329,9 @@ struct H3rTitleScreen: View {
     /// Each title gets its own face; SF Semibold (-0.6 tracking) when the title has none.
     @ViewBuilder
     private var titleText: some View {
-        if let face = title.titleFontName {
+        if let face = title.titleFont {
             Text(title.name)
-                .font(.custom(face, size: 34, relativeTo: .largeTitle))
+                .font(.custom(face.postScriptName, size: 34, relativeTo: .largeTitle))
                 .foregroundStyle(InlyCrimson.brand)
         } else {
             Text(title.name)
@@ -321,8 +379,8 @@ struct H3rTitleScreen: View {
                 #endif
                 if let quote = title.quote {
                     Text("\u{201C}\(quote)\u{201D}")
-                        .font(title.titleFontName.map { Font.custom($0, size: 19, relativeTo: .title3) } ?? .inly(19, weight: .medium))
-                        .italic(title.titleFontName != nil)
+                        .font(title.titleFont.map { Font.custom($0.postScriptName, size: 19, relativeTo: .title3) } ?? .inly(19, weight: .medium))
+                        .italic(title.titleFont != nil)
                         .foregroundStyle(HubTheme.fg)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -388,6 +446,56 @@ struct H3rTitleScreen: View {
         .frame(maxWidth: .infinity)
     }
     #endif
+}
+
+// MARK: - Title card
+
+/// The title's card (Marketing's approved Wanhope card, Nov 29 2026): the name in the title's own face, #690008 on
+/// true black, tracking +110/1000 em, 45 pt on iPhone (scales with Dynamic Type up to 72 pt, never clipped). A slow
+/// 2.5 s fade with an almost invisible push (scale 0.985 to 1.0), a 2 s hold, then a hard cut on the hit with one
+/// HubHaptics tap. Reduce Motion: the same fade with no scale. VoiceOver reads the title's name.
+struct H3rTitleCard: View {
+    let name: String
+    let font: H3rTitleFont
+    var onCut: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .largeTitle) private var scaledSize: CGFloat = 45
+    @State private var revealed = false
+
+    static let fade: Double = 2.5
+    static let hold: Double = 2.0
+
+    var body: some View {
+        let size = min(max(scaledSize, 45), 72)
+        let kern = 0.110 * size
+        ZStack {
+            Color.black.ignoresSafeArea()
+            Text(name)
+                .font(.custom(font.postScriptName, fixedSize: size))
+                .kerning(kern)
+                .textCase(.uppercase)
+                .lineLimit(1)
+                .minimumScaleFactor(0.4)
+                .foregroundStyle(InlyCrimson.brand)
+                .shadow(color: InlyCrimson.brand.opacity(0.35), radius: size * 0.2)   // soft #690008 halation only
+                .padding(.leading, kern)    // balances the kerning after the last letter, so the word sits centred
+                .padding(.horizontal, 24)
+                .opacity(revealed ? 1 : 0)
+                .scaleEffect(revealed || reduceMotion ? 1 : 0.985)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(name)
+        .accessibilityAddTraits([.isHeader, .isModal])
+        .task {
+            HubHaptics.prepare(.titleCut)
+            withAnimation(.easeInOut(duration: Self.fade)) { revealed = true }
+            try? await Task.sleep(for: .seconds(Self.fade + Self.hold))
+            guard !Task.isCancelled else { return }
+            HubHaptics.play(.titleCut)
+            onCut()
+        }
+    }
 }
 
 // MARK: - Preview playback (AVKit, HLS-ready)
