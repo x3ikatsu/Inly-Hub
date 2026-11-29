@@ -3,52 +3,138 @@
 // Admin does not link this package. The gate stays out of that target.
 #if !INLY_ADMIN
 import Foundation
-import os
+#if canImport(InlySIRuntime)
 import InlySIRuntime
+#endif
+#if canImport(os)
+import os
+#endif
+#if !(os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS))
+import Synchronization
+#endif
 
-nonisolated enum InlySIModelPin {
-    static let bundleSHA256 = ""
+enum InlySIModelPin {
+    nonisolated static let bundleSHA256 = ""
+}
+
+struct InlySIModelGateSnapshot: Sendable, Equatable {
+    var checks = 0
+    var loads = 0
+    var offMainThread = false
+    var logLine = ""
+    var loaded = false
 }
 
 private struct InlySIModelGateState: Sendable {
     var started = false
+    var checks = 0
+    var loads = 0
+    var offMainThread = false
+    var verdict: InlyBundleVerdict?
     var model: InlyModel?
     var tokenizer: InlyTokenizer?
 }
 
 /// One check per launch, off the main thread. The caller does not wait, and nothing is shown.
-nonisolated enum InlySIModelGate {
-    private static let state = OSAllocatedUnfairLock(initialState: InlySIModelGateState())
+/// Apple keeps this state in an OSAllocatedUnfairLock. The other lock is only the Linux test host.
+enum InlySIModelGate {
+    #if os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
+    nonisolated private static let state = OSAllocatedUnfairLock(initialState: InlySIModelGateState())
+    #else
+    nonisolated private static let state = Mutex(InlySIModelGateState())
+    #endif
 
-    static func startOnce() {
-        let begin = state.withLock { value -> Bool in
+    nonisolated private static func withState<T: Sendable>(_ body: @Sendable (inout InlySIModelGateState) -> T) -> T {
+        state.withLock { value in
+            body(&value)
+        }
+    }
+
+    nonisolated static func startOnce() {
+        start(pin: InlySIModelPin.bundleSHA256, bundle: Bundle.main.url(forResource: "InlySIModel", withExtension: "bundle"))
+    }
+
+    /// Empty pin refuses before any background work. A real pin checks and loads once, off the main thread.
+    nonisolated static func start(pin: String, bundle: URL?) {
+        let begin = withState { value -> Bool in
             if value.started { return false }
             value.started = true
             return true
         }
         guard begin else { return }
-        let pin = InlySIModelPin.bundleSHA256
-        let bundle = Bundle.main.url(forResource: "InlySIModel", withExtension: "bundle")
-        Task.detached(priority: .utility) {
+        let pinned = pin.trimmingCharacters(in: .whitespacesAndNewlines)
+        let pinMissing = pinned.count != 64 || !pinned.allSatisfy(\.isHexDigit)
+        if pinMissing {
             let verdict = InlyBundleCheck.verify(bundle: bundle, expectedSHA256: pin)
-            InlySIEngine.log.info("\(verdict.logLine, privacy: .public)")
-            guard case .verified(let verified) = verdict else { return }
-            guard let model = try? InlyModel(verified: verified),
-                  let tokenizerData = verified.files["tokenizer.json"],
-                  let tokenizer = try? InlyTokenizer(json: tokenizerData) else {
-                InlySIEngine.log.info("model=basic reason=load-failed")
-                return
+            withState { value in
+                value.checks += 1
+                value.verdict = verdict
             }
-            state.withLock { value in
+            record(verdict.logLine)
+            return
+        }
+        Task.detached(priority: .utility) {
+            let offMain = !Thread.isMainThread
+            let verdict = InlyBundleCheck.verify(bundle: bundle, expectedSHA256: pin)
+            var loadedModel: InlyModel?
+            var loadedWords: InlyTokenizer?
+            if case .verified(let verified) = verdict,
+               let model = try? InlyModel(verified: verified),
+               let tokenizerData = verified.files["tokenizer.json"],
+               let tokenizer = try? InlyTokenizer(json: tokenizerData) {
+                loadedModel = model
+                loadedWords = tokenizer
+            } else if case .verified = verdict {
+                record("model=basic reason=load-failed")
+            }
+            let model = loadedModel
+            let words = loadedWords
+            let didLoad = model != nil && words != nil
+            withState { value in
+                value.checks += 1
+                value.offMainThread = offMain
+                value.verdict = verdict
                 value.model = model
-                value.tokenizer = tokenizer
+                value.tokenizer = words
+                if didLoad { value.loads += 1 }
             }
+            if loadedModel != nil {
+                record(verdict.logLine)
+            } else if case .refused = verdict {
+                record(verdict.logLine)
+            }
+        }
+    }
+
+    nonisolated private static func record(_ line: String) {
+        #if canImport(os)
+        InlySIEngine.log.info("\(line, privacy: .public)")
+        #else
+        InlySIEngine.note(line)
+        #endif
+    }
+
+    nonisolated static func snapshot() -> InlySIModelGateSnapshot {
+        withState { value in
+            InlySIModelGateSnapshot(
+                checks: value.checks,
+                loads: value.loads,
+                offMainThread: value.offMainThread,
+                logLine: value.verdict?.logLine ?? "",
+                loaded: value.model != nil && value.tokenizer != nil
+            )
+        }
+    }
+
+    nonisolated static func resetForTests() {
+        withState { value in
+            value = InlySIModelGateState()
         }
     }
 
     @MainActor
     static func companion() -> (any CompanionModel)? {
-        let pair = state.withLock { ($0.model, $0.tokenizer) }
+        let pair = withState { ($0.model, $0.tokenizer) }
         guard let model = pair.0, let tokenizer = pair.1 else { return nil }
         return InlyRuntimeCompanion(model: model, tokenizer: tokenizer)
     }

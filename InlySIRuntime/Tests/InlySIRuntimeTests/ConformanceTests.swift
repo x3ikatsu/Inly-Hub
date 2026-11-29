@@ -20,6 +20,24 @@ final class ConformanceTests: XCTestCase {
         XCTAssertTrue(verdict.loads)
     }
 
+    func testFlippedByteRefuses() throws {
+        for name in ["fp32", "int8", "int4"] {
+            let source = vectors.appendingPathComponent("InlySIModel-toy-\(name).bundle")
+            let copy = FileManager.default.temporaryDirectory.appendingPathComponent("inly-flip-\(name)-\(UUID().uuidString)")
+            try FileManager.default.copyItem(at: source, to: copy)
+            defer { try? FileManager.default.removeItem(at: copy) }
+            let weights = copy.appendingPathComponent("model.safetensors")
+            var bytes = try Data(contentsOf: weights)
+            bytes[bytes.count / 2] ^= 0xFF
+            try bytes.write(to: weights)
+            let line = try String(contentsOf: vectors.appendingPathComponent("expected_log_line.toy-\(name).txt"), encoding: .utf8)
+            let sha = String(line.split(separator: "=").last ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let verdict = InlyBundleCheck.verify(bundle: copy, expectedSHA256: sha)
+            XCTAssertEqual(verdict, .refused(.checksumMismatch), name)
+            XCTAssertEqual(verdict.logLine, "model=basic reason=checksum-mismatch", name)
+        }
+    }
+
     func testMismatchedHashRefuses() {
         let bundle = vectors.appendingPathComponent("InlySIModel-toy-int4.bundle")
         let verdict = InlyBundleCheck.verify(bundle: bundle, expectedSHA256: String(repeating: "ab", count: 32))
