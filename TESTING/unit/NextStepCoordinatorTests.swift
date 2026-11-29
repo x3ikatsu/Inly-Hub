@@ -59,21 +59,19 @@ struct NextStepCoordinatorTests {
         let chat = engine.offer(for: .chatEnded(id: "1"))
         let photo = engine.offer(for: .photoAdded(id: "2"))
         let backup = engine.offer(for: .backupDue)
-        #if DEBUG
+        #if DEBUG && !INLY_ADMIN
         let offers = [chat, photo, backup]
         check("three local signals each offer a step", offers.allSatisfy { $0 != nil })
         check("suggestion ids are distinct", Set(offers.compactMap(\.?.id)).count == 3)
-        check("backup now", backup?.id == "backup-now" && backup?.title == "Back it up now?")
-        #else
-        let offers = [chat, photo]
-        check("release offers the two real steps", offers.allSatisfy { $0 != nil })
-        check("backup is not in the release app", backup == nil)
-        #endif
         check("titles are questions", offers.allSatisfy { $0?.title.hasSuffix("?") == true })
         check("reasons are one line", offers.allSatisfy { ($0?.reason.contains("\n") == false) && ($0?.reason.isEmpty == false) })
-        check("building an offer does not run it", ran == false)
         check("save chat", chat?.id == "save-chat" && chat?.title == "Save this chat to a house?")
         check("step inside", photo?.id == "step-inside" && photo?.title == "Step Inside?")
+        check("backup now", backup?.id == "backup-now" && backup?.title == "Back it up now?")
+        #else
+        check("release offers none of the demo steps", chat == nil && photo == nil && backup == nil)
+        #endif
+        check("building an offer does not run it", ran == false)
     }
 
     static func testRateLimit() async {

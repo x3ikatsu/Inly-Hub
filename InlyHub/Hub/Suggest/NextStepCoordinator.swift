@@ -52,6 +52,7 @@ struct LocalSuggestionEngine: SuggestionEngine {
     func offer(for signal: NextStepSignal) -> NextStepOffer? {
         switch signal {
         case .chatEnded:
+            #if DEBUG && !INLY_ADMIN
             return make(
                 id: "save-chat",
                 title: "Save this chat to a house?",
@@ -59,7 +60,11 @@ struct LocalSuggestionEngine: SuggestionEngine {
                 bannerTitle: "Saving to your house",
                 bannerSubtitle: "Keeping the conversation…"
             )
+            #else
+            return nil
+            #endif
         case .photoAdded:
+            #if DEBUG && !INLY_ADMIN
             return make(
                 id: "step-inside",
                 title: "Step Inside?",
@@ -67,8 +72,11 @@ struct LocalSuggestionEngine: SuggestionEngine {
                 bannerTitle: "Stepping inside",
                 bannerSubtitle: "Working…"
             )
+            #else
+            return nil
+            #endif
         case .backupDue:
-            #if DEBUG
+            #if DEBUG && !INLY_ADMIN
             // Demo only. The public Release app has no live backup offer, and this progress is not a real backup.
             return make(
                 id: "backup-now",
@@ -83,6 +91,7 @@ struct LocalSuggestionEngine: SuggestionEngine {
         }
     }
 
+    #if DEBUG && !INLY_ADMIN
     private func make(id: String, title: String, reason: String, bannerTitle: String, bannerSubtitle: String) -> NextStepOffer {
         let clock = clock
         return NextStepOffer(
@@ -94,6 +103,7 @@ struct LocalSuggestionEngine: SuggestionEngine {
             work: { progress in await clock(progress) }
         )
     }
+    #endif
 }
 
 #if !DEBUG
@@ -174,7 +184,7 @@ final class NextStepCoordinator {
         blocked.insert(current.id)
         offer = nil
         phase = .running
-        #if DEBUG
+        #if DEBUG && !INLY_ADMIN
         let banner = center.present(title: current.bannerTitle, subtitle: "Working…")
         let relay = ActivityProgressRelay(center: center, id: banner)
         await current.work(relay)
