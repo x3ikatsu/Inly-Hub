@@ -68,7 +68,7 @@ struct InlyHubApp: App {
         ZStack {
             if lock.everUnlocked {
                 if entered {
-                    HubRootView()
+                    HubRootView(unlocked: lock.unlocked)
                 } else {
                     LaunchView {
                         NotificationCenter.default.post(name: HubLaunch.didEnter, object: nil)
@@ -85,7 +85,7 @@ struct InlyHubApp: App {
         .preferredColorScheme(.dark)
         .onOpenURL { url in
             #if !INLY_ADMIN
-            guard InlyShield.deepLinkOK(url), (url.host ?? "").lowercased() == "calm" else { return }
+            guard InlyShield.deepLinkOK(url), CalmLaunchBridge.isBareCalmURL(url) else { return }
             CalmLaunchBridge.markPending()
             #endif
         }

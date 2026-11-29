@@ -2,6 +2,8 @@ import SwiftData
 import SwiftUI
 
 struct HubRootView: View {
+    /// Face ID or the device passcode. Calm stays pending until this is true.
+    var unlocked = false
     @State private var model = HubModel()
     @State private var chat = ChatPresenter()
     @State private var companion = CompanionSession()
@@ -304,15 +306,19 @@ struct HubRootView: View {
                     return
                 }
                 #endif
-                #if INLY_ADMIN
+                // No PR 13 reply path on this branch. A model that is not ready still closes the chat.
                 if !companion.isReady, chat.isShown || chat.progress > 0 {
                     chat.close()
                 }
-                #endif
                 #if !INLY_ADMIN
                 openCalmIfRequested()
                 #endif
             }
+        }
+        .onChange(of: unlocked) { _, isOpen in
+            #if !INLY_ADMIN
+            if isOpen { openCalmIfRequested() }
+            #endif
         }
         .onOpenURL { url in
             #if !INLY_ADMIN
@@ -324,7 +330,13 @@ struct HubRootView: View {
             openCalmIfRequested()
             #endif
         }
-        .fullScreenCover(isPresented: $companion.showBreathing) {
+        .fullScreenCover(isPresented: Binding(
+            get: { unlocked && companion.showBreathing },
+            set: { presented in
+                // A lock dismisses the cover without forgetting the session. End, while unlocked, clears it.
+                if !presented, unlocked { companion.showBreathing = false }
+            }
+        )) {
             CalmBreathingView { companion.showBreathing = false }
         }
         .fullScreenCover(isPresented: $companion.showWindDown) {
@@ -803,20 +815,21 @@ private extension HubRootView {
         }
     }
 
-    /// Visible Zoey control. Opens Inly SI even when the on-device model is not ready;
-    /// the chat shows the built-in-replies state instead of doing nothing.
+    /// Visible Zoey control. If the model is not ready, the next foreground still closes the chat.
     func openZoey() {
         chat.open()
     }
 
     #if !INLY_ADMIN
     func openCalm(from url: URL) {
-        guard InlyShield.deepLinkOK(url), (url.host ?? "").lowercased() == "calm" else { return }
+        guard InlyShield.deepLinkOK(url), CalmLaunchBridge.isBareCalmURL(url) else { return }
         CalmLaunchBridge.markPending()
         openCalmIfRequested()
     }
 
+    /// Opens Calm only after Face ID. A request that arrives while locked stays pending.
     func openCalmIfRequested() {
+        guard unlocked else { return }
         guard CalmLaunchBridge.consume() else { return }
         companion.beginBreathing()
     }

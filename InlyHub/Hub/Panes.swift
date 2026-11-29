@@ -458,7 +458,7 @@ struct SettingsView: View {
             row("Sounds", sounds ? "On" : "Off") { sounds.toggle() }
             row("Privacy", ledger ? "Open" : "Strict", discloses: true) { pane = .privacy }
             row("Storage", storage.map { HubStorage.display($0.total) } ?? "Measuring…", discloses: true) { pane = .storage }
-            staticRow("Companion", companionBackend.label, last: companionReadiness.isReady)
+            staticRow("Inly SI", companionBackend.label, last: companionReadiness.isReady)
             if case .unavailable(let reason) = companionReadiness {
                 companionRow(reason)
             }
@@ -663,7 +663,7 @@ struct SettingsView: View {
 
     private func companionRow(_ reason: CompanionReadiness.Reason) -> some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text("Companion")
+            Text("Inly SI")
                 .foregroundStyle(HubTheme.fg)
                 .font(.inly(16))
             Text(reason.settingsLine)
@@ -677,7 +677,7 @@ struct SettingsView: View {
             Rectangle().fill(.white.opacity(0.08)).frame(height: 1)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Companion, \(reason.settingsLine)")
+        .accessibilityLabel("Inly SI, \(reason.settingsLine)")
     }
 
     private func row(_ label: String, _ value: String, discloses: Bool = false, action: @escaping () -> Void) -> some View {

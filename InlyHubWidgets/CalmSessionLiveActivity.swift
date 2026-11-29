@@ -14,6 +14,7 @@ struct CalmSessionLiveActivity: Widget {
                     WeeklyCheckInLockScreenView(context: context)
                 } else {
                     CalmLockScreenView(context: context)
+                        .modifier(BreathingCalmLink(enabled: context.attributes.kind == .breathing))
                 }
             }
                 // Near-solid dark (Ry, 18 Nov 2026), shared with Inly Admin's card and the tab bar.
@@ -92,7 +93,7 @@ private func weeklyIsland(_ context: ActivityViewContext<CalmSessionAttributes>)
 }
 
 private func calmIsland(_ context: ActivityViewContext<CalmSessionAttributes>) -> DynamicIsland {
-            DynamicIsland {
+            let island = DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     InlyAppLogo()
                         .frame(width: 28, height: 28)
@@ -148,8 +149,14 @@ private func calmIsland(_ context: ActivityViewContext<CalmSessionAttributes>) -
                     .symbolRenderingMode(.monochrome)
                     .accessibilityLabel(context.state.phase.label)
             }
-            .widgetURL(URL(string: "inly://calm"))
             .keylineTint(CalmTheme.crimson)
+    #if !INLY_ADMIN
+    // Breathing only. A Bloodbook Live Activity tap must not open Calm. Admin has no inly://calm link.
+    if context.attributes.kind == .breathing {
+        return island.widgetURL(URL(string: "inly://calm"))
+    }
+    #endif
+    return island
 }
 
 /// Text and icons on the Dynamic Island. White clears WCAG AA on black. Admin keeps crimson.
@@ -256,7 +263,24 @@ private struct CalmLockScreenView: View {
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 16)
-        .widgetURL(URL(string: "inly://calm"))
+    }
+}
+
+/// Public breathing Live Activity only. Bloodbook and Admin get no Calm URL.
+private struct BreathingCalmLink: ViewModifier {
+    var enabled: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        #if !INLY_ADMIN
+        if enabled, let url = URL(string: "inly://calm") {
+            content.widgetURL(url)
+        } else {
+            content
+        }
+        #else
+        content
+        #endif
     }
 }
 

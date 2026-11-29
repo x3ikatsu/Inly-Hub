@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>InlyHubCloudBackup</key>
+	<false/>
+	<key>InlyMinimumSupportedBuild</key>
+	<integer>271044</integer>
+	<key>NSAppleMusicUsageDescription</key>
+	<string>Inly reads the song that’s playing, your recent plays and your library on this iPhone, so Bloodbook’s sky and Calm can follow your music and Inly SI can play, pause, skip and queue songs when you ask. Inly never changes your library without your yes.</string>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Only if you turn on Calendar for For you, Inly reads upcoming events on this iPhone to suggest a few cards at the top of Home. Event names and times stay on this iPhone and are never sent away.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Inly can take a photo for you to share in the companion. The photo stays on this iPhone and is never sent away.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Inly opens only for you. Face ID confirms it's you, and nothing leaves this iPhone.</string>
+	<key>NSFocusStatusUsageDescription</key>
+	<string>Inly uses Focus status only to tell when Work Focus has ended, so Bloodbook and the Monday check-in can come back after hours. This stays on this iPhone.</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Inly reads heart rate, heart-rate variability, resting heart rate, breathing, sleep, mindful minutes, State of Mind, steps, and workouts from Apple Health so your on-device companion can offer calmer, more personal support and suggest Bloodbook when it may help. This stays on your iPhone and is never used for ads or marketing.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Inly can save Bloodbook sessions as Mindful Minutes, and can save a State of Mind entry when you choose to keep a journal note in Apple Health. You can change this in Settings.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Only if you turn on Apple Maps travel times, Inly uses your location while you're using the app to time trips to places like work and to show quiet places nearby. To get a travel time, the route's start and destination go to Apple. Nearby place searches send only a place type, like "park", and your rough location. Nothing else leaves this iPhone, and your location is never saved or used for ads.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Inly can listen so you can dictate a message, talk through a Focus on me time, and, if you turn on Mic mode, so Bloodbook and Calm can react to music playing out loud. If you also turn on song recognition, ShazamKit makes a fingerprint on this iPhone and sends only that fingerprint to Apple to name the song. Speech becomes text on this iPhone. Music is turned into light on this iPhone. A Focus on me recording is deleted when you stop, unless you choose to keep it. Audio is never sent away.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Inly can attach a photo or video you pick, so you can share it in the companion. It stays on this iPhone and is never sent away.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>Only if you turn on Reminders for For you, Inly reads due reminders on this iPhone to suggest a few cards at the top of Home. Reminder titles stay on this iPhone and are never sent away.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Inly turns your speech into text on this iPhone so you can dictate a message or talk through a Focus on me time. It uses only on-device recognition, not a network speech service. If on-device recognition is not available for your language, Inly will tell you and will not use a network speech service.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>InlyBlack</string>
+		<key>UIImageName</key>
+		<string></string>
+	</dict>
+	<key>UIStatusBarStyle</key>
+	<string>UIStatusBarStyleLightContent</string>
+	<key>UIViewControllerBasedStatusBarAppearance</key>
+	<true/>
+</dict>
+</plist>

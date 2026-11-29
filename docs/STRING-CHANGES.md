@@ -1,6 +1,6 @@
 # String changes
 
-Ry approves these. Each pair is a user-facing string. Admin builds keep the previous sentence, compiled under `INLY_ADMIN`. Comments were not changed.
+These pairs are pending Ry's approval. They are not approved.
 
 ## Zoey
 
@@ -76,7 +76,7 @@ Shortcut phrases, new: "Start Calm in Inly" and "Open Calm in Inly" (the app nam
 
 ## Privacy policy
 
-The heading and the sentences that said "the companion". The rest of the policy is unchanged. Admin still shows the before text.
+The heading and the sentences that said "the companion". The rest of the policy is unchanged.
 
 - Before: Inly Hub
 - After: Inly
@@ -107,6 +107,20 @@ The heading and the sentences that said "the companion". The rest of the policy 
 - Before: Inly Hub, the companion, Bloodbook, and any use of Apple Health data are not medical advice, diagnosis, or treatment, and the app is not a medical device. If you have a health concern, talk to a qualified clinician, or contact emergency services if you may be in danger.
 - After: Inly, Inly SI, Bloodbook, and any use of Apple Health data are not medical advice, diagnosis, or treatment, and the app is not a medical device. If you have a health concern, talk to a qualified clinician, or contact emergency services if you may be in danger.
 
+## Old Settings screen
+
+- Before: Companion
+- After: Inly SI
+- Where: Panes.swift, the Settings row next to the readiness label
+
+- Before: Companion
+- After: Inly SI
+- Where: Panes.swift, the unavailable-readiness line
+
+- Before: Companion, \(the readiness line)
+- After: Inly SI, \(the readiness line)
+- Where: Panes.swift, VoiceOver label on that same row
+
 ## Left as they were
 
-The erase warning still says "Inly Hub". That sentence is inside Delete all my data, which this change does not touch. The same is true of the old Settings screen in Panes.swift, and of "Clear learning notes".
+The erase warning still says "Inly Hub". That sentence is inside Delete all my data. "Clear learning notes" is unchanged.

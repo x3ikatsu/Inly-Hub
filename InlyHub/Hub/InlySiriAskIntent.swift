@@ -43,7 +43,8 @@ struct AskInlySIAboutScreenIntent: AppIntent {
 
 struct InlyAppShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
-        [
+        #if INLY_ADMIN
+        return [
             AppShortcut(
                 intent: AskInlySIAboutScreenIntent(),
                 phrases: [
@@ -53,7 +54,18 @@ struct InlyAppShortcuts: AppShortcutsProvider {
                 shortTitle: "Ask Inly SI",
                 systemImageName: "sparkle"
             ),
-            #if !INLY_ADMIN
+        ]
+        #else
+        return [
+            AppShortcut(
+                intent: AskInlySIAboutScreenIntent(),
+                phrases: [
+                    "Ask \(.applicationName) about this screen",
+                    "Ask Inly SI about this screen in \(.applicationName)",
+                ],
+                shortTitle: "Ask Inly SI",
+                systemImageName: "sparkle"
+            ),
             AppShortcut(
                 intent: StartCalmSessionIntent(),
                 phrases: [
@@ -63,7 +75,7 @@ struct InlyAppShortcuts: AppShortcutsProvider {
                 shortTitle: "Calm",
                 systemImageName: "lungs"
             ),
-            #endif
         ]
+        #endif
     }
 }

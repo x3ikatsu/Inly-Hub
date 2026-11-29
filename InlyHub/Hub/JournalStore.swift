@@ -170,6 +170,7 @@ enum InlyStore {
         d.removeObject(forKey: "inly-bb-kinds")
         d.removeObject(forKey: "inly-hand-bb")
         d.removeObject(forKey: "inly.recentPoems")
+        d.removeObject(forKey: "inly.pendingStartCalm")
         InlyProtectedPrefs.clearSessionPreferences()
         InlySessionLog.clear()
         d.removeObject(forKey: WalkNudge.dayKey)

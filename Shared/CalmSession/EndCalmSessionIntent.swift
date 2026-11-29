@@ -4,6 +4,7 @@ import ActivityKit
 import AppIntents
 import Foundation
 
+#if !INLY_ADMIN
 /// Opens Calm in the app. Lock Screen controls, Shortcuts, and Siri run this.
 /// `openAppWhenRun` brings Inly forward and runs `perform` in the app, which sets the pending flag.
 nonisolated struct StartCalmSessionIntent: AppIntent {
@@ -18,10 +19,20 @@ nonisolated struct StartCalmSessionIntent: AppIntent {
         return .result()
     }
 }
+#endif
 
-/// Flag the app reads on the next foreground. The Live Activity also opens `inly://calm`.
+/// Flag the app reads on the next foreground. The breathing Live Activity also opens `inly://calm`.
 nonisolated enum CalmLaunchBridge {
     static let pendingKey = "inly.pendingStartCalm"
+
+    /// True only for `inly://calm` with an empty path and no query. A path or a query is rejected.
+    static func isBareCalmURL(_ url: URL) -> Bool {
+        guard url.scheme?.lowercased() == "inly" else { return false }
+        guard (url.host ?? "").lowercased() == "calm" else { return false }
+        if !url.path.isEmpty { return false }
+        if url.query != nil { return false }
+        return true
+    }
 
     static func markPending() {
         UserDefaults.standard.set(true, forKey: pendingKey)
