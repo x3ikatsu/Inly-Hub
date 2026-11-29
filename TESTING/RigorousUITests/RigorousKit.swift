@@ -383,13 +383,25 @@ class RigorousCase: XCTestCase {
     func button(_ text: String) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "label == %@ OR identifier == %@", text, text)).firstMatch
     }
-    /// Press and hold the Home tab (opens the profile menu).
+    /// Open the profile menu. Public: tap the in-screen Home profile button (a Home re-tap no longer opens a popup).
+    /// Admin: hold the Home tab, as before.
     func holdHome() {
-        step("hold", "Home tab", expect: "held 0.8 s") {
+        step("open", "profile menu", expect: "opened") {
+            let btn = any("home.profile")
+            if btn.waitForExistence(timeout: 6) {
+                btn.tap()
+                return (true, "tapped home.profile")
+            }
             let home = app.tabBars.buttons["Home"]
-            guard home.waitForExistence(timeout: 10) else { return (false, "Home tab not found") }
-            home.press(forDuration: 0.8)
-            return (true, "held")
+            if home.waitForExistence(timeout: 4) {
+                home.press(forDuration: 0.8)
+                return (true, "held Home tab")
+            }
+            let tab = any("tab-Home")
+            if tab.waitForExistence(timeout: 4) {
+                return (false, "profile button not found (Home tab does not open a menu)")
+            }
+            return (false, "Home tab not found")
         }
     }
     func any(_ id: String) -> XCUIElement {
