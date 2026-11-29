@@ -712,6 +712,8 @@ final class CompanionSession {
         #else
         _ = InlySIEngine.pick(context)
         #endif
+        // TODO: A verified model must not reach the user until InlySIUnsureGate.screen runs on its text.
+        // This swap keeps every reply on built-in replies. screen currently has no caller.
         if model.backend != .rules {
             model = RuleCompanion()
             readiness = model.readiness

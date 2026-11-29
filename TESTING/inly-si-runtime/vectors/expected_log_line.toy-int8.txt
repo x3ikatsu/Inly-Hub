@@ -1,0 +1,1 @@
+model=inly-scratch-toy-int8 sha=61799e27cb97787c012d7c7e0ce59ea7c5476602626780ae7a4a83a93831dca4

@@ -24,11 +24,18 @@ enum InlySIEngine {
         #endif
     }
 
-    /// No on-device model ships, so chat stays on built-in replies.
+    /// True only after a pinned bundle has been checked. The check does not block this read.
     static var canRun: Bool { false }
 
+    /// Starts the one load-time check if it has not run. Returns the model only when that check already passed.
+    /// A missing bundle, a missing hash, or a mismatch stays on built-in replies. This does not wait.
     static func makeModel() -> (any CompanionModel)? {
-        nil
+        #if !INLY_ADMIN
+        InlySIModelGate.startOnce()
+        return InlySIModelGate.companion()
+        #else
+        return nil
+        #endif
     }
 
     /// Admin routing helper. Chat stays on built-in replies.
