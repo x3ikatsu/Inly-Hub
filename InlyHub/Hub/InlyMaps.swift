@@ -15,7 +15,7 @@ import SwiftUI
 
 enum InlyMapsPrefs {
     static let optInKey = InlySettingsKey.mapsTravelTimes.rawValue
-    static let disclosure = "Route start and destination go to Apple to get travel times. Nearby place searches send only a place type, like \"park\", and your rough location. Nothing else leaves this iPhone."
+    static let disclosure = "Route start and destination go to Apple to get travel times. Nearby place searches send what you type, like \"park\", and your rough location. Nothing else leaves this iPhone."
 
     static var isOn: Bool {
         get { UserDefaults.standard.bool(forKey: optInKey) }
