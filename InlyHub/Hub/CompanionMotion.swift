@@ -9,6 +9,18 @@ import UIKit
 final class ChatPresenter {
     enum Axis { case x, y }
 
+    /// hub-si-header-fix: the old Inly SI companion chat stays hidden in public Hub until Zoey's own model is live.
+    /// Public builds compile it only with INLY_ZOEY_CHAT; Inly Admin keeps it. Every way into the chat (the Home
+    /// swipe, For You cards, the H3r After hours Talk pill, launch hooks) checks this, and `open` / `dragOpen`
+    /// refuse on their own as a backstop. The chat code itself is kept, only its entry points are gated.
+    nonisolated static var publicChatEnabled: Bool {
+        #if INLY_ADMIN || INLY_ZOEY_CHAT
+        true
+        #else
+        false
+        #endif
+    }
+
     var shift: CGFloat = 1
     var drop: CGFloat = 0
     private(set) var dragging = false
@@ -35,6 +47,7 @@ final class ChatPresenter {
     // MARK: Open from the feed (finger moves left)
 
     func dragOpen(_ dx: CGFloat, width: CGFloat) {
+        guard Self.publicChatEnabled else { return }
         dragging = true
         drop = 0
         shift = min(max(1 + dx / max(width, 1), 0), 1)
@@ -51,6 +64,7 @@ final class ChatPresenter {
     }
 
     func open(velocity: CGFloat = 0) {
+        guard Self.publicChatEnabled else { return }
         #if INLY_ADMIN
         HubHaptics.play(.companionOpen)
         #endif
@@ -206,12 +220,17 @@ struct InlyPan: UIGestureRecognizerRepresentable {
     }
 
     func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
-        let t = recognizer.translation(in: recognizer.view)
+        // hub-si-header-fix (swipe back snapping back): measure in the window, not in recognizer.view. The pan can sit on
+        // the very view it drags (the chat is moved with .offset by its own translation), so in that view's moving
+        // coordinates the finger seemed to travel about half as far and the release velocity read near zero. A
+        // swipe right therefore never crossed the 50% / 650 pt/s close threshold and sprang back.
+        let space: UIView? = recognizer.view?.window ?? recognizer.view
+        let t = recognizer.translation(in: space)
         switch recognizer.state {
         case .began, .changed:
             onChange(t)
         case .ended:
-            onEnd(t, recognizer.velocity(in: recognizer.view))
+            onEnd(t, recognizer.velocity(in: space))
         case .cancelled, .failed:
             onEnd(t, .zero)
         default:

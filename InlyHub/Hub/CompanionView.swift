@@ -66,12 +66,13 @@ struct CompanionView: View {
                         .navigationBarTitleDisplayMode(.inline)
                         .navigationBarBackButtonHidden(true)
                         .toolbar { chatToolbar }
-                        // Dark system bar. Public keeps a visible ultra-thin material so the transcript
-                        // scrolls under a blur. The sheet's gradient-over-blur stays in SheetBackdrop.
+                        // Dark system bar. hub-si-header-fix (Ry 29 Nov, "grey bar"): public used to force a visible
+                        // .ultraThinMaterial here, which over the chat's true black renders as a flat grey band. It now
+                        // uses the system bar like the rest of Hub (CompanionProfileView, Profile, Settings): clear on
+                        // black, with the system Liquid Glass scroll-edge blur once the transcript scrolls under it.
                         .toolbarColorScheme(.dark, for: .navigationBar)
                         #if !INLY_ADMIN
-                        .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
-                        .toolbarBackground(.visible, for: .navigationBar)
+                        .toolbarBackground(.automatic, for: .navigationBar)
                         #endif
                         .navigationDestination(for: CompanionRoute.self) { route in
                             switch route {
@@ -1278,7 +1279,14 @@ struct CompanionTitlePill: View {
         backend != .rules && InlySIEngineCoreState.loaded
         #endif
     }
-    private var statusColor: Color { isFull ? Color(red: 0.35, green: 0.85, blue: 0.38) : Color(red: 0.95, green: 0.72, blue: 0.28) }
+    private var statusColor: Color {
+        #if INLY_ADMIN
+        isFull ? Color(red: 0.35, green: 0.85, blue: 0.38) : Color(red: 0.95, green: 0.72, blue: 0.28)
+        #else
+        // hub-si-header-fix: no yellow or green outside the palette. The dot takes the status line's own grey.
+        HubTheme.descriptionGrey
+        #endif
+    }
 
     var body: some View {
         // pub-nav-back-header (Ry t919u/t920u): mark and text evenly spaced and centred on one line of sight;
@@ -1354,33 +1362,47 @@ enum InlyTitlePillMetrics {
     static let trailing: CGFloat = 16
 }
 
-/// The Inly mark as resolution-independent vector paths (redrawn at the screen's scale, never a scaled bitmap):
-/// the app icon's two tapered strokes crossing at the centre, in #690008 only (InlyPalette.mark in the public app).
-/// A tight soft edge in the same red stands in for the icon's faded ends at this small size.
+/// The Inly mark in the title pill. hub-si-header-fix (Ry 29 Nov, "logo"): this used to be a hand-drawn Canvas stand-in
+/// (two tapered paths plus a blur layer at 55%), which read dim and muddy at 20 pt. It is now the official logo asset.
 struct InlySIGlyph: View {
     var body: some View {
-        Canvas(rendersAsynchronously: false) { ctx, size in
-            let w = size.width, h = size.height, s = min(w, h)
-            let red = InlyPalette.mark
-            let vertical = (CGPoint(x: 0.5 * w, y: 0.03 * h), CGPoint(x: 0.5 * w, y: 0.97 * h))
-            let diagonal = (CGPoint(x: 0.06 * w, y: 0.94 * h), CGPoint(x: 0.94 * w, y: 0.06 * h))
-            let core = max(1.4, s * 0.11)
-            ctx.drawLayer { layer in
-                layer.addFilter(.blur(radius: s * 0.045))
-                layer.fill(InlyNeonMark.tapered(vertical.0, vertical.1, midWidth: core * 1.9), with: .color(red.opacity(0.55)))
-                layer.fill(InlyNeonMark.tapered(diagonal.0, diagonal.1, midWidth: core * 1.9), with: .color(red.opacity(0.55)))
-            }
-            ctx.fill(InlyNeonMark.tapered(vertical.0, vertical.1, midWidth: core), with: .color(red))
-            ctx.fill(InlyNeonMark.tapered(diagonal.0, diagonal.1, midWidth: core), with: .color(red))
-        }
-        .accessibilityHidden(true)
+        InlyBrandLogo()
+    }
+}
+
+/// The official InlyLogo asset, never redrawn, drawn in #690008, the only red. The asset's own pixels are a brighter
+/// red (rgb 255, 55, 40) with soft faded ends; as a template image it keeps exactly that shape and those faded ends,
+/// and takes #690008 as its colour. Inly Admin keeps its own logo as it is.
+struct InlyBrandLogo: View {
+    var body: some View {
+        #if INLY_ADMIN
+        InlyAppLogo()
+        #else
+        Image(InlyAppLogo.assetName)
+            .resizable()
+            .renderingMode(.template)
+            .interpolation(.high)
+            .antialiased(true)
+            .scaledToFit()
+            .foregroundStyle(InlyCrimson.brand)
+            .accessibilityHidden(true)
+        #endif
     }
 }
 
 /// Companion profile, pushed from the title pill. Content scrolls under a
 /// system bar that stays clear at the top and gains material as you scroll.
 struct CompanionProfileView: View {
-    static let showsBasicExplainer = true
+    // hub-si-header-fix (Ry 29 Nov, paragraph printed twice): in public Hub the engine line above is InlyModelCopy.line,
+    // and the Basic explainer is CompanionTitlePill.basicExplainer, which is the same InlyModelCopy.line, so the page
+    // printed it twice. Public shows it once; Inly Admin's engine line is different, so Admin keeps both.
+    static var showsBasicExplainer: Bool {
+        #if INLY_ADMIN
+        true
+        #else
+        false
+        #endif
+    }
     var session: CompanionSession
     var onHistory: () -> Void
     @Environment(\.dismiss) private var dismiss
@@ -1389,7 +1411,8 @@ struct CompanionProfileView: View {
         ScrollViewReader { proxy in
         ScrollView {
             VStack(spacing: 22) {
-                TwoStrokeLogo()
+                // hub-si-header-fix: the official asset in #690008 (InlyBrandLogo), not the brighter red glow.
+                InlyBrandLogo()
                     .frame(width: 88, height: 88)
                     .padding(.top, 28)
                 VStack(spacing: 6) {
