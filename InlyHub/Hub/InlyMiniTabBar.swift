@@ -392,6 +392,8 @@ struct SystemTabBarMirror: UIViewRepresentable {
         var onMinimized: ((Bool) -> Void)?
         private var timer: Timer?
         private var last: Bool?
+        /// The tab bar found last time. Walking the whole window tree ten times a second cost frames while scrolling.
+        private weak var bar: UITabBar?
         override func didMoveToWindow() {
             super.didMoveToWindow()
             timer?.invalidate(); timer = nil
@@ -402,7 +404,9 @@ struct SystemTabBarMirror: UIViewRepresentable {
             tick()
         }
         func tick() {
-            guard let w = window, let bar = Self.find(UITabBar.self, in: w) else { return }
+            guard let w = window else { return }
+            if bar == nil || bar?.window !== w { bar = Self.find(UITabBar.self, in: w) }
+            guard let bar else { return }
             #if DEBUG
             if hide, bar.alpha != 0 || bar.isUserInteractionEnabled { InlyMiniTabBar.navLog("probe rehide alpha=\(bar.alpha) touch=\(bar.isUserInteractionEnabled) bar=\(ObjectIdentifier(bar).hashValue)") }
             if TouchLog.on, !(w.gestureRecognizers ?? []).contains(where: { $0 is TouchLog }) { w.addGestureRecognizer(TouchLog()) }
