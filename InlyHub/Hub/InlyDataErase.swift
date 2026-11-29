@@ -83,12 +83,14 @@ nonisolated enum InlyDataErase {
     /// The promise in Privacy Policy and on the confirm button. Kept in one place so the two can't drift.
     static let promise = "Delete all my data in Settings permanently erases your chats, History, journal, profile (your name, bio, and photo), learning notes, memory notes, Future Self entries, access log, session lessons, bug reports, weekly check-ins, imported files, the app preferences and leftover flags Inly Hub stores on this iPhone, and this app's Keychain items, after you confirm. That erase on this iPhone is immediate and cannot be undone. It also deletes the encrypted iCloud copy. It does not replace that copy with an empty one. If iCloud cannot confirm the deletion, Settings says the copy is still there. Forgetting one memory is different: it stays in Recently forgotten for 30 days, and you can restore it there. After 30 days it is erased, including from the next encrypted copy. It does not delete information you saved to Apple Health. To remove or change that Health data, use the Health app."
 
-    /// UserDefaults flags that are the person's, including the walkthrough flag `inly.seenOpen`.
-    /// Debug launch flags such as `inlyOpen` are not in this list.
+    /// UserDefaults flags that are the person's, including the walkthrough flag `inly.seenOpen`
+    /// and the age pass `inly.agePassed`. Debug launch flags such as `inlyOpen` are not in this list.
+    /// `inly.ageStopped` is not here: a wipe must not clear a stop and let someone try the gate again.
     static let flagKeys: [String] = [
         "inly.seenOpen",
         "inly.seenInlySI",
         "inly.pendingStartCalm",
+        "inly.agePassed",
         "inly.profileName",
         "inly.profileBio",
         "inly.appleUserID",
@@ -181,6 +183,8 @@ nonisolated enum InlyDataErase {
                 "inly.seenOpen": "1",
                 "inly.seenInlySI": "1",
                 "inly.pendingStartCalm": "1",
+                "inly.agePassed": "1",
+                "inly.ageStopped": "1",
                 "inlyOpen": "storage",
                 "inlyChatReaction": "heart",
                 "bbsi.reduceFlashing": "1",

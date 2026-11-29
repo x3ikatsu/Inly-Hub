@@ -4,9 +4,9 @@
 
 This file records Ry's decision for `main`. It does not change any settings on GitHub.
 
-`main` requires both of these, enforced for admins too (no bypass):
+By policy, `main` requires both of these, including for admins (no bypass). GitHub does not enforce this yet.
 
 1. Passing status checks. The required check is **`Inly Hub`**, the `hub` job in [`.github/workflows/inly-hub.yml`](../.github/workflows/inly-hub.yml).
 2. **1** approving review.
 
-Ry will add a second GitHub account to approve. Merges are blocked until a second collaborator account exists.
+Ry will add a second GitHub account to approve. By policy, nothing merges until a second collaborator account exists and has approved it. GitHub does not enforce this yet.

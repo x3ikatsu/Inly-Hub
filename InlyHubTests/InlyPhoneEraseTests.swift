@@ -35,8 +35,10 @@ nonisolated final class InlyPhoneEraseTests: XCTestCase {
             InlySettingsKey.seenOpen.rawValue,
             InlySettingsKey.pendingStartCalm.rawValue,
             InlySettingsKey.chatReaction.rawValue,
+            InlySettingsKey.agePassed.rawValue,
         ]
         for key in keys { defaults.set("probe", forKey: key) }
+        defaults.set(true, forKey: InlySettingsKey.ageStopped.rawValue)
 
         let account = "inly.erase.probe"
         let service = InlyVault.service
@@ -109,6 +111,7 @@ nonisolated final class InlyPhoneEraseTests: XCTestCase {
         for key in keys {
             XCTAssertNil(defaults.object(forKey: key), "\(key) is still stored")
         }
+        XCTAssertTrue(defaults.bool(forKey: InlySettingsKey.ageStopped.rawValue))
         var out: CFTypeRef?
         let status = SecItemCopyMatching(existing as CFDictionary, &out)
         XCTAssertEqual(status, errSecItemNotFound)

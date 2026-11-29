@@ -158,6 +158,11 @@ nonisolated enum InlySettingsKey: String, CaseIterable, Sendable {
     case weeklyCheckInNow = "inlyWeeklyCheckInNow"
     case workFocus = "inlyWorkFocus"
 
-    /// Every stored key, once, in case order. Delete-all walks this list.
-    static var deleteAllKeys: [String] { allCases.map(\.rawValue) }
+    /// Left in place by delete-all. A stopped age gate stays so a wipe cannot try the gate again.
+    static let preservedOnDelete: Set<InlySettingsKey> = [.ageStopped]
+
+    /// Every stored key delete-all clears, once, in case order. `ageStopped` is not in this list.
+    static var deleteAllKeys: [String] {
+        allCases.filter { !preservedOnDelete.contains($0) }.map(\.rawValue)
+    }
 }
