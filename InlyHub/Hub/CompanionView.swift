@@ -4,7 +4,7 @@ import SwiftData
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// The private chat, laid out like the native iPhone Grok Bot app.
+/// The private Inly SI chat. Public chrome is the material pill and grey bubbles in CompanionChatChrome.
 struct CompanionView: View {
     var session: CompanionSession
     var chat: ChatPresenter
@@ -38,6 +38,9 @@ struct CompanionView: View {
     /// Inly SI's first-use page, once ever (InlySIIntroMemory).
     @State private var showFirstUse = CompanionView.firstUsePending()
     @FocusState private var focused: Bool
+    #if !INLY_ADMIN
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    #endif
     @Namespace private var mediaSpace
 
     private var messages: [ChatMessage] {
@@ -63,9 +66,13 @@ struct CompanionView: View {
                         .navigationBarTitleDisplayMode(.inline)
                         .navigationBarBackButtonHidden(true)
                         .toolbar { chatToolbar }
-                        // System bar background + the default scroll-edge effect (no opaque fill,
-                        // no custom gradient), so the bar follows Apple's soft edge as it evolves.
+                        // Dark system bar. Public keeps a visible ultra-thin material so the transcript
+                        // scrolls under a blur. The sheet's gradient-over-blur stays in SheetBackdrop.
                         .toolbarColorScheme(.dark, for: .navigationBar)
+                        #if !INLY_ADMIN
+                        .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
+                        .toolbarBackground(.visible, for: .navigationBar)
+                        #endif
                         .navigationDestination(for: CompanionRoute.self) { route in
                             switch route {
                             case .profile:
@@ -271,6 +278,11 @@ struct CompanionView: View {
                 ScrollView {
                     VStack(spacing: 0) {
                         ForEach(messages) { message in
+                            #if !INLY_ADMIN
+                            if CompanionChatStyle.showsTimestamp(previous: previousDate(of: message), current: message.date) {
+                                CompanionTimestamp(text: message.date.formatted(date: .omitted, time: .shortened))
+                            }
+                            #endif
                             row(message)
                                 .id(message.id)
                         }
@@ -291,10 +303,24 @@ struct CompanionView: View {
                 .onChange(of: messages.count) { _, _ in scrollToEnd(proxy, animated: true) }
                 .onChange(of: messages.last?.text) { _, _ in scrollToEnd(proxy, animated: false) }
                 .onChange(of: session.isReplying) { _, _ in scrollToEnd(proxy, animated: true) }
+                #if INLY_ADMIN
                 .simultaneousGesture(
                     TapGesture().onEnded { hideKeep() },
                     including: keepFor != nil ? .gesture : .none
                 )
+                #else
+                .simultaneousGesture(
+                    TapGesture().onEnded {
+                        hideKeep()
+                        if trayOpen {
+                            withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.32, dampingFraction: 0.86)) {
+                                trayOpen = false
+                            }
+                        }
+                    },
+                    including: (keepFor != nil || trayOpen) ? .gesture : .none
+                )
+                #endif
             }
             if messages.isEmpty, session.surface == .none, !session.isReplying {
                 empty.allowsHitTesting(false)
@@ -345,6 +371,7 @@ struct CompanionView: View {
     }
 
     private var thinkingRow: some View {
+        #if INLY_ADMIN
         HStack(alignment: .center, spacing: 8) {
             TwoStrokeLogo()
                 .frame(width: 16, height: 16)
@@ -355,6 +382,10 @@ struct CompanionView: View {
         }
         .padding(.top, 10)
         .accessibilityElement(children: .combine)
+        #else
+        CompanionStatusLine(text: session.media?.label ?? "Thinking", showsMark: true)
+            .padding(.top, 4)
+        #endif
     }
 
     private var empty: some View {
@@ -448,6 +479,11 @@ struct CompanionView: View {
         if message.notice, CrisisResource.isCrisisMessage(message.text) {
             return AnyView(CrisisResourceCard().padding(.vertical, 8))
         }
+        #if !INLY_ADMIN
+        if message.notice {
+            return AnyView(CompanionStatusLine(text: message.text).padding(.vertical, 2))
+        }
+        #endif
         let mine = message.role == .me
         #if INLY_ADMIN
         // Answers that shape themselves (pub-inlysi-shaped-answers): a validated spec draws Inly's own parts.
@@ -468,7 +504,11 @@ struct CompanionView: View {
                     // Source and confidence under replies that leaned on context or were unsure (pub-source-confidence).
                     .modifier(AnswerSourceFootnote(message: message, mine: mine))
                     #endif
+                    #if INLY_ADMIN
                     .frame(maxWidth: mine ? 320 : .infinity, alignment: mine ? .trailing : .leading)
+                    #else
+                    .frame(maxWidth: mine ? 320 : nil as CGFloat?, alignment: mine ? .trailing : .leading)
+                    #endif
                     .overlay(alignment: .bottom) {
                         Rectangle()
                             .fill(HubTheme.caret)
@@ -488,7 +528,11 @@ struct CompanionView: View {
                     .onTapGesture(count: 2) { showKeep(message) }
                     .onLongPressGesture(minimumDuration: HubTheme.holdDuration) { showKeep(message) }
                     .accessibilityAction(named: "Keep") { keep(message) }
+                #if INLY_ADMIN
                 if !mine { Spacer(minLength: 24) }
+                #else
+                if !mine { Spacer(minLength: CompanionChatStyle.inlyRightMargin) }
+                #endif
             }
             .padding(.vertical, 6)
         )
@@ -530,31 +574,52 @@ struct CompanionView: View {
                 .frame(maxWidth: .infinity, alignment: .trailing)
         } else {
             let parts = MoodPoem.split(message.text)
+            #if INLY_ADMIN
             VStack(alignment: .leading, spacing: 12) {
-                #if INLY_ADMIN
                 Text(parts.body.isEmpty ? " " : parts.body)
                     .font(.inly(17))
                     .lineSpacing(4)
                     .foregroundStyle(message.notice ? Color.white.opacity(0.4) : Color(red: 242 / 255, green: 242 / 255, blue: 247 / 255))
                     .multilineTextAlignment(.leading)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                #else
-                Self.answerBody(parts.body, notice: message.notice)
-                #endif
                 if let poem = parts.poem, !message.notice {
                     poemBlock(poem)
                 }
             }
             .padding(.vertical, 4)
+            #else
+            CompanionInlyBubble(reaction: reactionMark(for: message)) {
+                Self.answerBody(parts.body, notice: message.notice, hugs: true)
+                if let poem = parts.poem, !message.notice {
+                    poemBlock(poem, hug: true)
+                }
+            }
+            #endif
         }
     }
+
+    #if !INLY_ADMIN
+    private func reactionMark(for message: ChatMessage) -> String? {
+        let latest = messages.last(where: { $0.role == .inly && !$0.notice })?.id
+        return CompanionChatStyle.reactionMark(
+            isInly: message.role == .inly,
+            isNotice: message.notice,
+            isLatestInly: message.id == latest,
+            override: UserDefaults.standard.string(forKey: CompanionChatStyle.reactionKey)
+        )
+    }
+
+    private func previousDate(of message: ChatMessage) -> Date? {
+        messages.last(where: { $0.date < message.date })?.date
+    }
+    #endif
 
     #if !INLY_ADMIN
     /// Big push 271057 (RSI v2 answers): a reply can be several lines of brief work ending in "Final answer: ...". Every line
     /// keeps its own line (blank runs collapse to one gap), long lines wrap, nothing is cut, and the final-answer line is set
     /// apart and a step brighter so it reads as the answer. Plain replies render exactly as before. Text stays selectable.
     @ViewBuilder
-    static func answerBody(_ body: String, notice: Bool) -> some View {
+    static func answerBody(_ body: String, notice: Bool, hugs: Bool = false) -> some View {
         let colour = notice ? Color.white.opacity(0.4) : Color(red: 242 / 255, green: 242 / 255, blue: 247 / 255)
         let split = Self.finalAnswerSplit(body)
         VStack(alignment: .leading, spacing: 10) {
@@ -565,7 +630,8 @@ struct CompanionView: View {
                     .foregroundStyle(colour)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .layoutPriority(hugs ? 1 : 0)
+                    .frame(maxWidth: hugs ? nil as CGFloat? : .infinity, alignment: .leading)
             }
             if let final = split.final {
                 Text(final)
@@ -574,10 +640,12 @@ struct CompanionView: View {
                     .foregroundStyle(notice ? colour : .white)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .layoutPriority(hugs ? 1 : 0)
+                    .frame(maxWidth: hugs ? nil as CGFloat? : .infinity, alignment: .leading)
                     .accessibilityAddTraits(.isHeader)
             }
         }
+        .layoutPriority(hugs ? 1 : 0)
         #if INLY_ADMIN
         .textSelection(.enabled)
         #else
@@ -604,7 +672,7 @@ struct CompanionView: View {
     }
     #endif
 
-    private func poemBlock(_ poem: String) -> some View {
+    private func poemBlock(_ poem: String, hug: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Rectangle()
                 .fill(HubTheme.caret.opacity(0.7))
@@ -614,7 +682,8 @@ struct CompanionView: View {
                 .lineSpacing(6)
                 .foregroundStyle(Color.white.opacity(0.7))
                 .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .layoutPriority(hug ? 1 : 0)
+                .frame(maxWidth: hug ? nil as CGFloat? : .infinity, alignment: .leading)
         }
         .padding(.top, 4)
         .accessibilityElement(children: .combine)
@@ -694,18 +763,37 @@ struct CompanionView: View {
             }
             mediaStrip
                 .padding(.horizontal, 16)
+            #if INLY_ADMIN
             composerRow
-                // chat-float: the bar floats 17 pt above the keyboard, the home indicator, or the tray.
+                // The bar floats 17 pt above the keyboard, the home indicator, or the tray.
                 .padding(.bottom, 17)
             if trayOpen {
                 attachmentTray
                     .frame(height: trayHeight)
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
+            #else
+            CompanionPublicComposer(
+                draft: $draft,
+                focused: $focused,
+                menuOpen: $trayOpen,
+                canAttach: canAttach,
+                canSend: canSend,
+                listening: dictation.isListening,
+                cameraAvailable: CameraPicker.isAvailable,
+                onSend: send,
+                onDictate: { Task { await toggleDictation() } },
+                onCamera: { showCamera = true },
+                onPhotos: { showPicker = true },
+                onFiles: { showFiles = true },
+                onPrepareMenu: {
+                    focused = false
+                    dictation.stop()
+                }
+            )
+            #endif
         }
-        // chat-float (Ry t869u, 19 Nov 2026, iOS 26 Messages reply bar): no full-width bar behind the + and the field
-        // any more. Both are their own glass shapes and the chat shows through around them. Before this the bar sat
-        // 5-6 pt above the keyboard on a full-width glass sheet (rigorous run: under Ry's 10 pt minimum).
+        // Admin keeps separate glass shapes and the attachment tray. Public uses one material pill.
         .padding(.top, 8)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("chat.composerBar")
@@ -754,10 +842,11 @@ struct CompanionView: View {
         .hubGlass(.regular, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
-    /// chat-float: the + tray takes the keyboard's place exactly (keyboard height above the home-indicator inset), so
+    #if INLY_ADMIN
+    /// The + tray takes the keyboard's place exactly (keyboard height above the home-indicator inset), so
     /// opening it from the keyboard swaps one for the other and the bar does not move. The old tray used the LIVE
     /// keyboard height (keyboard still up while the tray grew), so the bar jumped to the top over an empty panel
-    /// (Spot the Bugs) before settling.
+    /// before settling.
     private var trayHeight: CGFloat {
         let bottomInset = (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.keyWindow?.safeAreaInsets.bottom ?? 34
         return max(lastKeyboardHeight - bottomInset, 246)
@@ -914,6 +1003,7 @@ struct CompanionView: View {
         }
         HubHaptics.select()
     }
+    #endif
 
     private var canAttach: Bool {
         !session.isReplying && session.media == nil
@@ -1174,40 +1264,20 @@ struct CompanionTitlePill: View {
     var onTap: (() -> Void)? = nil
     @State private var showActivity = false
 
-    /// Plain, honest explanation behind the "Basic" label (pub-nav-back-header, Ry t921u). The fuller Inly SI is
-    /// Inly's own on-device model, never Apple's; Basic is only the fallback when that model can't run right now.
-    static var basicExplainer: String {
-        InlyModelCopy.line + " " + basicReason
-            + " Basic has no language model: it handles times, dates, leave-by times, conversions and check-ins. Nothing you say leaves this iPhone."
-    }
+    /// Explanation behind the Basic label. Built-in replies, on this iPhone.
+    static var basicExplainer: String { InlyModelCopy.line }
 
-    /// Why the model isn't answering right now, from the same checks the engine uses (InlySIEngine.canRun).
-    static var basicReason: String {
-        #if targetEnvironment(simulator)
-        return "The Simulator can't run the model, so it's off here."
+    /// Same fact as the explainer. Nothing here is waiting on a model.
+    static var basicReason: String { "Inly SI uses its built-in replies." }
+
+    /// Basic is the public reply path. Admin still distinguishes its own engines.
+    private var isFull: Bool {
+        #if INLY_ADMIN
+        backend != .rules
         #else
-        if ProcessInfo.processInfo.isLowPowerModeEnabled {
-            return "Low Power Mode is on, so the model is paused. It comes back when Low Power Mode is off."
-        }
-        if let why = InlySIEngine.activeReason {
-            if why.contains("memory") {
-                return "This iPhone ran low on memory, so the model paused for a moment. It comes back by itself when there's room again."
-            }
-            return "The model couldn't start this time. Reopening Inly Hub tries again."
-        }
-        if !InlySIEngine.isBundled {
-            return "The model isn't in this copy of Inly Hub."
-        }
-        return "There isn't enough free memory to start the model right now. Closing other apps, including picture-in-picture video, or reopening Inly Hub brings it back."
+        backend != .rules && InlySIEngineCoreState.loaded
         #endif
     }
-
-    /// The real model is answering (public: Granite on device). Basic is the fallback.
-    #if INLY_ADMIN
-    private var isFull: Bool { backend != .rules }
-    #else
-    private var isFull: Bool { true }   // 271059: one On-device mode; the fallback never shows as its own state
-    #endif
     private var statusColor: Color { isFull ? Color(red: 0.35, green: 0.85, blue: 0.38) : Color(red: 0.95, green: 0.72, blue: 0.28) }
 
     var body: some View {
@@ -1310,11 +1380,7 @@ struct InlySIGlyph: View {
 /// Companion profile, pushed from the title pill. Content scrolls under a
 /// system bar that stays clear at the top and gains material as you scroll.
 struct CompanionProfileView: View {
-    #if INLY_ADMIN
     static let showsBasicExplainer = true
-    #else
-    static let showsBasicExplainer = false   // 271059: no separate Basic mode to explain in the public app
-    #endif
     var session: CompanionSession
     var onHistory: () -> Void
     @Environment(\.dismiss) private var dismiss
@@ -1337,7 +1403,6 @@ struct CompanionProfileView: View {
                         .font(.inly(14, weight: .medium))
                         .foregroundStyle(HubTheme.descriptionGrey)
                     #else
-                    // 271059: one mode. Same line whichever engine answers this turn.
                     Text(InlyModelCopy.line)
                         .font(.inly(14, weight: .medium))
                         .foregroundStyle(HubTheme.descriptionGrey)

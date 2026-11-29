@@ -5,9 +5,7 @@
 //   1. Basic rules (deterministic, every engine): leave slider (Apple Maps time when opted in,
 //      else the person's own minutes, else their usual trip), sleep -> breath, lists, dial,
 //      plan timeline, choice pills, and fuzzy nudges to the last shape.
-//   2. Language model, only for choices / lists / comparisons / plans the rules didn't catch,
-//      and never after the "I'm unsure" gate asked a clarifying question:
-//      Apple Intelligence (guided generation) -> bundled Inly SI model (JSON, validated).
+//   2. Nothing further. This build does not call another model.
 //   3. Nothing valid -> plain text stays exactly as it was.
 // Everything runs on this iPhone. The only network use is the existing opt-in Apple Maps travel time.
 
@@ -16,7 +14,6 @@
 #endif
 
 import Foundation
-import FoundationModels
 import Observation
 import SwiftUI
 
@@ -132,21 +129,9 @@ final class ShapedAnswerEngine {
         }
         if let leave = await leaveSpec(user) { return leave }
         if let basic = ShapedRules.basic(user) { return basic }
-        guard ShapedRules.modelShapeable(user), !gateAsked(reply: reply, user: user) else { return nil }
-        if case .available = SystemLanguageModel.default.availability {
-            return await ShapedAppleShaper.shape(user: user, reply: reply)
-        }
-        #if canImport(MLX)
-        if InlySIEngineCoreState.loaded {
-            return await ShapedMLXShaper.shape(user: user, reply: reply)
-        }
-        #endif
+        _ = reply
+        _ = calmAsked
         return nil
-    }
-
-    /// The "I'm unsure" gate asked a question instead of answering: no confident control on top of it.
-    private func gateAsked(reply: String, user: String) -> Bool {
-        reply == InlySIUnsureGate.hedge(for: user) || reply.hasPrefix("I'm not sure")
     }
 
     /// Leave slider with the real travel time: Apple Maps (opt-in) beats the typed minutes, which beat the usual trip.
@@ -171,107 +156,3 @@ final class ShapedAnswerEngine {
         return nil
     }
 }
-
-// MARK: - Apple Intelligence (guided generation: the output can only be these fields)
-
-@Generable
-nonisolated enum ShapedGenKind {
-    case choices, checklist, compare, timeline, none
-}
-
-@Generable
-nonisolated enum ShapedGenSure {
-    case high, medium, low
-}
-
-@Generable
-nonisolated struct ShapedGenCard {
-    @Guide(description: "Short title, under 30 characters")
-    var title: String
-    @Guide(description: "One to three short points, each under 50 characters", .maximumCount(3))
-    var points: [String]
-}
-
-@Generable
-nonisolated struct ShapedGenStep {
-    @Guide(description: "Minutes after midnight, only if the person gave this time", .range(0...1439))
-    var minutes: Int
-    @Guide(description: "What happens, under 40 characters")
-    var label: String
-}
-
-@Generable
-nonisolated struct ShapedGen {
-    @Guide(description: "choices = the person is picking between options they named; checklist = they want a list; compare = they asked to compare two or three things; timeline = they gave a plan with times; none = words are better")
-    var kind: ShapedGenKind
-    @Guide(description: "One short plain sentence, under 100 characters. No advice about health, no tips lists.")
-    var line: String
-    @Guide(description: "For choices: two to four short options from the person's own words", .maximumCount(4))
-    var options: [String]
-    @Guide(description: "For checklist: up to eight short items", .maximumCount(8))
-    var items: [String]
-    @Guide(description: "For compare: two or three cards", .maximumCount(3))
-    var cards: [ShapedGenCard]
-    @Guide(description: "For timeline: the person's own times in order", .maximumCount(8))
-    var steps: [ShapedGenStep]
-    @Guide(description: "How sure you are that this shape fits the question")
-    var sure: ShapedGenSure
-}
-
-@MainActor
-enum ShapedAppleShaper {
-    static let instructions = """
-    You choose a small interface part for a private on-device companion's answer. Only use what the person said and the reply. \
-    Never invent facts about the person. Never give medical advice. If plain words are better, choose none.
-    """
-
-    static func shape(user: String, reply: String) async -> ShapedSpec? {
-        let prompt = "Person: \(user.prefix(400))\nReply: \(reply.prefix(600))\nPick the part."
-        let work = Task { () -> ShapedGen? in
-            let session = LanguageModelSession(instructions: instructions)
-            return try? await session.respond(to: prompt, generating: ShapedGen.self,
-                                              options: GenerationOptions(temperature: 0.2, maximumResponseTokens: 260)).content
-        }
-        let timeout = Task { try? await Task.sleep(for: .seconds(8)); work.cancel() }
-        defer { timeout.cancel() }
-        guard let g = await work.value else { return nil }
-        let sure: ShapedSure = g.sure == .high ? .high : g.sure == .medium ? .medium : .low
-        let source = ShapedSource(from: .model, sure: sure, note: "Apple Intelligence, on this iPhone")
-        var spec: ShapedSpec
-        switch g.kind {
-        case .none: return nil
-        case .choices: spec = ShapedSpec(kind: .choices, line: g.line, source: source, options: g.options)
-        case .checklist: spec = ShapedSpec(kind: .checklist, line: g.line, source: source, items: g.items)
-        case .compare: spec = ShapedSpec(kind: .compare, line: g.line, source: source, cards: g.cards.map { ShapedCard(title: $0.title, points: $0.points) })
-        case .timeline: spec = ShapedSpec(kind: .timeline, line: g.line, source: source, steps: g.steps.map { ShapedStep(at: $0.minutes, label: $0.label) })
-        }
-        spec.v = 1
-        return ShapedValidator.validate(spec, userText: user, fromModel: true, calmAsked: false)
-    }
-}
-
-// MARK: - Bundled Inly SI model (IBM Granite 4.0 Micro, MLX): JSON, then validated. Only if already loaded.
-// Public line: IBM Granite 4.0 Micro, fine-tuned by Inly, running entirely on this iPhone, with a rule-based Basic fallback.
-
-#if canImport(MLX)
-@MainActor
-enum ShapedMLXShaper {
-    static let system = """
-    You turn a companion's reply into one small interface part. Output only one JSON object, nothing else. \
-    Schema: {"v":1,"kind":"choices|checklist|compare|timeline|text","line":"short sentence","source":{"from":"model","sure":"high|medium|low"},\
-    "options":["..."],"items":["..."],"cards":[{"title":"...","points":["..."]}],"steps":[{"at":minutesAfterMidnight,"label":"..."}]}. \
-    Use only the person's words and the reply. No medical advice. If unsure, use "sure":"low".
-    """
-
-    static func shape(user: String, reply: String) async -> ShapedSpec? {
-        let message = "Person: \(user.prefix(300))\nReply: \(reply.prefix(400))"
-        let work = Task { () -> String? in
-            await InlySIEngineCore.shared.generate(system: system, turns: [], message: message, maxTokens: 220, temperature: 0.2, topP: 0.9) { _ in }?.text
-        }
-        let timeout = Task { try? await Task.sleep(for: .seconds(10)); work.cancel() }
-        defer { timeout.cancel() }
-        guard let text = await work.value else { return nil }
-        return ShapedValidator.decodeModel(text, userText: user)
-    }
-}
-#endif

@@ -46,11 +46,7 @@ final class InlyDoctorStore {
     }
 
     private func readEngineLoad() async {
-        #if !targetEnvironment(simulator)
-        let ms = await InlySIEngineCore.shared.loadMs
-        let err = await InlySIEngineCore.shared.loadError
-        engineLoad = (ms > 0 ? ms : nil, err)
-        #endif
+        engineLoad = (nil, "no on-device model")
     }
 
     private func finishRefresh() {

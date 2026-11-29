@@ -156,7 +156,7 @@ struct InlyMiniTabBar: View {
         .animation(.easeOut(duration: 0.15), value: active)
         .padding(.vertical, Self.touchExtra)
         .contentShape(Rectangle())
-        .gesture(touch)
+        .highPriorityGesture(touch)
         .padding(.vertical, -Self.touchExtra)
         .onDisappear { Self.navLog("bar disappear"); holdTask?.cancel() }
         .onAppear { Self.navLog("bar appear pressStart=\(pressStart != nil) holdFired=\(holdFired)") }
@@ -170,12 +170,12 @@ struct InlyMiniTabBar: View {
             Group {
                 switch t {
                 case .home: Image(systemName: "house.fill").font(.system(size: NavGlass.symbolSize, weight: .medium))
-                // The tab assets at their own size, the way the system bar draws a Tab's image.
-                case .luv: Image("LuvTab").renderingMode(.template)
-                case .her: Image("HerTab").renderingMode(.template)
+                case .luv: Image("LuvTab").renderingMode(.template).resizable().scaledToFit()
+                case .her: Image("HerTab").renderingMode(.template).resizable().scaledToFit()
                 }
             }
-            .frame(height: NavGlass.iconHeight)
+            .frame(width: NavGlass.iconHeight, height: NavGlass.iconHeight)
+            .clipped()
             .overlay(alignment: .topTrailing) {
                 if t == .home, model.badge {
                     Circle().fill(Self.red).frame(width: 7, height: 7).offset(x: 3, y: -2)

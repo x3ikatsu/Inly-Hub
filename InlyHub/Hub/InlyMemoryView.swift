@@ -27,7 +27,7 @@ struct InlyMemoryView: View {
     var embedded: Bool = false
     var onClose: () -> Void
     @Environment(\.modelContext) private var context
-    @Query(sort: \CompanionNote.lastSeenAt, order: .reverse) private var learned: [CompanionNote]
+    @Query(filter: #Predicate<CompanionNote> { $0.forgottenAt == nil }, sort: \CompanionNote.lastSeenAt, order: .reverse) private var learned: [CompanionNote]
     @State private var saved: [MemoryNote] = []
     @State private var editing: MemoryNote?
     @State private var draft = ""

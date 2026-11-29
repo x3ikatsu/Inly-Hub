@@ -1,0 +1,5 @@
+model_id: inly-scratch-toy
+kind: TEST VECTOR ONLY - random weights, not a trained model
+generator: scratch-ref/ref_model.py make-vectors (numpy seed 20261127)
+training_data: none
+external_weights: none

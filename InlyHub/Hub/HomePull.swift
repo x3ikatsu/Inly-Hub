@@ -36,10 +36,12 @@ final class HomePull {
     static let threshold: CGFloat = 72
     /// Pulling back above this (after arming) cancels, so a hesitant pull doesn't refresh.
     static let cancelBelow: CGFloat = 60
-    /// refresh-calm: one full 1.6 s breath of the line at least.
-    static let minRefresh: Duration = .milliseconds(1600)
-    /// refresh-weight: the heavy settle (HomeMarkView.settle) takes about 0.9 s to land.
-    static let endDuration: Double = 0.9
+    /// Flat hold. 0.90 s is long enough to read as a refresh. The mark's breath cycle is
+    /// 1.6 s; this hold is the start of that breath, not a full cycle. With the spring-back
+    /// below, the whole gesture is about 1.5 s.
+    static let minRefresh: Duration = .milliseconds(900)
+    /// Fold back into the crossed logo. 0.55 s plus the 40 ms pad in `fire` is the 0.59 s spring-back.
+    static let endDuration: Double = 0.55
 
     private var dragging = false
     private var task: Task<Void, Never>?
@@ -257,14 +259,14 @@ final class HomePullHaptics {
     func fire() {
         played.append("fire"); guard !off else { return }
         #if canImport(UIKit)
-        medium.impactOccurred(); light.prepare()
+        medium.impactOccurred(); soft.prepare()
         #endif
     }
     func done() {
         played.append("done"); guard !off else { return }
         #if canImport(UIKit)
-        // refresh-weight (Ry t881u "it needs weight"): a light, soft landing tap when the mark settles.
-        light.impactOccurred(intensity: 0.55)
+        // A quiet landing tap once the line is back in the cross. Soft, not another firm tick.
+        soft.impactOccurred(intensity: 0.5)
         #endif
     }
 }

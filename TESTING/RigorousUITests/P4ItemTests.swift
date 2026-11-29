@@ -151,7 +151,7 @@ final class Item_pub_screen_search: AdminItemCase {
         // text is typed, which broke every later step (updated 18 Nov 2026).
         let byId = any("chat.composer")
         if byId.waitForExistence(timeout: 5) { return byId }
-        let byPlaceholder = app.descendants(matching: .any).matching(NSPredicate(format: "placeholderValue == %@", "Ask Inly SI")).firstMatch
+        let byPlaceholder = app.descendants(matching: .any).matching(NSPredicate(format: "placeholderValue == %@ OR placeholderValue == %@", "Message Inly SI", "Ask Inly SI")).firstMatch
         if byPlaceholder.exists { return byPlaceholder }
         let tv = app.textViews.firstMatch
         return tv.exists ? tv : app.textFields.firstMatch

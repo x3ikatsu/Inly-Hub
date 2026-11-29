@@ -122,7 +122,7 @@ struct ThreeBrainsView: View {
     }
 
     private var footer: some View {
-        quiet("One model in memory. Both brains borrow the same on-device IBM Granite 4.0 Micro as Inly SI with different instructions, and Brain B's hard lines are fixed rules no model can argue past. Crisis help is never held. Nothing leaves this iPhone.")
+        quiet("No on-device model. Both brains run their rules only. Crisis help is never held. Nothing leaves this iPhone.")
     }
 
     // MARK: actions

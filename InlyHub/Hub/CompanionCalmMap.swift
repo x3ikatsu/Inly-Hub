@@ -109,7 +109,7 @@ nonisolated enum CompanionCalmMap {
         raw.lowercased().replacingOccurrences(of: "’", with: "'").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// Rules, used in Basic mode and as the floor when Apple Intelligence is on.
+    /// Rules that decide a calm-map ask.
     static func ask(_ raw: String, crisis: Bool = false) -> CalmMapAsk? {
         let t = prep(raw)
         guard !t.isEmpty, t.count < 300 else { return nil }

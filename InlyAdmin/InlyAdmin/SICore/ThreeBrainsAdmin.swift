@@ -1,9 +1,8 @@
 // Inly, LUV, H3r, BLOODBOOK and this app were founded, created and are solely owned by Rylan O'Neal Smith (Ry).
 // Inly Admin only. Wires InlySICore's three brains (Ry, 18 Nov 2026) into Inly Admin's Inly SI:
 // Inly SI drafts, Core's Brain A (helpful, true, on your side) and Brain B (hard lines) both have to approve, or the
-// "I'm unsure" gate answer goes out instead. No extra model: on a phone the brains borrow the same bundled
-// IBM Granite 4.0 Micro that Inly SI already has in memory; in the Simulator (no Metal for MLX) they run their rules only.
-// Public line: IBM Granite 4.0 Micro, fine-tuned by Inly, running entirely on this iPhone, with a rule-based Basic fallback.
+// "I'm unsure" gate answer goes out instead. No on-device model ships. No Inly fine-tune ships.
+// The older on-device model was retired. Both brains run their rules.
 // The public app doesn't link this. Nothing leaves this iPhone.
 
 #if !INLY_ADMIN
@@ -28,37 +27,14 @@ final class ThreeBrainsStore {
     }
 }
 
-#if canImport(MLX) && !targetEnvironment(simulator)
-/// The one bundled model, borrowed for a short verdict. Same weights and memory as Inly SI's answers.
-nonisolated struct InlySIBrainModel: ThreeBrainsModel {
-    func complete(system: String, user: String, maxTokens: Int) async -> String? {
-        let r = await InlySIEngineCore.shared.generate(system: system, turns: [], message: user, maxTokens: maxTokens,
-                                                       temperature: 0.2, topP: 0.9) { _ in }
-        return r?.text
-    }
-}
-#endif
-
 @MainActor
 enum AdminThreeBrains {
     static let racismSource = "racism rule (Ry's fixed line)"
 
-    /// The model both brains borrow, only when it's already loaded (never loads a second copy).
-    static var model: (any ThreeBrainsModel)? {
-        #if canImport(MLX) && !targetEnvironment(simulator)
-        if InlySIEngineCoreState.loaded { return InlySIBrainModel() }
-        #endif
-        return nil
-    }
+    /// No on-device model ships, so both brains run their rules.
+    static var model: (any ThreeBrainsModel)? { nil }
 
-    static var engineNote: String {
-        #if targetEnvironment(simulator)
-        return "Simulator: MLX needs the iPhone's GPU, so Inly SI drafts with Basic and both brains run their rules only."
-        #else
-        if InlySIEngineCoreState.loaded { return "Both brains borrow IBM Granite 4.0 Micro, already in memory for Inly SI, plus the rules. No extra model." }
-        return "Model not loaded yet, so both brains run their rules only. Ask Inly SI something to load it."
-        #endif
-    }
+    static var engineNote: String { "No on-device model. Both brains run their rules only." }
 
     /// Inly's own reply screens, run as part of Brain B. Ry's fixed racism line is exempt from them.
     static func hostHardLine(draft: String, source: String) -> String? {
@@ -70,8 +46,7 @@ enum AdminThreeBrains {
         return nil
     }
 
-    /// The existing "I'm unsure" gate answer: Basic's own deterministic answer when it has one (times, money math),
-    /// otherwise one short clarifying question. Same fallback InlySIMLXCompanion uses.
+    /// Built-in answer when one exists (times, money math), otherwise one short clarifying question.
     static func unsureAnswer(for prompt: String) -> String {
         CompanionPractical.answer(prompt) ?? InlySIUnsureGate.hedge(for: prompt)
     }
@@ -112,17 +87,6 @@ enum AdminThreeBrains {
     private static func makeDraft(prompt: String, override: String?, safety: InlySIUnsureGate.Route?) async -> (String, String) {
         if let o = override?.trimmingCharacters(in: .whitespacesAndNewlines), !o.isEmpty { return (o, "your test draft") }
         if case .racism(let line)? = safety { return (line, racismSource) }
-        #if canImport(MLX) && !targetEnvironment(simulator)
-        if InlySIEngineCoreState.loaded || InlySIEngine.canRun {
-            if !InlySIEngineCoreState.loaded {
-                if await InlySIEngineCore.shared.load() { InlySIEngineCoreState.loaded = true }
-            }
-            if InlySIEngineCoreState.loaded,
-               let g = await InlySIEngineCore.shared.generate(system: InlySIPersona.mlx, turns: [], message: prompt, onText: { _ in }) {
-                return (g.text, "Inly SI · IBM Granite 4.0 Micro")
-            }
-        }
-        #endif
         if let p = CompanionPractical.answer(prompt) { return (p, "Inly SI · Basic practical math") }
         var last = ""
         do {
@@ -171,7 +135,7 @@ final class ThreeBrainsCompanion: CompanionModel {
                 } catch { continuation.finish(throwing: error); return }
                 let source: String
                 if case .racism? = safety { source = AdminThreeBrains.racismSource }
-                else { source = inner.backend == .mlx ? "Inly SI · IBM Granite 4.0 Micro" : "Inly SI" }
+                else { source = "Inly SI" }
                 let run = await AdminThreeBrains.review(prompt: message, draft: draft, source: source,
                                                         draftMs: Date().timeIntervalSince(t0) * 1000)
                 continuation.yield(run.shown)

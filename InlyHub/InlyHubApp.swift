@@ -39,7 +39,7 @@ struct InlyHubApp: App {
         #if INLY_ADMIN
         AdminProactiveRuntime.install()
         FocusOnMeSession.shared.install()
-        // Big push (19 Nov): on-device Granite bench, only when launched with INLY_DEVICE_BENCH=1 / -inlyDeviceBench.
+        // Admin bench, only when launched with INLY_DEVICE_BENCH=1 / -inlyDeviceBench.
         Task { @MainActor in AdminDeviceBench.startIfRequested() }
         Task { @MainActor in InlyAdaptiveRed.install() }
         #endif
@@ -47,54 +47,72 @@ struct InlyHubApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ZStack {
-                if lock.everUnlocked {
-                    if entered {
-                        HubRootView()
-                    } else {
-                        LaunchView {
-                            NotificationCenter.default.post(name: HubLaunch.didEnter, object: nil)
-                            entered = true
-                        }
-                    }
-                }
-                if !lock.unlocked {
-                    LockGate(lock: lock)
-                        .transition(.opacity)
-                }
+            #if DEBUG && !INLY_ADMIN
+            // Film and stills: `-InlyDemoSuggest`, `-InlyDemoSuggest hold`, `-InlyDemoSuggest dismiss`.
+            if InlySuggestDemoLaunch.mode != .off {
+                InlySuggestDemoView(mode: InlySuggestDemoLaunch.mode)
+                    .preferredColorScheme(.dark)
+            } else {
+                hubWindow
             }
-            .animation(.easeOut(duration: 0.25), value: lock.unlocked)
-            .preferredColorScheme(.dark)
-            #if !INLY_ADMIN
-            .inlyPrivacyCurtain(enabled: lock.unlocked)
-            #endif
-            .onChange(of: scenePhase, initial: true) { _, phase in
-                lock.scenePhaseChanged(phase)
-                #if !INLY_ADMIN
-                InlyComsecRuntime.sceneChanged(phase)
-                if phase == .background {
-                    InlyVault.dropCachedKey()
-                    Task { @MainActor in
-                        await InlyHubBackup.backupNow(in: InlyStore.container.mainContext)
-                    }
-                } else if phase == .active {
-                    Task { @MainActor in
-                        let context = InlyStore.container.mainContext
-                        InlyForgottenPurge.run(in: context)
-                        await InlyHubBackup.restoreIfNeeded(in: context)
-                    }
-                }
-                #endif
-                #if INLY_ADMIN
-                // Heavy-run Live Activity: any foreground is a chance to start or renew it (HeavyRunKeeper).
-                if phase == .active { TestRunLiveController.shared.kick() }
-                #endif
-            }
-            #if DEBUG
-            .modifier(DebugDynamicType())
+            #else
+            hubWindow
             #endif
         }
         .modelContainer(InlyStore.container)
+    }
+
+    /// The real hub. The suggest demo replaces this whole window in DEBUG so the lock gate cannot cover a screenshot.
+    @ViewBuilder
+    private var hubWindow: some View {
+        ZStack {
+            if lock.everUnlocked {
+                if entered {
+                    HubRootView()
+                } else {
+                    LaunchView {
+                        NotificationCenter.default.post(name: HubLaunch.didEnter, object: nil)
+                        entered = true
+                    }
+                }
+            }
+            if !lock.unlocked {
+                LockGate(lock: lock)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.25), value: lock.unlocked)
+        .preferredColorScheme(.dark)
+        #if !INLY_ADMIN
+        .inlyPrivacyCurtain(enabled: lock.unlocked)
+        .modifier(InlyBackupSheets(allowed: lock.unlocked))
+        #endif
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            lock.scenePhaseChanged(phase)
+            #if !INLY_ADMIN
+            InlyComsecRuntime.sceneChanged(phase)
+            if phase == .background {
+                InlyVault.dropCachedKey()
+                Task { @MainActor in
+                    await InlyHubBackup.backupNow(in: InlyStore.container.mainContext)
+                }
+            } else if phase == .active {
+                Task { @MainActor in
+                    let context = InlyStore.container.mainContext
+                    InlyForgottenPurge.run(in: context)
+                    await InlyHubBackup.restoreIfNeeded(in: context)
+                    InlyBackupUI.shared.refresh()
+                }
+            }
+            #endif
+            #if INLY_ADMIN
+            // Heavy-run Live Activity: any foreground is a chance to start or renew it (HeavyRunKeeper).
+            if phase == .active { TestRunLiveController.shared.kick() }
+            #endif
+        }
+        #if DEBUG
+        .modifier(DebugDynamicType())
+        #endif
     }
 
     /// The hub (feed) only appears after LaunchView finishes — never on the first frame.

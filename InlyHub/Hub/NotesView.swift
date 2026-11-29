@@ -8,7 +8,7 @@ struct NotesView: View {
     var onClose: () -> Void
 
     @Environment(\.modelContext) private var context
-    @Query(sort: \CompanionNote.lastSeenAt, order: .reverse) private var notes: [CompanionNote]
+    @Query(filter: #Predicate<CompanionNote> { $0.forgottenAt == nil }, sort: \CompanionNote.lastSeenAt, order: .reverse) private var notes: [CompanionNote]
     @State private var learning = !NoteKeeper.isPaused
     @State private var confirmClear = false
 

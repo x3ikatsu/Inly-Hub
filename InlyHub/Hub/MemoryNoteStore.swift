@@ -30,7 +30,11 @@ final class MemoryNote {
 
 enum MemoryNoteStore {
     static func all(in context: ModelContext) -> [MemoryNote] {
-        fetched(in: context).filter { $0.forgottenAt == nil }
+        let active = FetchDescriptor<MemoryNote>(
+            predicate: #Predicate { $0.forgottenAt == nil },
+            sortBy: [SortDescriptor(\.lastConfirmedAt, order: .reverse)]
+        )
+        return (try? context.fetch(active)) ?? []
     }
 
     static func forgotten(in context: ModelContext, now: Date = .now) -> [MemoryNote] {

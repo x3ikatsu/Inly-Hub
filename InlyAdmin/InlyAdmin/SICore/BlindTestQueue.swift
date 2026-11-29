@@ -29,7 +29,7 @@ nonisolated struct BlindTestCase: Codable, Identifiable, Equatable, Sendable {
     var prompt: String
     /// The model's own draft (empty when no model ran).
     var modelDraft: String
-    /// Which model / path drafted, e.g. "Inly SI · Granite 4.0 H Micro" or "Inly SI · Basic practical math".
+    /// Which path drafted, for example built-in replies or a typed test draft.
     var model: String
     /// "sent", "heldUnsure" or "crisisPassThrough".
     var outcome: String
@@ -82,11 +82,10 @@ nonisolated final class BlindTestQueue: @unchecked Sendable {
     /// What Inly SI gets: the typed prompt, verbatim.
     static func modelInput(typed: String) -> String { typed }
 
-    /// Draft sources that are a language model, not a solver or rule.
+    /// This build has no language-model drafts.
     static func isModelSource(_ s: String) -> Bool {
-        let l = s.lowercased()
-        if l.contains("basic") || l.contains("test draft") || l.contains("crisis") || l.contains("rule") { return false }
-        return l.contains("granite") || l.contains("qwen") || l.contains("mlx")
+        _ = s
+        return false
     }
 
     /// Where the shown answer came from: the model's draft, or a fallback.

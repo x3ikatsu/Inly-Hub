@@ -7,8 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		C40000000000000000000004 /* MLX in Frameworks */ = {isa = PBXBuildFile; productRef = C40000000000000000000002 /* MLX */; };
-		C40000000000000000000005 /* MLXNN in Frameworks */ = {isa = PBXBuildFile; productRef = C40000000000000000000003 /* MLXNN */; };
 		C50000000000000000000004 /* InlySICore in Frameworks */ = {isa = PBXBuildFile; productRef = C50000000000000000000002 /* InlySICore */; };
 		B2000000000000000000002C /* InlyAdminWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B20000000000000000000022 /* InlyAdminWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
@@ -50,7 +48,6 @@
 				InlyHub-DeviceTest.entitlements,
 				InlyHub.entitlements,
 				PrivacyInfo.xcprivacy,
-				OnDeviceModel/InlySIModel.bundle,
 				Daily/DailyViews.swift,
 				Hub/CompanionView.swift,
 				Hub/FutureSelfView.swift,
@@ -114,8 +111,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				C40000000000000000000004 /* MLX in Frameworks */,
-				C40000000000000000000005 /* MLXNN in Frameworks */,
 				C50000000000000000000004 /* InlySICore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -175,8 +170,6 @@
 			);
 			name = InlyAdmin;
 			packageProductDependencies = (
-				C40000000000000000000002 /* MLX */,
-				C40000000000000000000003 /* MLXNN */,
 				C50000000000000000000002 /* InlySICore */,
 			);
 			productName = InlyAdmin;
@@ -234,7 +227,6 @@
 			mainGroup = A10000000000000000000002;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				C40000000000000000000001 /* XCRemoteSwiftPackageReference "mlx-swift" */,
 				C50000000000000000000001 /* XCLocalSwiftPackageReference "../InlySICore" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -285,7 +277,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/bash;
-			shellScript = "set -euo pipefail\n# Inly Admin only: the admin app takes the public Info.plist as is, then adds what the admin pipeline needs.\nPL=\"${TARGET_BUILD_DIR}/${INFOPLIST_PATH}\"\n/usr/libexec/PlistBuddy -c \"Delete :NSBonjourServices\" \"$PL\" 2>/dev/null || true\n/usr/libexec/PlistBuddy -c \"Add :NSBonjourServices array\" -c \"Add :NSBonjourServices:0 string _inlyadmin._tcp\" -c \"Add :NSBonjourServices:1 string _inlysync._tcp\" \"$PL\"\n# Never distributable: drop the App Store export-compliance key.\n/usr/libexec/PlistBuddy -c \"Delete :ITSAppUsesNonExemptEncryption\" \"$PL\" 2>/dev/null || true\n# Nightly on-device memory tidy (BGProcessingTask). Admin only; the public Info.plist is not edited.\n/usr/libexec/PlistBuddy -c \"Delete :UIBackgroundModes\" \"$PL\" 2>/dev/null || true\n/usr/libexec/PlistBuddy -c \"Add :UIBackgroundModes array\" -c \"Add :UIBackgroundModes:0 string processing\" -c \"Add :UIBackgroundModes:1 string fetch\" \"$PL\"\n/usr/libexec/PlistBuddy -c \"Delete :BGTaskSchedulerPermittedIdentifiers\" \"$PL\" 2>/dev/null || true\n/usr/libexec/PlistBuddy -c \"Add :BGTaskSchedulerPermittedIdentifiers array\" -c \"Add :BGTaskSchedulerPermittedIdentifiers:0 string com.inly.admin.memoryTidy\" -c \"Add :BGTaskSchedulerPermittedIdentifiers:1 string com.inly.admin.heavyRunRenew\" \"$PL\"\n# Heavy-run Live Activity: frequent updates while a heavy run is going (NSSupportsLiveActivities is already in the shared plist).\n/usr/libexec/PlistBuddy -c \"Delete :NSSupportsLiveActivitiesFrequentUpdates\" \"$PL\" 2>/dev/null || true\n/usr/libexec/PlistBuddy -c \"Add :NSSupportsLiveActivitiesFrequentUpdates bool true\" \"$PL\"\n# Live picture and living worlds (pub-inlysi-live-picture, pub-her-living-worlds). Admin only; the public Info.plist is not edited.\n/usr/libexec/PlistBuddy -c \"Set :NSLocationWhenInUseUsageDescription Only for what you turn on, like Apple Maps travel times, places and weather on the Live picture, or home or out in Bloodbook and RR. Inly uses your location while you are using the app. For weather, a rough location (about 1 km) goes to Apple WeatherKit. For travel times, the route start and destination go to Apple. Your location is never saved or used for ads.\" \"$PL\"\n/usr/libexec/PlistBuddy -c \"Set :NSCalendarsFullAccessUsageDescription Only if you turn on Calendar for For you or the Live picture, Inly reads events on this iPhone to suggest cards and to count how full your day is. Event names and times stay on this iPhone and are never sent away.\" \"$PL\"\ntouch \"${DERIVED_FILE_DIR}/inly-admin-plist.stamp\"\n";
+			shellScript = "set -euo pipefail\n# Inly Admin only: the admin app takes the public Info.plist as is, then adds what the admin pipeline needs.\nPL=\"${TARGET_BUILD_DIR}/${INFOPLIST_PATH}\"\n/usr/libexec/PlistBuddy -c \"Delete :NSBonjourServices\" \"$PL\" 2>/dev/null || true\n/usr/libexec/PlistBuddy -c \"Add :NSBonjourServices array\" -c \"Add :NSBonjourServices:0 string _inlyadmin._tcp\" -c \"Add :NSBonjourServices:1 string _inlysync._tcp\" \"$PL\"\n# The public Info.plist already says the encryption is exempt. Admin uses the same OS crypto, so the key stays.\n# Nightly on-device memory tidy (BGProcessingTask). Admin only; the public Info.plist is not edited.\n/usr/libexec/PlistBuddy -c \"Delete :UIBackgroundModes\" \"$PL\" 2>/dev/null || true\n/usr/libexec/PlistBuddy -c \"Add :UIBackgroundModes array\" -c \"Add :UIBackgroundModes:0 string processing\" -c \"Add :UIBackgroundModes:1 string fetch\" \"$PL\"\n/usr/libexec/PlistBuddy -c \"Delete :BGTaskSchedulerPermittedIdentifiers\" \"$PL\" 2>/dev/null || true\n/usr/libexec/PlistBuddy -c \"Add :BGTaskSchedulerPermittedIdentifiers array\" -c \"Add :BGTaskSchedulerPermittedIdentifiers:0 string com.inly.admin.memoryTidy\" -c \"Add :BGTaskSchedulerPermittedIdentifiers:1 string com.inly.admin.heavyRunRenew\" \"$PL\"\n# Heavy-run Live Activity: frequent updates while a heavy run is going (NSSupportsLiveActivities is already in the shared plist).\n/usr/libexec/PlistBuddy -c \"Delete :NSSupportsLiveActivitiesFrequentUpdates\" \"$PL\" 2>/dev/null || true\n/usr/libexec/PlistBuddy -c \"Add :NSSupportsLiveActivitiesFrequentUpdates bool true\" \"$PL\"\n# Live picture and living worlds (pub-inlysi-live-picture, pub-her-living-worlds). Admin only; the public Info.plist is not edited.\n/usr/libexec/PlistBuddy -c \"Set :NSLocationWhenInUseUsageDescription Only for what you turn on, like Apple Maps travel times, places and weather on the Live picture, or home or out in Bloodbook and RR. Inly uses your location while you are using the app. For weather, a rough location (about 1 km) goes to Apple WeatherKit. For travel times, the route start and destination go to Apple. Your location is never saved or used for ads.\" \"$PL\"\n/usr/libexec/PlistBuddy -c \"Set :NSCalendarsFullAccessUsageDescription Only if you turn on Calendar for For you or the Live picture, Inly reads events on this iPhone to suggest cards and to count how full your day is. Event names and times stay on this iPhone and are never sent away.\" \"$PL\"\ntouch \"${DERIVED_FILE_DIR}/inly-admin-plist.stamp\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -534,28 +526,7 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
-/* Begin XCRemoteSwiftPackageReference section */
-		C40000000000000000000001 /* XCRemoteSwiftPackageReference "mlx-swift" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/ml-explore/mlx-swift";
-			requirement = {
-				kind = exactVersion;
-				version = 0.33.0;
-			};
-		};
-/* End XCRemoteSwiftPackageReference section */
-
 /* Begin XCSwiftPackageProductDependency section */
-		C40000000000000000000002 /* MLX */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = C40000000000000000000001 /* XCRemoteSwiftPackageReference "mlx-swift" */;
-			productName = MLX;
-		};
-		C40000000000000000000003 /* MLXNN */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = C40000000000000000000001 /* XCRemoteSwiftPackageReference "mlx-swift" */;
-			productName = MLXNN;
-		};
 		C50000000000000000000002 /* InlySICore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = InlySICore;

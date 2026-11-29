@@ -6,7 +6,6 @@
 // ETA as travel times. Results are shown, not stored. No ratings, no invented places.
 
 import CoreLocation
-import FoundationModels
 import MapKit
 import SwiftUI
 
@@ -122,21 +121,10 @@ enum InlyCalmMap {
         return max(1, Int((s / 60).rounded(.up)))
     }
 
-    /// Apple Intelligence, when on, may pick better categories for the same ask. The rules
-    /// decide whether it is a calm-map ask at all, and care places only come from the crisis flow.
+    /// The rules already chose the categories. This build does not rewrite them.
     static func refine(_ ask: CalmMapAsk, text: String) async -> CalmMapAsk {
-        guard !ask.crisis, case .available = SystemLanguageModel.default.availability else { return ask }
-        let options = CalmPlaceKind.allCases.filter { !$0.isCare }.map(\.rawValue).joined(separator: ", ")
-        let session = LanguageModelSession(instructions: "Pick up to three place categories from this list that fit what the person is looking for: \(options). Reply with only the category names, comma separated.")
-        let task = Task { try await session.respond(to: text).content }
-        let timer = Task { try await Task.sleep(for: .seconds(4)); task.cancel() }
-        defer { timer.cancel() }
-        guard let picked = try? await task.value else { return ask }
-        let kinds = CompanionCalmMap.kinds(fromModel: picked, crisis: false)
-        guard !kinds.isEmpty else { return ask }
-        var out = ask
-        out.kinds = Array(kinds.prefix(3)) + ask.kinds.filter { !kinds.contains($0) }.prefix(1)
-        return out
+        _ = text
+        return ask
     }
 }
 

@@ -230,9 +230,9 @@ enum CompanionRules: Sendable {
             return InlySIVoiceKnowledge.loadedAnswer
         case .about:
             return fill(pick([
-                "Inly is a private space on this iPhone, built around human desire, the mind, and the divine. Two houses: LUV, which is fashion, and H3r, which is horror, including Bloodbook. Your chats and journal stay on this iPhone. Maps, Shazam, Sign in with Apple, and Apple Music send something to Apple only if you turn them on.",
-                "A field on this iPhone. LUV is the fashion house. H3r is the horror house, and Bloodbook lives there. I stay with you here; I don't go to the cloud.",
-                "Inly is the room on this iPhone where you can check in. LUV and H3r are the two houses. I am Inly SI, and I stay on the phone.",
+                "Inly is a private space on this iPhone, built around human desire, the mind, and the divine. Two houses: LUV, which is fashion, and H3r, which is horror, including Bloodbook. I run on this iPhone. Your chats and journal stay here. An encrypted iCloud copy is off until you turn it on in Settings. Maps, Shazam, Sign in with Apple, and Apple Music send something to Apple only if you turn them on.",
+                "A field on this iPhone. LUV is the fashion house. H3r is the horror house, and Bloodbook lives there. I run on this iPhone. An encrypted iCloud copy of your chats and journal is off until you turn it on.",
+                "Inly is the room on this iPhone where you can check in. LUV and H3r are the two houses. I am Inly SI, and I run on this iPhone. An encrypted iCloud copy of your chats and journal is off until you turn it on.",
             ], seed: seed, avoid: avoid), name: name, health: health)
         case .howAreYou:
             return fill(pick([
@@ -269,9 +269,9 @@ enum CompanionRules: Sendable {
                 #endif
             }
             return fill(pick([
-                "I'm Inly SI, a private companion that lives only on this iPhone.",
+                "I'm Inly SI. I run on this iPhone, not on a cloud model.",
                 "I am Inly SI. I stay on this iPhone; I don't go out to a cloud model.",
-                "Inly SI. I talk with you here, on the phone, nowhere else.",
+                "Inly SI. I talk with you here, on this iPhone. I don't use a cloud model.",
             ], seed: seed, avoid: avoid), name: name, health: health)
         case .naming:
             return fill(pick([

@@ -3,7 +3,6 @@
 import AVFoundation
 import CoreGraphics
 import CoreTransferable
-import FoundationModels
 import ImageIO
 import UniformTypeIdentifiers
 import Vision
@@ -138,9 +137,9 @@ nonisolated struct PickedMovie: Transferable {
 }
 
 nonisolated enum MediaPath: String, Sendable {
-    case modelImage = "Foundation Models image input (with Vision notes)"
-    case visionText = "Vision notes, written up by Foundation Models"
-    case visionOnly = "Vision notes only (model unavailable)"
+    case modelImage = "Vision notes, image"
+    case visionText = "Vision notes, text"
+    case visionOnly = "Vision notes"
 }
 
 nonisolated struct MediaResult: Sendable {
@@ -175,22 +174,6 @@ enum MediaDescriber {
     /// Frames that also get a model-written caption (scene changes only).
     static let maxCaptionedFrames = 12
 
-    private static var model: SystemLanguageModel { .default }
-
-    private static var modelReady: Bool {
-        if case .available = model.availability { return true }
-        return false
-    }
-
-    /// True when Apple's on-device model can take the picture itself.
-    static var canSee: Bool { modelReady && model.capabilities.contains(.vision) }
-
-    private static let describer = """
-    You describe pictures for a private companion app. Be concrete and efficient: the main subject, the setting, \
-    any people and what they are doing, readable text, colors and mood. Plain sentences, no lists, no emoji. \
-    Never guess who a person is. Do not invent details you cannot see.
-    """
-
     // MARK: Photo
 
     /// Decodes and shrinks to at most 1024 px. The original data is not kept.
@@ -213,33 +196,11 @@ enum MediaDescriber {
         return MediaResult(marker: "📷 Photo", description: text, path: path, isVideo: false)
     }
 
-    /// Model with the image when it can see; otherwise the model writes from Vision's notes; otherwise the notes.
+    /// Vision notes. This build does not write a separate caption.
     private static func caption(_ image: CGImage, facts: VisionFacts, ask: String, tokens: Int) async -> (String, MediaPath) {
-        let options = GenerationOptions(temperature: 0.2, maximumResponseTokens: tokens)
-        if canSee {
-            do {
-                let session = LanguageModelSession(model: model, instructions: describer)
-                let notes = facts.line
-                let response = try await session.respond(options: options) {
-                    "\(ask) Notes from an image scanner, which may help: \(notes)."
-                    Attachment(image)
-                }
-                let out = response.content.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !out.isEmpty { return (out, .modelImage) }
-            } catch {
-                MediaLog.write("image input failed, falling back to Vision: \(error)")
-            }
-        }
-        if modelReady, !Task.isCancelled {
-            do {
-                let session = LanguageModelSession(model: model, instructions: describer)
-                let prompt = "\(ask) You cannot see it, so write only from these scanner notes, and say nothing the notes do not support: \(facts.line)."
-                let out = try await session.respond(to: prompt, options: options).content.trimmingCharacters(in: .whitespacesAndNewlines)
-                if !out.isEmpty { return (out, .visionText) }
-            } catch {
-                MediaLog.write("text write-up failed: \(error)")
-            }
-        }
+        _ = image
+        _ = ask
+        _ = tokens
         return (facts.sentence, .visionOnly)
     }
 
@@ -274,7 +235,6 @@ enum MediaDescriber {
         var timeline: [String] = []
         var last: VisionFacts?
         var done = 0
-        var captioned = 0
         var path: MediaPath = .visionOnly
         let requested = times.map { CMTime(seconds: $0, preferredTimescale: 600) }
         for await result in generator.images(for: requested) {
@@ -287,16 +247,7 @@ enum MediaDescriber {
             let facts = await VisionLook.facts(image)
             if let last, facts.similar(to: last) { continue }
             last = facts
-            var note = facts.line
-            if captioned < maxCaptionedFrames, modelReady {
-                let (line, used) = await caption(image, facts: facts, ask: "Describe this video frame in one short sentence.", tokens: 60)
-                if used != .visionOnly {
-                    note = line
-                    path = used
-                    captioned += 1
-                }
-            }
-            timeline.append("\(clock(at)) \(note)")
+            timeline.append("\(clock(at)) \(facts.line)")
         }
         try Task.checkCancellation()
         guard !timeline.isEmpty else { throw MediaError.noFrames }
@@ -315,24 +266,7 @@ enum MediaDescriber {
         while lines.joined(separator: "\n").count > 3500, lines.count > 8 {
             lines = lines.enumerated().filter { $0.offset % 2 == 0 }.map(\.element)
         }
-        if modelReady {
-            do {
-                let session = LanguageModelSession(
-                    model: model,
-                    instructions: "You turn timestamped notes about the frames of one video into a short timeline summary. Write 2 to 6 lines, each starting with a timestamp like 0:12 and then what happens. End with one plain sentence about the whole video. No emoji, no headings. Use only what the notes say."
-                )
-                let prompt = "The video is \(clock(duration)) long. Frame notes:\n" + lines.joined(separator: "\n") + "\n\nWrite the timeline summary."
-                let out = try await session.respond(to: prompt, options: GenerationOptions(temperature: 0.2, maximumResponseTokens: 260))
-                    .content.trimmingCharacters(in: .whitespacesAndNewlines)
-                let tidy = out.components(separatedBy: .newlines)
-                    .map { $0.trimmingCharacters(in: .whitespaces) }
-                    .filter { !$0.isEmpty }
-                    .joined(separator: "\n")
-                if !tidy.isEmpty { return (tidy, true) }
-            } catch {
-                MediaLog.write("condense failed: \(error)")
-            }
-        }
+        _ = duration
         let step = max(1, lines.count / 6)
         return (lines.enumerated().filter { $0.offset % step == 0 }.prefix(6).map(\.element).joined(separator: "\n"), false)
     }

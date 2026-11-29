@@ -757,7 +757,7 @@ private struct HerCoach: View {
 
 private struct CompanionCoach: View {
     private var backend: CompanionBackend {
-        AppleCompanionModel().readiness.isReady ? .appleIntelligence : .rules
+        .rules
     }
 
     var body: some View {
@@ -790,7 +790,7 @@ private struct MoreCoach: View {
         #if INLY_ADMIN
         legacy
         #else
-        CoachChrome(kicker: "On this iPhone", bodyText: "Your chats and journal stay on this iPhone.") {
+        CoachChrome(kicker: "On this iPhone", bodyText: "Your chats and journal stay on this iPhone. An encrypted iCloud copy is off until you turn it on.") {
             CalmOnPhoneStage()
         } dock: {
             EmptyView()

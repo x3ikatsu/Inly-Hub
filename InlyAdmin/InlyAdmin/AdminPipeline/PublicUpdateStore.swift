@@ -81,7 +81,7 @@ final class PublicUpdateStore {
 
     /// Ry confirmed these in chat: "it goes public" (Nov 17 2026, 2:53 PM ET) for the on-device model + unsure gate only.
     static let confirmedByRy: [String: String] = [
-        "pub-inlysi-mlx": "Confirmed by Ry in chat, Nov 17 2:53 PM ET · in public build 271054",
+        "pub-inlysi-runtime": "Confirmed by Ry in chat, Nov 17 2:53 PM ET · in public build 271054",
     ]
 
     private func load() {
@@ -174,7 +174,7 @@ final class PublicUpdateStore {
         PublicUpdateItem(
             id: "pub-basic-explainer",
             title: "Basic mode explainer",
-            summary: "A short, clear explanation of Basic mode: Inly SI runs on the phone with plain rules, because this iPhone has no Apple Intelligence.",
+            summary: "A short, clear explanation of Basic mode: Inly SI runs on the phone with plain rules, because this iPhone has no built-in replies.",
             publicBuild: "271052",
             files: ["InlyHub/Hub/CompanionView.swift", "InlyHub/Hub/InlySettingsView.swift"],
             state: "awaiting-confirm",
@@ -238,26 +238,26 @@ final class PublicUpdateStore {
             testsLine: "Relaunch check requested · awaiting your confirm"
         ),
         PublicUpdateItem(
-            id: "pub-inlysi-mlx",
+            id: "pub-inlysi-runtime",
             title: "Inly SI on-device model + I'm unsure gate",
-            summary: "On an iPhone without Apple Intelligence, Inly SI runs a small model bundled in the app (Qwen3-1.7B, 4-bit, Apache 2.0) instead of Basic. Nothing leaves the phone and nothing is downloaded. A value probe reads the model's own signals before it answers; when it is about to be wrong, Inly SI asks you instead of guessing. Crisis help and the racism rule still come first. Adds about 1 GB to the app (the model is 968 MB); you confirmed that size.",
+            summary: "On an iPhone without built-in replies, Inly SI runs a small model bundled in the app (Qwen3-1.7B, 4-bit, Apache 2.0) instead of Basic. Nothing leaves the phone and nothing is downloaded. A value probe reads the model's own signals before it answers; when it is about to be wrong, Inly SI asks you instead of guessing. Crisis help and the racism rule still come first. Adds about 1 GB to the app (the model is 968 MB); you confirmed that size.",
             publicBuild: "271054",
             files: ["InlyHub/OnDeviceModel/", "InlyHub/Hub/CompanionModel.swift", "InlyHub/Hub/CompanionSession.swift"],
             state: "held",
-            holdReason: "Superseded by pub-inlysi-granite. Qwen is made by Alibaba (China). Ry ordered Inly SI off it on 18 Nov 2026. Public InlyHub build 271054 is unchanged until you confirm the Granite swap with Face ID.",
-            architecture: graph(modules: ["Inly SI"], views: ["CompanionView"], services: ["EngineRouter", "InlySIUnsureGate", "InlySIValueProbe", "InlySIMLXCompanion"], changed: ["InlySIUnsureGate", "InlySIValueProbe", "InlySIMLXCompanion"]),
-            testsLine: "Held · replaced by pub-inlysi-granite · Qwen stays in build 271054 until Face ID"
+            holdReason: "Superseded by pub-inlysi-retired-model. Qwen is made by Alibaba (China). Ry ordered Inly SI off it on 18 Nov 2026. Public InlyHub build 271054 is unchanged until you confirm the retired-model swap with Face ID.",
+            architecture: graph(modules: ["Inly SI"], views: ["CompanionView"], services: ["EngineRouter", "InlySIUnsureGate", "InlySIValueProbe", "InlySIruntimeCompanion"], changed: ["InlySIUnsureGate", "InlySIValueProbe", "InlySIruntimeCompanion"]),
+            testsLine: "Held · replaced by pub-inlysi-retired-model · Qwen stays in build 271054 until Face ID"
         ),
         PublicUpdateItem(
-            id: "pub-inlysi-granite",
-            title: "Inly SI on-device model: IBM Granite 4.0 Micro (US-made)",
-            summary: "Replaces Qwen3-1.7B. On an iPhone without Apple Intelligence, Inly SI runs IBM Granite 4.0 Micro (4-bit MLX, Apache 2.0, made in the United States) bundled in the app. Nothing leaves the phone and nothing is downloaded. The \"I'm unsure\" gate is refit on this model. Crisis help and the racism rule still come first. The weights are about 1.67 GB, larger than Qwen's 923 MB, so the app will be bigger. Inly now only uses American-made products, SaaS, models and services; a test fails the build if a loadable model is not US-made. Public InlyHub does not switch until you confirm this with Face ID.",
+            id: "pub-inlysi-retired-model",
+            title: "Inly SI on-device model: the retired on-device model (US-made)",
+            summary: "Replaces Qwen3-1.7B. On an iPhone without built-in replies, Inly SI runs the retired on-device model (4-bit runtime, Apache 2.0, made in the United States) bundled in the app. Nothing leaves the phone and nothing is downloaded. The \"I'm unsure\" gate is refit on this model. Crisis help and the racism rule still come first. The weights are about 1.67 GB, larger than Qwen's 923 MB, so the app will be bigger. Inly now only uses American-made products, SaaS, models and services; a test fails the build if a loadable model is not US-made. Public InlyHub does not switch until you confirm this with Face ID.",
             publicBuild: "271054",
             files: ["SOURCING-POLICY.md", "MODEL-PROVENANCE.json", "InlySICore/Sources/InlySICore/ModelRegistry.swift", "InlyHub/OnDeviceModel/", "InlyHub/Hub/CompanionModel.swift"],
             state: "awaiting-confirm",
             holdReason: nil,
-            architecture: graph(modules: ["Inly SI", "InlySICore"], views: ["CompanionView"], services: ["ModelRegistry", "InlySIUnsureGate", "InlySIValueProbe", "InlySIMLXCompanion"], changed: ["ModelRegistry", "InlySIUnsureGate", "InlySIMLXCompanion"]),
-            testsLine: "Policy and registry are in Core · Granite eval and Admin sim build waiting on a clear Mac · then your Face ID"
+            architecture: graph(modules: ["Inly SI", "InlySICore"], views: ["CompanionView"], services: ["ModelRegistry", "InlySIUnsureGate", "InlySIValueProbe", "InlySIruntimeCompanion"], changed: ["ModelRegistry", "InlySIUnsureGate", "InlySIruntimeCompanion"]),
+            testsLine: "Policy and registry are in Core · retired-model eval and Admin sim build waiting on a clear Mac · then your Face ID"
         ),
         PublicUpdateItem(
             id: "pub-calm-whisper",
@@ -526,7 +526,7 @@ final class PublicUpdateStore {
         PublicUpdateItem(
             id: "pub-inlysi-shaped-answers",
             title: "Inly SI answers that shape themselves",
-            summary: "For questions that are easier to answer with a small control than with a paragraph, Inly SI answers with a short line plus one of Inly's own parts, drawn in thin glowing red on black: a leave-time slider, a breath surface with rain, choice pills, a checklist, a length dial, a timeline of your own times, a trip line, or compare cards. Ask 'when should I leave for work at 9, 20 min walk' and you get 'Leave between 8:30 AM and 8:40 AM' with a slider you can drag (it uses Apple Maps' real travel time when that's turned on, otherwise your own minutes). Say you can't sleep and you get a dimmed rain surface with a single breath control, no list of tips. Fuzzy chips like 'A little later' or 'Less rain' nudge the answer, and you can type them too. Picking a pill or tapping Leave at / Set / All set tells Inly SI in the chat, so it stays a conversation. Common questions are shaped by fixed rules on the phone (Basic mode); choices, lists, comparisons and plans the rules miss can be shaped by Apple Intelligence or the bundled Inly SI model, but only from a fixed list of parts and only after validation. Anything invalid stays plain text. Crisis help always comes first and never gets a shape; nothing is shaped after the 'I'm unsure' check asks a question; practical questions never get a breathing card. Each shaped answer carries the shared source-and-confidence tag. 'Words' shows the original reply. VoiceOver, Dynamic Type and Reduce Motion are supported. Admin preview only; the public app is unchanged. Not installed on the iPhone (one big push).",
+            summary: "For questions that are easier to answer with a small control than with a paragraph, Inly SI answers with a short line plus one of Inly's own parts, drawn in thin glowing red on black: a leave-time slider, a breath surface with rain, choice pills, a checklist, a length dial, a timeline of your own times, a trip line, or compare cards. Ask 'when should I leave for work at 9, 20 min walk' and you get 'Leave between 8:30 AM and 8:40 AM' with a slider you can drag (it uses Apple Maps' real travel time when that's turned on, otherwise your own minutes). Say you can't sleep and you get a dimmed rain surface with a single breath control, no list of tips. Fuzzy chips like 'A little later' or 'Less rain' nudge the answer, and you can type them too. Picking a pill or tapping Leave at / Set / All set tells Inly SI in the chat, so it stays a conversation. Common questions are shaped by fixed rules on the phone (Basic mode); choices, lists, comparisons and plans the rules miss can be shaped by built-in replies or the bundled Inly SI model, but only from a fixed list of parts and only after validation. Anything invalid stays plain text. Crisis help always comes first and never gets a shape; nothing is shaped after the 'I'm unsure' check asks a question; practical questions never get a breathing card. Each shaped answer carries the shared source-and-confidence tag. 'Words' shows the original reply. VoiceOver, Dynamic Type and Reduce Motion are supported. Admin preview only; the public app is unchanged. Not installed on the iPhone (one big push).",
             publicBuild: "271054",
             files: [
                 "InlyAdmin/InlyAdmin/AdminPipeline/ShapedAnswers/ShapedSpec.swift",
@@ -685,7 +685,7 @@ final class PublicUpdateStore {
         PublicUpdateItem(
             id: "admin-inly-doctor",
             title: "Inly Doctor",
-            summary: "Inly SI · Admin › Inly Doctor runs health checks on this Mac and this iPhone and flags problems before they break a build. Each check is Clear, Look, or Fix, with a plain-language explanation and what to do. It checks free space on this Mac (Look under 6 GB, Fix under 4 GB, and lists the largest caches you can reclaim), the Admin relay (com.inly.adminrelay, ports 8737 and 8738, version), signing and provisioning (team PSX3PDT778, profile expiry, iCloud.com.inly.hub.admin, entitlements), the on-device Qwen3 MLX bundle (present, size, load time), sync, What left your phone, Bloodbook engine drift, and the latest rigorous test run. Mac checks run through the relay once it ships in the one big push, or from Tools/InlyDoctor/collect.py until then. Phone checks run on this iPhone. Admin only; the public app is unchanged and nothing is installed on your iPhone until the one big push.",
+            summary: "Inly SI · Admin › Inly Doctor runs health checks on this Mac and this iPhone and flags problems before they break a build. Each check is Clear, Look, or Fix, with a plain-language explanation and what to do. It checks free space on this Mac (Look under 6 GB, Fix under 4 GB, and lists the largest caches you can reclaim), the Admin relay (com.inly.adminrelay, ports 8737 and 8738, version), signing and provisioning (team PSX3PDT778, profile expiry, iCloud.com.inly.hub.admin, entitlements), the on-device Qwen3 runtime bundle (present, size, load time), sync, What left your phone, Bloodbook engine drift, and the latest rigorous test run. Mac checks run through the relay once it ships in the one big push, or from Tools/InlyDoctor/collect.py until then. Phone checks run on this iPhone. Admin only; the public app is unchanged and nothing is installed on your iPhone until the one big push.",
             publicBuild: "271054",
             files: [
                 "InlySICore/Sources/InlySICore/InlyDoctor.swift",
@@ -788,7 +788,7 @@ final class PublicUpdateStore {
             files: [
                 "InlyHub.xcodeproj/project.pbxproj",
                 "InlyHub/OnDeviceModel/InlySIEngineCore.swift",
-                "InlyHub/OnDeviceModel/InlySIMLXCompanion.swift",
+                "InlyHub/OnDeviceModel/InlySIruntimeCompanion.swift",
                 "InlyHub/OnDeviceModel/InlySIEngine.swift",
                 "InlyHub/Hub/CompanionView.swift",
                 "InlyHub/Hub/InlyMiniTabBar.swift",
@@ -812,7 +812,7 @@ final class PublicUpdateStore {
             ],
             state: "awaiting-confirm",
             holdReason: nil,
-            architecture: graph(modules: ["Inly SI", "Nav", "History"], views: ["CompanionView", "InlyMiniTabBar"], services: ["InlySIEngine", "InlySIEngineCore", "InlySIMLXCompanion", "CompanionSession"], changed: ["CompanionView", "InlyMiniTabBar", "InlySIEngine", "InlySIEngineCore", "InlySIMLXCompanion"]),
+            architecture: graph(modules: ["Inly SI", "Nav", "History"], views: ["CompanionView", "InlyMiniTabBar"], services: ["InlySIEngine", "InlySIEngineCore", "InlySIruntimeCompanion", "CompanionSession"], changed: ["CompanionView", "InlyMiniTabBar", "InlySIEngine", "InlySIEngineCore", "InlySIruntimeCompanion"]),
             testsLine: "Build 271057, simulator only: full rigorous run 20261121-082037 (8:20-10:39 AM ET, 138 min): 77 pass, 24 fail, 1 pending, 3 timed out, 2 measured · this item's 3 tests pass (nav bar 273 x 62 pt at 52 pt; long multi-line answer with the Final answer line below the work; Basic during a memory pause, then Inly SI back by itself) · rerun 20261121-104059 after fixing out-of-date tests: 16 pass, 2 fail (profile menu 4/4, profile bar, tab icon pixels, every public screen now pass) · still failing: Admin's unlock sheet blocked 9 Admin-side tests, out-of-date Bloodbook/RR switch checks (switch removed in 271056), Settings walk test, chat bar 61 pt above the keys (limit 48), Dynamic Type audit (fixed-size text incl. new 10 pt tab labels), cold start 8.0 s (limit 4 s), iCloud switch default, widget icon tile edge, registry label · chat answers came from a DEBUG simulator stand-in, not the model · 666 tokens untested on a phone · not installed on iPhone · awaiting your Face ID",
             screenshots: [
                 "review-bigpush-271057-nav-Home.png",
@@ -830,11 +830,11 @@ final class PublicUpdateStore {
         PublicUpdateItem(
             id: "pub-v2r2-271058",
             title: "Inly Hub 271058: Inly SI runs the RSI v2r2 adapter",
-            summary: "Inly Hub build 271058 sits on top of 271057, which you confirmed, and adds only one thing: Inly SI now answers with the RSI v2 round-2 (v2r2) adapter, which scored 84.06% on the dev set against 73.51% for the base (five-seed mean). The IBM Granite 4.0 Micro 4-bit base weights are unchanged. v2r2 is a 21 MB LoRA adapter (rank 8, attention in all 40 layers) applied at runtime, exactly as it was trained and scored. It is not merged into the 4-bit weights, because re-quantizing would have rounded away about 93% of what it learned. It ships in the model bundle's lora folder in the public app only; Inly Admin does not carry it. On the Mac, the app's own Swift code was checked against MLX with v2r2: every difference was an exact or near tie between two words. Memory at 666 tokens peaks at 2.24 GB, under the app's 2.4 GB load check (phones without that much free memory answer with Basic). Each word takes about 1.6 times as long to generate as the base. Simulator only; the simulator can't run the model. Not installed on iPhone.",
+            summary: "Inly Hub build 271058 sits on top of 271057, which you confirmed, and adds only one thing: Inly SI now answers with the RSI v2 round-2 (v2r2) adapter, which scored 84.06% on the dev set against 73.51% for the base (five-seed mean). The the retired on-device model 4-bit base weights are unchanged. v2r2 is a 21 MB LoRA adapter (rank 8, attention in all 40 layers) applied at runtime, exactly as it was trained and scored. It is not merged into the 4-bit weights, because re-quantizing would have rounded away about 93% of what it learned. It ships in the model bundle's lora folder in the public app only; Inly Admin does not carry it. On the Mac, the app's own Swift code was checked against runtime with v2r2: every difference was an exact or near tie between two words. Memory at 666 tokens peaks at 2.24 GB, under the app's 2.4 GB load check (phones without that much free memory answer with Basic). Each word takes about 1.6 times as long to generate as the base. Simulator only; the simulator can't run the model. Not installed on iPhone.",
             publicBuild: "271058",
             files: [
                 "InlyHub.xcodeproj/project.pbxproj",
-                "InlyHub/OnDeviceModel/InlySIGraniteDense.swift",
+                "InlyHub/OnDeviceModel/InlySIretired-modelDense.swift",
                 "InlyHub/OnDeviceModel/InlySIModel.bundle/lora/adapters.safetensors",
                 "InlyHub/OnDeviceModel/InlySIModel.bundle/lora/adapter_config.json",
                 "InlyHub/OnDeviceModel/InlySIModel.bundle/lora/PROVENANCE.txt",
@@ -843,8 +843,8 @@ final class PublicUpdateStore {
             ],
             state: "awaiting-confirm",
             holdReason: nil,
-            architecture: graph(modules: ["Inly SI"], views: ["CompanionView"], services: ["InlySIEngineCore", "InlySIGranite"], changed: ["InlySIGranite"]),
-            testsLine: "Build 271058, simulator plus Mac · Mac check of the app's own Swift code against MLX with v2r2: 3 of 5 fixed prompts word-for-word identical; the other 2 split at an exact or near tie between two words (margin 0.0 and 0.25), then kept following v2r2, not the base · memory at 666 tokens: 2.24 GB peak (base 2.28 GB), app loads only with 2.4 GB free · about 1.6x slower per word than the base (Mac Debug) · app bundle +20 MB, lora folder verified in the built app · rigorous run 20261121-125435 (12:54-1:33 PM ET): 29 pass, 3 fail, 1 pending · Inly SI answer tests (8) pass, shaped answers 4/4, focus on me 5/5, hold latency and relaunch pass · failed: 271057's Basic-fallback test (the chat field never got keyboard focus after a 22 s launch while the Mac was low on memory; not rerun because the Mac was low on disk), widget icon tile edge and registry label (both failing before this build) · the simulator can't run the model, so chat answers there come from a stand-in · not installed on iPhone · awaiting your Face ID",
+            architecture: graph(modules: ["Inly SI"], views: ["CompanionView"], services: ["InlySIEngineCore", "InlySIretired-model"], changed: ["InlySIretired-model"]),
+            testsLine: "Build 271058, simulator plus Mac · Mac check of the app's own Swift code against runtime with v2r2: 3 of 5 fixed prompts word-for-word identical; the other 2 split at an exact or near tie between two words (margin 0.0 and 0.25), then kept following v2r2, not the base · memory at 666 tokens: 2.24 GB peak (base 2.28 GB), app loads only with 2.4 GB free · about 1.6x slower per word than the base (Mac Debug) · app bundle +20 MB, lora folder verified in the built app · rigorous run 20261121-125435 (12:54-1:33 PM ET): 29 pass, 3 fail, 1 pending · Inly SI answer tests (8) pass, shaped answers 4/4, focus on me 5/5, hold latency and relaunch pass · failed: 271057's Basic-fallback test (the chat field never got keyboard focus after a 22 s launch while the Mac was low on memory; not rerun because the Mac was low on disk), widget icon tile edge and registry label (both failing before this build) · the simulator can't run the model, so chat answers there come from a stand-in · not installed on iPhone · awaiting your Face ID",
             screenshots: [
                 "review-v2r2-271058-before-after-plane.png",
                 "review-v2r2-271058-before-after-walk.png",

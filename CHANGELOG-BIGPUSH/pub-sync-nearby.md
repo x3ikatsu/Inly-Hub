@@ -20,7 +20,7 @@ Inly now keeps a small shared copy of app state on each of Ry's paired devices a
 * **Hand-off:** another device can say "open this on Ry's iPhone"; it opens at once with "Opened from <device>".
 * **Chats:** your 30 most recent Inly SI chats (last 80 messages each) are shared. Chats from another iPhone/iPad are added to History. Remote changes never delete local chats.
 * **Bloodbook stay point:** choosing Stay shares the exact frame. Another iPhone writes it only while Bloodbook is closed, after backing up its own to `Application Support/InlySync/backups/`.
-* **Devices sheet:** You're on; Your devices (online + screen, or away; swipe to Forget); Pair a device (Show a pairing code / Type a code); Inly on the web (see pub-sync-web); switches **Nearby** (on by default) and **iCloud** (on by default; sealed on the iPhone with ChaChaPoly, with or without Advanced Data Protection).
+* **Devices sheet:** You're on; Your devices (online + screen, or away; swipe to Forget); Pair a device (Show a pairing code / Type a code); Inly on the web (see pub-sync-web); switches **Nearby** (on by default) and **iCloud** (Admin sync, on by default; sealed on the iPhone with ChaChaPoly, with or without Advanced Data Protection). The public Hub backup is separate and is off until the person turns it on.
 * Copy never uses the reserved word.
 
 ## Files touched

@@ -11,8 +11,7 @@ import SwiftUI
 import Observation
 
 enum AdminEngine {
-    /// DEBUG, Simulator only: MLX can't run in the iOS Simulator (no Metal GPU features it needs), so
-    /// `-inlySIDemoScore <v>` runs the real gate with a probe score measured on the Mac, for screenshots.
+    /// DEBUG, Simulator only: `-inlySIDemoScore <v>` runs the gate with a recorded score, for screenshots.
     static var demoScore: Float? {
         #if DEBUG && targetEnvironment(simulator)
         if let s = UserDefaults.standard.string(forKey: "inlySIDemoScore"), let v = Float(s) { return v }
@@ -20,29 +19,14 @@ enum AdminEngine {
         return nil
     }
 
-    @MainActor
-    static var mlxBundled: Bool {
-        if demoScore != nil { return true }
-        return InlySIEngine.isBundled
-    }
-
-    /// Admin factory hook (CompanionModels.make): MLX when Apple Intelligence isn't ready and the model is bundled.
+    /// No on-device model ships.
     @MainActor
     static func makeModel(appleReady: Bool) -> (any CompanionModel)? {
-        // Three brains (Ry, 18 Nov 2026): every Inly SI model answer in Admin is checked by Core's Brain A and Brain B
-        // before it goes out; if they don't both approve, the "I'm unsure" answer goes out instead.
-        if !appleReady, let score = demoScore { return ThreeBrainsCompanion(InlySIGateDemoCompanion(score: score)) }
-        if appleReady { return nil }
-        return InlySIEngine.makeModel().map { ThreeBrainsCompanion($0) }
+        _ = appleReady
+        if let score = demoScore { return ThreeBrainsCompanion(InlySIGateDemoCompanion(score: score)) }
+        return nil
     }
 
-    @MainActor
-    static func mlxStats() -> EngineStats {
-        if demoScore != nil { return EngineStats(available: true, latencyMs: 1_500, failureRate: 0, bundled: true) }
-        return InlySIEngine.mlxStats()
-    }
-
-    /// Foundation Models first; MLX + gate when it isn't available; Basic under load or as the last resort.
     @MainActor
     static func pick(_ context: RouteContext) -> RouteChoice { InlySIEngine.pick(context) }
 }
@@ -54,7 +38,7 @@ final class InlySIGateDemoCompanion: CompanionModel {
     private let basic = RuleCompanion()
     init(score: Float) { self.score = score }
     var readiness: CompanionReadiness { .ready }
-    var backend: CompanionBackend { .mlx }
+    var backend: CompanionBackend { .rules }
     var contextTokens: Int { 4096 }
     func prewarm() {}
     func estimateTokens(_ text: String) async -> Int { Int((Double(text.count) / 3.2).rounded(.up)) }
@@ -65,7 +49,7 @@ final class InlySIGateDemoCompanion: CompanionModel {
         let threshold: Float = 0.6558001637458801
         #endif
         let d = InlySIUnsureGate.decide(message: message, score: score, threshold: threshold) { CompanionPractical.answer($0) }
-        AdminEngineDiagnostics.shared.record(engine: .mlx, route: d.route, score: score, threshold: threshold, ms: 0)
+        AdminEngineDiagnostics.shared.record(engine: .basic, route: d.route, score: score, threshold: threshold, ms: 0)
         if d.route == .answer { return basic.reply(to: message, context: context) }
         let text: String
         switch d.route {
@@ -103,7 +87,7 @@ final class AdminEngineDiagnostics {
     func noteRoute(_ choice: RouteChoice) {
         routed = choice.engine
         routeReason = choice.reason
-        if choice.engine != .mlx { recordOther(engine: choice.engine, ms: 0) }
+        recordOther(engine: choice.engine, ms: 0)
     }
 
     func record(engine: EngineID, route: InlySIUnsureGate.Route, score: Float?, threshold: Float?, ms: Double,
@@ -113,7 +97,7 @@ final class AdminEngineDiagnostics {
         if turns.count > 20 { turns.removeLast(turns.count - 20) }
     }
 
-    /// For turns answered outside the MLX model (Foundation Models or Basic).
+    /// For turns answered by built-in replies.
     func recordOther(engine: EngineID, ms: Double) {
         turns.insert(Turn(at: .now, engine: engine, route: "routed", score: nil, threshold: nil, ms: ms), at: 0)
         if turns.count > 20 { turns.removeLast(turns.count - 20) }
@@ -123,8 +107,6 @@ final class AdminEngineDiagnostics {
 extension EngineID {
     var adminName: String {
         switch self {
-        case .foundationModels: return "Foundation Models"
-        case .mlx: return "MLX · IBM Granite 4.0 Micro"
         case .basic: return "Basic"
         }
     }
@@ -142,7 +124,7 @@ struct AdminEngineSection: View {
             Text("\(diag.routed?.adminName ?? "—") · \(diag.routeReason)")
                 .font(AdminTheme.text(13))
                 .foregroundStyle(AdminTheme.fg)
-            Text(AdminEngine.mlxBundled ? "On-device model bundled · never downloads" : "On-device model not in this build")
+            Text("Built-in replies only")
                 .font(AdminTheme.mono(11))
                 .foregroundStyle(AdminTheme.muted)
             ForEach(diag.turns.prefix(5)) { t in

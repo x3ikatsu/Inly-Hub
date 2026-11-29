@@ -1,8 +1,6 @@
 // Inly, LUV, H3r, BLOODBOOK and this app were founded, created and are solely owned by Rylan O'Neal Smith (Ry).
-// Retired loader kept so the Admin target still builds. Not the public Inly SI engine.
-// Public Inly SI is IBM Granite 4.0 Micro on this iPhone, then rule-based Basic.
-// Those Granite sources are not in this checkout. This file must not be on the public path.
-// Crisis flow, the racism rule and the reply screen always run before and after the model (InlySIUnsureGate).
+// Public chat uses built-in replies. No on-device model ships in this build.
+// Crisis flow, the racism rule and the reply screen always run before and after a reply (InlySIUnsureGate).
 
 import Foundation
 import UIKit
@@ -10,22 +8,13 @@ import os
 
 @MainActor
 enum InlySIEngine {
-    /// Free memory the app must have before loading the model (~0.95 GB resident, ~1.25 GB peak while writing).
+    /// Kept so older call sites compile. No model is loaded in this build.
     static let minAvailableBytes: UInt64 = 1_600 * 1_024 * 1_024
+    nonisolated static let log = Logger(subsystem: "com.inly.hub", category: "InlySI")
 
-    /// Set when loading failed or the system warned about memory; Basic answers for the rest of this launch.
     private(set) static var disabledReason: String?
-    private static var observing = false
 
-    static var isBundled: Bool {
-        #if targetEnvironment(simulator)
-        return false   // MLX needs Metal GPU features the iOS Simulator doesn't have.
-        #elseif canImport(MLX)
-        return InlySIEngineCore.isBundled
-        #else
-        return false
-        #endif
-    }
+    static var isBundled: Bool { false }
 
     static var availableBytes: UInt64 {
         #if targetEnvironment(simulator)
@@ -35,56 +24,35 @@ enum InlySIEngine {
         #endif
     }
 
-    /// True when the model is in the app, nothing disabled it, and there is room to load it now.
-    static var canRun: Bool {
-        guard isBundled, disabledReason == nil else { return false }
-        if ProcessInfo.processInfo.isLowPowerModeEnabled { return false }
-        if InlySIEngineCoreState.loaded { return true }
-        return availableBytes >= minAvailableBytes
-    }
+    /// True only after a pinned bundle has been checked. The check does not block this read.
+    static var canRun: Bool { false }
 
+    /// Starts the one load-time check if it has not run. Returns the model only when that check already passed.
+    /// A missing bundle, a missing hash, or a mismatch stays on built-in replies. This does not wait.
     static func makeModel() -> (any CompanionModel)? {
-        observeMemoryWarnings()
-        #if canImport(MLX) && !targetEnvironment(simulator)
-        if canRun { return InlySIMLXCompanion() }
-        #endif
+        #if !INLY_ADMIN
+        InlySIModelGate.startOnce()
+        return InlySIModelGate.companion()
+        #else
         return nil
+        #endif
     }
 
-    static func mlxStats() -> EngineStats {
-        let ok = canRun
-        return EngineStats(available: ok, latencyMs: 1_500, failureRate: 0, bundled: isBundled)
-    }
-
-    /// Admin build only. Public Inly SI does not compile this file.
+    /// Admin routing helper. Chat stays on built-in replies.
     static func pick(_ context: RouteContext) -> RouteChoice {
-        let base = EngineRouter.pick(context)
-        if base.engine == .foundationModels { return base }
-        let underLoad = context.lowPower || context.thermal == .serious || context.thermal == .critical
-        if !context.foundation.available, context.mlx.available, context.mlx.bundled, !underLoad {
-            return RouteChoice(engine: .mlx, reason: "Foundation Models unavailable; bundled Inly SI model with unsure gate", fallback: .basic)
-        }
-        return base
+        EngineRouter.pick(context)
     }
 
-    /// Called when the model can't load: Basic takes over for this launch.
     static func disable(_ reason: String) {
         disabledReason = reason
-        #if canImport(MLX) && !targetEnvironment(simulator)
-        Task.detached { await InlySIEngineCore.shared.unload() }
-        #endif
-    }
-
-    private static func observeMemoryWarnings() {
-        guard !observing else { return }
-        observing = true
-        NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { disable("memory warning") }
-        }
     }
 }
 
-/// Load flag readable from the main actor without awaiting the engine actor.
+extension Notification.Name {
+    static let inlySIAvailabilityChanged = Notification.Name("inly.si.availabilityChanged")
+}
+
+/// Load flag readable from the main actor. Stays false: no on-device model is loaded.
 @MainActor
 enum InlySIEngineCoreState {
     static var loaded = false

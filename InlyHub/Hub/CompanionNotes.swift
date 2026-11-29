@@ -1,7 +1,6 @@
 // Inly, LUV, H3r, BLOODBOOK, Steady and this app were founded, created and are solely owned by Rylan O'Neal Smith (Ry).
 
 import Foundation
-import FoundationModels
 import NaturalLanguage
 import SwiftData
 
@@ -31,6 +30,8 @@ final class CompanionNote {
     var lastSeenAt: Date
     /// How many chats have brought it up.
     var count: Int
+    /// Left out of the encrypted iCloud backup when the note was learned from a Health reading.
+    var omitsBackup: Bool = false
     /// When Inly forgot this note. Nil while it still guides replies.
     var forgottenAt: Date? = nil
 
@@ -47,32 +48,7 @@ final class CompanionNote {
     var kind: NoteKind { NoteKind(rawValue: kindRaw) ?? .topic }
 }
 
-// MARK: Guided generation
-
-@Generable
-nonisolated enum DistilledKind {
-    case preference
-    case topic
-    case whatHelped
-}
-
-@Generable
-nonisolated struct DistilledNote {
-    @Guide(description: "preference = how he wants Inly to answer or work with him; topic = a subject that keeps coming up; whatHelped = an approach or action he clearly said worked for him (only if he said so)")
-    var kind: DistilledKind
-    @Guide(description: "A short general note in plain words, under 70 characters, lowercase start, no quotes, no names of people or places, no health conditions. Example: prefers short, direct answers")
-    var text: String
-    @Guide(description: "The exact text of the existing note this one updates, or an empty string if it is new")
-    var updates: String
-}
-
-@Generable
-nonisolated struct DistilledNotes {
-    @Guide(description: "Zero to three notes worth keeping from this conversation. Empty if nothing new and useful.", .maximumCount(3))
-    var notes: [DistilledNote]
-}
-
-/// Distills, filters, dedupes and caps the notes. Nothing here touches the network.
+/// Keeps notes the person already has. This build does not summarize chats into new notes.
 enum NoteKeeper {
     static let maxNotes = 30
     static let maxLength = 80
@@ -99,7 +75,7 @@ enum NoteKeeper {
     }
 
     static func exportAll(in context: ModelContext) -> [InlyBackupMemory] {
-        fetched(in: context).map { InlyBackupMemory(id: $0.id.uuidString, text: $0.text, forgottenAt: $0.forgottenAt) }
+        fetched(in: context).filter { !$0.omitsBackup }.map { InlyBackupMemory(id: $0.id.uuidString, text: $0.text, forgottenAt: $0.forgottenAt, kind: $0.kindRaw) }
     }
 
     static func restore(_ note: CompanionNote, in context: ModelContext) {
@@ -140,82 +116,12 @@ enum NoteKeeper {
         try? context.save()
     }
 
-    private static let instructions = """
-    You keep a few short, general notes so a private companion app can help one person better next time. \
-    Keep only functional things: how he likes answers (length, style), subjects that keep coming up, and approaches that worked for him. \
-    Never copy his words or quote him. Never include names of people, places, employers, addresses, dates, money amounts, \
-    health conditions, diagnoses, medications, sexuality, religion or anything sensitive. Write general notes, not events. \
-    If an existing note already covers it, update that note instead of adding a new one. If nothing is worth keeping, return no notes.
-    """
-
-    /// Turns part of a conversation into at most three notes. Returns what was saved (for the debug log).
+    /// This build does not summarize a chat into new notes. Existing notes stay.
     @discardableResult
     static func learn(from turns: [CompanionTurn], in context: ModelContext) async -> [String] {
+        _ = context
         guard !isPaused, turns.contains(where: { $0.role == .me }) else { return [] }
-        #if DEBUG
-        // `-inlyForceAI rules` means no Foundation Models at all, including this background note pass.
-        if UserDefaults.standard.string(forKey: "inlyForceAI") == "rules" { return [] }
-        #endif
-        // Distilling the person's own words is a content transformation, so it uses the permissive
-        // guardrails meant for that. With the default ones, ordinary chats ("when should I leave?")
-        // tripped "Safety guardrails were triggered" in the rigorous run, and the notes were lost.
-        let model = SystemLanguageModel(guardrails: .permissiveContentTransformations)
-        guard case .available = model.availability else { return [] }
-        let existing = all(in: context)
-        let lines = turns.suffix(12).map { ($0.role == .me ? "He: " : "Inly: ") + String($0.text.prefix(300)) }
-        var prompt = ""
-        if !existing.isEmpty {
-            prompt += "Existing notes:\n" + existing.prefix(maxNotes).map { "- [\($0.kindRaw)] \($0.text)" }.joined(separator: "\n") + "\n\n"
-        }
-        prompt += "Conversation:\n" + lines.joined(separator: "\n") + "\n\nReturn up to three notes worth keeping."
-        let distilled: [DistilledNote]
-        do {
-            let session = LanguageModelSession(model: model, instructions: instructions)
-            let response = try await session.respond(to: prompt, generating: DistilledNotes.self,
-                                                     options: GenerationOptions(temperature: 0.2, maximumResponseTokens: 220))
-            distilled = Array(response.content.notes.prefix(3))
-        } catch {
-            NoteLog.write("distill failed: \(error)")
-            return []
-        }
-        guard !isPaused else { return [] }
-        var saved: [String] = []
-        for d in distilled {
-            guard let text = clean(d.text) else {
-                NoteLog.write("dropped by filter: \(d.text)")
-                continue
-            }
-            let kind: NoteKind = switch d.kind {
-            case .preference: .preference
-            case .topic: .topic
-            case .whatHelped: .whatHelped
-            }
-            let current = all(in: context)
-            let target = d.updates.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            if let match = current.first(where: { !target.isEmpty && $0.text.lowercased() == target })
-                ?? current.first(where: { similar($0.text, text) }) {
-                match.lastSeenAt = .now
-                match.count += 1
-                if match.kind == kind, text.count <= maxLength { match.text = text }
-                saved.append("updated [\(match.kindRaw)] \(match.text) ×\(match.count)")
-            } else {
-                context.insert(CompanionNote(text: text, kind: kind))
-                saved.append("new [\(kind.rawValue)] \(text)")
-            }
-        }
-        try? context.save()
-        trim(in: context)
-        NoteLog.write("learned from \(turns.count) turns: " + (saved.isEmpty ? "nothing kept" : saved.joined(separator: " | ")))
-        return saved
-    }
-
-    /// Over the cap: the oldest, least-seen notes go first.
-    private static func trim(in context: ModelContext) {
-        let notes = all(in: context)
-        guard notes.count > maxNotes else { return }
-        let drop = notes.sorted { ($0.count, $0.lastSeenAt) < ($1.count, $1.lastSeenAt) }.prefix(notes.count - maxNotes)
-        drop.forEach { context.delete($0) }
-        try? context.save()
+        return []
     }
 
     // MARK: Filters

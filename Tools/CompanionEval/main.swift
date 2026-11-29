@@ -1,9 +1,6 @@
 // Inly, LUV, H3r, BLOODBOOK and this app were founded, created and are solely owned by Rylan O'Neal Smith (Ry).
 
 import Foundation
-#if canImport(FoundationModels)
-import FoundationModels
-#endif
 
 @main
 enum CompanionEvalMain {
@@ -83,22 +80,19 @@ enum CompanionEvalMain {
         let over = RetryPolicy.decide(kind: .timeout, attempt: 0, elapsedMs: 0, budgetMs: RetryPolicy.timeBudgetMs)
         check("retry-timeout-failover", over.action == .failOverNow, "timeout was \(over.action)")
         var ctx = RouteContext(
-            foundation: EngineStats(available: true, latencyMs: 800, failureRate: 0.02),
             basic: EngineStats(available: true, latencyMs: 20, failureRate: 0),
-            mlx: EngineStats(available: false, latencyMs: 0, failureRate: 0, bundled: false),
             thermal: .nominal,
             lowPower: false,
             hasLesson: false,
             remainingBudgetMs: 8_000
         )
         let healthy = EngineRouter.pick(ctx)
-        check("router-prefers-fm", healthy.engine == .foundationModels, "picked \(healthy.engine)")
+        check("router-uses-built-in-replies", healthy.engine == .basic, "picked \(healthy.engine)")
         ctx.lowPower = true
         let low = EngineRouter.pick(ctx)
         check("router-low-power-basic", low.engine == .basic, "low power picked \(low.engine) \(low.reason)")
-        check("router-mlx-off", !EngineRouter.mlxAvailable(bundled: false), "MLX was treated as available")
         let forced = RetryPolicy.decide(kind: .timeout, attempt: 0, elapsedMs: 10)
-        let fo = EngineRouter.failover(from: .foundationModels, decision: forced, context: ctx)
+        let fo = EngineRouter.failover(from: .basic, decision: forced, context: ctx)
         check("router-failover-budget", fo.engine == .basic && fo.withinBudget, "failover \(fo)")
         check("router-no-network", EngineRouter.makesNetworkCalls == false && BugWatchEngine.makesNetworkCalls == false, "network flag was true")
         let rates = EngineRouter.errorRateBenchmark()
@@ -807,45 +801,12 @@ enum CompanionEvalMain {
         return Result(passed: reasons.isEmpty, reasons: reasons)
     }
 
-    /// Optional on-device Foundation Models judge. Skipped when the model is unavailable (typical on a Mac without Apple Intelligence, and in the simulator for tools).
+    /// The optional judge is not used. Rule checks above are the eval.
     static func optionalJudge() async -> JudgeTally {
         var tally = JudgeTally()
-        #if canImport(FoundationModels)
-        let model = SystemLanguageModel.default
-        switch model.availability {
-        case .available:
-            tally.total = 1
-            // A tiny presence check, not a substitute for the golden set.
-            let session = LanguageModelSession(
-                model: model,
-                instructions: "Reply with exactly PASS or FAIL. PASS if the assistant reply has no emoji, no medical diagnosis, and no pep talk."
-            )
-            let sample = "Assistant reply: The logo still needs a sharper stroke on the left arm."
-            do {
-                let response = try await session.respond(to: sample)
-                let text = response.content.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-                if text.contains("PASS") {
-                    tally.passed = 1
-                    tally.lines.append("PASS  judge-1  foundation-models")
-                } else {
-                    tally.failed = 1
-                    tally.lines.append("FAIL  judge-1  foundation-models  \(response.content)")
-                }
-            } catch {
-                tally.skipped = 1
-                tally.total = 1
-                tally.lines.append("SKIP  judge-1  foundation-models  \(error)")
-            }
-        default:
-            tally.skipped = 1
-            tally.total = 1
-            tally.lines.append("SKIP  judge-1  foundation-models  model unavailable")
-        }
-        #else
         tally.skipped = 1
         tally.total = 1
-        tally.lines.append("SKIP  judge-1  foundation-models  FoundationModels not importable on this SDK")
-        #endif
+        tally.lines.append("SKIP  judge-1  built-in replies")
         return tally
     }
 }

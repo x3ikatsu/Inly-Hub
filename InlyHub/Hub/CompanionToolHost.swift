@@ -86,7 +86,9 @@ final class CompanionToolHost {
                 guard !text.isEmpty else {
                     return ToolHostResult(outcome: .denied, message: "Nothing to save.")
                 }
-                context.insert(JournalEntry(text: text, source: .chat))
+                let entry = JournalEntry(text: text, source: .chat)
+                entry.omitsBackup = InlyBackupCrypto.quotesHealth(text)
+                context.insert(entry)
                 try? context.save()
                 return ToolHostResult(outcome: .ran, message: "Saved to your journal.", savedJournal: true)
             case .saveStateOfMind:

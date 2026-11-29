@@ -1,5 +1,5 @@
 // Inly, LUV, H3r, BLOODBOOK and this app were founded, created and are solely owned by Rylan O'Neal Smith (Ry).
-// Rule-based CompanionModel used when Foundation Models is unavailable. No network.
+// Built-in replies. No network.
 
 import Foundation
 

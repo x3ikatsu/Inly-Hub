@@ -45,19 +45,19 @@ extension Font {
     }
 }
 
-/// The public description of Inly SI. Use this sentence in About, the Privacy Policy, and onboarding.
+/// The public description of Inly SI.
 enum InlyModelCopy {
-    static let line = "IBM Granite 4.0 Micro, fine-tuned by Inly, running entirely on this iPhone, with a rule-based Basic fallback."
+    static let line = "Inly SI runs entirely on your iPhone using Inly’s own built-in replies. Inly is building its own model."
 }
 
 /// The only red. #690008. Logo, glows, and accents. Text, selected tabs, and control tints stay white or grey:
 /// this red is about 1.6:1 on black.
-enum InlyCrimson {
+nonisolated enum InlyCrimson {
     static let redChannel = 105.0 / 255.0
     static let greenChannel = 0.0
     static let blueChannel = 8.0 / 255.0
-    static var brand: Color { Color(red: redChannel, green: greenChannel, blue: blueChannel) }
-    static var uiColor: UIColor { UIColor(red: redChannel, green: greenChannel, blue: blueChannel, alpha: 1) }
+    static let brand = Color(red: redChannel, green: greenChannel, blue: blueChannel)
+    static let uiColor = UIColor(red: redChannel, green: greenChannel, blue: blueChannel, alpha: 1)
 }
 
 enum HubTheme {

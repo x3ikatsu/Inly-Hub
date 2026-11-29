@@ -1,8 +1,6 @@
 // Inly, LUV, H3r, BLOODBOOK and this app were founded, created and are solely owned by Rylan O'Neal Smith (Ry).
 // pub-inlysi-live-picture: turning moments into plain observations, each with sources and a confidence.
-// Basic mode: these rules alone. With the bundled model (or Apple Intelligence) the summary line is phrased
-// by the model and screened by the same post-generation screen as Inly SI replies; the observations
-// themselves always come from these rules, so the numbers are never made up.
+// Built-in rules only. Observations always come from these rules, so the numbers are never made up.
 // No medical claims or diagnoses: observations only, compared with Ry's own recent usual.
 
 #if !INLY_ADMIN

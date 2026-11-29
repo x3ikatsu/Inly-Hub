@@ -48,9 +48,8 @@ final class AnswerProvenance {
 
     static func engineSource(_ backend: CompanionBackend) -> InlySource {
         switch backend {
-        case .rules: return InlySource(kind: .rules, detail: "Basic mode: fixed rules on this iPhone, no language model.")
-        case .mlx: return InlySource(kind: .model, detail: "The Inly SI model bundled in the app, running on this iPhone.")
-        case .appleIntelligence: return InlySource(kind: .model, name: "Apple Intelligence", detail: "Apple's on-device model, running on this iPhone.")
+        case .rules: return InlySource(kind: .rules, detail: "Built-in replies on this iPhone.")
+        case .inly: return InlySource(kind: .model, detail: "Inly's on-device model, on this iPhone.")
         }
     }
 

@@ -2,7 +2,6 @@
 // Keychain (ThisDeviceOnly) and file-protection helpers, and the encrypted sealed store. No network.
 
 import CryptoKit
-import Darwin
 import Foundation
 #if canImport(Security)
 import Security
@@ -10,6 +9,14 @@ import Security
 #if canImport(UIKit)
 import UIKit
 #endif
+
+/// The only in-memory copy of the vault key. `wipe` zeroes this buffer, not a copy.
+nonisolated final class InlyKeyBuffer: @unchecked Sendable {
+    private var bytes: [UInt8]
+    init(_ data: Data) { bytes = [UInt8](data) }
+    func copy() -> Data { Data(bytes) }
+    func wipe() { _ = InlyKeyWipe.wipe(&bytes) }
+}
 
 enum InlyVault {
     nonisolated private static let hmacAccount = "inly.hmac.v1"
@@ -58,31 +65,27 @@ enum InlyVault {
     }
 
     nonisolated private static let keyLock = NSLock()
-    nonisolated(unsafe) private static var cachedKey: Data?
+    nonisolated(unsafe) private static var cachedKey: InlyKeyBuffer?
     /// The last reason the key couldn't be used, for Admin diagnostics. Cleared once the key loads.
     nonisolated(unsafe) private(set) static var lastKeyError: InlyVaultKeyError?
 
-    /// Drops the in-memory copy of the vault key. The Keychain copy stays. Best-effort wipe of the cached bytes.
+    /// Drops the in-memory copy of the vault key. The Keychain copy stays. The cached buffer itself is zeroed.
     nonisolated static func dropCachedKey() {
         keyLock.lock()
-        if var key = cachedKey {
-            key.withUnsafeMutableBytes { raw in
-                if let base = raw.baseAddress { memset(base, 0, raw.count) }
-            }
-            cachedKey = nil
-        }
+        cachedKey?.wipe()
+        cachedKey = nil
         keyLock.unlock()
     }
 
     /// The vault key, or why it can't be used right now. Each call after a failure tries the Keychain again.
     nonisolated static func hmacKey() -> Result<Data, InlyVaultKeyError> {
         keyLock.lock(); defer { keyLock.unlock() }
-        if let cachedKey { return .success(cachedKey) }
+        if let cachedKey { return .success(cachedKey.copy()) }
         #if !INLY_ADMIN
         if let opened = InlyVaultSeal.openStored(service: service, account: hmacAccount) {
             switch opened {
             case .wrapped(let key):
-                cachedKey = key
+                cachedKey = InlyKeyBuffer(key)
                 lastKeyError = nil
                 return .success(key)
             case .failed:
@@ -102,27 +105,26 @@ enum InlyVault {
             #if !INLY_ADMIN
             InlyVaultSeal.migrate(key, service: service, account: hmacAccount)
             #endif
-            cachedKey = key
+            cachedKey = InlyKeyBuffer(key)
             lastKeyError = nil
         case .failure(let error): lastKeyError = error
         }
         return result
     }
 
-    /// Bytes already sealed by the vault, so the iCloud backup can carry them without opening them.
-    static func exportSealedPrefs() -> Data {
-        guard let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return Data() }
-        let dir = support.appendingPathComponent("InlySealed", isDirectory: true)
-        guard let files = try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else { return Data() }
-        var out = Data()
-        for file in files.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
-            guard let bytes = try? Data(contentsOf: file) else { continue }
-            var name = Data(file.lastPathComponent.utf8)
-            name.append(0)
-            out.append(name)
-            out.append(bytes)
+    /// Preferences opened with the vault key, so the backup can seal them under the backup key.
+    /// Nil when a sealed file is present but cannot be opened. That is not treated as empty.
+    static func exportOpenedPrefs() -> [InlyPrefBlob]? {
+        let names: [InlySealedStore.Name] = [.lessons, .routerStats, .staySnapshot, .diagnostics, .prefs, .sessions]
+        var blobs: [InlyPrefBlob] = []
+        for name in names {
+            switch InlySealedStore.readResult(name) {
+            case .missing: continue
+            case .unavailable: return nil
+            case .data(let bytes): blobs.append(InlyPrefBlob(name: name.rawValue, bytes: bytes))
+            }
         }
-        return out
+        return blobs
     }
 
     static func appleUserID() -> String? {
@@ -379,7 +381,7 @@ enum InlySealedStore {
 
 
 #if !INLY_ADMIN
-enum InlyVaultSeal {
+nonisolated enum InlyVaultSeal {
     enum Opened { case legacy, wrapped(Data), failed }
 
     static func openStored(service: String, account: String) -> Opened? {
