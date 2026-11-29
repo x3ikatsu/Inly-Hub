@@ -28,6 +28,7 @@ struct InlyDataEraseTests {
         check("imported file cache is gone", phone.importedCache.isEmpty)
         check("keychain items are gone", InlyDataErase.isEmpty(phone, .keychain))
         check("inly.seenOpen is gone", phone.flags["inly.seenOpen"] == nil)
+        check("inly.pendingStartCalm is gone", phone.flags["inly.pendingStartCalm"] == nil)
         check("inlyChatReaction is gone", phone.flags["inlyChatReaction"] == nil)
         check("bbsi.reduceFlashing is gone", phone.flags["bbsi.reduceFlashing"] == nil)
         check("inly.bloodbook.legacySky is gone", phone.flags["inly.bloodbook.legacySky"] == nil)

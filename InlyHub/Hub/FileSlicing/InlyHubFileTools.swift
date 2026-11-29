@@ -115,6 +115,7 @@ nonisolated enum InlyHubFileTools {
     static func forgetAll(_ fm: FileManager = .default) -> Bool {
         var dirs = [cacheDirectory(fm), filesDirectory(fm)]
         if let inbox = inboxDirectory(fm) { dirs.append(inbox) }
+        if let docs = fm.urls(for: .documentDirectory, in: .userDomainMask).first { dirs.append(docs) }
         var ok = true
         for dir in dirs {
             guard fm.fileExists(atPath: dir.path) else { continue }

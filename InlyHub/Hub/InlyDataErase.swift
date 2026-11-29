@@ -88,6 +88,7 @@ nonisolated enum InlyDataErase {
     static let flagKeys: [String] = [
         "inly.seenOpen",
         "inly.seenInlySI",
+        "inly.pendingStartCalm",
         "inly.profileName",
         "inly.profileBio",
         "inly.appleUserID",
@@ -179,6 +180,7 @@ nonisolated enum InlyDataErase {
             flags: [
                 "inly.seenOpen": "1",
                 "inly.seenInlySI": "1",
+                "inly.pendingStartCalm": "1",
                 "inlyOpen": "storage",
                 "inlyChatReaction": "heart",
                 "bbsi.reduceFlashing": "1",

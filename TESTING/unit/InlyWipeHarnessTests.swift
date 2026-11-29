@@ -103,6 +103,7 @@ struct InlyWipeHarnessTests {
         check("real erase clears the file cache", port.phone.importedCache.isEmpty)
         check("real erase clears keychain items", port.phone.keychain.isEmpty)
         check("real erase clears inly.seenOpen", port.phone.flags["inly.seenOpen"] == nil)
+        check("real erase clears inly.pendingStartCalm", port.phone.flags["inly.pendingStartCalm"] == nil)
         check("real erase clears inlyChatReaction", port.phone.flags["inlyChatReaction"] == nil)
         check("real erase clears bbsi.reduceFlashing", port.phone.flags["bbsi.reduceFlashing"] == nil)
         check("real erase clears inly.bloodbook.legacySky", port.phone.flags["inly.bloodbook.legacySky"] == nil)
