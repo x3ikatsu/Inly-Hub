@@ -24,6 +24,7 @@
 		A20000000000000000000011 /* EndCalmSessionIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EndCalmSessionIntent.swift; sourceTree = "<group>"; };
 		A20000000000000000000012 /* CalmMark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalmMark.swift; sourceTree = "<group>"; };
 		A20000000000000000000022 /* InlyHubWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = InlyHubWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		D10000000000000000000004 /* InlyHubTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = InlyHubTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -41,6 +42,11 @@
 				A20000000000000000000021 /* Exceptions for "InlyHubWidgets" folder in "InlyHubWidgets" target */,
 			);
 			path = InlyHubWidgets;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000001 /* InlyHubTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = InlyHubTests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -86,6 +92,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D10000000000000000000008 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -95,6 +108,7 @@
 				A10000000000000000000001 /* InlyHub */,
 				A20000000000000000000001 /* Shared */,
 				A20000000000000000000020 /* InlyHubWidgets */,
+				D10000000000000000000001 /* InlyHubTests */,
 				A10000000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -104,6 +118,7 @@
 			children = (
 				A10000000000000000000004 /* InlyHub.app */,
 				A20000000000000000000022 /* InlyHubWidgets.appex */,
+				D10000000000000000000004 /* InlyHubTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -176,6 +191,29 @@
 			productReference = A20000000000000000000022 /* InlyHubWidgets.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		D10000000000000000000005 /* InlyHubTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D10000000000000000000006 /* Build configuration list for PBXNativeTarget "InlyHubTests" */;
+			buildPhases = (
+				D10000000000000000000007 /* Sources */,
+				D10000000000000000000008 /* Frameworks */,
+				D10000000000000000000009 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D1000000000000000000002B /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				D10000000000000000000001 /* InlyHubTests */,
+			);
+			name = InlyHubTests;
+			packageProductDependencies = (
+			);
+			productName = InlyHubTests;
+			productReference = D10000000000000000000004 /* InlyHubTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -191,6 +229,10 @@
 					};
 					A20000000000000000000023 = {
 						CreatedOnToolsVersion = 27.2;
+					};
+					D10000000000000000000005 = {
+						CreatedOnToolsVersion = 27.0;
+						TestTargetID = A10000000000000000000005;
 					};
 				};
 			};
@@ -213,6 +255,7 @@
 			targets = (
 				A10000000000000000000005 /* InlyHub */,
 				A20000000000000000000023 /* InlyHubWidgets */,
+				D10000000000000000000005 /* InlyHubTests */,
 			);
 		};
 /* End PBXProject section */
@@ -226,6 +269,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		A20000000000000000000026 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D10000000000000000000009 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -269,6 +319,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D10000000000000000000007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXContainerItemProxy section */
@@ -279,6 +336,13 @@
 			remoteGlobalIDString = A20000000000000000000023;
 			remoteInfo = InlyHubWidgets;
 		};
+		D1000000000000000000002A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A1000000000000000000000A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A10000000000000000000005;
+			remoteInfo = InlyHub;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXTargetDependency section */
@@ -286,6 +350,11 @@
 			isa = PBXTargetDependency;
 			target = A20000000000000000000023 /* InlyHubWidgets */;
 			targetProxy = A2000000000000000000002A /* PBXContainerItemProxy */;
+		};
+		D1000000000000000000002B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A10000000000000000000005 /* InlyHub */;
+			targetProxy = D1000000000000000000002A /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -489,6 +558,72 @@
 			};
 			name = Release;
 		};
+		D1000000000000000000000E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 271081;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.inly.hub.tests;
+				PRODUCT_NAME = InlyHubTests;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "INLY_XCTEST_HOST $(inherited)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_ENABLE_EXPLICIT_MODULES = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_USE_INTEGRATED_DRIVER = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/InlyHub.app/InlyHub";
+			};
+			name = Debug;
+		};
+		D1000000000000000000000F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 271081;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.inly.hub.tests;
+				PRODUCT_NAME = InlyHubTests;
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "INLY_XCTEST_HOST $(inherited)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_ENABLE_EXPLICIT_MODULES = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_USE_INTEGRATED_DRIVER = NO;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/InlyHub.app/InlyHub";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -529,6 +664,15 @@
 			buildConfigurations = (
 				A20000000000000000000027 /* Debug */,
 				A20000000000000000000028 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D10000000000000000000006 /* Build configuration list for PBXNativeTarget "InlyHubTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D1000000000000000000000E /* Debug */,
+				D1000000000000000000000F /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

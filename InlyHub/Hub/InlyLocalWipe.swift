@@ -205,6 +205,7 @@ private enum InlyDeviceWipeActions {
         for key in InlyDataErase.flagKeys {
             defaults.removeObject(forKey: key)
         }
+        InlyOutboundLog.clear()
         ForYouPrefs.clear()
         InlyVoicePrefs.clear()
         RouteMemoryStore.clear()
