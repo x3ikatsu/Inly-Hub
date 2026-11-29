@@ -37,11 +37,11 @@ struct MusicSettingsView: View {
             #endif
         }
         .onChange(of: scenePhase) { _, p in if p == .active { music.refreshSystem() } }
-        .confirmationDialog("Clear the kept Bloodbook sky?", isPresented: $confirmClearSky, titleVisibility: .visible) {
+        .confirmationDialog("Clear the kept sky?", isPresented: $confirmClearSky, titleVisibility: .visible) {
             Button("Clear kept sky", role: .destructive) { HubHaptics.warning(); BBSIStore.standard.clear() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Next time, Bloodbook starts a new sky.")
+            Text("Next time, a new sky starts.")
         }
         .sheet(item: $asking) { ask in
             MusicAskSheet(kind: ask == .music ? .music : (ask == .mic ? .mic : .worldwide)) { yes in
@@ -218,7 +218,7 @@ extension MusicSettingsView {
                             .tint(HubTheme.mark)
                             .disabled(!music.consent.canListen)
                     }
-                    note("Only while Bloodbook or Calm is open. The mic hears music playing out loud and turns the bass into light on this iPhone. Audio is never recorded or saved. It works through speakers, not headphones.")
+                    note("Only while the sky or Calm is open. The mic hears music playing out loud and turns the bass into light on this iPhone. Audio is never recorded or saved. It works through speakers, not headphones.")
                 }
                 if case .headphones = music.mic.state {
                     note("Headphones are connected, so the mic can't hear the music. Play it through the speaker.")
@@ -242,12 +242,12 @@ extension MusicSettingsView {
             }
 
             Section {
-                CalmConsentCard(symbol: "cloud.sun", title: "Sky follows the song", line: "Bloodbook's weather leans toward the song.",
+                CalmConsentCard(symbol: "cloud.sun", title: "Sky follows the song", line: "The weather leans toward the song.",
                                 isOn: binding(\.bloodbookReacts),
                                 disabled: !music.consent.canReadMusic && !music.consent.canListen,
                                 identifier: "music.sky") {
-                    note("The weather leans toward the song's mood. With Mic mode, rain swells with the bass and strong hits bring lightning, never more than once every 4 seconds. Reduce flashing, Dim Flashing Lights and Reduce Motion keep lightning soft and slow. With everything off, Bloodbook plays its own sky. A kept sky (Stay) is saved only on this iPhone.")
-                    Button("Clear kept Bloodbook sky", role: .destructive) { confirmClearSky = true }
+                    note("The weather leans toward the song's mood. With Mic mode, rain swells with the bass and strong hits bring lightning, never more than once every 4 seconds. Reduce flashing, Dim Flashing Lights and Reduce Motion keep lightning soft and slow. With everything off, the sky plays on its own. A kept sky (Stay) is saved only on this iPhone.")
+                    Button("Clear kept sky", role: .destructive) { confirmClearSky = true }
                         .disabled(!BBSIStore.standard.hasStay)
                 }
                 Toggle(isOn: $reduceFlashing) {
@@ -281,8 +281,8 @@ struct MusicAskSheet: View {
             Text(kind == .music
                  ? "Inly reads what's playing, your recent plays and your library, on this iPhone. It never hears Apple Music audio and never changes your library without your yes."
                  : kind == .mic
-                 ? "While Bloodbook or Calm is open, Inly listens for music playing out loud and turns the bass into light. Nothing is recorded or saved, and nothing leaves this iPhone."
-                 : "While Mic mode listens, Shazam turns a few seconds of the music into a fingerprint on this iPhone and sends only that fingerprint to Apple to identify the song. No audio is sent or saved. Bloodbook's sky then follows that song.")
+                 ? "While the sky or Calm is open, Inly listens for music playing out loud and turns the bass into light. Nothing is recorded or saved, and nothing leaves this iPhone."
+                 : "While Mic mode listens, Shazam turns a few seconds of the music into a fingerprint on this iPhone and sends only that fingerprint to Apple to identify the song. No audio is sent or saved. The sky then follows that song.")
                 .font(.inly(15))
                 .foregroundStyle(HubTheme.muted)
                 .fixedSize(horizontal: false, vertical: true)
