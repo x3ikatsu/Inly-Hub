@@ -70,10 +70,18 @@ jobs:
       - name: Test
         run: |
           set -euo pipefail
+          udid="${{ steps.sim.outputs.udid }}"
+          dest="platform=iOS Simulator,id=${udid}"
+          case "$dest" in
+            "platform=iOS Simulator,"*) ;;
+            *) echo "Refusing a non-simulator test destination: $dest" >&2; exit 1 ;;
+          esac
+          xcrun simctl list devices available | grep -F "$udid" >/dev/null
           xcodebuild test \
             -project InlyHub.xcodeproj \
             -scheme InlyHub \
             -configuration Debug \
-            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -sdk iphonesimulator \
+            -destination "$dest" \
             -derivedDataPath DerivedData \
             CODE_SIGNING_ALLOWED=NO
