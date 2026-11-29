@@ -169,4 +169,13 @@ final class ActivityCenter {
         return TimeInterval(parts.seconds) + TimeInterval(parts.attoseconds) / 1e18
     }
 }
+
+/// The circled dismiss mark stays hidden while an upload is still saying "Uploading".
+enum ActivityBannerDismiss {
+    static func showsCheckmark(title: String, phase: ActivityPhase) -> Bool {
+        if title == "Uploading" { return false }
+        if title == "Uploaded" { return phase == .done }
+        return true
+    }
+}
 #endif

@@ -68,7 +68,8 @@ struct LocalSuggestionEngine: SuggestionEngine {
                 bannerSubtitle: "Working…"
             )
         case .backupDue:
-            // Debug demo only. Nothing in the live Hub calls this. The progress is not a real backup.
+            #if DEBUG
+            // Demo only. The public Release app has no live backup offer, and this progress is not a real backup.
             return make(
                 id: "backup-now",
                 title: "Back it up now?",
@@ -76,6 +77,9 @@ struct LocalSuggestionEngine: SuggestionEngine {
                 bannerTitle: "Backing up",
                 bannerSubtitle: "Working…"
             )
+            #else
+            return nil
+            #endif
         }
     }
 
@@ -91,6 +95,13 @@ struct LocalSuggestionEngine: SuggestionEngine {
         )
     }
 }
+
+#if !DEBUG
+@MainActor
+private final class ReleaseProgress: NextStepProgress {
+    func report(_ fraction: Double, subtitle: String?) {}
+}
+#endif
 
 @MainActor
 final class ActivityProgressRelay: NextStepProgress {
@@ -163,10 +174,14 @@ final class NextStepCoordinator {
         blocked.insert(current.id)
         offer = nil
         phase = .running
+        #if DEBUG
         let banner = center.present(title: current.bannerTitle, subtitle: "Working…")
         let relay = ActivityProgressRelay(center: center, id: banner)
         await current.work(relay)
         center.complete(banner, subtitle: "Done")
+        #else
+        await current.work(ReleaseProgress())
+        #endif
         phase = .finished
         promote()
     }

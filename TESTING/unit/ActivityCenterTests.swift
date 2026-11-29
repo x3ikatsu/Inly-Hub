@@ -112,6 +112,13 @@ struct ActivityCenterTests {
         stack.dismiss(b)
         check("dismiss can empty the stack", stack.items.isEmpty)
 
+        check("checkmark is absent while uploading",
+              !ActivityBannerDismiss.showsCheckmark(title: "Uploading", phase: .working)
+                && !ActivityBannerDismiss.showsCheckmark(title: "Uploading", phase: .progress))
+        check("checkmark shows only once the upload says Uploaded",
+              ActivityBannerDismiss.showsCheckmark(title: "Uploaded", phase: .done)
+                && !ActivityBannerDismiss.showsCheckmark(title: "Uploaded", phase: .working))
+
         print(failures == 0 ? "ALL PASS" : "\(failures) FAILED")
         exit(failures == 0 ? 0 : 1)
     }

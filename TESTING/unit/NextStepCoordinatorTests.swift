@@ -59,15 +59,21 @@ struct NextStepCoordinatorTests {
         let chat = engine.offer(for: .chatEnded(id: "1"))
         let photo = engine.offer(for: .photoAdded(id: "2"))
         let backup = engine.offer(for: .backupDue)
+        #if DEBUG
         let offers = [chat, photo, backup]
         check("three local signals each offer a step", offers.allSatisfy { $0 != nil })
+        check("suggestion ids are distinct", Set(offers.compactMap(\.?.id)).count == 3)
+        check("backup now", backup?.id == "backup-now" && backup?.title == "Back it up now?")
+        #else
+        let offers = [chat, photo]
+        check("release offers the two real steps", offers.allSatisfy { $0 != nil })
+        check("backup is not in the release app", backup == nil)
+        #endif
         check("titles are questions", offers.allSatisfy { $0?.title.hasSuffix("?") == true })
         check("reasons are one line", offers.allSatisfy { ($0?.reason.contains("\n") == false) && ($0?.reason.isEmpty == false) })
-        check("suggestion ids are distinct", Set(offers.compactMap(\.?.id)).count == 3)
         check("building an offer does not run it", ran == false)
         check("save chat", chat?.id == "save-chat" && chat?.title == "Save this chat to a house?")
         check("step inside", photo?.id == "step-inside" && photo?.title == "Step Inside?")
-        check("backup now", backup?.id == "backup-now" && backup?.title == "Back it up now?")
     }
 
     static func testRateLimit() async {
@@ -110,21 +116,33 @@ struct NextStepCoordinatorTests {
         check("OK has not run yet", engine.workStarts == 0)
         await coordinator.accept()
         check("OK runs the action once", engine.workStarts == 1)
+        #if DEBUG
         check("the banner went working, then progress", engine.phases == [.working, .progress])
         check("the banner finishes at Done",
               center.items.first?.phase == .done
                 && center.items.first?.progress == 1
                 && center.items.first?.subtitle == "Done"
                 && center.items.first?.title == "Save this chat to a house?")
+        #else
+        check("release does not show the demo progress banner", center.items.isEmpty && engine.phases.isEmpty)
+        #endif
         check("the waiting suggestion is offered after the action",
               coordinator.phase == .offering && coordinator.offer?.id == "step-inside")
         let progressed = center.changes.compactMap { change -> Double? in
             if case .progressed(_, let value) = change { return value }
             return nil
         }
+        #if DEBUG
         check("progress was reported before Done", progressed == [0.4, 1])
+        #else
+        check("release does not record demo progress", progressed.isEmpty)
+        #endif
         coordinator.dismiss()
         await coordinator.accept()
+        #if DEBUG
         check("OK with no card does not run", engine.workStarts == 1 && coordinator.offer == nil && center.items.count == 1)
+        #else
+        check("OK with no card does not run", engine.workStarts == 1 && coordinator.offer == nil && center.items.isEmpty)
+        #endif
     }
 }

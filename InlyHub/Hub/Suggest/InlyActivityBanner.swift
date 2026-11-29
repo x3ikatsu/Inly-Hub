@@ -129,16 +129,18 @@ struct InlyActivityBanner: View {
             .accessibilityValue("")
             .accessibilityAddTraits(.updatesFrequently)
 
-            Button(action: onDismiss) {
-                Image(systemName: "checkmark.circle")
-                    .font(.inly(22, weight: .regular))
-                    .foregroundStyle(.white)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Circle())
+            if ActivityBannerDismiss.showsCheckmark(title: item.title, phase: item.phase) {
+                Button(action: onDismiss) {
+                    Image(systemName: "checkmark.circle")
+                        .font(.inly(22, weight: .regular))
+                        .foregroundStyle(.white)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(HubPressStyle())
+                .accessibilityLabel("Dismiss")
+                .accessibilityIdentifier("activityBanner.dismiss")
             }
-            .buttonStyle(HubPressStyle())
-            .accessibilityLabel("Dismiss")
-            .accessibilityIdentifier("activityBanner.dismiss")
         }
         .padding(.leading, 14)
         .padding(.trailing, 6)
