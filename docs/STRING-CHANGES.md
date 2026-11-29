@@ -34,10 +34,40 @@ Hub/H3rTitleView.swift:125-135: "Preview", "Read more", "Show less", "Read", "Cl
 "Share", "Download", "Notify me", "Buy" are compiled out unless INLY_H3R_SHARE / _DOWNLOAD / _NOTIFY / _BUY is set; none ships.
 Title, price and length come from the catalog only; there is no placeholder text, and with no title Hub shows the mark-only empty state.
 
-### Left as is (needs Ry's call)
+### Needs Ry (proposed, not applied in code)
 
-These still name Bloodbook in prose or outside the Hub screens. They aren't labels, so they weren't changed here:
-- Lock-screen notification title "Bloodbook" (WeeklyCheckIn.swift:13, approved list in COMSEC/InlyComsecShield.swift:197). A notification can't show a mark.
-- Privacy policy section "Bloodbook" (PrivacyPolicyView.swift:123), a legal text.
-- Settings > Music toggles "Bloodbook sky follows the song" / "Clear kept Bloodbook sky" and footer prose (public calmForm).
-- Swift Charts series names in InlySessionsView (legend hidden, so not visible; spoken by Audio Graphs).
+These three still show the name "Bloodbook" outside the tutorial. None is a label, so this PR leaves them alone
+until Ry says yes. The pairs are exact.
+
+**1. Lock-screen notification title** (proposal: becomes "Inly")
+
+| Where | Before | After |
+|---|---|---|
+| Hub/WeeklyCheckIn.swift:354 `content.title` (value from WeeklyCheckInCopy.title, :13) | "Bloodbook" | "Inly" |
+| Hub/COMSEC/InlyComsecShield.swift:197, approved lock-screen titles | "Bloodbook" is on the list | "Bloodbook" comes off the list ("Inly" is already on it) |
+
+The body stays "A short check-in for this week, when you have a minute." WeeklyCheckInCopy.title stays "Bloodbook"
+because VoiceOver reads it on the check-in sheet's mark.
+
+**2. Privacy policy section** (proposal: keep the name; legal text has to name the feature plainly)
+
+| Where | Before | After |
+|---|---|---|
+| Hub/PrivacyPolicyView.swift:123 section title | "Bloodbook" | "Bloodbook" (unchanged) |
+| Hub/PrivacyPolicyView.swift:125 paragraph | "Bloodbook is the app’s calm-down mode. A small on-device model may keep session state on your iPhone so Bloodbook can work better over time. That state stays on the device." | unchanged |
+
+**3. Settings › Music lines** (proposal: reword to drop the name)
+
+| Where | Before | After |
+|---|---|---|
+| Hub/MusicViews.swift:40 dialog title | "Clear the kept Bloodbook sky?" | "Clear the kept sky?" |
+| Hub/MusicViews.swift:44 dialog message | "Next time, Bloodbook starts a new sky." | "Next time, a new sky starts." |
+| Hub/MusicViews.swift:221 Room mic note | "Only while Bloodbook or Calm is open. The mic hears music playing out loud and turns the bass into light on this iPhone. Audio is never recorded or saved. It works through speakers, not headphones." | "Only while the sky or Calm is open. The mic hears music playing out loud and turns the bass into light on this iPhone. Audio is never recorded or saved. It works through speakers, not headphones." |
+| Hub/MusicViews.swift:245 card line | "Bloodbook's weather leans toward the song." | "The weather leans toward the song." |
+| Hub/MusicViews.swift:249 card note | "The weather leans toward the song's mood. With Mic mode, rain swells with the bass and strong hits bring lightning, never more than once every 4 seconds. Reduce flashing, Dim Flashing Lights and Reduce Motion keep lightning soft and slow. With everything off, Bloodbook plays its own sky. A kept sky (Stay) is saved only on this iPhone." | "The weather leans toward the song's mood. With Mic mode, rain swells with the bass and strong hits bring lightning, never more than once every 4 seconds. Reduce flashing, Dim Flashing Lights and Reduce Motion keep lightning soft and slow. With everything off, the sky plays on its own. A kept sky (Stay) is saved only on this iPhone." |
+| Hub/MusicViews.swift:250 button | "Clear kept Bloodbook sky" | "Clear kept sky" |
+| Hub/MusicViews.swift:284 mic ask sheet | "While Bloodbook or Calm is open, Inly listens for music playing out loud and turns the bass into light. Nothing is recorded or saved, and nothing leaves this iPhone." | "While the sky or Calm is open, Inly listens for music playing out loud and turns the bass into light. Nothing is recorded or saved, and nothing leaves this iPhone." |
+| Hub/MusicViews.swift:285 Shazam ask sheet | "While Mic mode listens, Shazam turns a few seconds of the music into a fingerprint on this iPhone and sends only that fingerprint to Apple to identify the song. No audio is sent or saved. Bloodbook's sky then follows that song." | "While Mic mode listens, Shazam turns a few seconds of the music into a fingerprint on this iPhone and sends only that fingerprint to Apple to identify the song. No audio is sent or saved. The sky then follows that song." |
+
+Admin's legacy Music form (MusicViews.swift:138-148, `#if INLY_ADMIN`) isn't in the public app and is left as is.
+Swift Charts series names in InlySessionsView aren't visible (the legend is hidden); Audio Graphs speak them.
