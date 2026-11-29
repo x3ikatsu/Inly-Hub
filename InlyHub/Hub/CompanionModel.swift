@@ -42,14 +42,15 @@ enum CompanionReadiness: Equatable {
 }
 
 
-/// Which reply path is answering. This build has built-in replies only.
+/// Which reply path is answering. Built-in replies unless a pinned bundle has been checked.
 enum CompanionBackend: Equatable, Sendable {
     case rules
+    case inly
 
-    var label: String { "Basic" }
+    var label: String { self == .rules ? "Basic" : "Inly SI" }
 
     /// Short line shown inside the companion header pill.
-    var shortMode: String { "Basic" }
+    var shortMode: String { self == .rules ? "Basic" : "Inly SI" }
 }
 
 struct CompanionTurn: Sendable {
@@ -188,6 +189,6 @@ enum CompanionPersona {
 enum CompanionModels {
     @MainActor
     static func make() -> any CompanionModel {
-        RuleCompanion()
+        InlySIEngine.makeModel() ?? RuleCompanion()
     }
 }

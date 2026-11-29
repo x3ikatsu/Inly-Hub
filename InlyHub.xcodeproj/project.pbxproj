@@ -15,6 +15,7 @@
 		A20000000000000000000017 /* EndCalmSessionIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000011 /* EndCalmSessionIntent.swift */; };
 		A20000000000000000000018 /* CalmMark.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000012 /* CalmMark.swift */; };
 		A2000000000000000000002C /* InlyHubWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A20000000000000000000022 /* InlyHubWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		C60000000000000000000004 /* InlySIRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = C60000000000000000000002 /* InlySIRuntime */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -74,6 +75,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C60000000000000000000004 /* InlySIRuntime in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -146,6 +148,7 @@
 			);
 			name = InlyHub;
 			packageProductDependencies = (
+				C60000000000000000000002 /* InlySIRuntime */,
 			);
 			productName = InlyHub;
 			productReference = A10000000000000000000004 /* InlyHub.app */;
@@ -201,6 +204,7 @@
 			mainGroup = A10000000000000000000002;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				C60000000000000000000001 /* XCLocalSwiftPackageReference "InlySIRuntime" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = A10000000000000000000003 /* Products */;
@@ -486,6 +490,20 @@
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		C60000000000000000000001 /* XCLocalSwiftPackageReference "InlySIRuntime" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = InlySIRuntime;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		C60000000000000000000002 /* InlySIRuntime */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = InlySIRuntime;
+		};
+/* End XCSwiftPackageProductDependency section */
 
 /* Begin XCConfigurationList section */
 		A10000000000000000000006 /* Build configuration list for PBXNativeTarget "InlyHub" */ = {
