@@ -42,11 +42,17 @@ struct InlyMiniTabBar: View {
     @State private var moved = false
     /// pub-nav-glass (Ry t923u/t927u/t928u): the tab under the finger right now, for immediate press feedback.
     @State private var pressed: HubTab?
+    /// Public: the pill's measured width (screen minus horizontal insets). Admin uses the fixed size.
+    @State private var measuredWidth: CGFloat = 0
     // Haptics go through HubHaptics (HubHaptics.swift): .select on a tab change, .holdRecognized the moment a hold is
     // recognised. UIKit generators follow the iPhone's own haptics setting.
     @Namespace private var glassSpace
-    /// System-like hold: ~0.3 s (UIKit's long-press default is 0.5 s; a context menu commits at ~0.3-0.35 s).
+    /// Admin keeps the old 0.3 s hold. Public LUV only: 0.45 s, so a normal tap is not read as a hold.
+    #if INLY_ADMIN
     static let holdDelay: Double = 0.3
+    #else
+    static let holdDelay: Double = 0.45
+    #endif
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     #if INLY_ADMIN
@@ -56,6 +62,10 @@ struct InlyMiniTabBar: View {
     #endif
 
     var body: some View {
+        #if !INLY_ADMIN
+        // Public: the bar stays static while scrolling (no shrink/hide). X-like floating pill.
+        bar
+        #else
         ZStack {
             if minimized {
                 // Tap: open the bar. Hold (on Home): the profile menu, the same as holding Home in the full bar, so it
@@ -91,102 +101,94 @@ struct InlyMiniTabBar: View {
         // pub-nav-glass haptics (Ry t927u/t928u): light selection on a tab change, a clearly heavier tap the moment a
         // hold is recognised (the menu opens on the same frame). Menu picks are light (TabHoldMenu.swift). All of them
         // play through HubHaptics at the moment itself.
+        #endif
     }
 
     #if !INLY_ADMIN
-    /// pub-navglass (Ry t939u): drawn the way iOS 26 draws its own tab bar. One interactive Liquid Glass capsule (no
-    /// tint, no white lens), a subtle filled pill behind the selected tab (the system's resting selection), and a
-    /// real glass lens only while a finger is on the bar, which is when iOS shows its lens too. Icon + label at the
-    /// system's tab-item sizes, unselected in full primary white like the system bar.
+    /// X-like public bar (Ry, 29 Nov 2026): a single floating dark-glass pill, icons only,
+    /// inset ~18 pt from the sides and 16 pt above the home indicator. No selection pill,
+    /// underline, red tint or glow. Selected marks are solid white; unselected are the same
+    /// marks, dimmed — logo marks are never redrawn. The bar does not shrink or hide on scroll.
+    /// X's refresh "Undo" morph is not shipped: Hub has no working Undo action to attach it to.
     private var bar: some View {
-        let w = Self.size.width, h = Self.size.height
-        let active = dragX != nil || pressed != nil
-        return GlassEffectContainer(spacing: 0) {
-            ZStack(alignment: .leading) {
+        GeometryReader { g in
+            let w = g.size.width
+            let h = NavGlass.height
+            let pitch = (w - 2 * Self.sidePad) / 3
+            ZStack {
                 Capsule()
-                    .fill(Color.clear)
-                    .frame(width: w, height: h)
-                    .glassEffect(.regular.interactive(), in: Capsule())
-                    .glassEffectID("bar", in: glassSpace)
-                if active {
-                    // Pressing/dragging: the clear glass lens that magnifies what is under it (no white tint).
-                    Capsule()
-                        .fill(Color.clear)
-                        .frame(width: lensWidth + 10, height: h + 6)
-                        .glassEffect(.clear.interactive(), in: Capsule())
-                        .glassEffectID("lens", in: glassSpace)
-                        .offset(x: highlightX - (lensWidth + 10) / 2)
-                        .allowsHitTesting(false)
+                    .fill(.ultraThinMaterial)
+                    .environment(\.colorScheme, .dark)
+                    .glassEffect(.regular, in: Capsule())
+                    .overlay {
+                        Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5)
+                    }
+                HStack(spacing: 0) {
+                    ForEach(Self.tabs, id: \.self) { t in
+                        item(t, selected: shown == t)
+                            .scaleEffect(pressed == t ? 1.06 : 1)
+                            .animation(.spring(response: 0.2, dampingFraction: 0.7), value: pressed)
+                            .frame(width: pitch, height: h)
+                            .contentShape(Rectangle())
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(Self.name(t))
+                            // VoiceOver hears which world the H3r slot is in (the mark carries no visible name).
+                            .accessibilityValue(t == .her && model.world != .h3r ? model.world.spokenName : "")
+                            .accessibilityAddTraits(model.tab == t ? [.isButton, .isSelected] : .isButton)
+                            .accessibilityIdentifier("tab-\(Self.name(t))")
+                            .accessibilityAction { choose(t) }
+                            .modifier(LuvHoldAccess(enabled: t == .luv) {
+                                HubHaptics.play(.holdRecognized)
+                                openHold(.luv)
+                            })
+                    }
                 }
+                .padding(.horizontal, Self.sidePad)
             }
             .frame(width: w, height: h)
+            .padding(.vertical, Self.touchExtra)
+            .contentShape(Capsule())
+            .highPriorityGesture(touch)
+            .padding(.vertical, -Self.touchExtra)
+            .onAppear { measuredWidth = w }
+            .onChange(of: w) { _, v in measuredWidth = v }
         }
-        .overlay(alignment: .leading) {
-            // Resting selection: the system's quiet darker pill (drawn over the glass so the material doesn't wash
-            // it out), not glass and not a white glow.
-            Capsule()
-                .fill(Color.black.opacity(active ? 0 : NavGlass.pillDarken))
-                .frame(width: lensWidth, height: h - 2 * NavGlass.pillInset)
-                .offset(x: highlightX - lensWidth / 2)
-                .animation(dragX == nil && !reduceMotion ? .spring(response: 0.32, dampingFraction: 0.8) : .interactiveSpring(response: 0.18, dampingFraction: 0.86), value: highlightX)
-                .animation(.easeOut(duration: 0.12), value: active)
-                .allowsHitTesting(false)
-        }
-        .overlay {
-            HStack(spacing: 0) {
-                ForEach(Self.tabs, id: \.self) { t in
-                    item(t, selected: shown == t)
-                        .scaleEffect(pressed == t ? 1.08 : 1)
-                        .animation(.spring(response: 0.2, dampingFraction: 0.7), value: pressed)
-                        .frame(width: Self.pitch, height: h)
-                        .contentShape(Rectangle())
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(Self.name(t))
-                        // VoiceOver hears which world the H3r slot is in (the mark carries no visible name).
-                        .accessibilityValue(t == .her && model.world != .h3r ? model.world.spokenName : "")
-                        .accessibilityAddTraits(model.tab == t ? [.isButton, .isSelected] : .isButton)
-                        .accessibilityIdentifier("tab-\(Self.name(t))")
-                        .accessibilityAction { choose(t) }
-                        .accessibilityAction(named: holdActionName(t)) { HubHaptics.play(.holdRecognized); openHold(t) }
-                }
-            }
-            .padding(.horizontal, Self.sidePad)
-            .frame(width: w, height: h)
-        }
-        .animation(.easeOut(duration: 0.15), value: active)
-        .padding(.vertical, Self.touchExtra)
-        .contentShape(Rectangle())
-        .highPriorityGesture(touch)
-        .padding(.vertical, -Self.touchExtra)
+        .frame(height: NavGlass.height)
         .onDisappear { Self.navLog("bar disappear"); holdTask?.cancel() }
         .onAppear { Self.navLog("bar appear pressStart=\(pressStart != nil) holdFired=\(holdFired)") }
     }
 
-    /// A tab item at the system's sizes: ~27 pt glyph, 10 pt medium label, 2 pt apart.
+    /// A tab item: medium-weight marks, icons only. Home uses the system house (filled when selected,
+    /// outline when not). LUV and H3r use the official marks as-is, never redrawn.
     @ViewBuilder
     private func item(_ t: HubTab, selected: Bool) -> some View {
-        let c = selected ? Self.red : Color.primary
-        VStack(spacing: NavGlass.labelGap) {
-            Group {
-                switch t {
-                case .home: Image(systemName: "house.fill").font(.system(size: NavGlass.symbolSize, weight: .medium))
-                case .luv: Image("LuvTab").renderingMode(.template).resizable().scaledToFit()
-                // h3r-tab-redo: the slot shows the current world's mark (H3r is the shipping HerTab, unchanged).
-                case .her: WorldMark(world: model.world)
+        let c = selected ? Color.white : Color.white.opacity(NavGlass.unselectedOpacity)
+        Group {
+            switch t {
+            case .home:
+                Image(systemName: selected ? "house.fill" : "house")
+                    .font(.system(size: NavGlass.symbolSize, weight: .medium))
+            case .luv:
+                if let pick = model.luvSplit {
+                    LuvGlyph(kind: pick, heavy: true)
+                } else {
+                    Image("LuvTab").renderingMode(.template).resizable().scaledToFit()
                 }
+            // h3r-tab-redo: the slot shows the current world's mark (H3r is the shipping HerTab, unchanged).
+            case .her: WorldMark(world: model.world)
             }
-            .frame(width: NavGlass.iconHeight, height: NavGlass.iconHeight)
-            .clipped()
-            .overlay(alignment: .topTrailing) {
-                if t == .home, model.badge {
-                    Circle().fill(Self.red).frame(width: 7, height: 7).offset(x: 3, y: -2)
-                }
+        }
+        .frame(width: NavGlass.iconHeight, height: NavGlass.iconHeight)
+        .clipped()
+        .overlay(alignment: .topTrailing) {
+            if t == .home, model.badge {
+                Circle().fill(Self.red).frame(width: 7, height: 7).offset(x: 3, y: -2)
             }
-            // Public Hub is icon-only. The name stays on the accessibility label of the hit target.
         }
         .foregroundStyle(c)
         .frame(minWidth: 44, minHeight: 44)
     }
+
     #else
     private var bar: some View {
         let w = Self.size.width, h = Self.size.height
@@ -256,7 +258,7 @@ struct InlyMiniTabBar: View {
 
     /// Tab drawn as selected: the tab under the finger while dragging, else the model's tab.
     private var shown: HubTab {
-        if let x = dragX { return Self.tab(at: x) }
+        if let x = dragX { return tabAt( x) }
         return model.tab
     }
 
@@ -269,6 +271,19 @@ struct InlyMiniTabBar: View {
     static func tab(at x: CGFloat) -> HubTab { tabs[min(2, max(0, Int(floor((x - sidePad) / pitch))))] }
     static func name(_ t: HubTab) -> String {
         switch t { case .luv: "LUV"; case .home: "Home"; case .her: "H3r" }
+    }
+
+    /// Width used to hit-test tabs. Public measures the floating pill; Admin uses the fixed 162 pt bar.
+    private var currentWidth: CGFloat {
+        #if INLY_ADMIN
+        Self.size.width
+        #else
+        measuredWidth > 0 ? measuredWidth : max(200, UIScreen.main.bounds.width - 2 * NavGlass.horizontalInset)
+        #endif
+    }
+    private var itemPitch: CGFloat { (currentWidth - 2 * Self.sidePad) / 3 }
+    private func tabAt(_ x: CGFloat) -> HubTab {
+        Self.tabs[min(2, max(0, Int(floor((x - Self.sidePad) / itemPitch))))]
     }
 
     @ViewBuilder
@@ -299,20 +314,24 @@ struct InlyMiniTabBar: View {
         DragGesture(minimumDistance: 0, coordinateSpace: .local)
             .onChanged { v in
                 if pressStart == nil {
-                    Self.navLog("down x=\(Int(v.startLocation.x)) tab=\(Self.tab(at: v.startLocation.x)) model=\(model.tab) holdFired=\(holdFired)")
+                    Self.navLog("down x=\(Int(v.startLocation.x)) tab=\(tabAt( v.startLocation.x)) model=\(model.tab) holdFired=\(holdFired)")
                     #if INLY_ADMIN
                     pressStart = Date(); moved = false; holdFired = false
                     #else
                     pressStart = v.time; moved = false; holdFired = false   // the touch's own time, not when we saw it
                     #endif
-                    pressed = Self.tab(at: v.startLocation.x)
-                    let start = Self.tab(at: v.startLocation.x)
+                    pressed = tabAt( v.startLocation.x)
+                    let start = tabAt( v.startLocation.x)
                     holdTask?.cancel()
                     // Hold any tab (Home: profile card, LUV: slots, H3r: Bloodbook / RR). The timer starts on touch
                     // down whatever is already selected, and is cancelled by a 10 pt move, so drags and taps win.
                     holdTask = Task { @MainActor in
                         try? await Task.sleep(for: .seconds(Self.holdDelay))
                         guard !Task.isCancelled, !moved else { return }
+                        #if !INLY_ADMIN
+                        // Public: only LUV has a long-press. Home and H3r must not fire a hold haptic or menu.
+                        guard start == .luv else { return }
+                        #endif
                         Self.navLog("hold fired \(start)")
                         holdFired = true
                         pressed = nil
@@ -328,28 +347,38 @@ struct InlyMiniTabBar: View {
                 defer { pressStart = nil; dragX = nil; moved = false; pressed = nil }
                 Self.navLog("up x=\(Int(v.location.x)) holdFired=\(holdFired) moved=\(moved) model=\(model.tab)")
                 if holdFired { holdFired = false; return }
-                #if !INLY_ADMIN
-                // 271059: if the app was busy, the touch-down can reach us late and the 0.3 s timer never gets to run.
+                #if INLY_ADMIN
+                // Admin only: if the app was busy, the touch-down can reach us late and the 0.3 s timer never gets to run.
                 // Judge the hold by the touches' own timestamps too, so a long press is never turned into a tap.
                 if !moved, let t0 = pressStart, v.time.timeIntervalSince(t0) >= Self.holdDelay {
-                    let start = Self.tab(at: v.startLocation.x)
+                    let start = tabAt(v.startLocation.x)
                     Self.navLog("hold (late) \(start) dur=\(v.time.timeIntervalSince(t0))")
                     HubHaptics.play(.holdRecognized)
                     openHold(start)
                     return
                 }
                 #endif
-                choose(Self.tab(at: v.location.x))
+                choose(tabAt( v.location.x))
             }
     }
 
     /// Same guard and haptic as the system bar's selection binding.
+    /// A first tap always switches. A re-tap of the current tab pops to root / scrolls to the top in public (never a
+    /// popup). Admin keeps the old dismiss-LUV-or-sheet re-tap, and a re-tap of H3r in the current world does nothing.
     private func choose(_ next: HubTab) {
         Self.navLog("choose \(next) model=\(model.tab) luvSplit=\(String(describing: model.luvSplit)) sheet=\(String(describing: model.sheet))")
-        // h3r-tab-redo: the H3r slot shows the current world's mark, so tapping it while you're in that world does
-        // nothing (worlds change only from the hold picker). This replaces pub-h3r-blank's tap-back-to-blank-root.
-        guard next != model.tab || model.luvSplit != nil || model.sheet != nil else { return }
-        // The haptic log (`-inlyHapticLog YES`, tmp/haptics.log, "select <time>") is written by HubHaptics.
+        if next == model.tab {
+            #if INLY_ADMIN
+            guard model.luvSplit != nil || model.sheet != nil else { return }
+            HubHaptics.select()
+            model.select(next)
+            #else
+            let dismissing = model.luvSplit != nil || model.sheet != nil || model.profileMenu || model.holdMenu != nil || model.menu
+            model.retapCurrentTab()
+            if dismissing { HubHaptics.select() }
+            #endif
+            return
+        }
         HubHaptics.select()
         model.select(next)
     }
@@ -378,15 +407,32 @@ struct InlyMiniTabBar: View {
     }
 
     private func openHold(_ t: HubTab) {
+        #if INLY_ADMIN
         model.openHoldMenu(t, anchor: frameGlobal(t))
+        #else
+        guard t == .luv else { return }
+        model.openHoldMenu(.luv, anchor: frameGlobal(.luv))
+        #endif
     }
 
     /// A tab's window frame (its hold menu grows out of it).
     private func frameGlobal(_ t: HubTab) -> CGRect {
         let b = UIScreen.main.bounds
+        #if INLY_ADMIN
         let cx = b.midX - Self.size.width / 2 + Self.centre(t), cy = b.maxY - Self.centreFromBottom
         if minimized { return CGRect(x: b.midX - 24, y: cy - 24, width: 48, height: 48) }
         return CGRect(x: cx - Self.pitch / 2, y: cy - Self.size.height / 2, width: Self.pitch, height: Self.size.height)
+        #else
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        let safeBottom = scene?.windows.first(where: \.isKeyWindow)?.safeAreaInsets.bottom ?? 34
+        let inset = NavGlass.horizontalInset
+        let w = currentWidth
+        let h = NavGlass.height
+        let pitch = itemPitch
+        let cx = inset + Self.sidePad + CGFloat(Self.tabs.firstIndex(of: t) ?? 1) * pitch + pitch / 2
+        let cy = b.maxY - safeBottom - NavGlass.bottomInset - h / 2
+        return CGRect(x: cx - pitch / 2, y: cy - h / 2, width: pitch, height: h)
+        #endif
     }
 }
 
@@ -460,18 +506,20 @@ final class TouchLog: UIGestureRecognizer {
 #if !INLY_ADMIN
 /// pub-navglass (Ry t939u): the public bar's numbers in one place, matched to iOS 26's own tab bar.
 enum NavGlass {
-    // Measured 20 Nov 2026 1:37 PM ET on the iPhone 18 Pro sim (iOS 27.2), system bar in this app and Photos' bar:
-    // capsule 273 x 62 pt, centre 52 pt above the bottom edge, items 86 pt apart with 7.5 pt ends; selection pill
-    // 93 x 54 pt (4 pt top/bottom), DARKER than the bar (luma 33 vs 59; Photos 10 vs 32), not lighter.
+    /// X-like floating pill (Ry, 29 Nov 2026). Width is the screen minus these insets; height is in the 50–56 pt range.
+    static let horizontalInset: CGFloat = 18
+    static let bottomInset: CGFloat = 16
+    static let height: CGFloat = 54
+    static let sidePad: CGFloat = 8
+    static let symbolSize: CGFloat = 22
+    static let iconHeight: CGFloat = 26
+    static let unselectedOpacity: Double = 0.45
+    // Kept so a DEBUG `-inlySystemTabBar YES` rollback and any leftover references still compile.
     static let width: CGFloat = 273
-    static let sidePad: CGFloat = 7.5
     static let pillWidth: CGFloat = 93
-    static let height: CGFloat = 62
     static let centreFromBottom: CGFloat = 52
     static let pillInset: CGFloat = 4
     static let pillDarken: Double = 0.45
-    static let symbolSize: CGFloat = 22
-    static let iconHeight: CGFloat = 28
     static let labelSize: CGFloat = 10
     static let labelGap: CGFloat = 2
     /// The bottom scroll-edge band (iOS's soft edge effect) height above the screen's bottom edge.
@@ -491,4 +539,19 @@ enum NavGlass {
         .accessibilityHidden(true)
     }
 }
+
+/// VoiceOver hold action on the LUV tab only (public). Home and H3r have no hold menu.
+private struct LuvHoldAccess: ViewModifier {
+    var enabled: Bool
+    var action: () -> Void
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if enabled {
+            content.accessibilityAction(named: "Choose a LUV room", action)
+        } else {
+            content
+        }
+    }
+}
+
 #endif

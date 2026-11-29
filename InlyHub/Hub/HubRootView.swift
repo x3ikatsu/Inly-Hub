@@ -41,6 +41,7 @@ struct HubRootView: View {
                         } else {
                             ScrollViewReader { proxy in
                             ScrollView {
+                                Color.clear.frame(height: 0).id("hub-tab-top")
                                 pane
                                     .padding(.top, model.tab == .luv ? 52 : 8)   // LUV: room for its title (no system nav bar now)
                                     .padding(.bottom, 24)
@@ -97,6 +98,9 @@ struct HubRootView: View {
                                 }
                                 #endif
                             }
+                            .onChange(of: model.scrollToTopToken) { _, _ in
+                                proxy.scrollTo("hub-tab-top", anchor: .top)
+                            }
                             }
                         }
                     }
@@ -117,6 +121,19 @@ struct HubRootView: View {
                                 .accessibilityAddTraits(.isHeader)
                         }
                     }
+                    #if !INLY_ADMIN
+                    .overlay(alignment: .topTrailing) {
+                        if model.tab == .home, model.sheet == nil, p < 0.02 {
+                            Button(action: { model.openProfileMenu() }) {
+                                PopoverAvatar(url: model.avatar, name: model.name, size: 32)
+                            }
+                            .accessibilityIdentifier("home.profile")
+                            .accessibilityLabel("Profile")
+                            .padding(.trailing, 16)
+                            .offset(y: 69.5 - 22)
+                        }
+                    }
+                    #endif
                     .toolbar(.hidden, for: .bottomBar)
                 }
                 }
@@ -165,11 +182,14 @@ struct HubRootView: View {
                     .clipShape(ChatEdgeClip())
                 }
 
-                // pub-profile-popover: the floating profile card over a dimmed Home.
+                // Admin: the floating profile card over a dimmed Home (opened by holding Home).
+                // Public: the same card is a sheet, opened from the in-screen profile button on Home.
+                #if INLY_ADMIN
                 if model.profileMenu, model.tab == .home, p < 0.02 {
                     ProfilePopoverOverlay(model: model, onMemories: { companion.memoriesShown = true })
                         .zIndex(20)
                 }
+                #endif
                 if model.holdMenu != nil, p < 0.02 {
                     TabHoldMenuOverlay(model: model)
                         .zIndex(21)
@@ -309,6 +329,15 @@ struct HubRootView: View {
             homeSheet(sheet)
                 .hubSheetChrome()
         }
+        #if !INLY_ADMIN
+        .sheet(isPresented: Binding(
+            get: { model.profileMenu && model.tab == .home },
+            set: { if !$0 { model.closeProfileMenu() } }
+        )) {
+            ProfileMenuSheet(model: model, onMemories: { companion.memoriesShown = true })
+                .hubSheetChrome()
+        }
+        #endif
         .sheet(item: $dailyKind) { kind in
             DailyHubView(initial: kind, onClose: { dailyKind = nil })
                 .hubSheetChrome()
@@ -457,7 +486,29 @@ struct HubRootView: View {
                 .transition(.opacity)
             }
 
-            // nav-hold-menus: the BB / RR switch that sat here moved into holding H3r (TabHoldMenu.swift).
+            // Public: world marks live on this screen (not in a H3r tab hold menu). Logos only; VoiceOver reads the names.
+            #if !INLY_ADMIN
+            HStack(spacing: 22) {
+                ForEach(model.otherWorlds) { w in
+                    Button {
+                        HubHaptics.play(.pickCommit)
+                        model.switchWorld(w)
+                    } label: {
+                        WorldMark(world: w)
+                            .frame(width: 28, height: 28)
+                            .foregroundStyle(Color.white)
+                    }
+                    .accessibilityLabel(w.spokenName)
+                }
+            }
+            .padding(.top, 56)
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("her.wing.switch")
+            .zIndex(5)
+            .opacity(model.worldSplash == nil ? 1 : 0)
+            .allowsHitTesting(model.worldSplash == nil)
+            #endif
 
             #if !INLY_ADMIN
             WorldSplashOverlay(model: model)
