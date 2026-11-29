@@ -157,9 +157,14 @@ private struct WeeklyCheckInLockScreenView: View {
             HStack(spacing: 10) {
                 InlyAppLogo()
                     .frame(width: 26, height: 26)
-                Text("Bloodbook")
-                    .font(.system(size: 15, weight: .semibold))
+                // Logos only (Ry, Nov 29): the Bloodbook mark, never the name as text. The name stays for VoiceOver.
+                Image("BloodbookMark")
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 22, height: 22)
                     .foregroundStyle(.white)
+                    .accessibilityLabel("Bloodbook")
                 Spacer(minLength: 8)
                 Button(intent: DismissWeeklyCheckInIntent()) {
                     Image(systemName: "xmark")
