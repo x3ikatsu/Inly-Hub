@@ -128,3 +128,19 @@ ET, t118u, and briefly pushed as 4a0faf7c), which missed that saving a place sen
 | Where | Before | After |
 |---|---|---|
 | Hub/InlyMaps.swift:18 InlyMapsPrefs.disclosure (Settings › Apple Maps travel times footer) | "Route start and destination go to Apple to get travel times. Nearby place searches send only a place type, like \"park\", and your rough location. Nothing else leaves this iPhone." | "Route start and destination, and the address of a place you save, go to Apple. Nearby place searches send what you type, like \"park\", and your rough location. Nothing else leaves this iPhone." |
+
+### Approved by Ry, Nov 29 2026 (applied): location prompt
+
+Ry's yes ("clear", 12:06 PM ET, t120s823) to the new NSLocationWhenInUseUsageDescription. It matches the Maps
+footer: saving a place sends the typed address to Apple, and a nearby place search sends what you type, not
+only a place type.
+
+| Where | Before | After |
+|---|---|---|
+| InlyHub/Info.plist NSLocationWhenInUseUsageDescription | "Only if you turn on Apple Maps travel times, Inly uses your location while you're using the app to time trips to places like work and to show quiet places nearby. To get a travel time, the route's start and destination go to Apple. Nearby place searches send only a place type, like \"park\", and your rough location. Nothing else leaves this iPhone, and your location is never saved or used for ads." | "Only if you turn on Apple Maps travel times, Inly uses your location while you're using the app to time trips to places like work and to show quiet places nearby. To get a travel time, the route's start and destination go to Apple, and so does the address of a place you save. Nearby place searches send what you type, like \"park\", and your rough location. Nothing else leaves this iPhone, and your location is never saved or used for ads." |
+
+### Follow-up (not applied): VoiceOver note on a failed save
+
+Security (PR 21 at 73602e3a, non-blocker): when a save fails in Save address or Use where I am, add a text note
+next to the haptic, like at :462 and :475, so VoiceOver users know. This is a string change and needs Ry's
+before/after before it is applied.

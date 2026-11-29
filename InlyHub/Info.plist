@@ -25,7 +25,7 @@
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Inly can save Bloodbook sessions as Mindful Minutes, and can save a State of Mind entry when you choose to keep a journal note in Apple Health. You can change this in Settings.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Only if you turn on Apple Maps travel times, Inly uses your location while you're using the app to time trips to places like work and to show quiet places nearby. To get a travel time, the route's start and destination go to Apple. Nearby place searches send only a place type, like "park", and your rough location. Nothing else leaves this iPhone, and your location is never saved or used for ads.</string>
+	<string>Only if you turn on Apple Maps travel times, Inly uses your location while you're using the app to time trips to places like work and to show quiet places nearby. To get a travel time, the route's start and destination go to Apple, and so does the address of a place you save. Nearby place searches send what you type, like "park", and your rough location. Nothing else leaves this iPhone, and your location is never saved or used for ads.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Inly can listen so you can dictate a message, talk through a Focus on me time, and, if you turn on Mic mode, so Bloodbook and Calm can react to music playing out loud. If you also turn on song recognition, ShazamKit makes a fingerprint on this iPhone and sends only that fingerprint to Apple to name the song. Speech becomes text on this iPhone. Music is turned into light on this iPhone. A Focus on me recording is deleted when you stop, unless you choose to keep it. Audio is never sent away.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
