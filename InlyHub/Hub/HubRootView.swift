@@ -336,15 +336,7 @@ struct HubRootView: View {
             homeSheet(sheet)
                 .hubSheetChrome()
         }
-        #if !INLY_ADMIN
-        .sheet(isPresented: Binding(
-            get: { model.profileMenu && model.tab == .home },
-            set: { if !$0 { model.closeProfileMenu() } }
-        )) {
-            ProfileMenuSheet(model: model, onMemories: { companion.memoriesShown = true })
-                .hubSheetChrome()
-        }
-        #endif
+        .modifier(PublicProfileMenuHost(model: model, onMemories: { companion.memoriesShown = true }))
         .sheet(item: $dailyKind) { kind in
             DailyHubView(initial: kind, onClose: { dailyKind = nil })
                 .hubSheetChrome()
