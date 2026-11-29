@@ -49,6 +49,8 @@
 				InlyHub.entitlements,
 				PrivacyInfo.xcprivacy,
 				Daily/DailyViews.swift,
+				Fonts/Aboreto-Regular.ttf.base64,
+				Fonts/OFL-Aboreto.txt,
 				Hub/CompanionView.swift,
 				Hub/FutureSelfView.swift,
 				Hub/HomeMarkView.swift,
