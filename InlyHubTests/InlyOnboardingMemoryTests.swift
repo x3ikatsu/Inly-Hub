@@ -1,12 +1,12 @@
 // Inly, LUV, H3r, BLOODBOOK and this app were founded, created and are solely owned by Rylan O'Neal Smith (Ry).
-// Launch gate: the walkthrough shows once, Inly SI's first-use page is separate, and a Sign in with Apple cancel is quiet.
+// Onboarding shows once, Inly SI's first-use page is separate, and a Sign in with Apple cancel is quiet.
 
 import Foundation
 import XCTest
 @testable import InlyHub
 
-nonisolated final class LaunchGateTests: XCTestCase {
-    func testWalkthroughShowsOnce() {
+nonisolated final class InlyOnboardingMemoryTests: XCTestCase {
+    func testOnboardingShowsOnce() {
         let suite = "inly.launch.gate.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)
         XCTAssertNotNil(defaults)
