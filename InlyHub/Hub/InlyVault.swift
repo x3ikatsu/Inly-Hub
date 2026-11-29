@@ -175,14 +175,39 @@ enum InlyVault {
         #endif
     }
 
-    static func delete(account: String) {
+    @discardableResult
+    static func delete(account: String) -> Bool {
         #if canImport(Security)
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
         ]
-        SecItemDelete(query as CFDictionary)
+        let status = SecItemDelete(query as CFDictionary)
+        return status == errSecSuccess || status == errSecItemNotFound
+        #else
+        return false
+        #endif
+    }
+
+    /// Removes every generic password for one service, including iCloud Keychain items.
+    @discardableResult
+    static func deleteAll(service name: String) -> Bool {
+        #if canImport(Security)
+        func once(synchronizable: Bool) -> Bool {
+            var query: [String: Any] = [
+                kSecClass as String: kSecClassGenericPassword,
+                kSecAttrService as String: name,
+            ]
+            if synchronizable {
+                query[kSecAttrSynchronizable as String] = kSecAttrSynchronizableAny
+            }
+            let status = SecItemDelete(query as CFDictionary)
+            return status == errSecSuccess || status == errSecItemNotFound
+        }
+        return once(synchronizable: false) && once(synchronizable: true)
+        #else
+        return false
         #endif
     }
 }
@@ -344,11 +369,43 @@ enum InlySealedStore {
         }
     }
 
-    static func remove(_ name: Name) {
+    @discardableResult
+    static func remove(_ name: Name) -> Bool {
         let dir = directory
+        var ok = true
         for ext in ["sealed", "bin", "hmac"] {
-            try? FileManager.default.removeItem(at: dir.appendingPathComponent("\(name.rawValue).\(ext)"))
+            let url = dir.appendingPathComponent("\(name.rawValue).\(ext)")
+            guard FileManager.default.fileExists(atPath: url.path) else { continue }
+            do {
+                try FileManager.default.removeItem(at: url)
+            } catch {
+                ok = false
+            }
+            if FileManager.default.fileExists(atPath: url.path) { ok = false }
         }
+        return ok
+    }
+
+    /// Deletes every sealed file, including quarantined copies. An empty folder is fine.
+    @discardableResult
+    static func removeAllFiles() -> Bool {
+        let dir = directory
+        let fm = FileManager.default
+        guard let items = try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else { return false }
+        var ok = true
+        for item in items {
+            do { try fm.removeItem(at: item) } catch { ok = false }
+        }
+        let left = (try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? [dir]
+        return ok && left.isEmpty
+    }
+
+    /// True when a sealed file or a quarantined copy of it is still in the folder.
+    static func stillHas(_ name: Name) -> Bool {
+        let dir = directory
+        let fm = FileManager.default
+        guard let items = try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil) else { return true }
+        return items.contains { $0.lastPathComponent.contains(name.rawValue) }
     }
 
     static func quarantine(_ name: Name) {

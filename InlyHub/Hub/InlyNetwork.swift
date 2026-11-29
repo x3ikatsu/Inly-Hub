@@ -72,6 +72,7 @@ nonisolated enum InlyNetwork {
         #endif
         return e.id
         #else
+        InlyOutboundLog.record(capability: capability, purpose: purpose, host: host, allowed: optedIn)
         return UUID()
         #endif
     }

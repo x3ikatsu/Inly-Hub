@@ -105,15 +105,24 @@ enum NoteKeeper {
         try? context.save()
     }
 
-    static func clearAll(in context: ModelContext) {
+    /// Public: the notes are deleted now, including ones already marked forgotten.
+    /// Admin keeps its own immediate delete. Forgetting one note still uses the 30-day window.
+    @discardableResult
+    static func clearAll(in context: ModelContext) -> Bool {
         #if INLY_ADMIN
         try? context.delete(model: CompanionNote.self)
+        try? context.save()
+        return true
         #else
-        for note in fetched(in: context) where note.forgottenAt == nil {
-            note.forgottenAt = .now
+        guard InlyDataErase.clearsLearningNotesImmediately else { return false }
+        do {
+            try context.delete(model: CompanionNote.self)
+            try context.save()
+            return try context.fetchCount(FetchDescriptor<CompanionNote>()) == 0
+        } catch {
+            return false
         }
         #endif
-        try? context.save()
     }
 
     /// This build does not summarize a chat into new notes. Existing notes stay.

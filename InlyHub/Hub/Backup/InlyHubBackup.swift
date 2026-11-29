@@ -437,6 +437,7 @@ enum InlyHubBackup {
             return false
         }
         _ = try await db.save(record)
+        InlyOutboundLog.record(capability: "icloud", purpose: "Syncing to iCloud", host: "icloud.com", allowed: true)
         return true
     }
 

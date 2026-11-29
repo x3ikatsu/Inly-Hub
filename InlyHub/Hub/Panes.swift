@@ -366,6 +366,10 @@ struct SettingsView: View {
     @State private var confirmClearNotes = false
     @State private var confirmDeleteAll = false
     @State private var deletedAll = false
+    #if !INLY_ADMIN
+    @State private var eraseNote: String?
+    @State private var notesLeft: String?
+    #endif
     @State private var storage: HubStorage.Snapshot?
     @State private var bedtimeReminder = FutureSelfReminder.isEnabled
     @Environment(\.scenePhase) private var scenePhase
@@ -412,7 +416,10 @@ struct SettingsView: View {
         .confirmationDialog("Clear the notes Inly remembers?", isPresented: $confirmClearNotes, titleVisibility: .visible) {
             Button("Clear learning notes", role: .destructive) {
                 HubHaptics.warning()
-                NoteKeeper.clearAll(in: context)
+                let removed = NoteKeeper.clearAll(in: context)
+                #if !INLY_ADMIN
+                notesLeft = removed ? nil : InlyDataErase.notesStill
+                #endif
                 refreshStorage(after: 0.4)
             }
             Button("Cancel", role: .cancel) {}
@@ -422,16 +429,42 @@ struct SettingsView: View {
         .confirmationDialog("Delete all my data on this iPhone?", isPresented: $confirmDeleteAll, titleVisibility: .visible) {
             Button("Delete all my data", role: .destructive) {
                 HubHaptics.warning()
+                #if INLY_ADMIN
                 onDeleteAll()
                 learning = !NoteKeeper.isPaused
                 withAnimation(HubTheme.snappy) { deletedAll = true }
                 refreshStorage(after: 0.4)
+                #else
+                Task { await finishErase() }
+                #endif
             }
             Button("Cancel", role: .cancel) {}
         } message: {
+            #if INLY_ADMIN
             Text("This permanently erases your chats, History, journal, profile, learning notes, memory notes, Future Self entries, and app preferences stored by Inly Hub on this iPhone. It does not delete data in the Health app. Manage Health data there.")
+            #else
+            Text(InlyDataErase.promise)
+            #endif
         }
     }
+
+    #if !INLY_ADMIN
+    private var eraseTrailing: String {
+        if eraseNote == InlyDataErase.deleted { return "Deleted" }
+        return "On this iPhone"
+    }
+
+    private func finishErase() async {
+        let failures = await InlyLocalWipe.erase(in: context)
+        eraseNote = InlyDataErase.message(for: failures)
+        notesLeft = nil
+        learning = !NoteKeeper.isPaused
+        withAnimation(HubTheme.snappy) { deletedAll = true }
+        refreshStorage(after: 0.4)
+    }
+    #else
+    private var eraseTrailing: String { deletedAll ? "Deleted" : "On this iPhone" }
+    #endif
 
     private var mainList: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -529,13 +562,21 @@ struct SettingsView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            #if !INLY_ADMIN
+            if let notesLeft {
+                Text(notesLeft)
+                    .font(.inly(13, weight: .medium))
+                    .foregroundStyle(HubTheme.muted)
+                    .padding(.bottom, 8)
+            }
+            #endif
             Button {
                 confirmDeleteAll = true
             } label: {
                 HStack {
                     Text("Delete all my data").foregroundStyle(HubTheme.mark)
                     Spacer()
-                    Text(deletedAll ? "Deleted" : "On this iPhone")
+                    Text(eraseTrailing)
                         .font(.inly(13, weight: .medium))
                         .foregroundStyle(HubTheme.muted)
                         .contentTransition(.opacity)
@@ -548,6 +589,14 @@ struct SettingsView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            #if !INLY_ADMIN
+            if let eraseNote, eraseNote != InlyDataErase.deleted {
+                Text(eraseNote)
+                    .font(.inly(13, weight: .medium))
+                    .foregroundStyle(HubTheme.muted)
+                    .padding(.bottom, 8)
+            }
+            #endif
             row("Privacy Policy", "On this iPhone", discloses: true) { pane = .policy }
             Spacer(minLength: 0)
         }

@@ -297,6 +297,7 @@ final class CompanionSession {
     /// Delete all my data: erase chats, History, journal, learning notes, and app preferences on this iPhone.
     /// Does not delete samples in Apple Health.
     func wipeLocalData(in context: ModelContext) {
+        #if INLY_ADMIN
         wiping = true
         task?.cancel()
         task = nil
@@ -314,6 +315,34 @@ final class CompanionSession {
         showWindDown = false
         walkWeekMinutes = nil
         wiping = false
+        #else
+        Task { await eraseAllData(in: context) }
+        #endif
+    }
+
+    /// Public delete-all, including the iCloud copy. Reports anything that could not be removed.
+    func eraseAllData(in context: ModelContext) async -> [InlyDataErase.Failure] {
+        #if INLY_ADMIN
+        wipeLocalData(in: context)
+        return []
+        #else
+        wiping = true
+        task?.cancel()
+        task = nil
+        isReplying = false
+        isLearning = false
+        currentSessionID = nil
+        clearPreviews()
+        let failures = await InlyLocalWipe.erase(in: context)
+        surface = .none
+        harness = CompanionHarnessState()
+        memoriesShown = false
+        futureSelfShown = false
+        showWindDown = false
+        walkWeekMinutes = nil
+        wiping = false
+        return failures
+        #endif
     }
 
     func resume(_ chat: ChatSession) {

@@ -209,6 +209,7 @@ final class InlyMusic {
         var request = MusicLibraryRequest<Song>()
         request.sort(by: \.lastPlayedDate, ascending: false)
         request.limit = 25
+        InlyOutboundLog.record(capability: "apple-music", purpose: "Apple Music", host: "music.apple.com", allowed: true)
         guard let response = try? await request.response() else { return }
         recent = response.items.map { SongInfo(title: $0.title, artist: $0.artistName, genres: $0.genreNames, duration: $0.duration ?? 0) }
         checkPattern()
@@ -304,6 +305,7 @@ final class InlyMusic {
     private func buildDraft(_ label: MoodReading.Label, name: String) async {
         var request = MusicLibraryRequest<Song>()
         request.limit = 400
+        InlyOutboundLog.record(capability: "apple-music", purpose: "Apple Music", host: "music.apple.com", allowed: true)
         guard let response = try? await request.response() else {
             lastNote = "I couldn't read your library."
             return
@@ -361,6 +363,7 @@ final class InlyMusic {
             var request = MusicLibraryRequest<Song>()
             request.filter(matching: \.title, contains: name)
             request.limit = 1
+            InlyOutboundLog.record(capability: "apple-music", purpose: "Apple Music", host: "music.apple.com", allowed: true)
             if let s = try? await request.response().items.first { ids.append(s.id) }
         }
         heldQueues[id] = ids
@@ -374,6 +377,7 @@ final class InlyMusic {
             if let save = heldSaves.removeValue(forKey: entry.id) {
                 var request = MusicLibraryRequest<Song>()
                 request.filter(matching: \.id, memberOf: save.ids)
+                InlyOutboundLog.record(capability: "apple-music", purpose: "Apple Music", host: "music.apple.com", allowed: true)
                 let songs = (try? await request.response().items) ?? []
                 do {
                     _ = try await MusicLibrary.shared.createPlaylist(name: save.name, description: "Made with Inly on this iPhone.", items: songs)
@@ -386,6 +390,7 @@ final class InlyMusic {
             if let ids = heldQueues.removeValue(forKey: entry.id), !ids.isEmpty {
                 var request = MusicLibraryRequest<Song>()
                 request.filter(matching: \.id, memberOf: ids)
+                InlyOutboundLog.record(capability: "apple-music", purpose: "Apple Music", host: "music.apple.com", allowed: true)
                 let songs = (try? await request.response().items).map { Array($0) } ?? []
                 if !songs.isEmpty {
                     await MusicTransport.queueNext(songs)
@@ -456,6 +461,9 @@ final class InlyMusic {
 /// MetricKit launch crash, 16 Nov). Everything here is nonisolated; results hop back with @MainActor.
 nonisolated enum MusicTransport {
     static func perform(_ action: MusicAction) async {
+        if action == .play || action == .skip || action == .previous {
+            InlyOutboundLog.record(capability: "apple-music", purpose: "Apple Music", host: "music.apple.com", allowed: true)
+        }
         let player = SystemMusicPlayer.shared
         switch action {
         case .play: try? await player.play()
@@ -467,11 +475,13 @@ nonisolated enum MusicTransport {
     }
 
     static func queueNext(_ songs: [Song]) async {
+        InlyOutboundLog.record(capability: "apple-music", purpose: "Apple Music", host: "music.apple.com", allowed: true)
         try? await SystemMusicPlayer.shared.queue.insert(MusicItemCollection(songs), position: .afterCurrentEntry)
     }
 
     static func requestAuthorization() async -> MusicAuthorization.Status {
-        await MusicAuthorization.request()
+        InlyOutboundLog.record(capability: "apple-music", purpose: "Apple Music", host: "music.apple.com", allowed: true)
+        return await MusicAuthorization.request()
     }
 }
 

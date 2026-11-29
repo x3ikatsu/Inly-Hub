@@ -183,6 +183,21 @@ final class WeeklyCheckInStore {
 
     func present() { isPresented = true }
 
+    /// Drops check-in notes from memory. Does not write them back.
+    func discardForErase() {
+        records = []
+        unlocks = []
+        freeStarts = []
+        darkHours = []
+        isPresented = false
+        let defaults = UserDefaults.standard
+        defaults.removeObject(forKey: Self.enabledKey)
+        defaults.removeObject(forKey: Self.recordsKey)
+        defaults.removeObject(forKey: Self.unlocksKey)
+        defaults.removeObject(forKey: Self.freeKey)
+        defaults.removeObject(forKey: Self.darkHoursKey)
+    }
+
     private func mutate(_ monday: Date, calendar: Calendar, _ body: (inout WeeklyCheckInRecord) -> Void) {
         let start = calendar.startOfDay(for: monday)
         if let i = records.firstIndex(where: { calendar.startOfDay(for: $0.monday) == start }) {
