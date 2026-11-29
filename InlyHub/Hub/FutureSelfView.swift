@@ -24,7 +24,6 @@ struct FutureSelfView: View {
 
     #if !INLY_ADMIN
     @State private var reminderOn = FutureSelfReminder.isEnabled
-    @FocusState private var focused: Int?
     #endif
 
     @ViewBuilder
@@ -134,53 +133,60 @@ struct FutureSelfView: View {
     }
 
     private var calmForm: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 26) {
+        Form {
+            Section {
                 CalmLogoHalo(size: 64, glow: glow)
                     .frame(maxWidth: .infinity)
-                    .padding(.vertical, 22)
-                    .animation(.easeInOut(duration: 0.8), value: glow)
+                    .listRowBackground(Color.clear)
                     .accessibilityElement()
                     .accessibilityLabel("Progress")
                     .accessibilityValue(glow >= 1 ? "Both written" : (glow > 0.5 ? "One of two written" : "Not started"))
-                calmField(symbol: "sunrise", prompt: "Who you're becoming", text: $becoming, lines: 1...5, tag: 0, id: "futureSelf.becoming")
-                calmField(symbol: "figure.walk", prompt: "Tomorrow's one step", text: $step, lines: 1...3, tag: 1, id: "futureSelf.step")
-                HStack(spacing: 12) {
-                    Button(action: save) {
-                        Text(saved ? "Saved on this iPhone" : "Save")
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 13)
-                            .background(InlyCrimson.brand.opacity(empty ? 0.35 : 1), in: Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(empty)
-                    .accessibilityIdentifier("futureSelf.save")
-                    Button(action: onWindDown) {
-                        Image(systemName: "moon.stars")
-                            .font(.system(size: 19))
-                            .foregroundStyle(HubTheme.fg)
-                            .frame(width: 50, height: 50)
-                            .overlay(Circle().stroke(HubTheme.fg.opacity(0.25), lineWidth: 1))
-                            .contentShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Wind down with this")
-                    .accessibilityHint("Starts a wind-down session with this Future Self")
-                    .accessibilityIdentifier("futureSelf.windDown")
+            }
+            Section("Who you're becoming") {
+                TextField("A sentence about who you're becoming", text: $becoming, axis: .vertical)
+                    .inlySensitiveInput()
+                    .lineLimit(1...5)
+                    .accessibilityIdentifier("futureSelf.becoming")
+            }
+            .listRowBackground(InlySettingsView.card)
+            Section("One small step for tomorrow") {
+                TextField("One small step for tomorrow", text: $step, axis: .vertical)
+                    .inlySensitiveInput()
+                    .lineLimit(1...3)
+                    .accessibilityIdentifier("futureSelf.step")
+            }
+            .listRowBackground(InlySettingsView.card)
+            Section {
+                Button(action: save) {
+                    Text(saved ? "Saved on this iPhone" : "Save")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(InlyCrimson.brand.opacity(empty ? 0.35 : 1), in: Capsule())
                 }
+                .buttonStyle(.plain)
+                .disabled(empty)
+                .accessibilityIdentifier("futureSelf.save")
+                .listRowBackground(Color.clear)
+                Button(action: onWindDown) {
+                    Label("Wind down with this", systemImage: "moon.stars")
+                }
+                .accessibilityHint("Starts a wind-down session with this Future Self")
+                .accessibilityIdentifier("futureSelf.windDown")
+            }
+            Section {
                 Label(reminderOn ? "Reminder on. Stays on this iPhone." : "Reminder off. Stays on this iPhone.",
                       systemImage: reminderOn ? "moon" : "moon.zzz")
-                    .font(.inly(13))
+                    .font(.footnote)
                     .foregroundStyle(HubTheme.muted)
-                    .frame(maxWidth: .infinity)
                     .accessibilityLabel(reminderOn ? "The bedtime reminder is on. Nothing leaves this iPhone."
                                         : "The bedtime reminder is off unless you turn it on in Settings. Nothing leaves this iPhone.")
             }
-            .padding(.horizontal, 24)
-            .padding(.bottom, 28)
+            .listRowBackground(InlySettingsView.card)
         }
+        .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
         .scrollDismissesKeyboard(.interactively)
         .background(Color.black)
         .tint(InlyCrimson.brand)
@@ -193,25 +199,6 @@ struct FutureSelfView: View {
             if becoming.isEmpty { becoming = latest?.text ?? "" }
             if step.isEmpty { step = latest?.step ?? "" }
             reminderOn = FutureSelfReminder.isEnabled
-        }
-    }
-
-    private func calmField(symbol: String, prompt: String, text: Binding<String>, lines: ClosedRange<Int>, tag: Int, id: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 14) {
-            CalmHaloIcon(symbol: symbol, size: 30)
-                .alignmentGuide(.firstTextBaseline) { d in d[VerticalAlignment.center] + 6 }
-            VStack(spacing: 8) {
-                TextField(prompt, text: text, axis: .vertical)
-                    .inlySensitiveInput()
-                    .font(.inly(17))
-                    .foregroundStyle(HubTheme.fg)
-                    .lineLimit(lines)
-                    .focused($focused, equals: tag)
-                    .accessibilityIdentifier(id)
-                Rectangle()
-                    .fill(focused == tag ? InlyCrimson.brand : HubTheme.fg.opacity(0.22))
-                    .frame(height: 1)
-            }
         }
     }
     #endif

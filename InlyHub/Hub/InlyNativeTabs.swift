@@ -5,9 +5,8 @@ import SwiftUI
 /// The hub's navigation, built on the system TabView so iOS draws the real Liquid Glass tab
 /// bar: the floating inset capsule, labels under the icons, the glass selection lens that slides
 /// and morphs between tabs, refraction of the content scrolling underneath, and minimize on
-/// scroll. Inly's red is the selected tint. The bottom accessory is the system glass capsule
-/// above the bar (Apple Music's mini-player slot): Profile / About / Settings on Home, and
-/// the slot picker on LUV. BB / RR lives at the top of H3r, not above the tab bar.
+/// scroll. Inly's red is the selected tint. The bottom accessory is LUV-only, and only when the
+/// DEBUG system tab bar is on. Profile, About, and Settings are sheets. BB / RR lives in H3r's hold menu.
 struct InlyTabShell<Content: View>: View {
     @Bindable var model: HubModel
     /// Hides the tab bar (e.g. while the companion covers the hub).

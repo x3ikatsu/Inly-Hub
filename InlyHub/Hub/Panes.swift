@@ -112,9 +112,26 @@ struct HomeFeed: View {
 
 struct LuvView: View {
     var body: some View {
+        #if INLY_ADMIN
         Color.clear
             .frame(maxWidth: .infinity, minHeight: 1)
             .accessibilityHidden(true)
+        #else
+        // Nothing on the LUV tab works yet. Hold still opens the three rooms, and each of those
+        // says it is not out. This root does not invent a collection, lookbook, or drop.
+        // Flagged for Ry: LUV has no shipped feature to show.
+        VStack(alignment: .leading, spacing: 12) {
+            FeedDate(text: FeedDate.today)
+            Text("Nothing here yet.")
+                .font(.inly(22, weight: .medium))
+                .foregroundStyle(HubTheme.fg)
+            FeedBody(text: "LUV has no collection, lookbook, or drop on this iPhone yet.")
+        }
+        .padding(.horizontal, 28)
+        .padding(.top, 24)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        #endif
     }
 }
 

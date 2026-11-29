@@ -457,7 +457,11 @@ struct InlySettingsView: View {
             } header: {
                 Text("Memory")
             } footer: {
+                #if INLY_ADMIN
                 Text("Let Siri ask Inly SI about this screen is off until you turn it on. Siri only receives the name of the screen you are on. Journal and Health stay off unless you have allowed them. Inly SI runs on your iPhone, with no usage limits.")
+                #else
+                Text("Let Siri ask Inly SI about this screen is off until you turn it on. Siri only receives the name of the screen you are on. Journal and Health stay off unless you have allowed them. Inly SI runs on your iPhone.")
+                #endif
             }
 
             WorkFocusSettingsSection()
@@ -654,7 +658,11 @@ struct InlySettingsView: View {
                     destLink("Access log", .accessLog)
                     destLink("Diagnostics", .diagnostics)
                 } footer: {
-                    Text("Let Siri ask Inly SI about this screen is off until you turn it on. Siri only receives the name of the screen you are on. Journal and Health stay off unless you have allowed them. Inly SI runs on your iPhone, with no usage limits.")
+                    #if INLY_ADMIN
+                Text("Let Siri ask Inly SI about this screen is off until you turn it on. Siri only receives the name of the screen you are on. Journal and Health stay off unless you have allowed them. Inly SI runs on your iPhone, with no usage limits.")
+                #else
+                Text("Let Siri ask Inly SI about this screen is off until you turn it on. Siri only receives the name of the screen you are on. Journal and Health stay off unless you have allowed them. Inly SI runs on your iPhone.")
+                #endif
                 }
                 .listRowBackground(Self.card)
 

@@ -12,7 +12,11 @@ struct CrisisResourceCard: View {
                 .font(.inly(16, weight: .medium))
                 .foregroundStyle(HubTheme.fg)
                 .fixedSize(horizontal: false, vertical: true)
+            #if INLY_ADMIN
             Text("This companion is not a crisis service and cannot replace a person.")
+            #else
+            Text("Inly SI is not a crisis service and cannot replace a person.")
+            #endif
                 .font(.inly(14, weight: .regular))
                 .foregroundStyle(HubTheme.muted)
                 .fixedSize(horizontal: false, vertical: true)

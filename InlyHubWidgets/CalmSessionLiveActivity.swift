@@ -17,8 +17,9 @@ struct CalmSessionLiveActivity: Widget {
                 }
             }
                 // Near-solid dark (Ry, 18 Nov 2026), shared with Inly Admin's card and the tab bar.
+                // System actions use the island ink (white in the public app). #690008 on this black is about 1.6:1.
                 .activityBackgroundTint(InlySurface.nearSolidDark)
-                .activitySystemActionForegroundColor(CalmTheme.crimson)
+                .activitySystemActionForegroundColor(IslandInk.color)
         } dynamicIsland: { context in
             if context.attributes.kind == .weeklyCheckIn {
                 weeklyIsland(context)
@@ -108,15 +109,16 @@ private func calmIsland(_ context: ActivityViewContext<CalmSessionAttributes>) -
                 }
                 DynamicIslandExpandedRegion(.center) {
                     VStack(spacing: 6) {
+                        // Phase label. White on the island's black is 21:1 (WCAG AAA). #690008 here was about 1.6:1.
                         Label(context.state.phase.label, systemImage: context.state.phase.symbol)
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(CalmTheme.crimson)
+                            .font(.headline)
+                            .foregroundStyle(IslandInk.color)
                             .labelStyle(.titleAndIcon)
                             .textCase(.uppercase)
                             .tracking(0.8)
                             .symbolRenderingMode(.monochrome)
                         ProgressView(timerInterval: context.state.phaseRange, countsDown: false)
-                            .tint(CalmTheme.crimson)
+                            .tint(IslandInk.color)
                     }
                 }
                 DynamicIslandExpandedRegion(.bottom) {
@@ -135,18 +137,30 @@ private func calmIsland(_ context: ActivityViewContext<CalmSessionAttributes>) -
                     .frame(width: 20, height: 20)
             } compactTrailing: {
                 Image(systemName: context.state.phase.symbol)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(CalmTheme.crimson)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(IslandInk.color)
                     .symbolRenderingMode(.monochrome)
                     .accessibilityLabel(context.state.phase.label)
             } minimal: {
                 Image(systemName: context.state.phase.symbol)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(CalmTheme.crimson)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(IslandInk.color)
                     .symbolRenderingMode(.monochrome)
                     .accessibilityLabel(context.state.phase.label)
             }
+            .widgetURL(URL(string: "inly://calm"))
             .keylineTint(CalmTheme.crimson)
+}
+
+/// Text and icons on the Dynamic Island. White clears WCAG AA on black. Admin keeps crimson.
+private enum IslandInk {
+    static var color: Color {
+        #if INLY_ADMIN
+        CalmTheme.crimson
+        #else
+        Color.white
+        #endif
+    }
 }
 
 private struct WeeklyCheckInLockScreenView: View {
@@ -228,12 +242,12 @@ private struct CalmLockScreenView: View {
                 .accessibilityLabel("End")
             }
             Text(state.line ?? state.phase.label)
-                .font(.system(size: 17, weight: .regular))
+                .font(.body)
                 .foregroundStyle(.white.opacity(0.92))
                 .lineLimit(2)
                 .minimumScaleFactor(0.85)
             Text(detail)
-                .font(.system(size: 13, weight: .medium))
+                .font(.footnote.weight(.medium))
                 .foregroundStyle(.white.opacity(0.6))
                 .lineLimit(1)
             ProgressView(timerInterval: state.sessionRange, countsDown: false) { EmptyView() } currentValueLabel: { EmptyView() }
@@ -242,6 +256,7 @@ private struct CalmLockScreenView: View {
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 16)
+        .widgetURL(URL(string: "inly://calm"))
     }
 }
 

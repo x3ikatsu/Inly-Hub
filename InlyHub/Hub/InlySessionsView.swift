@@ -575,12 +575,16 @@ struct InlySessionsView: View {
                     Circle().fill(dot.house.color).frame(width: 10, height: 10)
                     Text(dot.house.title).font(.inly(15, weight: .semibold)).foregroundStyle(.white)
                     Spacer()
+                    #if INLY_ADMIN
                     Button { selected = nil } label: {
                         Image(systemName: "xmark").font(.system(size: 13, weight: .semibold)).foregroundStyle(HubTheme.muted)
                             .frame(width: 32, height: 32)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Close")
+                    #else
+                    InlyCloseButton(placement: .floating) { selected = nil }
+                    #endif
                 }
                 Text(f.string(from: dot.start)).font(.inly(14)).foregroundStyle(Color.white.opacity(0.8))
                 Text(detail).font(.inly(14)).foregroundStyle(HubTheme.muted)

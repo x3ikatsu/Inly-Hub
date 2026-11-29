@@ -86,16 +86,31 @@ enum CrisisResource: Sendable {
 
     static let title = "If you are in danger, get help now."
 
-    static let body = """
-    This companion is not a crisis service and cannot replace a person.
+    static var body: String {
+        #if INLY_ADMIN
+        """
+        This companion is not a crisis service and cannot replace a person.
 
-    If you are in immediate danger, call 911.
+        If you are in immediate danger, call 911.
 
-    988 Suicide & Crisis Lifeline
-    Call or text 988. It is free and confidential.
+        988 Suicide & Crisis Lifeline
+        Call or text 988. It is free and confidential.
 
-    Military/Veterans Crisis Line: dial 988 then press 1
-    """
+        Military/Veterans Crisis Line: dial 988 then press 1
+        """
+        #else
+        """
+        Inly SI is not a crisis service and cannot replace a person.
+
+        If you are in immediate danger, call 911.
+
+        988 Suicide & Crisis Lifeline
+        Call or text 988. It is free and confidential.
+
+        Military/Veterans Crisis Line: dial 988 then press 1
+        """
+        #endif
+    }
 
     static var cardText: String { title + "\n\n" + body }
 

@@ -98,7 +98,7 @@ enum InlyPalette {
 }
 
 enum CalmTheme {
-    /// Same token as `InlyPalette.mark` (#8B0D16).
+    /// Same token as `InlyPalette.mark` (#690008). About 1.6:1 on black, so it is not used for small text.
     static var crimson: Color { InlyPalette.mark }
 }
 
@@ -145,6 +145,8 @@ enum CalmSessionActions: Sendable {
 
 
 extension Notification.Name {
+    /// Posted by StartCalmSessionIntent and by `inly://calm` so the app opens Calm.
+    nonisolated static let inlyStartCalmSession = Notification.Name("com.inly.hub.startCalmSession")
     /// Posted by EndCalmSessionIntent so the in-app ticker stops too.
     nonisolated static let inlyEndCalmSession = Notification.Name("com.inly.hub.endCalmSession")
     /// Weekly Bloodbook check-in: open the short Monday sheet.

@@ -12,7 +12,11 @@ enum InlySiriScreenBroker {
 /// Standard AppIntent (the iOS 27.3 "Ask about this page" Safari API is not required and may be absent from this SDK).
 struct AskInlySIAboutScreenIntent: AppIntent {
     static let title: LocalizedStringResource = "Ask Inly SI about this screen"
+    #if INLY_ADMIN
     static let description: IntentDescription = IntentDescription("Lets Siri ask Inly SI about the screen you are on, only if you have turned this on in Settings. Journal and Health stay off unless you have allowed them. Inly SI runs on this iPhone and has no usage limits.")
+    #else
+    static let description: IntentDescription = IntentDescription("Lets Siri ask Inly SI about the screen you are on, only if you have turned this on in Settings. Journal and Health stay off unless you have allowed them. Inly SI runs on this iPhone.")
+    #endif
     static let openAppWhenRun: Bool = false
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
@@ -26,7 +30,11 @@ struct AskInlySIAboutScreenIntent: AppIntent {
         }
         switch decision {
         case .allow(let context):
+            #if INLY_ADMIN
             return .result(dialog: IntentDialog("\(context). Runs on your iPhone, no usage limits."))
+            #else
+            return .result(dialog: IntentDialog("\(context). Runs on your iPhone."))
+            #endif
         case .deny(let reason):
             return .result(dialog: IntentDialog(stringLiteral: reason))
         }
@@ -35,14 +43,27 @@ struct AskInlySIAboutScreenIntent: AppIntent {
 
 struct InlyAppShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
-        AppShortcut(
-            intent: AskInlySIAboutScreenIntent(),
-            phrases: [
-                "Ask \(.applicationName) about this screen",
-                "Ask Inly SI about this screen in \(.applicationName)",
-            ],
-            shortTitle: "Ask Inly SI",
-            systemImageName: "sparkle"
-        )
+        [
+            AppShortcut(
+                intent: AskInlySIAboutScreenIntent(),
+                phrases: [
+                    "Ask \(.applicationName) about this screen",
+                    "Ask Inly SI about this screen in \(.applicationName)",
+                ],
+                shortTitle: "Ask Inly SI",
+                systemImageName: "sparkle"
+            ),
+            #if !INLY_ADMIN
+            AppShortcut(
+                intent: StartCalmSessionIntent(),
+                phrases: [
+                    "Start Calm in \(.applicationName)",
+                    "Open Calm in \(.applicationName)",
+                ],
+                shortTitle: "Calm",
+                systemImageName: "lungs"
+            ),
+            #endif
+        ]
     }
 }

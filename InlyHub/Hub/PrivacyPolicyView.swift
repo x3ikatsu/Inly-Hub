@@ -3,6 +3,17 @@
 
 import SwiftUI
 
+/// Admin keeps the previous policy sentence. The public app says Inly SI.
+private enum PolicyCopy {
+    static func pick(_ admin: String, _ pub: String) -> String {
+        #if INLY_ADMIN
+        admin
+        #else
+        pub
+        #endif
+    }
+}
+
 struct PrivacyPolicyView: View {
     var onClose: (() -> Void)? = nil
     var onScroll: ((CGFloat, CGFloat) -> Void)? = nil
@@ -51,7 +62,11 @@ struct PrivacyPolicyView: View {
     /// The policy text, unchanged. (Admin's body is exactly this, as before.)
     private var fullPolicy: some View {
             VStack(alignment: .leading, spacing: 0) {
+                #if INLY_ADMIN
                 Text("Inly Hub")
+                #else
+                Text("Inly")
+                #endif
                     .font(.inly(22, weight: .medium))
                     .tracking(-0.4)
                     .foregroundStyle(HubTheme.fg)
@@ -112,10 +127,19 @@ struct PrivacyPolicyView: View {
             ]
         ),
         Section(
-            title: "Companion, journal, history, and profile",
+            title: PolicyCopy.pick(
+                "Companion, journal, history, and profile",
+                "Inly SI, journal, history, and profile"
+            ),
             paragraphs: [
-                "When you use the companion, the app stores on your iPhone: the messages you and Inly exchange; a short rolling summary of older turns in that chat; your chat history, so you can reopen a past conversation; journal entries you write or choose to keep from a chat; the name and handle shown on your profile in the app; and a record of which chat is currently open.",
-                "The companion may also keep a small number of short, on-device notes so it can help you better over time — for example, how you like answers, subjects that come up often, and approaches that helped. These notes stay on your iPhone. They are limited in length, and they are written so they avoid names, places, and sensitive details. You can pause new notes, or clear the notes Inly already has, in Settings or in What Inly remembers.",
+                PolicyCopy.pick(
+                    "When you use the companion, the app stores on your iPhone: the messages you and Inly exchange; a short rolling summary of older turns in that chat; your chat history, so you can reopen a past conversation; journal entries you write or choose to keep from a chat; the name and handle shown on your profile in the app; and a record of which chat is currently open.",
+                    "When you use Inly SI, the app stores on your iPhone: the messages you and Inly exchange; a short rolling summary of older turns in that chat; your chat history, so you can reopen a past conversation; journal entries you write or choose to keep from a chat; the name and handle shown on your profile in the app; and a record of which chat is currently open."
+                ),
+                PolicyCopy.pick(
+                    "The companion may also keep a small number of short, on-device notes so it can help you better over time — for example, how you like answers, subjects that come up often, and approaches that helped. These notes stay on your iPhone. They are limited in length, and they are written so they avoid names, places, and sensitive details. You can pause new notes, or clear the notes Inly already has, in Settings or in What Inly remembers.",
+                    "Inly SI may also keep a small number of short, on-device notes so it can help you better over time — for example, how you like answers, subjects that come up often, and approaches that helped. These notes stay on your iPhone. They are limited in length, and they are written so they avoid names, places, and sensitive details. You can pause new notes, or clear the notes Inly already has, in Settings or in What Inly remembers."
+                ),
                 "Chats and journal entries are not uploaded to Inly. They stay in the private store on this iPhone. A separate encrypted copy of them can be kept in your private iCloud, as described above. Inly does not receive that copy."
             ]
         ),
@@ -131,7 +155,10 @@ struct PrivacyPolicyView: View {
                 "If you choose Connect Apple Health, the app may ask for permission to read and write certain data in the Health app through Apple’s HealthKit framework. You can decline, and the rest of Inly Hub will still work.",
                 "With your permission, the app may read: heart rate; heart-rate variability (HRV); resting heart rate; respiratory (breathing) rate; steps; sleep analysis; mindful minutes (mindful sessions); workouts; and, on iOS 18 and later, State of Mind.",
                 "With your permission, the app may write: mindful minutes for a Bloodbook session you finish, so that session can appear in Apple Health; and a State of Mind entry only if you choose to save a journal feeling to Apple Health. The app does not guess your mood from chat, and it does not write a State of Mind entry unless you ask.",
-                "A short summary of recent health information — for example, how long you slept, or a recent HRV reading — may be used on the device so the companion can answer more thoughtfully and can offer Bloodbook when it may help. That summary stays on your iPhone. It is not sent to Inly, is not stored in iCloud, and is not used to diagnose or treat any condition.",
+                PolicyCopy.pick(
+                    "A short summary of recent health information — for example, how long you slept, or a recent HRV reading — may be used on the device so the companion can answer more thoughtfully and can offer Bloodbook when it may help. That summary stays on your iPhone. It is not sent to Inly, is not stored in iCloud, and is not used to diagnose or treat any condition.",
+                    "A short summary of recent health information — for example, how long you slept, or a recent HRV reading — may be used on the device so Inly SI can answer more thoughtfully and can offer Bloodbook when it may help. That summary stays on your iPhone. It is not sent to Inly, is not stored in iCloud, and is not used to diagnose or treat any condition."
+                ),
                 "HealthKit data is never used for advertising or marketing, never sold, never stored by Inly in iCloud or any other cloud service, and never shared with third parties.",
                 "You can turn off Inly’s access at any time in the iPhone Settings app, under Privacy & Security > Health. Turning off access stops new reads and writes. Samples the app already saved to Apple Health remain in Health until you delete them there.",
                 "If you have Health in iCloud enabled on your Apple ID, Apple may sync your Health data across your devices. That is Apple’s feature. It is not Inly storing your health information in iCloud."
@@ -156,7 +183,10 @@ struct PrivacyPolicyView: View {
                 "Calendar and Reminders are read only if you turn them on for For you. Event names, times, and reminder titles stay on this iPhone.",
                 "Apple Music is off until you allow it. Playback, streaming, and playlist changes go through Apple Music. Bloodbook and Calm can follow what is playing, and Inly SI can play, pause, skip, or queue when you ask. Inly does not change your library unless you say yes.",
                 "The microphone is used if you dictate, and, if you turn it on, so Bloodbook and Calm can react to music in the room. Speech is turned into text on this iPhone. Song recognition that uses Apple’s worldwide catalog is off until you turn it on. It makes a fingerprint on this iPhone and sends only that fingerprint to Apple to name the song. The recording itself is not sent.",
-                "The camera is used only if you take a photo or scan a page to share in the companion. The photo library is used only if you pick a photo or video to attach. That media stays on this iPhone.",
+                PolicyCopy.pick(
+                    "The camera is used only if you take a photo or scan a page to share in the companion. The photo library is used only if you pick a photo or video to attach. That media stays on this iPhone.",
+                    "The camera is used only if you take a photo or scan a page to share with Inly SI. The photo library is used only if you pick a photo or video to attach. That media stays on this iPhone."
+                ),
                 "Focus status is read only to tell when Work Focus has ended. It stays on this iPhone.",
                 "Reminders for Future Self, the Monday Bloodbook check-in, and Work Focus are scheduled on this iPhone. Inly does not use a remote push service. Lock-screen Live Activities for a breathing session, Bloodbook, or the Monday check-in are drawn on this iPhone. Siri can ask Inly SI about the screen you are on only if you turn that on in Settings. That request stays on this iPhone and does not include your journal or Apple Health unless you have already allowed them.",
                 "Apple Health samples you allow are used on this iPhone. They are not sold and are not sent to Inly."
@@ -165,14 +195,20 @@ struct PrivacyPolicyView: View {
         Section(
             title: "What we do not collect",
             paragraphs: [
-                "The app does not use advertising identifiers. It does not read your contacts. Photos and the camera are used only when you attach or take a picture for the companion; that media stays on this iPhone. Sign in with Apple, if you use it, is handled by Apple and can share your name, not your email. That name is saved on this iPhone and is not sent to Inly.",
+                PolicyCopy.pick(
+                    "The app does not use advertising identifiers. It does not read your contacts. Photos and the camera are used only when you attach or take a picture for the companion; that media stays on this iPhone. Sign in with Apple, if you use it, is handled by Apple and can share your name, not your email. That name is saved on this iPhone and is not sent to Inly.",
+                    "The app does not use advertising identifiers. It does not read your contacts. Photos and the camera are used only when you attach or take a picture for Inly SI; that media stays on this iPhone. Sign in with Apple, if you use it, is handled by Apple and can share your name, not your email. That name is saved on this iPhone and is not sent to Inly."
+                ),
                 "The app can ask permission to schedule notifications on this iPhone. Those notifications are local. Inly does not send remote pushes."
             ]
         ),
         Section(
             title: "How we use information",
             paragraphs: [
-                "We use what stays on your iPhone only to provide the companion, journal, history, profile, and Bloodbook; to personalize on-device replies and Bloodbook suggestions, including with Apple Health data you allow; to save Bloodbook sessions, and a State of Mind entry if you ask, to Apple Health; and to help the companion support you better through on-device notes.",
+                PolicyCopy.pick(
+                    "We use what stays on your iPhone only to provide the companion, journal, history, profile, and Bloodbook; to personalize on-device replies and Bloodbook suggestions, including with Apple Health data you allow; to save Bloodbook sessions, and a State of Mind entry if you ask, to Apple Health; and to help the companion support you better through on-device notes.",
+                    "We use what stays on your iPhone only to provide Inly SI, journal, history, profile, and Bloodbook; to personalize on-device replies and Bloodbook suggestions, including with Apple Health data you allow; to save Bloodbook sessions, and a State of Mind entry if you ask, to Apple Health; and to help Inly SI support you better through on-device notes."
+                ),
                 "We do not use this information for advertising, marketing, or building a profile of you for anyone else."
             ]
         ),
@@ -201,7 +237,10 @@ struct PrivacyPolicyView: View {
         Section(
             title: "Not medical advice",
             paragraphs: [
-                "Inly Hub, the companion, Bloodbook, and any use of Apple Health data are not medical advice, diagnosis, or treatment, and the app is not a medical device. If you have a health concern, talk to a qualified clinician, or contact emergency services if you may be in danger."
+                PolicyCopy.pick(
+                    "Inly Hub, the companion, Bloodbook, and any use of Apple Health data are not medical advice, diagnosis, or treatment, and the app is not a medical device. If you have a health concern, talk to a qualified clinician, or contact emergency services if you may be in danger.",
+                    "Inly, Inly SI, Bloodbook, and any use of Apple Health data are not medical advice, diagnosis, or treatment, and the app is not a medical device. If you have a health concern, talk to a qualified clinician, or contact emergency services if you may be in danger."
+                )
             ]
         ),
         Section(

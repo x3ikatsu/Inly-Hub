@@ -99,7 +99,7 @@ public struct BBSIFeedView: View {
                             .accessibilityLabel("Bloodbook")
                             .accessibilityAddTraits(.isHeader)
                         Image(systemName: "cloud")
-                            .font(.system(size: 11, weight: .regular))
+                            .font(.caption)
                             .foregroundStyle(BBSIPalette.core.opacity(0.32))
                             .id(engine.weather.label)
                             .transition(.opacity)
@@ -448,7 +448,7 @@ public struct BBSIFeedView: View {
     private func iconButton(_ title: String, icon: String, lit: Bool, hint: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(.system(size: 18, weight: .semibold))
+                .font(.title3.weight(.semibold))
                 .foregroundStyle(BBSIPalette.core)
                 .frame(width: 54, height: 54)
                 .background(Circle().fill(BBSIPalette.mark.opacity(lit ? 0.85 : 0)))

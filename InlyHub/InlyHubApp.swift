@@ -83,6 +83,12 @@ struct InlyHubApp: App {
         }
         .animation(.easeOut(duration: 0.25), value: lock.unlocked)
         .preferredColorScheme(.dark)
+        .onOpenURL { url in
+            #if !INLY_ADMIN
+            guard InlyShield.deepLinkOK(url), (url.host ?? "").lowercased() == "calm" else { return }
+            CalmLaunchBridge.markPending()
+            #endif
+        }
         #if !INLY_ADMIN
         .inlyPrivacyCurtain(enabled: lock.unlocked)
         .modifier(InlyBackupSheets(allowed: lock.unlocked))

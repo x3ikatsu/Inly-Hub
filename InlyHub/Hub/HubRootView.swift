@@ -229,16 +229,30 @@ struct HubRootView: View {
             // not HubRootView and the chat behind it (Ry t839u: no hitches during the refresh).
             HomeLogoOverlay(model: model, chat: chat, pull: pull, logoEntering: logoEntering)
         }
+        .overlay(alignment: .topTrailing) {
+            // Zoey is Inly SI. The swipe at the feed is easy to miss and does nothing until the
+            // model is ready, so this is the visible entry. It stays up on every tab.
+            #if !INLY_ADMIN
+            if chat.progress < 0.02, model.sheet == nil, !model.profileMenu {
+                Button(action: openZoey) {
+                    Label("Zoey", systemImage: "message")
+                }
+                .buttonStyle(.bordered)
+                .tint(.white)
+                .padding(.top, 10)
+                .padding(.trailing, 16)
+                .accessibilityHint("Opens Inly SI")
+                .accessibilityIdentifier("zoey.open")
+            }
+            #endif
+        }
         #if !INLY_ADMIN
         // GB-49 (c): soft gradient + blur ramp behind Inly sheets instead of the flat black dim.
         .overlay { InlySheetBackdropView(shown: InlySheetBackdrop.shared.shown) }
         #endif
         // The custom CapsuleDock is replaced by the system tab bar + bottom accessory (InlyTabShell).
         .onReceive(NotificationCenter.default.publisher(for: HubLaunch.didEnter)) { _ in
-            logoEntering = true
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) {
-                logoEntering = false
-            }
+            beginLogoEnter()
         }
         .animation(HubTheme.snappy, value: model.tab)
         .animation(HubTheme.stateIn, value: model.herSplit)
@@ -290,10 +304,25 @@ struct HubRootView: View {
                     return
                 }
                 #endif
+                #if INLY_ADMIN
                 if !companion.isReady, chat.isShown || chat.progress > 0 {
                     chat.close()
                 }
+                #endif
+                #if !INLY_ADMIN
+                openCalmIfRequested()
+                #endif
             }
+        }
+        .onOpenURL { url in
+            #if !INLY_ADMIN
+            openCalm(from: url)
+            #endif
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .inlyStartCalmSession)) { _ in
+            #if !INLY_ADMIN
+            openCalmIfRequested()
+            #endif
         }
         .fullScreenCover(isPresented: $companion.showBreathing) {
             CalmBreathingView { companion.showBreathing = false }
@@ -343,12 +372,12 @@ struct HubRootView: View {
             }
             NetworkLedgerRoute.healStoredValue()
             LaunchClock.mark("hub appear")
-            // Play the home-mark enter that used to be triggered by HubLaunch.didEnter,
-            // which could fire before this view is mounted.
-            logoEntering = true
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) {
-                logoEntering = false
-            }
+            // Play the home-mark enter once. HubLaunch.didEnter can also arrive if this view
+            // is already mounted; beginLogoEnter ignores the second call.
+            beginLogoEnter()
+            #if !INLY_ADMIN
+            openCalmIfRequested()
+            #endif
             // Let the first hub frame paint before SwiftData / companion work.
             await Task.yield()
             companion.bootstrap(in: context)
@@ -718,7 +747,17 @@ private extension HubRootView {
             }
             .preferredColorScheme(.dark)
         case .profile:
+            #if INLY_ADMIN
             ProfileView(username: IntroMemory.savedName, handle: IntroMemory.bio, onClose: { model.dismissPane() })
+            #else
+            // "What Inly SI remembers" reads MemoryNote and CompanionNote on this iPhone (InlyMemoryView).
+            ProfileView(
+                username: IntroMemory.savedName,
+                handle: IntroMemory.bio,
+                onNotes: { companion.memoriesShown = true },
+                onClose: { model.dismissPane() }
+            )
+            #endif
         case .settings:
             InlySettingsView(
                 companionReadiness: companion.readiness,
@@ -755,6 +794,34 @@ private extension HubRootView {
         }
     }
 
+    /// One enter animation. didEnter and the hub task both used to start the 2.4 s logo.
+    func beginLogoEnter() {
+        guard !logoEntering else { return }
+        logoEntering = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) {
+            logoEntering = false
+        }
+    }
+
+    /// Visible Zoey control. Opens Inly SI even when the on-device model is not ready;
+    /// the chat shows the built-in-replies state instead of doing nothing.
+    func openZoey() {
+        chat.open()
+    }
+
+    #if !INLY_ADMIN
+    func openCalm(from url: URL) {
+        guard InlyShield.deepLinkOK(url), (url.host ?? "").lowercased() == "calm" else { return }
+        CalmLaunchBridge.markPending()
+        openCalmIfRequested()
+    }
+
+    func openCalmIfRequested() {
+        guard CalmLaunchBridge.consume() else { return }
+        companion.beginBreathing()
+    }
+    #endif
+
     func publishSiriScreen() {
         if chat.isShown || chat.progress > 0.5 {
             InlySiriScreenBroker.current = .chat
@@ -774,6 +841,7 @@ private extension HubRootView {
 struct InlyPrivacyShieldCover: View {
     var body: some View {
         ZStack {
+            #if INLY_ADMIN
             Rectangle().fill(.ultraThinMaterial)
             Color.black.opacity(0.55)
             VStack(spacing: 14) {
@@ -784,6 +852,20 @@ struct InlyPrivacyShieldCover: View {
                     .font(.inly(15, weight: .medium))
                     .foregroundStyle(Color.white.opacity(0.55))
             }
+            #else
+            // Solid cover so the screen underneath does not show through, with the existing app logo.
+            Color.black
+            VStack(spacing: 16) {
+                InlyAppLogo()
+                    .frame(width: 72, height: 72)
+                Image(systemName: "lock.fill")
+                    .font(.title2.weight(.semibold))
+                    .foregroundStyle(.white)
+                Text("Inly")
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(.white)
+            }
+            #endif
         }
         .ignoresSafeArea()
         .allowsHitTesting(true)

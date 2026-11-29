@@ -29,8 +29,13 @@ struct CalmMark: View {
             context.stroke(vertical, with: .color(CalmTheme.crimson), style: StrokeStyle(lineWidth: width, lineCap: .round))
             context.stroke(diagonal, with: .color(CalmTheme.crimson), style: StrokeStyle(lineWidth: width, lineCap: .round))
             // App-icon v3.1 look: a red line core (icon line colour), no white core or crossing dot.
+            // Public core is #690008. Admin keeps the previous #D52E21 stroke.
             let core = max(0.7, width * 0.42)
+            #if INLY_ADMIN
             let line = Color(red: 213 / 255, green: 46 / 255, blue: 33 / 255)
+            #else
+            let line = CalmTheme.crimson
+            #endif
             context.stroke(vertical, with: .color(line), style: StrokeStyle(lineWidth: core, lineCap: .round))
             context.stroke(diagonal, with: .color(line), style: StrokeStyle(lineWidth: core, lineCap: .round))
         }

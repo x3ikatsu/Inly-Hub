@@ -101,6 +101,14 @@ final class ChatPresenter {
             if v.y > Self.flick || (projected > 0.35 && v.y > -Self.flick) {
                 closeDown(velocity: v.y / max(size.height, 1))
             } else {
+                #if !INLY_ADMIN
+                if UIAccessibility.isReduceMotionEnabled {
+                    var t = Transaction()
+                    t.disablesAnimations = true
+                    withTransaction(t) { drop = 0 }
+                    return
+                }
+                #endif
                 let dist = max(drop, 0.001)
                 withAnimation(Self.spring(-v.y / max(size.height, 1) / dist)) { drop = 0 }
             }
@@ -109,6 +117,12 @@ final class ChatPresenter {
 
     /// The chevron and the logo close like a sheet going down.
     func closeDown(velocity: CGFloat = 0) {
+        #if !INLY_ADMIN
+        if UIAccessibility.isReduceMotionEnabled {
+            snap(shift: 1, drop: 0)
+            return
+        }
+        #endif
         let dist = max(1 - drop, 0.001)
         withAnimation(Self.spring(velocity / dist)) {
             drop = 1
@@ -134,10 +148,26 @@ final class ChatPresenter {
 
     func openHistory() {
         UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.5)
+        #if !INLY_ADMIN
+        if UIAccessibility.isReduceMotionEnabled {
+            var t = Transaction()
+            t.disablesAnimations = true
+            withTransaction(t) { history = 0 }
+            return
+        }
+        #endif
         withAnimation(Self.spring(0)) { history = 0 }
     }
 
     func closeHistory(velocity: CGFloat = 0) {
+        #if !INLY_ADMIN
+        if UIAccessibility.isReduceMotionEnabled {
+            var t = Transaction()
+            t.disablesAnimations = true
+            withTransaction(t) { history = 1 }
+            return
+        }
+        #endif
         let dist = max(1 - history, 0.001)
         withAnimation(Self.spring(velocity / dist)) { history = 1 }
     }
@@ -161,7 +191,25 @@ final class ChatPresenter {
         withTransaction(t) { history = 1 }
     }
 
+    #if !INLY_ADMIN
+    private func snap(shift: CGFloat, drop: CGFloat) {
+        var t = Transaction()
+        t.disablesAnimations = true
+        withTransaction(t) {
+            self.shift = shift
+            self.drop = drop
+        }
+        tickAtRest()
+    }
+    #endif
+
     private func settleShift(to target: CGFloat, velocity: CGFloat) {
+        #if !INLY_ADMIN
+        if UIAccessibility.isReduceMotionEnabled {
+            snap(shift: target, drop: target == 0 ? 0 : drop)
+            return
+        }
+        #endif
         let dist = max(abs(shift - target), 0.001)
         #if INLY_ADMIN
         withAnimation(Self.spring(velocity / dist)) {

@@ -232,8 +232,11 @@ enum HubGlassKind {
 
 extension View {
     /// Real Liquid Glass (refraction, specular edge, optional touch response).
+    /// Admin keeps the previous glass on every kind. The public app draws content cards solid,
+    /// and drops glass when Reduce Transparency or Increase Contrast is on.
     @ViewBuilder
     func hubGlass<S: Shape>(_ kind: HubGlassKind = .regular, in shape: S, interactive: Bool = false) -> some View {
+        #if INLY_ADMIN
         if #available(iOS 26.0, *) {
             // The dock must stay untinted. A Glass.tint or opaque fill underneath
             // flattens Liquid Glass into a solid capsule.
@@ -255,6 +258,9 @@ extension View {
                     }
             }
         }
+        #else
+        modifier(PublicHubGlass(kind: kind, shape: shape, interactive: interactive))
+        #endif
     }
 
     @ViewBuilder
@@ -403,6 +409,57 @@ extension View {
         modifier(HubPlaceholder(loading: loading))
     }
 }
+
+#if !INLY_ADMIN
+/// Public glass. Content cards stay solid. Chrome glass turns solid under Reduce Transparency or Increase Contrast.
+private struct PublicHubGlass<S: Shape>: ViewModifier {
+    var kind: HubGlassKind
+    var shape: S
+    var interactive: Bool
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.accessibilityContrast) private var contrast
+
+    private var solid: Bool {
+        kind == .card || reduceTransparency || contrast == .increased
+    }
+
+    private var fill: Color {
+        switch kind {
+        case .dock: Color(red: 16 / 255, green: 16 / 255, blue: 18 / 255)
+        case .card: Color(white: 0.12)
+        case .regular: Color(white: 0.16)
+        }
+    }
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if solid {
+            content.background { shape.fill(fill) }
+        } else {
+            glass(content)
+        }
+    }
+
+    @ViewBuilder
+    private func glass(_ content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            if kind == .dock {
+                content.glassEffect(interactive ? .regular.interactive() : .regular, in: shape)
+            } else {
+                let base = Glass.regular.tint(kind.tint)
+                content.glassEffect(interactive ? base.interactive() : base, in: shape)
+            }
+        } else {
+            content.background {
+                shape
+                    .fill(.ultraThinMaterial)
+                    .environment(\.colorScheme, .dark)
+                    .overlay { shape.fill(kind.tint) }
+            }
+        }
+    }
+}
+#endif
 
 private struct HubPlaceholder: ViewModifier {
     var loading: Bool

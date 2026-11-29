@@ -10,10 +10,10 @@ import SwiftUI
 /// Not compiled into the app (`INLY_DAILY_STANDALONE` is unset there).
 
 enum InlyPalette {
-    static let mark = Color(red: 139 / 255, green: 13 / 255, blue: 22 / 255)
-    static let deep = Color(red: 77 / 255, green: 6 / 255, blue: 11 / 255)
-    static let caret = Color(red: 179 / 255, green: 32 / 255, blue: 32 / 255)
-    static let hot = Color(red: 199 / 255, green: 56 / 255, blue: 56 / 255)
+    static let mark = Color(red: 105 / 255, green: 0, blue: 8 / 255)
+    static let deep = Color(red: 105 / 255, green: 0, blue: 8 / 255)
+    static let caret = Color(red: 105 / 255, green: 0, blue: 8 / 255)
+    static let hot = Color(red: 105 / 255, green: 0, blue: 8 / 255)
     static let core = Color(red: 255 / 255, green: 227 / 255, blue: 224 / 255)
 }
 

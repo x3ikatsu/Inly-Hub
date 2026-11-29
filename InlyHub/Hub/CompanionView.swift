@@ -1278,7 +1278,13 @@ struct CompanionTitlePill: View {
         backend != .rules && InlySIEngineCoreState.loaded
         #endif
     }
-    private var statusColor: Color { isFull ? Color(red: 0.35, green: 0.85, blue: 0.38) : Color(red: 0.95, green: 0.72, blue: 0.28) }
+    private var statusColor: Color {
+        #if INLY_ADMIN
+        isFull ? Color(red: 0.35, green: 0.85, blue: 0.38) : Color(red: 0.95, green: 0.72, blue: 0.28)
+        #else
+        isFull ? HubTheme.fg : HubTheme.muted
+        #endif
+    }
 
     var body: some View {
         // pub-nav-back-header (Ry t919u/t920u): mark and text evenly spaced and centred on one line of sight;

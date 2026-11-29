@@ -7,6 +7,9 @@ import WidgetKit
 struct InlyHubWidgets: WidgetBundle {
     var body: some Widget {
         CalmSessionLiveActivity()
+        #if !INLY_ADMIN
+        StartCalmControl()
+        #endif
         #if INLY_ADMIN
         FocusOnMeLiveActivity()
         TestRunLiveActivity()

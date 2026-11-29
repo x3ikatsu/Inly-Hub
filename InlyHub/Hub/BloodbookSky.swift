@@ -59,9 +59,26 @@ struct BloodbookView: View {
 struct BloodbookSkyView: View {
     /// The window's safe area (the host ignores it, so SwiftUI reports zero here).
     static var insets: UIEdgeInsets {
+        #if INLY_ADMIN
         UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
             .first?.keyWindow?.safeAreaInsets ?? UIEdgeInsets(top: 54, left: 0, bottom: 34, right: 0)
+        #else
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
+        let window = scene?.windows.first { $0.isKeyWindow } ?? scene?.windows.first
+        return window?.safeAreaInsets ?? UIEdgeInsets(top: 59, left: 0, bottom: 34, right: 0)
+        #endif
     }
+
+    #if !INLY_ADMIN
+    /// Stay / Deeper / Enough, measured from the physical bottom, above the tab bar.
+    /// Bar top is centreFromBottom + height/2. The controls are 54 pt with a 21 pt gap,
+    /// which is the old safe-area + 124 on a 34 pt home indicator (158 pt).
+    static var controlsClearance: CGFloat {
+        let barTop = InlyMiniTabBar.centreFromBottom + InlyMiniTabBar.size.height / 2
+        return barTop + 54 + 21
+    }
+    #endif
 
     var onClose: () -> Void
     var isActive: Bool = true
@@ -93,7 +110,7 @@ struct BloodbookSkyView: View {
                 HerPinLayer(explore: explore, engine: engine)
                 #else
                 BBSIFeedView(engine: engine, showStats: Self.showStats,
-                             controlsBottom: Self.insets.bottom + 124, titleTop: Self.insets.top + 4 + titleTopExtra, isActive: isActive, onClose: onClose)
+                             controlsBottom: Self.controlsClearance, titleTop: Self.insets.top + 4 + titleTopExtra, isActive: isActive, onClose: onClose)
                     .transition(.opacity)
                 #endif
             }
