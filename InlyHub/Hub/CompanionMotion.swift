@@ -52,7 +52,7 @@ final class ChatPresenter {
 
     func open(velocity: CGFloat = 0) {
         #if INLY_ADMIN
-        UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.6)
+        HubHaptics.play(.companionOpen)
         #endif
         settleShift(to: 0, velocity: velocity)
     }
@@ -61,11 +61,10 @@ final class ChatPresenter {
     /// GB-49: one light tick when the companion comes to rest fully open, and one when it is fully closed again
     /// (the morph button lands on |<- or on its two level lines). A drag that springs back to where it started is silent.
     @ObservationIgnored private var restedOpen = false
-    @ObservationIgnored private let tick = UIImpactFeedbackGenerator(style: .light)
     private func tickAtRest() {
         let p = progress
-        if p > 0.999, !restedOpen { restedOpen = true; tick.impactOccurred(intensity: 0.7) }
-        else if p < 0.001, restedOpen { restedOpen = false; tick.impactOccurred(intensity: 0.55) }
+        if p > 0.999, !restedOpen { restedOpen = true; HubHaptics.play(.companionRest(open: true)) }
+        else if p < 0.001, restedOpen { restedOpen = false; HubHaptics.play(.companionRest(open: false)) }
     }
     #endif
 
@@ -133,7 +132,7 @@ final class ChatPresenter {
     var historyShown: Bool { history < 0.5 }
 
     func openHistory() {
-        UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.5)
+        HubHaptics.play(.historyOpen)
         withAnimation(Self.spring(0)) { history = 0 }
     }
 
@@ -169,7 +168,7 @@ final class ChatPresenter {
             if target == 0 { drop = 0 }
         }
         #else
-        tick.prepare()
+        HubHaptics.prepare(.companionRest(open: true))
         withAnimation(Self.spring(velocity / dist)) {
             shift = target
             if target == 0 { drop = 0 }

@@ -568,7 +568,7 @@ final class CompanionSession {
         entry.omitsBackup = message.omitsBackup || InlyBackupCrypto.quotesHealth(text)
         context.insert(entry)
         try? context.save()
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        HubHaptics.play(.chatKeep)
     }
 
     private func run(_ text: String, skip: Set<UUID>, reply: ChatMessage, chat: ChatSession, in context: ModelContext) async {
