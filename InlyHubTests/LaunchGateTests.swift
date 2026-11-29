@@ -5,7 +5,7 @@ import Foundation
 import XCTest
 @testable import InlyHub
 
-final class LaunchGateTests: XCTestCase {
+nonisolated final class LaunchGateTests: XCTestCase {
     func testWalkthroughShowsOnce() {
         let suite = "inly.launch.gate.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)

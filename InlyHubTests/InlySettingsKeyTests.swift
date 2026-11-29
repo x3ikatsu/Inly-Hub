@@ -5,7 +5,7 @@ import Foundation
 import XCTest
 @testable import InlyHub
 
-final class InlySettingsKeyTests: XCTestCase {
+nonisolated final class InlySettingsKeyTests: XCTestCase {
     func testNoDuplicateValues() {
         let values = InlySettingsKey.allCases.map(\.rawValue)
         let dupes = Dictionary(grouping: values, by: { $0 }).filter { $0.value.count > 1 }.map(\.key).sorted()
