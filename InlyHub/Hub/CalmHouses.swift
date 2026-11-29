@@ -150,25 +150,28 @@ struct CalmAfterHours: View {
             .padding(.top, 30)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(WorkFocusCopy.afterHoursTitle). \(WorkFocusCopy.afterHoursBody) \(WorkFocusCopy.afterHoursDetail)")
-            Button {
-                HubHaptics.press()
-                onTalk()
-            } label: {
-                HStack(spacing: 10) {
-                    InlyAppLogo().frame(width: 20, height: 20)
-                    Image(systemName: "bubble.left")
-                        .font(.system(size: 15))
-                        .foregroundStyle(HubTheme.fg)
+            // hub-si-header-fix: Talk opens the old Inly SI chat, hidden in public Hub until Zoey's model is live.
+            if ChatPresenter.publicChatEnabled {
+                Button {
+                    HubHaptics.press()
+                    onTalk()
+                } label: {
+                    HStack(spacing: 10) {
+                        InlyAppLogo().frame(width: 20, height: 20)
+                        Image(systemName: "bubble.left")
+                            .font(.system(size: 15))
+                            .foregroundStyle(HubTheme.fg)
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 11)
+                    .overlay(Capsule().stroke(InlyCrimson.brand, lineWidth: 1.3))
+                    .shadow(color: InlyCrimson.brand.opacity(0.6), radius: 10)
+                    .contentShape(Capsule())
                 }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 11)
-                .overlay(Capsule().stroke(InlyCrimson.brand, lineWidth: 1.3))
-                .shadow(color: InlyCrimson.brand.opacity(0.6), radius: 10)
-                .contentShape(Capsule())
+                .buttonStyle(.plain)
+                .accessibilityLabel(WorkFocusCopy.talk)
+                .accessibilityIdentifier("work-focus-talk")
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(WorkFocusCopy.talk)
-            .accessibilityIdentifier("work-focus-talk")
             Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

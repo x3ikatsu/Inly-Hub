@@ -96,8 +96,12 @@ struct InlyPrivacyCurtain: View {
     var body: some View {
         ZStack {
             Color.black
+            #if INLY_ADMIN
             RadialGradient(colors: [Self.red, Self.red.opacity(0.55), .black], center: .center,
                            startRadius: 0, endRadius: 520)
+            #endif
+            // hub-si-header-fix (Ry 29 Nov, "just make it black with the logo exactly how it is"): public Hub drops the
+            // red radial glow. Still opaque true black (#000000), full screen, same logo, size, opacity and triggers.
             TwoStrokeLogo()
                 .frame(width: 44, height: 44)
                 .opacity(0.9)

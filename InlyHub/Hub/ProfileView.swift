@@ -22,6 +22,10 @@ struct ProfileView: View {
     @State private var bio = IntroMemory.bio
     @State private var photo = IntroMemory.loadPhoto()
     @State private var showSessions = false
+    #if !INLY_ADMIN
+    /// hub-si-header-fix: the public Profile presents every sheet from this one route (see `nativeBody`).
+    @State private var nativeSheet: ProfileNativeSheet?
+    #endif
 
     private var displayName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var empty: Bool { displayName.isEmpty }
@@ -262,9 +266,12 @@ struct ProfileView: View {
                 }
 
                 Section {
-                    SettingsNavRow(title: MemoryName.pick("What Inly SI remembers"), symbol: "brain.head.profile", tint: InlySettingsView.tintSlate, action: onNotes)
+                    // hub-si-header-fix (Ry 29 Nov, "the other two dont"): Memory called `onNotes`, which HubRootView
+                    // never passes to ProfileView, so the default `{}` ran and the tap went nowhere. It now opens the
+                    // same Memory screen Settings and the profile card open (MemoryNotesView), from this sheet.
+                    SettingsNavRow(title: MemoryName.pick("What Inly SI remembers"), symbol: "brain.head.profile", tint: InlySettingsView.tintSlate) { nativeSheet = .memory }
                         .accessibilityIdentifier("profile.memories")
-                    SettingsNavRow(title: "Your sessions", symbol: "point.3.connected.trianglepath.dotted", tint: InlySettingsView.tintInk) { showSessions = true }
+                    SettingsNavRow(title: "Your sessions", symbol: "point.3.connected.trianglepath.dotted", tint: InlySettingsView.tintInk) { nativeSheet = .sessions }
                         .accessibilityIdentifier("profile.sessions")
                 }
                 .listRowBackground(InlySettingsView.card)
@@ -291,7 +298,7 @@ struct ProfileView: View {
                             for i in offsets { delete(entries[i]) }
                         }
                     }
-                    Button { composing = true } label: {
+                    Button { nativeSheet = .compose } label: {
                         SettingsLabel(title: "New entry", symbol: "square.and.pencil", tint: InlySettingsView.tintGray)
                     }
                     .buttonStyle(.plain)
@@ -318,7 +325,7 @@ struct ProfileView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     // Native text bar button in the system glass, in the label colour (white on black) so it reads.
                     // It was #690008 on glass (1.6:1), nearly invisible (Ry t922u).
-                    Button("Edit") { editingProfile = true }
+                    Button("Edit") { nativeSheet = .profile }
                         .foregroundStyle(Color(uiColor: .label))
                         .dynamicTypeSize(DynamicTypeSize.xSmall ... DynamicTypeSize.accessibility5)
                         .accessibilityIdentifier("profile.edit")
@@ -326,18 +333,24 @@ struct ProfileView: View {
             }
         }
         .preferredColorScheme(.dark)
-        .sheet(item: $editing) { entry in
-            JournalEditor(entry: entry)
-        }
-        .sheet(isPresented: $composing) {
-            JournalEditor(entry: nil)
-        }
-        .sheet(isPresented: $editingProfile) {
-            ProfileEditSheet(name: $name, bio: $bio, photo: $photo)
-        }
-        .sheet(isPresented: $showSessions) {
-            InlySessionsView(onClose: { showSessions = false })
-                .hubSheetChrome()
+        // hub-si-header-fix (Ry 29 Nov, New entry closing itself): four sibling .sheet modifiers on one view inside a
+        // sheet. Any re-render of Profile (the keyboard coming up, the first keystroke) re-evaluated all four, and the
+        // presenter could drop the editor. One item-driven sheet means one presentation owner with a stable identity.
+        .sheet(item: $nativeSheet) { sheet in
+            switch sheet {
+            case .compose:
+                JournalEditor(entry: nil)
+            case .edit(let entry):
+                JournalEditor(entry: entry)
+            case .profile:
+                ProfileEditSheet(name: $name, bio: $bio, photo: $photo)
+            case .sessions:
+                InlySessionsView(onClose: { nativeSheet = nil })
+                    .hubSheetChrome()
+            case .memory:
+                MemoryNotesView { nativeSheet = nil }
+                    .hubSheetChrome()
+            }
         }
         .onAppear {
             name = IntroMemory.savedName
@@ -396,7 +409,7 @@ struct ProfileView: View {
     }
 
     private func nativeRow(_ entry: JournalEntry) -> some View {
-        Button { editing = entry } label: {
+        Button { nativeSheet = .edit(entry) } label: {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(entry.text.components(separatedBy: .newlines).first ?? entry.text)
@@ -420,7 +433,7 @@ struct ProfileView: View {
         }
         .buttonStyle(.plain)
         .contextMenu {
-            Button("Edit", systemImage: "pencil") { editing = entry }
+            Button("Edit", systemImage: "pencil") { nativeSheet = .edit(entry) }
             Button("Delete", systemImage: "trash", role: .destructive) { delete(entry) }
         }
     }
@@ -547,7 +560,13 @@ struct JournalEditor: View {
                     .font(.inly(16))
                     .lineSpacing(4)
                     .foregroundStyle(HubTheme.fg)
+                    #if INLY_ADMIN
                     .tint(HubTheme.mark)
+                    #else
+                    // hub-si-header-fix (Ry 29 Nov): typed text showed in #690008 (about 1.6:1 on black). Text and caret
+                    // take Hub's control white, like every other public text field.
+                    .tint(HubTheme.control)
+                    #endif
                     .scrollContentBackground(.hidden)
                     .focused($focused)
             }
@@ -562,7 +581,12 @@ struct JournalEditor: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save", action: save)
+                        #if INLY_ADMIN
                         .tint(HubTheme.mark)
+                        #else
+                        // Same readable white as Profile's Edit button (#690008 on glass was unreadable, Ry t922u).
+                        .tint(HubTheme.control)
+                        #endif
                         .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
                 if entry != nil {
@@ -573,7 +597,15 @@ struct JournalEditor: View {
                 }
             }
         }
+        #if INLY_ADMIN
         .hubSheetChrome()
+        #else
+        // hub-si-header-fix: this editor is a sheet on top of the Profile sheet. It no longer registers with the
+        // full-screen sheet backdrop (InlySheetBackdrop), whose background interaction and tap-to-dismiss-top belong
+        // to sheets presented from Hub itself; Profile's own registration already draws the backdrop.
+        .presentationDragIndicator(.visible)
+        .preferredColorScheme(.dark)
+        #endif
         .onAppear {
             text = entry?.text ?? ""
             focused = entry == nil
@@ -598,3 +630,24 @@ struct JournalEditor: View {
         dismiss()
     }
 }
+
+#if !INLY_ADMIN
+/// hub-si-header-fix: every sheet the public Profile can show, presented by one `.sheet(item:)`.
+enum ProfileNativeSheet: Identifiable {
+    case compose
+    case edit(JournalEntry)
+    case profile
+    case sessions
+    case memory
+
+    var id: String {
+        switch self {
+        case .compose: "compose"
+        case .edit(let entry): "edit-\(entry.id.uuidString)"
+        case .profile: "profile"
+        case .sessions: "sessions"
+        case .memory: "memory"
+        }
+    }
+}
+#endif
