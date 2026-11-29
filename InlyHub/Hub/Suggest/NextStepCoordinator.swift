@@ -68,6 +68,7 @@ struct LocalSuggestionEngine: SuggestionEngine {
                 bannerSubtitle: "Working…"
             )
         case .backupDue:
+            // Debug demo only. Nothing in the live Hub calls this. The progress is not a real backup.
             return make(
                 id: "backup-now",
                 title: "Back it up now?",
