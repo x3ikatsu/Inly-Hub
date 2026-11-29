@@ -19,8 +19,11 @@ final class DeviceLock {
     private var backgroundedAt: Date?
     /// DEBUG `-inlySkipLock YES`: never asks, including after 30 s in the background.
     private var skipLock = false
+    /// The live gate. HubRootView reads this when a Calm intent arrives before scenePhase updates.
+    static weak var current: DeviceLock?
 
     init() {
+        Self.current = self
         #if DEBUG
         // Simulator and device screenshots only: `-inlySkipLock YES`.
         if UserDefaults.standard.bool(forKey: "inlySkipLock") {
@@ -31,15 +34,35 @@ final class DeviceLock {
         #endif
     }
 
+    /// False once a background stay has reached the relock window, even if `unlocked` has not flipped yet.
+    var protectsSurfaces: Bool {
+        if skipLock { return true }
+        if !unlocked { return false }
+        if let since = backgroundedAt, Date.now.timeIntervalSince(since) >= Self.relockAfter {
+            return false
+        }
+        return true
+    }
+
+    /// Lock immediately when the background stay is already long enough. No prompt by itself.
+    func relockIfBackgroundExpired() {
+        guard !skipLock, let since = backgroundedAt else { return }
+        if Date.now.timeIntervalSince(since) >= Self.relockAfter {
+            unlocked = false
+        }
+    }
+
     func scenePhaseChanged(_ phase: ScenePhase) {
         switch phase {
         case .background:
             if unlocked { backgroundedAt = .now }
+        case .inactive:
+            // Coming forward is inactive, then active. Lock here so a Calm intent
+            // posted during inactive cannot treat the previous unlock as still valid.
+            relockIfBackgroundExpired()
         case .active:
             if skipLock { unlocked = true; backgroundedAt = nil; return }
-            if let since = backgroundedAt, Date.now.timeIntervalSince(since) >= Self.relockAfter {
-                unlocked = false
-            }
+            relockIfBackgroundExpired()
             backgroundedAt = nil
             if !unlocked { authenticate() }
         default:

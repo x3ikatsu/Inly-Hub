@@ -330,45 +330,38 @@ struct HubRootView: View {
             openCalmIfRequested()
             #endif
         }
-        .fullScreenCover(isPresented: Binding(
-            get: { unlocked && companion.showBreathing },
-            set: { presented in
-                // A lock dismisses the cover without forgetting the session. End, while unlocked, clears it.
-                if !presented, unlocked { companion.showBreathing = false }
-            }
-        )) {
+        .fullScreenCover(isPresented: gated(companion.showBreathing) { companion.showBreathing = $0 }) {
             CalmBreathingView { companion.showBreathing = false }
         }
-        .fullScreenCover(isPresented: $companion.showWindDown) {
+        .fullScreenCover(isPresented: gated(companion.showWindDown) { companion.showWindDown = $0 }) {
             WindDownView { companion.showWindDown = false }
         }
-        .sheet(item: Binding(
-            get: { model.tab == .home ? model.sheet : nil },
-            set: { if $0 == nil, model.sheet != nil { model.dismissPane() } }
-        )) { sheet in
+        .sheet(item: gatedItem(model.tab == .home ? model.sheet : nil) { newValue in
+            if newValue == nil, model.sheet != nil { model.dismissPane() }
+        }) { sheet in
             homeSheet(sheet)
                 .hubSheetChrome()
         }
-        .sheet(item: $dailyKind) { kind in
+        .sheet(item: gatedItem(dailyKind) { dailyKind = $0 }) { kind in
             DailyHubView(initial: kind, onClose: { dailyKind = nil })
                 .hubSheetChrome()
         }
-        .sheet(isPresented: $companion.notesShown) {
+        .sheet(isPresented: gated(companion.notesShown) { companion.notesShown = $0 }) {
             NotesView { companion.notesShown = false }
                 .hubSheetChrome()
         }
-        .sheet(isPresented: $companion.memoriesShown) {
+        .sheet(isPresented: gated(companion.memoriesShown) { companion.memoriesShown = $0 }) {
             MemoryNotesView { companion.memoriesShown = false }
                 .hubSheetChrome()
         }
-        .sheet(isPresented: $companion.futureSelfShown) {
+        .sheet(isPresented: gated(companion.futureSelfShown) { companion.futureSelfShown = $0 }) {
             FutureSelfView(
                 onClose: { companion.futureSelfShown = false },
                 onWindDown: { companion.openWindDown() }
             )
             .hubSheetChrome()
         }
-        .sheet(isPresented: $companion.sessionsShown) {
+        .sheet(isPresented: gated(companion.sessionsShown) { companion.sessionsShown = $0 }) {
             InlySessionsView(onClose: { companion.sessionsShown = false })
                 .hubSheetChrome()
         }
@@ -829,11 +822,37 @@ private extension HubRootView {
 
     /// Opens Calm only after Face ID. A request that arrives while locked stays pending.
     func openCalmIfRequested() {
-        guard unlocked else { return }
+        DeviceLock.current?.relockIfBackgroundExpired()
+        guard surfaceAllowed else { return }
         guard CalmLaunchBridge.consume() else { return }
         companion.beginBreathing()
     }
     #endif
+
+    /// True while protected screens may show. A long background stay counts as locked
+    /// before SwiftUI has delivered `.active`.
+    var surfaceAllowed: Bool {
+        DeviceLock.current?.protectsSurfaces ?? unlocked
+    }
+
+    /// Presents only while unlocked. A relock hides the cover without clearing it, so Face ID brings it back.
+    func gated(_ shown: Bool, set: @escaping (Bool) -> Void) -> Binding<Bool> {
+        Binding(
+            get: { surfaceAllowed && shown },
+            set: { presented in
+                if !presented, surfaceAllowed { set(false) }
+            }
+        )
+    }
+
+    func gatedItem<Item: Identifiable>(_ value: Item?, set: @escaping (Item?) -> Void) -> Binding<Item?> {
+        Binding(
+            get: { surfaceAllowed ? value : nil },
+            set: { newValue in
+                if surfaceAllowed { set(newValue) }
+            }
+        )
+    }
 
     func publishSiriScreen() {
         if chat.isShown || chat.progress > 0.5 {

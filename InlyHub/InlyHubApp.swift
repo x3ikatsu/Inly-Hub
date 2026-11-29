@@ -68,7 +68,13 @@ struct InlyHubApp: App {
         ZStack {
             if lock.everUnlocked {
                 if entered {
-                    HubRootView(unlocked: lock.unlocked)
+                    Group {
+                        #if INLY_ADMIN
+                        HubRootView()
+                        #else
+                        HubRootView(unlocked: lock.unlocked)
+                        #endif
+                    }
                 } else {
                     LaunchView {
                         NotificationCenter.default.post(name: HubLaunch.didEnter, object: nil)

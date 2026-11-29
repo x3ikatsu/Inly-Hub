@@ -25,12 +25,17 @@ nonisolated struct StartCalmSessionIntent: AppIntent {
 nonisolated enum CalmLaunchBridge {
     static let pendingKey = "inly.pendingStartCalm"
 
-    /// True only for `inly://calm` with an empty path and no query. A path or a query is rejected.
+    /// True only for `inly://calm` with nothing else attached.
+    /// A path, query, fragment, user, password, or port is rejected.
     static func isBareCalmURL(_ url: URL) -> Bool {
         guard url.scheme?.lowercased() == "inly" else { return false }
         guard (url.host ?? "").lowercased() == "calm" else { return false }
         if !url.path.isEmpty { return false }
         if url.query != nil { return false }
+        if url.fragment != nil { return false }
+        if url.user != nil { return false }
+        if url.password != nil { return false }
+        if url.port != nil { return false }
         return true
     }
 
