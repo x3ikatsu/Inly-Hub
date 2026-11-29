@@ -8,6 +8,9 @@
 
 import CoreLocation
 import MapKit
+#if !INLY_ADMIN
+import Security
+#endif
 import SwiftUI
 
 enum InlyMapsPrefs {
@@ -29,17 +32,78 @@ struct SavedPlace: Codable, Identifiable, Hashable {
     var longitude: Double
 }
 
+/// hub-si-header-fix (Security, PR 21): public Hub keeps saved places in the Keychain on this iPhone only, the same
+/// way WorkFocusVault does (one JSON item in InlyVault.service, AfterFirstUnlockThisDeviceOnly: encrypted, never in a
+/// backup, removed by Erase's Keychain wipe). The old UserDefaults value is migrated once and removed only after the
+/// Keychain copy reads back. Admin keeps UserDefaults, unchanged.
 enum SavedPlaces {
+    /// The old UserDefaults key (public: read only to migrate).
     static let key = InlySettingsKey.savedPlaces.rawValue
+    #if !INLY_ADMIN
+    static let account = "inly.savedPlaces.v1"
+    private static var backend: InlyVault.KeychainBackend { InlyVault.KeychainBackend(service: InlyVault.service) }
+    #endif
 
     static func all() -> [SavedPlace] {
+        #if INLY_ADMIN
         guard let data = UserDefaults.standard.data(forKey: key) else { return [] }
         return (try? JSONDecoder().decode([SavedPlace].self, from: data)) ?? []
+        #else
+        let r = backend.read(account: account)
+        if r.status == InlyVaultKeyResolver.errSuccess, let d = r.data,
+           let list = try? JSONDecoder().decode([SavedPlace].self, from: d) {
+            clearLegacy()
+            return list
+        }
+        guard let data = UserDefaults.standard.data(forKey: key) else { return [] }
+        let legacy = (try? JSONDecoder().decode([SavedPlace].self, from: data)) ?? []
+        if r.status == InlyVaultKeyResolver.errNotFound, write(legacy) {
+            clearLegacy()   // only after the Keychain copy read back identical (write checks)
+        }
+        return legacy
+        #endif
     }
 
     static func save(_ places: [SavedPlace]) {
+        #if INLY_ADMIN
         UserDefaults.standard.set(try? JSONEncoder().encode(places), forKey: key)
+        #else
+        if write(places) { clearLegacy() }
+        #endif
     }
+
+    /// Removes every saved place (Erase / reset), wherever it is stored.
+    static func clear() {
+        UserDefaults.standard.removeObject(forKey: key)
+        #if !INLY_ADMIN
+        let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
+                                    kSecAttrService as String: InlyVault.service,
+                                    kSecAttrAccount as String: account]
+        SecItemDelete(query as CFDictionary)
+        #endif
+    }
+
+    #if !INLY_ADMIN
+    /// True only when the Keychain holds exactly this list afterwards (same pattern as WorkFocusVault.save).
+    private static func write(_ places: [SavedPlace]) -> Bool {
+        guard let data = try? JSONEncoder().encode(places) else { return false }
+        let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
+                                    kSecAttrService as String: InlyVault.service,
+                                    kSecAttrAccount as String: account]
+        let update: [String: Any] = [kSecValueData as String: data,
+                                     kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
+        var status = SecItemUpdate(query as CFDictionary, update as CFDictionary)
+        if status == errSecItemNotFound { status = backend.add(data, account: account) }
+        guard status == errSecSuccess else { return false }
+        let back = backend.read(account: account)
+        return back.status == InlyVaultKeyResolver.errSuccess && back.data == data
+    }
+
+    private static func clearLegacy() {
+        let d = UserDefaults.standard
+        if d.object(forKey: key) != nil { d.removeObject(forKey: key) }
+    }
+    #endif
 
     static func upsert(_ place: SavedPlace) {
         var list = all().filter { CompanionTravel.key($0.name) != CompanionTravel.key(place.name) }
@@ -169,8 +233,15 @@ enum InlyTravelTimes {
     /// Address to coordinates when saving a place. Only with Apple Maps travel times on.
     static func locate(_ address: String) async -> SavedPlace? {
         guard InlyMapsPrefs.isOn, let request = MKGeocodingRequest(addressString: address) else { return nil }
-        guard let item = try? await request.mapItems.first else { return nil }
-        let c = item.location.coordinate
+        // hub-si-header-fix (Security, PR 21): the typed address goes to Apple, so it goes through InlyNetwork and is
+        // listed in What left your phone like the other Maps sends (same host, feature and purpose as `search`).
+        let task = Task { @MainActor () throws -> CLLocationCoordinate2D? in
+            try await InlyNetwork.around(host: "maps.apple.com", feature: .maps, capability: "apple-maps",
+                                         purpose: "Looking up a place", optedIn: InlyMapsPrefs.isOn) {
+                try await request.mapItems.first?.location.coordinate
+            }
+        }
+        guard let c = try? await task.value else { return nil }
         return SavedPlace(name: "", detail: address, latitude: c.latitude, longitude: c.longitude)
     }
 }
