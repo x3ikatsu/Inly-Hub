@@ -1405,22 +1405,23 @@ struct CompanionProfileView: View {
                         .foregroundStyle(.white)
                         .id("profile-name")
                     // pub-nav-back-header (Ry t921u): honest engine line. Public never uses Apple's model for Inly SI.
-                    #if INLY_ADMIN
-                    Text(session.backend == .rules ? "Basic mode, a fallback on this iPhone" : "Inly SI model, on this iPhone")
-                        .font(.inly(14, weight: .medium))
-                        .foregroundStyle(HubTheme.descriptionGrey)
-                    #else
-                    Text(InlyChatRouting.profileLine(
-                        loadedAndVerified: session.backend == .inly && InlySIEngineCoreState.loaded,
-                        testModel: InlySIEngineCoreState.testModel,
-                        basic: InlyModelCopy.line
-                    ))
-                        .font(.inly(14, weight: .medium))
-                        .foregroundStyle(HubTheme.descriptionGrey)
+                    // The conditional is one Group so the shared text style has a view to attach to.
+                    Group {
+                        #if INLY_ADMIN
+                        Text(session.backend == .rules ? "Basic mode, a fallback on this iPhone" : "Inly SI model, on this iPhone")
+                        #else
+                        Text(InlyChatRouting.profileLine(
+                            loadedAndVerified: session.backend == .inly && InlySIEngineCoreState.loaded,
+                            testModel: InlySIEngineCoreState.testModel,
+                            basic: InlyModelCopy.line
+                        ))
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, 28)
-                    #endif
+                        #endif
+                    }
+                    .font(.inly(14, weight: .medium))
+                    .foregroundStyle(HubTheme.descriptionGrey)
                     if Self.showsBasicExplainer, session.backend == .rules {
                         // Tapping the "Basic ⓘ" pill lands here: a plain, calm explanation.
                         Text(CompanionTitlePill.basicExplainer)

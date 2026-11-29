@@ -20,8 +20,10 @@ enum InlySIReadinessState: Equatable, Sendable {
 }
 
 enum InlyChatRouting {
-    /// On every reply from the DEBUG smoke bundle. The trained model is not named here.
+    #if DEBUG && !INLY_ADMIN
+    /// On every reply from the DEBUG smoke bundle. Release builds do not contain this sentence.
     static let testOutputPrefix = "Test model: "
+    #endif
 
     /// The smoke bundle is eligible only while the compiled pin is empty. A set pin is the trained model.
     static func usesSmokeBundle(pinIsEmpty: Bool, testRequested: Bool) -> Bool {
@@ -43,7 +45,12 @@ enum InlyChatRouting {
         switch readiness(loadedAndVerified: loadedAndVerified, testModel: testModel) {
         case .basic: return "Basic"
         case .modelLoaded: return "Inly SI"
-        case .testModel: return "Test model"
+        case .testModel:
+            #if DEBUG && !INLY_ADMIN
+            return "Test model"
+            #else
+            return "Inly SI"
+            #endif
         }
     }
 
@@ -55,13 +62,22 @@ enum InlyChatRouting {
         case .modelLoaded:
             return "Inly SI model, on this iPhone."
         case .testModel:
+            #if DEBUG && !INLY_ADMIN
             return "Test model on this iPhone. This is not the trained model."
+            #else
+            return "Inly SI model, on this iPhone."
+            #endif
         }
     }
 
     static func present(_ text: String, testModel: Bool) -> String {
+        #if DEBUG && !INLY_ADMIN
         guard testModel else { return text }
         if text.hasPrefix(testOutputPrefix) { return text }
         return testOutputPrefix + text
+        #else
+        _ = testModel
+        return text
+        #endif
     }
 }

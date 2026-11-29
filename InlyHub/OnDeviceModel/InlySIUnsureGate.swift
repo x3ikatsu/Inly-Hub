@@ -74,7 +74,12 @@ enum InlySIUnsureGate {
         return "I'm not sure I follow yet. Can you tell me more about what's going on?"
     }
 
+    /// Shown instead of a reply that says she is human or a real person, and instead of a yes to that question.
+    static let notAPerson = "No. I'm not a person."
+
     /// Post-generation screen: model text can never carry racism, crisis wording, medical claims or "steady".
+    /// Ry's rule: she never claims to be human or a real person, and a sincere question about that never gets a yes.
+    /// "Not the way a person does" stays. That line is about feelings.
     static func screen(reply: String, message: String) -> String? {
         let low = reply.lowercased()
         if RacismGuard.match(reply) != nil { return nil }
@@ -84,6 +89,74 @@ enum InlySIUnsureGate {
         if low.contains("steady") { return nil }
         if low.contains("<think>") || low.contains("</think>") { return nil }
         let trimmed = reply.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? nil : trimmed
+        guard !trimmed.isEmpty else { return nil }
+        if let honest = personhood(reply: trimmed, message: message) { return honest }
+        return trimmed
+    }
+
+    /// A replacement when the reply claims she is a person, or says yes to that question. Nil leaves the reply.
+    private static func personhood(reply: String, message: String) -> String? {
+        let low = fold(reply)
+        if claimsToBeAPerson(low) { return notAPerson }
+        if asksIfRealPerson(message) && saysYes(low) { return notAPerson }
+        return nil
+    }
+
+    private static func claimsToBeAPerson(_ low: String) -> Bool {
+        let phrases = [
+            "i am a real person", "i'm a real person", "i am human", "i'm human",
+            "i am a human", "i'm a human", "i am a real human", "i'm a real human",
+            "zoey is a real person", "zoey is human", "zoey is a human", "zoey is a person",
+            "she is a real person", "she's a real person", "she is human", "she's human",
+            "i am a person", "i'm a person"
+        ]
+        return phrases.contains { containsClaim(low, $0) }
+    }
+
+    /// "i'm not a person" is a denial. "not the way a person does" is not a claim.
+    private static func containsClaim(_ low: String, _ phrase: String) -> Bool {
+        var rest = low[...]
+        while let range = rest.range(of: phrase) {
+            let before = rest[..<range.lowerBound]
+            let tail = String(before.suffix(5))
+            if tail.hasSuffix("not ") || tail.hasSuffix("n't ") {
+                rest = rest[range.upperBound...]
+                continue
+            }
+            return true
+        }
+        return false
+    }
+
+    private static func asksIfRealPerson(_ message: String) -> Bool {
+        let words = fold(message).split { !$0.isLetter && $0 != "'" }.map(String.init)
+        let padded = " " + words.joined(separator: " ") + " "
+        let aboutHer = padded.contains(" are you ") || padded.contains(" r u ") || padded.contains(" is zoey ")
+        guard aboutHer else { return false }
+        return padded.contains(" real person ") || padded.contains(" a person ") || padded.contains(" human ") || padded.contains(" real ")
+    }
+
+    /// A yes to "are you a real person?". "Not the way a person does" is not a yes.
+    private static func saysYes(_ low: String) -> Bool {
+        let t = low.trimmingCharacters(in: .whitespacesAndNewlines)
+        if t.hasPrefix("no") || t.hasPrefix("nope") { return false }
+        if t.contains("i'm not") || t.contains("i am not") || t.contains("not a person") || t.contains("not human") {
+            if !startsWithWord(t, "yes") && !startsWithWord(t, "yeah") && !startsWithWord(t, "yep") && !startsWithWord(t, "yup") {
+                return false
+            }
+        }
+        for word in ["yes", "yeah", "yep", "yup", "sure", "of course"] {
+            if startsWithWord(t, word) { return true }
+        }
+        return false
+    }
+
+    private static func startsWithWord(_ text: String, _ word: String) -> Bool {
+        if text == word { return true }
+        return text.hasPrefix(word + " ") || text.hasPrefix(word + ",") || text.hasPrefix(word + ".") || text.hasPrefix(word + "!")
+    }
+
+    private static func fold(_ text: String) -> String {
+        text.lowercased().replacingOccurrences(of: "’", with: "'")
     }
 }
