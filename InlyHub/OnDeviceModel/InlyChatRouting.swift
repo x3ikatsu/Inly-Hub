@@ -26,7 +26,7 @@ enum InlyChatRouting {
     #endif
 
     /// The smoke bundle is eligible only while the compiled pin is empty. A set pin is the trained model.
-    static func usesSmokeBundle(pinIsEmpty: Bool, testRequested: Bool) -> Bool {
+    nonisolated static func usesSmokeBundle(pinIsEmpty: Bool, testRequested: Bool) -> Bool {
         pinIsEmpty && testRequested
     }
 

@@ -46,7 +46,7 @@ private struct InlySIModelGateState: Sendable {
 /// The weights are not in the repo. Both the path and the pin have to be set, and the hash is checked before load.
 /// Release builds do not compile this. The public pin stays empty, so public Hub stays on built-in replies.
 enum InlySITestBundle {
-    static func request() -> (url: URL, sha: String)? {
+    nonisolated static func request() -> (url: URL, sha: String)? {
         let env = ProcessInfo.processInfo.environment
         let args = ProcessInfo.processInfo.arguments
         func take(_ key: String) -> String? {
