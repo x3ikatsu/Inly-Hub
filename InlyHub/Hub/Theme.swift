@@ -164,52 +164,7 @@ enum FigureID: String, Identifiable {
 }
 
 
-/// Light haptics for Enter, keys, and the dock. Honors the system setting automatically.
-enum HubHaptics {
-    static func enter() {
-        UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: 0.85)
-    }
-
-    static func key() {
-        UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.55)
-    }
-
-    static func select() {
-        UISelectionFeedbackGenerator().selectionChanged()
-        #if DEBUG
-        // nav-photos behaviour check: `-inlyHapticLog YES` appends each tab-selection haptic to tmp/haptics.log.
-        if UserDefaults.standard.bool(forKey: InlySettingsKey.hapticLog.rawValue) {
-            let u = FileManager.default.temporaryDirectory.appendingPathComponent("haptics.log")
-            let line = Data("select \(Date().timeIntervalSince1970)\n".utf8)
-            if let h = try? FileHandle(forWritingTo: u) { h.seekToEndOfFile(); h.write(line); try? h.close() } else { try? line.write(to: u) }
-        }
-        #endif
-    }
-
-    // pub-profile-popover (big push): haptics for important buttons only, never ordinary rows or scrolling.
-    // UIKit feedback generators already follow Settings › Sounds & Haptics › System Haptics, so nothing
-    // plays when the person has turned system haptics off.
-
-    /// The profile card opening.
-    static func open() {
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
-    }
-
-    /// Inly SI's send button, and the mic starting or stopping.
-    static func press() {
-        UIImpactFeedbackGenerator(style: .light).impactOccurred(intensity: 0.8)
-    }
-
-    /// A Monday check-in finished, or a refresh landed.
-    static func success() {
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
-    }
-
-    /// Confirming something destructive (clear, delete).
-    static func warning() {
-        UINotificationFeedbackGenerator().notificationOccurred(.warning)
-    }
-}
+// HubHaptics (every Hub haptic, one named event per moment) lives in HubHaptics.swift.
 
 
 /// Liquid Glass on iOS 26+, ultra-thin material on older systems.

@@ -3,6 +3,11 @@
 // bar, to then act like homes hold-to-see more option"). Hold LUV: its three slots (circle, equals, diamond), which
 // used to float above the tab bar. Hold H3r: Bloodbook or RR, which used to be the switch at the top of H3r. Same
 // card glass, dim, grow-from-the-tab spring, open haptic and tap-outside as Home's profile menu.
+// h3r-tab-redo (Ry, 29 Nov 2026): holding H3r shows only the two worlds you're not in (H3r, Bloodbook, REDROOM), each
+// as its mark alone (logos only, no names on screen; look-spec "Hold card, logos-only layout"): the 220x104 card is
+// two 110x104 halves split by a thin divider, one 40 pt mark centred in each, white by default and #690008 on a light
+// #690008 fill when picked. A pick lights its half for 0.15 s, then commits: one light tap, the slot's icon swaps,
+// the 1.00 s splash starts, and the card dismisses in 0.15 s (look-spec §6-§8). Names are VoiceOver labels only.
 
 import SwiftUI
 
@@ -10,11 +15,16 @@ struct TabHoldMenuOverlay: View {
     @Bindable var model: HubModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = false
-    /// pub-nav-glass (Ry t927u): a light tap when a menu item is picked.
-    @State private var pickTick = 0
+    /// h3r-tab-redo: the H3r row that is lit for 0.15 s before its pick commits.
+    @State private var picking: String?
+    /// The card's dismiss on a world pick: 0.15 s to scale 0.92 and opacity 0 (look-spec §6).
+    @State private var committing = false
 
     static let width: CGFloat = 220
     static let row: CGFloat = 52
+    /// H3r's logos-only card: 220x104, two 110x104 halves, a 40 pt mark in each.
+    static let worldCardHeight: CGFloat = 104
+    static let worldMark: CGFloat = 40
 
     private struct Item: Identifiable {
         var id: String
@@ -22,6 +32,8 @@ struct TabHoldMenuOverlay: View {
         var on: Bool
         var subtitle: String? = nil
         var glyph: AnyView
+        /// Set for H3r's world rows: drawn as the mark alone, and the pick commits with the splash.
+        var world: HubWorld? = nil
         var choose: () -> Void
     }
 
@@ -37,13 +49,12 @@ struct TabHoldMenuOverlay: View {
                      })
             }
         case .her:
-            return HerPick.allCases.map { p in
-                Item(id: "her.\(p.rawValue)", title: p == .bb ? "Bloodbook" : "RR", on: model.herSplit == p, subtitle: Self.herDetail(p),
-                     glyph: Self.herGlyph(p),
-                     choose: { [model] in
-                        if model.tab != .her { model.select(.her) }
-                        model.pickHer(p)
-                     })
+            // Only the two worlds you're not in. No checkmark row and no step-through.
+            return model.otherWorlds.map { w in
+                Item(id: "her.\(w.rawValue)", title: w.spokenName, on: false,
+                     glyph: AnyView(WorldMark(world: w).frame(width: 24, height: 24)),
+                     world: w,
+                     choose: { [model] in model.switchWorld(w) })
             }
         default:
             return []
@@ -66,28 +77,13 @@ struct TabHoldMenuOverlay: View {
         switch p { case .a: return "LUV's collections"; case .b: return "Looks, page by page"; case .c: return "Limited releases" }
         #endif
     }
-    static func herDetail(_ p: HerPick) -> String? {
-        #if INLY_ADMIN
-        return nil
-        #else
-        return p == .bb ? "Story, sky and check-ins" : "The other wing"
-        #endif
-    }
-    /// Bloodbook and RR by their own twin marks (BB, RR drawn as the brand mark), not typed letters.
-    static func herGlyph(_ p: HerPick) -> AnyView {
-        #if INLY_ADMIN
-        return AnyView(Text(p == .bb ? "BB" : "RR").font(.system(size: 13, weight: .heavy)).frame(width: 22))
-        #else
-        return AnyView(TwinMark(letter: p == .bb ? "B" : "R").scaleEffect(0.8).frame(width: 24, height: 18))
-        #endif
-    }
 
     var body: some View {
         GeometryReader { geo in
             let screen = geo.size
             let origin0 = geo.frame(in: .global).origin
             let anchor = model.holdMenuAnchor.offsetBy(dx: -origin0.x, dy: -origin0.y)
-            let card = CGSize(width: Self.width, height: CGFloat(items.count) * Self.row)
+            let card = CGSize(width: Self.width, height: model.holdMenu == .her ? Self.worldCardHeight : CGFloat(items.count) * Self.row)
             let origin = ProfilePopoverLayout.origin(card: card, anchor: anchor, screen: screen)
             let tabX = anchor.width > 0 ? anchor.midX - origin.x : card.width / 2
             let growFrom = UnitPoint(x: min(max(tabX / card.width, 0), 1), y: 1 + ProfilePopoverLayout.margin / card.height)
@@ -113,53 +109,11 @@ struct TabHoldMenuOverlay: View {
                     .accessibilityAddTraits(.isButton)
                     .accessibilityIdentifier("holdMenu.dim")
                     .accessibilityAction { close() }
-                VStack(spacing: 0) {
-                    ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
-                        if i > 0 { Rectangle().fill(Color.white.opacity(0.08)).frame(height: 0.5).padding(.leading, 52) }
-                        Button { pickTick += 1; close(then: item.choose) } label: {
-                            HStack(spacing: 14) {
-                                item.glyph
-                                    .foregroundStyle(item.on ? InlyMiniTabBar.red : HubTheme.fg)
-                                    .frame(width: 24)
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text(item.title)
-                                        .font(.inly(16, weight: item.on ? .semibold : .regular))
-                                        .foregroundStyle(HubTheme.fg)
-                                    #if INLY_ADMIN
-                                    if let sub = item.subtitle {
-                                        Text(sub)
-                                            .font(.inly(12))
-                                            .foregroundStyle(HubTheme.fg.opacity(0.6))
-                                            .lineLimit(1)
-                                    }
-                                    #endif
-                                }
-                                Spacer(minLength: 8)
-                                if item.on {
-                                    #if INLY_ADMIN
-                                    Image(systemName: "checkmark")
-                                        .font(.system(size: 15, weight: .semibold))
-                                        .foregroundStyle(HubTheme.fg)
-                                    #else
-                                    // 271074 calm hold menu: the current room is a lit dot on a soft #690008 pill.
-                                    Circle().fill(InlyCrimson.brand).frame(width: 7, height: 7)
-                                        .shadow(color: InlyCrimson.brand, radius: 4)
-                                        .accessibilityHidden(true)
-                                    #endif
-                                }
-                            }
-                            .padding(.horizontal, 16)
-                            .frame(height: Self.row)
-                            #if !INLY_ADMIN
-                            .background(item.on ? InlyCrimson.brand.opacity(0.22) : Color.clear)
-                            #endif
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(item.title)
-                        .accessibilityHint(item.subtitle ?? "")
-                        .accessibilityAddTraits(item.on ? .isSelected : [])
-                        .accessibilityIdentifier("holdMenu.\(item.id)")
+                Group {
+                    if model.holdMenu == .her {
+                        worldHalves(card)
+                    } else {
+                        rows
                     }
                 }
                 .frame(width: card.width, height: card.height)
@@ -170,7 +124,7 @@ struct TabHoldMenuOverlay: View {
                     .stroke(InlyCrimson.brand.opacity(0.8), lineWidth: 0.8))
                 .shadow(color: InlyCrimson.brand.opacity(0.35), radius: 12)
                 #endif
-                .scaleEffect(reduceMotion ? 1 : (shown ? 1 : 0.35), anchor: growFrom)
+                .scaleEffect(reduceMotion ? 1 : (committing ? 0.92 : (shown ? 1 : 0.35)), anchor: growFrom)
                 .opacity(shown ? 1 : 0)
                 .offset(x: origin.x, y: origin.y)
                 .accessibilityElement(children: .contain)
@@ -180,9 +134,103 @@ struct TabHoldMenuOverlay: View {
             }
         }
         .ignoresSafeArea()
-        .sensoryFeedback(.impact(weight: .light), trigger: pickTick)
         .onAppear { withAnimation(HubMotion.resolve(HubMotion.popIn, reduceMotion: reduceMotion)) { shown = true } }
         .onChange(of: model.holdMenu) { _, m in if m == nil { shown = false } }
+    }
+
+    /// LUV's rooms: one 52 pt row each, glyph and name (unchanged).
+    private var rows: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
+                if i > 0 { Rectangle().fill(Color.white.opacity(0.08)).frame(height: 0.5).padding(.leading, 52) }
+                Button { pick(item) } label: {
+                    HStack(spacing: 14) {
+                        item.glyph
+                            .foregroundStyle(item.on ? InlyMiniTabBar.red : HubTheme.fg)
+                            .frame(width: 24)
+                        Text(item.title)
+                            .font(.inly(16, weight: item.on ? .semibold : .regular))
+                            .foregroundStyle(HubTheme.fg)
+                        Spacer(minLength: 8)
+                        if item.on {
+                            // 271074 calm hold menu: the current room is a lit dot on a soft #690008 pill.
+                            Circle().fill(InlyCrimson.brand).frame(width: 7, height: 7)
+                                .shadow(color: InlyCrimson.brand, radius: 4)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .frame(height: Self.row)
+                    .background(item.on ? InlyCrimson.brand.opacity(0.22) : Color.clear)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(item.title)
+                .accessibilityHint(item.subtitle ?? "")
+                .accessibilityAddTraits(item.on ? .isSelected : [])
+                .accessibilityIdentifier("holdMenu.\(item.id)")
+            }
+        }
+    }
+
+    /// H3r's worlds, logos only: two 110x104 halves split by a thin divider, one 40 pt mark centred in each. White by
+    /// default; #690008 on a light #690008 fill once picked. The name is the VoiceOver label, never drawn.
+    private func worldHalves(_ card: CGSize) -> some View {
+        HStack(spacing: 0) {
+            ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
+                if i > 0 {
+                    Rectangle()
+                        .fill(Color.white.opacity(0.12))
+                        .frame(width: 0.5, height: card.height * 0.58)
+                        .accessibilityHidden(true)
+                }
+                Button { pick(item) } label: {
+                    Group {
+                        if let world = item.world {
+                            WorldMark(world: world)
+                                .foregroundStyle(picking == item.id ? InlyCrimson.brand : HubTheme.fg)
+                                .frame(width: Self.worldMark, height: Self.worldMark)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(picking == item.id ? InlyCrimson.brand.opacity(0.22) : Color.clear)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(item.title)
+                .accessibilityIdentifier("holdMenu.\(item.id)")
+            }
+        }
+    }
+
+    private func pick(_ item: Item) {
+        guard picking == nil else { return }
+        guard item.world != nil else {
+            // LUV rooms: the light tap on the pick, then the card closes and the room opens (unchanged).
+            HubHaptics.play(.pickCommit)
+            close(then: item.choose)
+            return
+        }
+        // H3r worlds: the row lights #690008 at 22% for 0.15 s, then the pick commits (look-spec §6).
+        picking = item.id
+        HubHaptics.prepare(.pickCommit)
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(0.15))
+            commit(item)
+        }
+    }
+
+    /// t = 0 of the switch: one light tap, the world (and the slot's icon) changes with the splash, and the card
+    /// dismisses over 0.15 s (scale 0.92, opacity 0, dim 0) at the same time.
+    private func commit(_ item: Item) {
+        HubHaptics.play(.pickCommit)
+        item.choose()
+        withAnimation(.easeOut(duration: 0.15)) {
+            committing = true
+            shown = false
+        } completion: {
+            model.holdMenu = nil
+        }
     }
 
     private func close(then action: (() -> Void)? = nil) {
