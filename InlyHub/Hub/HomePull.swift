@@ -222,20 +222,15 @@ final class PullTrace {
 #endif
 
 /// Haptics for the Home refresh (Ry t838u/t839u), played by HomePull itself the moment each event happens:
-///   threshold crossed  light impact   (pull is armed; release now refreshes)
-///   refresh starts     medium impact  (released past the threshold, or tapped the logo)
-///   line settles       soft impact    (sprung back into the crossed logo)
-/// UIImpactFeedbackGenerator, prepared ahead: when a pull starts or the logo is tapped (light + medium), when armed (medium), when the refresh
-/// starts (soft), so the Taptic Engine is awake before each tick. One generator per tick, nothing coalesced or
-/// throttled. iOS skips them when System Haptics is off (Settings > Sounds & Haptics) or in Low Power heat limits.
-/// DEBUG: -inlyNoHaptics YES turns them off (to measure their cost on the Simulator).
+///   threshold crossed  light impact   (pull is armed; release now refreshes)       HubHaptics .pullArmed
+///   refresh starts     medium impact  (released past the threshold, or tapped the logo)  .pullFire
+///   line settles       soft impact    (sprung back into the crossed logo)            .pullSettle
+/// Played through HubHaptics (HubHaptics.swift) and prepared ahead: when a pull starts or the logo is tapped (light +
+/// medium), when armed (medium), when the refresh starts (soft), so the Taptic Engine is awake before each tick.
+/// Nothing coalesced or throttled. iOS skips them when System Haptics is off (Settings > Sounds & Haptics) or in Low
+/// Power heat limits. DEBUG: -inlyNoHaptics YES turns them off (to measure their cost on the Simulator).
 @MainActor
 final class HomePullHaptics {
-    #if canImport(UIKit)
-    private let light = UIImpactFeedbackGenerator(style: .light)
-    private let medium = UIImpactFeedbackGenerator(style: .medium)
-    private let soft = UIImpactFeedbackGenerator(style: .soft)
-    #endif
     #if DEBUG
     private let off = UserDefaults.standard.bool(forKey: InlySettingsKey.noHaptics.rawValue)
     #else
@@ -246,28 +241,20 @@ final class HomePullHaptics {
 
     func prepare() {
         guard !off else { return }
-        #if canImport(UIKit)
-        light.prepare(); medium.prepare()
-        #endif
+        HubHaptics.prepare(.pullArmed); HubHaptics.prepare(.pullFire)
     }
     func threshold() {
         played.append("threshold"); guard !off else { return }
-        #if canImport(UIKit)
-        light.impactOccurred(); medium.prepare()
-        #endif
+        HubHaptics.play(.pullArmed); HubHaptics.prepare(.pullFire)
     }
     func fire() {
         played.append("fire"); guard !off else { return }
-        #if canImport(UIKit)
-        medium.impactOccurred(); soft.prepare()
-        #endif
+        HubHaptics.play(.pullFire); HubHaptics.prepare(.pullSettle)
     }
     func done() {
         played.append("done"); guard !off else { return }
-        #if canImport(UIKit)
-        // A quiet landing tap once the line is back in the cross. Soft, not another firm tick.
-        soft.impactOccurred(intensity: 0.5)
-        #endif
+        // A quiet landing tap once the line is back in the cross. Soft (0.5), not another firm tick.
+        HubHaptics.play(.pullSettle)
     }
 }
 
