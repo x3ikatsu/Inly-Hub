@@ -68,7 +68,7 @@ struct BlindTestQueueTests {
               && q2.cases.first { $0.id == h.id }?.answerFromModel == false)
         q2.grade(UUID(), model: .right, shown: .right, correctAnswer: nil)
         check("unknown id is ignored", q2.tally == (0, 5, 0))
-        let e = q2.record(prompt: "q3", modelDraft: "a", model: modelName, outcome: "sent", heldBy: "", ms: 1, answer: "a", solverAnswered: false)
+        let e = q2.record(prompt: "q3", modelDraft: "a", model: replies, outcome: "sent", heldBy: "", ms: 1, answer: "a", solverAnswered: false)
         q2.grade(e.id, model: .wrong, shown: .wrong, correctAnswer: "   ")
         check("blank correct answer stored as none", q2.cases.first { $0.id == e.id }?.correctAnswer == nil)
         try? FileManager.default.removeItem(at: dir)
