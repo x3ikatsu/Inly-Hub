@@ -194,7 +194,7 @@ enum InlyComsecNotifications {
     static let approved: Set<String> = [
         "Inly", "Something new is waiting in Inly.",
         "Wind down", "Your Future Self is ready, if you want it.",
-        "Bloodbook", "A short check-in for this week, when you have a minute.",
+        "A short check-in for this week, when you have a minute.",
     ]
 
     static func isGeneric(title: String, subtitle: String, body: String) -> Bool {

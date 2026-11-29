@@ -11,6 +11,7 @@ import UserNotifications
 
 enum WeeklyCheckInCopy {
     static let title = "Bloodbook"
+    static let notificationTitle = "Inly"
     static let headline = "This week's check-in"
     static let invitation = "A short check-in for this week. Take a minute when you're ready."
     static let respect = "This is meant to be short. Your time is yours."
@@ -23,7 +24,7 @@ enum WeeklyCheckInCopy {
     static let historyTitle = "Earlier check-ins"
     static let emptyHistory = "No earlier check-ins yet. When you finish one, it will be here."
     static let offLine = "Weekly Bloodbook check-ins are off. You can turn them on again below."
-    static let all: [String] = [title, headline, invitation, respect, lockDetail, notificationBody, prompt, done, notThisWeek, openBloodbook, historyTitle, emptyHistory, offLine]
+    static let all: [String] = [title, notificationTitle, headline, invitation, respect, lockDetail, notificationBody, prompt, done, notThisWeek, openBloodbook, historyTitle, emptyHistory, offLine]
 }
 
 struct WeeklyCheckInRecord: Codable, Equatable, Identifiable, Sendable {
@@ -351,7 +352,9 @@ enum WeeklyCheckInScheduler {
         parts.weekday = 2
         let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
         let content = UNMutableNotificationContent()
-        content.title = WeeklyCheckInCopy.title
+        // Logos only (Ry's yes, Nov 29 2026): the lock screen says "Inly", never "Bloodbook". WeeklyCheckInCopy.title
+        // stays "Bloodbook" for VoiceOver on the check-in sheet's mark.
+        content.title = WeeklyCheckInCopy.notificationTitle
         content.body = WeeklyCheckInCopy.notificationBody
         #if !INLY_ADMIN
         InlyComsecNotifications.harden(content)
