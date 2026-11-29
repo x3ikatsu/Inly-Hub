@@ -47,7 +47,12 @@ extension Font {
 
 /// The public description of Inly SI.
 enum InlyModelCopy {
+    #if INLY_ADMIN
     static let line = "Inly SI runs entirely on your iPhone using Inly’s own built-in replies. Inly is building its own model."
+    #else
+    // Approved by Ry, Nov 29 2026 (docs/STRING-CHANGES.md). Admin keeps its wording above.
+    static let line = "Inly is building Zoey’s own model."
+    #endif
 }
 
 /// The only red. #690008. Logo, glows, and accents. Text, selected tabs, and control tints stay white or grey:

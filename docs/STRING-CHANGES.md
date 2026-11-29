@@ -104,3 +104,17 @@ Like the rest of the title, the card only shows once Wanhope's preview is live o
 INLY_H3R_SHARE / _DOWNLOAD / _NOTIFY / _BUY is set, so the shipped binary carries none of them.
 
 Swift Charts series names in InlySessionsView aren't visible (the legend is hidden); Audio Graphs speak them.
+
+## Hub SI header fix (draft PR 21, Nov 29 2026)
+
+### Approved by Ry, Nov 29 2026 (applied)
+
+Ry's yes ("clear", 11:29 AM ET, t114u) to both pairs below. Public Hub only; Admin keeps its wording
+(`#if INLY_ADMIN`). The title "Inly SI" is not renamed, and the back arrow stays #690008.
+
+| Where | Before | After |
+|---|---|---|
+| Hub/Theme.swift InlyModelCopy.line (public), shown on the Inly SI info page (CompanionView.swift CompanionProfileView, gated behind INLY_ZOEY_CHAT) and the About sheet (Panes.swift AboutView, not gated) | "Inly SI runs entirely on your iPhone using Inly’s own built-in replies. Inly is building its own model." | "Inly is building Zoey’s own model." |
+| Hub/ProfileView.swift public Profile › Journal empty state (nativeBody) | "Hold or double-tap a line in the chat to keep it here, or start a new one." | "Start a new entry." |
+
+Admin's Profile (legacyBody, ProfileView.swift:205) and PublicFrozenNav-20261119 keep the old lines.
