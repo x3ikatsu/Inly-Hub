@@ -60,7 +60,7 @@ enum InlySuggestDemoCopy {
     static let message = "Here are the photos from today."
     static let uploadTitle = "Uploading"
     static let uploadSubtitle = ""
-    static let uploadDone = ""
+    static let uploadDone = "Uploaded"
 }
 
 @MainActor
@@ -95,8 +95,8 @@ final class InlySuggestDemoModel {
 
     func settle() {
         showMessage = true
-        let id = center.present(title: InlySuggestDemoCopy.uploadTitle, subtitle: InlySuggestDemoCopy.uploadDone)
-        center.complete(id, subtitle: InlySuggestDemoCopy.uploadDone)
+        let id = center.present(title: InlySuggestDemoCopy.uploadTitle, subtitle: "")
+        center.complete(id, title: InlySuggestDemoCopy.uploadDone)
         coordinator.consider(.chatEnded(id: "demo"))
         finished = true
     }
@@ -116,7 +116,7 @@ final class InlySuggestDemoModel {
             if Task.isCancelled { return }
             center.report(id, progress: Double(step) / Double(steps))
         }
-        center.complete(id, subtitle: InlySuggestDemoCopy.uploadDone)
+        center.complete(id, title: InlySuggestDemoCopy.uploadDone)
         try? await Task.sleep(for: InlySuggestDemoTiming.cardDelay)
         if Task.isCancelled { return }
         coordinator.consider(.chatEnded(id: "demo"))
@@ -349,8 +349,8 @@ private struct InlySuggestDemoPoster: View {
         case .done, .card:
             ActivityBannerState(
                 id: doneID,
-                title: InlySuggestDemoCopy.uploadTitle,
-                subtitle: InlySuggestDemoCopy.uploadDone,
+                title: InlySuggestDemoCopy.uploadDone,
+                subtitle: "",
                 phase: .done,
                 progress: 1,
                 updatedAt: .now
