@@ -220,11 +220,16 @@ struct InlyPan: UIGestureRecognizerRepresentable {
     }
 
     func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        #if INLY_ADMIN
+        // Admin keeps measuring in the pan's own view, unchanged (Security, PR 21: Admin needs Ry's OK first).
+        let space: UIView? = recognizer.view
+        #else
         // hub-si-header-fix (swipe back snapping back): measure in the window, not in recognizer.view. The pan can sit on
         // the very view it drags (the chat is moved with .offset by its own translation), so in that view's moving
         // coordinates the finger seemed to travel about half as far and the release velocity read near zero. A
         // swipe right therefore never crossed the 50% / 650 pt/s close threshold and sprang back.
         let space: UIView? = recognizer.view?.window ?? recognizer.view
+        #endif
         let t = recognizer.translation(in: space)
         switch recognizer.state {
         case .began, .changed:

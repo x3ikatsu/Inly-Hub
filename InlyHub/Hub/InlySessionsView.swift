@@ -600,7 +600,9 @@ struct InlySessionsView: View {
                 }
                 Text(f.string(from: dot.start)).font(.inly(14)).foregroundStyle(Color.white.opacity(0.8))
                 Text(detail).font(.inly(14)).foregroundStyle(HubTheme.muted)
-                if dot.house != .calm, dot.house != .bloodbook {
+                // hub-si-header-fix (Security, PR 21): "Open this chat" leads to the Inly SI chat, which public Hub only
+                // builds with INLY_ZOEY_CHAT, so it is hidden with the chat. "Open this entry" is unchanged.
+                if dot.house != .calm, dot.house != .bloodbook, dot.house != .inlySI || ChatPresenter.publicChatEnabled {
                     Button(dot.house == .inlySI ? "Open this chat" : "Open this entry") {
                         let id = dot.id
                         selected = nil

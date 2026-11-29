@@ -179,7 +179,7 @@ enum InlyStore {
         d.removeObject(forKey: FutureSelfReminder.morningShownKey)
         // Apple Maps travel times: back to off, saved places and learned trips gone.
         d.removeObject(forKey: InlyMapsPrefs.optInKey)
-        d.removeObject(forKey: SavedPlaces.key)
+        SavedPlaces.clear()   // UserDefaults key, plus the Keychain copy in public Hub
         d.removeObject(forKey: RouteMemoryStore.key)
         d.removeObject(forKey: CalmMapMemory.key)
         ForYouPrefs.clear()
