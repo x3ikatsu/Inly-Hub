@@ -58,9 +58,9 @@ enum InlySuggestDemoTiming {
 
 enum InlySuggestDemoCopy {
     static let message = "Here are the photos from today."
-    static let uploadTitle = "Uploading"
-    static let uploadSubtitle = ""
-    static let uploadDone = ""
+    static let uploadTitle = "Uploading to your bot"
+    static let uploadSubtitle = "Your attachments keep uploading…"
+    static let uploadDone = "Uploaded"
 }
 
 @MainActor

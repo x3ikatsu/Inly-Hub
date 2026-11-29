@@ -57,6 +57,7 @@ final class ActivityCenter {
     var autoDismissAfter: Duration? = ActivityBannerTiming.autoDismissAfter
     var stackLimit: Int = 3
 
+    @ObservationIgnored private var spokenProgress: Set<String> = []
     @ObservationIgnored private let makeID: () -> UUID
     @ObservationIgnored private let now: () -> Date
 
@@ -84,7 +85,7 @@ final class ActivityCenter {
             items.removeLast(items.count - stackLimit)
         }
         changes.append(.presented(id: item.id, title: title))
-        speak(Self.line(title, subtitle))
+        speak("\(title). \(subtitle)")
         return item.id
     }
 
@@ -104,6 +105,7 @@ final class ActivityCenter {
         item.updatedAt = now()
         items[index] = item
         changes.append(.progressed(id: id, progress: fraction))
+        noteQuarter(item)
     }
 
     /// Ring completes. The banner leaves after `autoDismissAfter` once `reap` runs. Nil keeps it up.
@@ -118,7 +120,7 @@ final class ActivityCenter {
         item.updatedAt = now()
         items[index] = item
         changes.append(.completed(id: id, title: item.title))
-        speak(Self.line(item.title, item.subtitle))
+        speak("\(item.title). \(item.subtitle)")
     }
 
     func dismiss(_ id: UUID) {
@@ -147,11 +149,14 @@ final class ActivityCenter {
         items.filter { $0.phase == .done }.map { "\($0.id.uuidString)@\($0.updatedAt.timeIntervalSinceReferenceDate)" }.joined(separator: "|")
     }
 
-    /// One spoken line. An empty detail is left off, so an upload is just its title.
-    private static func line(_ title: String, _ subtitle: String) -> String {
-        let detail = subtitle.trimmingCharacters(in: .whitespacesAndNewlines)
-        if detail.isEmpty { return title }
-        return "\(title). \(detail)"
+    private func noteQuarter(_ item: ActivityBannerState) {
+        guard let progress = item.progress else { return }
+        let percent = Int((progress * 100).rounded())
+        let bucket = (percent / 25) * 25
+        guard bucket == 25 || bucket == 50 || bucket == 75 else { return }
+        let key = "\(item.id.uuidString)-\(bucket)"
+        guard spokenProgress.insert(key).inserted else { return }
+        speak("\(item.title). \(bucket) percent")
     }
 
     private func speak(_ text: String) {
