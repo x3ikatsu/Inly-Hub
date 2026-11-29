@@ -43,69 +43,7 @@ struct HubRootView: View {
                         if model.tab == .her {
                             herPage
                         } else {
-                            ScrollViewReader { proxy in
-                            ScrollView {
-                                Color.clear.frame(height: 0).id("hub-tab-top")
-                                pane
-                                    .padding(.top, model.tab == .luv ? 52 : 8)   // LUV: room for its title (no system nav bar now)
-                                    .padding(.bottom, 24)
-                                    .frame(maxWidth: .infinity)
-                            }
-                            .scrollIndicators(.hidden)
-                            .safeAreaInset(edge: .bottom, spacing: 0) {
-                                Color.clear.frame(height: HubTheme.dockClearance)
-                            }
-                            .background(HubTheme.bg)
-                            .background(PaceAnchor().allowsHitTesting(false))
-                            .onScrollGeometryChange(for: CGFloat.self) { geo in
-                                geo.contentOffset.y
-                            } action: { _, new in
-                                let delta = new - lastOffset
-                                lastOffset = new
-                                model.handleScroll(offset: new, delta: delta)
-                            }
-                            // Pull-to-refresh rides the native rubber band: overscroll past the top
-                            // drives the home mark (HomePull.swift), release past the threshold refreshes.
-                            .onScrollGeometryChange(for: CGFloat.self) { geo in
-                                -(geo.contentOffset.y + geo.contentInsets.top)
-                            } action: { _, over in
-                                pull.track(overscroll: over, enabled: model.tab == .home && model.sheet == nil && !model.menu && chat.progress < 0.02)
-                                if over > 0, model.tab == .home { model.setLogoHidden(false) }
-                            }
-                            .onScrollPhaseChange { _, phase in
-                                pull.phase(interacting: phase == .interacting)
-                            }
-                            // The close-overlay tap must not sit on the scroll
-                            // view while overlays are closed — a always-on
-                            // TapGesture delays or swallows button taps on
-                            // every hub screen (Settings rows, About, etc.).
-                            .simultaneousGesture(
-                                TapGesture().onEnded { model.closeOverlays() },
-                                including: (model.luvSplit != nil || model.menu) ? .gesture : .none
-                            )
-                            .gesture(
-                                InlyPan(
-                                    isEnabled: ChatPresenter.publicChatEnabled && model.canSwipeToChat && companion.isReady,
-                                    shouldBegin: { v, _ in v.x < 0 && abs(v.x) > abs(v.y) * 1.2 },
-                                    onChange: { t in chat.dragOpen(t.x, width: size.width) },
-                                    onEnd: { _, v in chat.endOpen(velocity: v.x, width: size.width) }
-                                )
-                            )
-                            .onChange(of: model.sheet) { _, sheet in
-                                #if DEBUG
-                                if sheet == .settings, UserDefaults.standard.string(forKey: InlySettingsKey.openRoute.rawValue) == "storage" {
-                                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-                                        withAnimation(HubTheme.ease) {
-                                            proxy.scrollTo("storage", anchor: .bottom)
-                                        }
-                                    }
-                                }
-                                #endif
-                            }
-                            .onChange(of: model.scrollToTopToken) { _, _ in
-                                proxy.scrollTo("hub-tab-top", anchor: .top)
-                            }
-                            }
+                            homeLuvScroll(width: size.width)
                         }
                     }
                     .background(HubTheme.bg)
@@ -125,19 +63,7 @@ struct HubRootView: View {
                                 .accessibilityAddTraits(.isHeader)
                         }
                     }
-                    #if !INLY_ADMIN
-                    .overlay(alignment: .topTrailing) {
-                        if model.tab == .home, model.sheet == nil, p < 0.02 {
-                            Button(action: { model.openProfileMenu() }) {
-                                PopoverAvatar(url: model.avatar, name: model.name, size: 32)
-                            }
-                            .accessibilityIdentifier("home.profile")
-                            .accessibilityLabel("Profile")
-                            .padding(.trailing, 16)
-                            .offset(y: 69.5 - 22)
-                        }
-                    }
-                    #endif
+                    .modifier(HomeProfileButtonOverlay(model: model, chatProgress: p))
                     .toolbar(.hidden, for: .bottomBar)
                 }
                 }
@@ -245,6 +171,74 @@ struct HubRootView: View {
             }
         }
         #endif
+    }
+
+
+    @ViewBuilder
+    private func homeLuvScroll(width: CGFloat) -> some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                Color.clear.frame(height: 0).id("hub-tab-top")
+                pane
+                    .padding(.top, model.tab == .luv ? 52 : 8)   // LUV: room for its title (no system nav bar now)
+                    .padding(.bottom, 24)
+                    .frame(maxWidth: .infinity)
+            }
+            .scrollIndicators(.hidden)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                Color.clear.frame(height: HubTheme.dockClearance)
+            }
+            .background(HubTheme.bg)
+            .background(PaceAnchor().allowsHitTesting(false))
+            .onScrollGeometryChange(for: CGFloat.self) { geo in
+                geo.contentOffset.y
+            } action: { _, new in
+                let delta = new - lastOffset
+                lastOffset = new
+                model.handleScroll(offset: new, delta: delta)
+            }
+            // Pull-to-refresh rides the native rubber band: overscroll past the top
+            // drives the home mark (HomePull.swift), release past the threshold refreshes.
+            .onScrollGeometryChange(for: CGFloat.self) { geo in
+                -(geo.contentOffset.y + geo.contentInsets.top)
+            } action: { _, over in
+                pull.track(overscroll: over, enabled: model.tab == .home && model.sheet == nil && !model.menu && chat.progress < 0.02)
+                if over > 0, model.tab == .home { model.setLogoHidden(false) }
+            }
+            .onScrollPhaseChange { _, phase in
+                pull.phase(interacting: phase == .interacting)
+            }
+            // The close-overlay tap must not sit on the scroll
+            // view while overlays are closed — a always-on
+            // TapGesture delays or swallows button taps on
+            // every hub screen (Settings rows, About, etc.).
+            .simultaneousGesture(
+                TapGesture().onEnded { model.closeOverlays() },
+                including: (model.luvSplit != nil || model.menu) ? .gesture : .none
+            )
+            .gesture(
+                InlyPan(
+                    isEnabled: ChatPresenter.publicChatEnabled && model.canSwipeToChat && companion.isReady,
+                    shouldBegin: { v, _ in v.x < 0 && abs(v.x) > abs(v.y) * 1.2 },
+                    onChange: { t in chat.dragOpen(t.x, width: width) },
+                    onEnd: { _, v in chat.endOpen(velocity: v.x, width: width) }
+                )
+            )
+            .onChange(of: model.sheet) { _, sheet in
+                #if DEBUG
+                if sheet == .settings, UserDefaults.standard.string(forKey: InlySettingsKey.openRoute.rawValue) == "storage" {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                        withAnimation(HubTheme.ease) {
+                            proxy.scrollTo("storage", anchor: .bottom)
+                        }
+                    }
+                }
+                #endif
+            }
+            .onChange(of: model.scrollToTopToken) { _, _ in
+                proxy.scrollTo("hub-tab-top", anchor: .top)
+            }
+        }
     }
 
     /// Split out of `body` so the type checker can finish (HubRootView.swift was timing out
