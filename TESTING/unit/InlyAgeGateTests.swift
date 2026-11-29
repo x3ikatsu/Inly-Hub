@@ -67,6 +67,14 @@ struct InlyAgeGateTests {
         check("a relaunch does not pass", !InlyAgeGate.hasPassed(relaunch))
         check("a relaunch reads the same stop flag", relaunch.bool(forKey: InlyAgeGate.stoppedKey))
 
+        let legacyStop = UserDefaults(suiteName: "inly.agegate.legacyStop")!
+        legacyStop.removePersistentDomain(forName: "inly.agegate.legacyStop")
+        legacyStop.set(true, forKey: InlyTutorialMemory.seenKey)
+        legacyStop.set("Ada", forKey: InlyTutorialMemory.legacyNameKey)
+        InlyAgeGate.recordStop(legacyStop)
+        InlyAgeGate.migrateLegacy(legacyStop)
+        check("a stopped legacy install is not migrated past the stop", InlyAgeGate.hasStopped(legacyStop) && !InlyAgeGate.hasPassed(legacyStop))
+
         let lines = [
             InlyOnboardingCopy.houses, InlyOnboardingCopy.si, InlyOnboardingCopy.askName,
             InlyOnboardingCopy.stay, InlyOnboardingCopy.pass, InlyOnboardingCopy.under,
@@ -76,7 +84,9 @@ struct InlyAgeGateTests {
         check("onboarding lines do not promise a model", lines.allSatisfy { !$0.localizedCaseInsensitiveContains("model") })
         check("Zoey does not claim to remember, learn, run, or back up", lines.allSatisfy { line in
             let lower = line.lowercased()
-            return !lower.contains("remember") && !lower.contains("learn") && !lower.contains("i run") && !lower.contains("back up") && !lower.contains("backup")
+            return !lower.contains("remember") && !lower.contains("learn") && !lower.contains("i run")
+                && !lower.contains("back up") && !lower.contains("backup")
+                && !lower.contains("person") && !lower.contains("human") && !lower.contains("ai")
         })
         check("the tour starts with Zoey", InlyOnboardingCopy.houses.hasPrefix("Hi, I\u{2019}m Zoey."))
 

@@ -315,7 +315,7 @@ struct InlySISuggestionList: View {
 
 struct InlySIOnDeviceCaption: View {
     var body: some View {
-        Text("Responses generated on-device by Inly SI")
+        Text("Basic mode: set replies on this iPhone.")
             .font(.inly(11))
             .foregroundStyle(HubTheme.muted)
             .frame(maxWidth: .infinity)
