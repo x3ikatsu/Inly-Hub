@@ -34,29 +34,29 @@ Hub/H3rTitleView.swift:125-135: "Preview", "Read more", "Show less", "Read", "Cl
 "Share", "Download", "Notify me", "Buy" are compiled out unless INLY_H3R_SHARE / _DOWNLOAD / _NOTIFY / _BUY is set; none ships.
 Title, price and length come from the catalog only; there is no placeholder text, and with no title Hub shows the mark-only empty state.
 
-### Needs Ry (proposed, not applied in code)
+### Approved by Ry, Nov 29 2026 (applied)
 
-These three still show the name "Bloodbook" outside the tutorial. None is a label, so this PR leaves them alone
-until Ry says yes. The pairs are exact.
+Ry's yes (card t107s726): "Yes, apply all three Bloodbook text changes". These were the three places that still
+showed the name "Bloodbook" outside the tutorial. Applied exactly as proposed below.
 
-**1. Lock-screen notification title** (proposal: becomes "Inly")
+**1. Lock-screen notification title** (approved: becomes "Inly")
 
 | Where | Before | After |
 |---|---|---|
-| Hub/WeeklyCheckIn.swift:354 `content.title` (value from WeeklyCheckInCopy.title, :13) | "Bloodbook" | "Inly" |
-| Hub/COMSEC/InlyComsecShield.swift:197, approved lock-screen titles | "Bloodbook" is on the list | "Bloodbook" comes off the list ("Inly" is already on it) |
+| Hub/WeeklyCheckIn.swift:357 `content.title` (now WeeklyCheckInCopy.notificationTitle, :14; was WeeklyCheckInCopy.title, :13) | "Bloodbook" | "Inly" |
+| Hub/COMSEC/InlyComsecShield.swift:197, approved lock-screen titles | "Bloodbook" is on the list | "Bloodbook" is off the list ("Inly" is already on it); TESTING/unit/InlyComsecShieldTests.swift checks both |
 
 The body stays "A short check-in for this week, when you have a minute." WeeklyCheckInCopy.title stays "Bloodbook"
 because VoiceOver reads it on the check-in sheet's mark.
 
-**2. Privacy policy section** (proposal: keep the name; legal text has to name the feature plainly)
+**2. Privacy policy section** (approved: keeps the name; legal text has to name the feature plainly)
 
 | Where | Before | After |
 |---|---|---|
 | Hub/PrivacyPolicyView.swift:123 section title | "Bloodbook" | "Bloodbook" (unchanged) |
 | Hub/PrivacyPolicyView.swift:125 paragraph | "Bloodbook is the app’s calm-down mode. A small on-device model may keep session state on your iPhone so Bloodbook can work better over time. That state stays on the device." | unchanged |
 
-**3. Settings › Music lines** (proposal: reword to drop the name)
+**3. Settings › Music lines** (approved: reworded to drop the name)
 
 | Where | Before | After |
 |---|---|---|
@@ -70,4 +70,23 @@ because VoiceOver reads it on the check-in sheet's mark.
 | Hub/MusicViews.swift:285 Shazam ask sheet | "While Mic mode listens, Shazam turns a few seconds of the music into a fingerprint on this iPhone and sends only that fingerprint to Apple to identify the song. No audio is sent or saved. Bloodbook's sky then follows that song." | "While Mic mode listens, Shazam turns a few seconds of the music into a fingerprint on this iPhone and sends only that fingerprint to Apple to identify the song. No audio is sent or saved. The sky then follows that song." |
 
 Admin's legacy Music form (MusicViews.swift:138-148, `#if INLY_ADMIN`) isn't in the public app and is left as is.
+### First H3r title: "Wanhope" (approved by Ry, Nov 29 2026)
+
+Ry picked it in Inly All Hands on Nov 29 2026 ("The title winner is \"Wanhope\""). It stays up until the new year,
+doesn't overlap another title, and the price is TBD.
+
+| Where | Before | After |
+|---|---|---|
+| Hub/H3rTitleView.swift H3rCatalog.wanhope, title name (drawn as the title, in its own face once Marketing sets one) | none (no title) | "Wanhope" |
+| H3rTitle.availableUntil (the time limit) | none | 00:00 Jan 1 2027, phone's local time (last day Dec 31 2026) |
+| Price | none | none: stays out of the data and off screen until Ry sets it (Buy stays compiled out) |
+
+H3r keeps its mark-only empty state until Wanhope's preview is live on Inly's own server: `H3rCatalog.current`
+only returns a title that is inside its window and has a playable preview from an Inly-owned host.
+
+### H3r action strings compiled out (Security, PR 19 review)
+
+"Share", "Download", "Notify me" and "Buy" (Hub/H3rTitleView.swift H3rCopy) and their views now exist only when
+INLY_H3R_SHARE / _DOWNLOAD / _NOTIFY / _BUY is set, so the shipped binary carries none of them.
+
 Swift Charts series names in InlySessionsView aren't visible (the legend is hidden); Audio Graphs speak them.
