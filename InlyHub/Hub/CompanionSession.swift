@@ -333,7 +333,7 @@ final class CompanionSession {
         isLearning = false
         currentSessionID = nil
         clearPreviews()
-        let failures = await InlyLocalWipe.erase(in: context)
+        let failures = await InlyLocalWipe.erase(in: context).failures
         surface = .none
         harness = CompanionHarnessState()
         memoriesShown = false

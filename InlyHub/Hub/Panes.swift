@@ -455,7 +455,7 @@ struct SettingsView: View {
     }
 
     private func finishErase() async {
-        let failures = await InlyLocalWipe.erase(in: context)
+        let failures = await InlyLocalWipe.erase(in: context).failures
         eraseNote = InlyDataErase.message(for: failures)
         notesLeft = nil
         learning = !NoteKeeper.isPaused
