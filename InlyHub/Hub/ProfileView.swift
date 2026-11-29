@@ -283,7 +283,7 @@ struct ProfileView: View {
                             Text("No journal entries yet")
                                 .font(.body.weight(.medium))
                                 .foregroundStyle(Color(uiColor: .label))
-                            Text("Hold or double-tap a line in the chat to keep it here, or start a new one.")
+                            Text("Start a new entry.")
                                 .font(.subheadline)
                                 .foregroundStyle(Color(uiColor: .secondaryLabel))
                                 .fixedSize(horizontal: false, vertical: true)
