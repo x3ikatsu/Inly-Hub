@@ -12,6 +12,9 @@ struct WhatLeftYourPhoneView: View {
     @State private var confirmClear = false
     #endif
     @State private var alertsOn = InlyNetworkAlertPrefs.isEnabled
+    #if !INLY_ADMIN
+    @State private var outbound: [InlyOutboundLog.Feature] = []
+    #endif
 
     var body: some View {
         Form {
@@ -66,25 +69,44 @@ struct WhatLeftYourPhoneView: View {
                 }
             }
             #else
-            Section {
-                VStack(spacing: 10) {
-                    Image(systemName: "lock.iphone")
-                        .font(.system(size: 28, weight: .light))
-                        .foregroundStyle(HubTheme.mark)
-                        .accessibilityHidden(true)
-                    Text("Nothing has left your phone.")
-                        .font(.inly(17, weight: .semibold))
-                        .foregroundStyle(HubTheme.fg)
-                        .multilineTextAlignment(.center)
-                        .accessibilityIdentifier("what-left-empty")
-                    Text("Inly SI runs on this iPhone. When something does leave, it will show up here with the time, where it went, why, and whether you allowed it.")
-                        .font(.inly(14))
-                        .foregroundStyle(HubTheme.muted)
-                        .multilineTextAlignment(.center)
+            if outbound.isEmpty {
+                Section {
+                    VStack(spacing: 10) {
+                        Image(systemName: "lock.iphone")
+                            .font(.system(size: 28, weight: .light))
+                            .foregroundStyle(HubTheme.mark)
+                            .accessibilityHidden(true)
+                        Text(InlyOutboundLog.nothing)
+                            .font(.inly(17, weight: .semibold))
+                            .foregroundStyle(HubTheme.fg)
+                            .multilineTextAlignment(.center)
+                            .accessibilityIdentifier("what-left-empty")
+                        Text("Inly SI runs on this iPhone. When something does leave, it will show up here with the time, where it went, why, and whether you allowed it.")
+                            .font(.inly(14))
+                            .foregroundStyle(HubTheme.muted)
+                            .multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 28)
+                    .listRowBackground(Color.clear)
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 28)
-                .listRowBackground(Color.clear)
+            } else {
+                Section {
+                    ForEach(outbound) { feature in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(feature.sentence)
+                                .font(.inly(16, weight: .medium))
+                                .foregroundStyle(HubTheme.fg)
+                            Text(outboundDetail(feature))
+                                .font(.inly(13))
+                                .foregroundStyle(HubTheme.muted)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                } footer: {
+                    Text("This list stays on this iPhone. It names the feature, not what was sent.")
+                }
+                .accessibilityIdentifier("what-left-list")
             }
             #endif
         }
@@ -107,8 +129,26 @@ struct WhatLeftYourPhoneView: View {
             Text("The connections already happened. This only removes the record from this iPhone.")
         }
         #endif
-        .onAppear { alertsOn = InlyNetworkAlertPrefs.isEnabled }
+        .onAppear {
+            alertsOn = InlyNetworkAlertPrefs.isEnabled
+            #if !INLY_ADMIN
+            outbound = InlyOutboundLog.features()
+            #endif
+        }
+        #if !INLY_ADMIN
+        .onReceive(NotificationCenter.default.publisher(for: .inlyOutboundChanged)) { _ in
+            outbound = InlyOutboundLog.features()
+        }
+        #endif
     }
+
+    #if !INLY_ADMIN
+    private func outboundDetail(_ feature: InlyOutboundLog.Feature) -> String {
+        let time = feature.at.formatted(date: .omitted, time: .shortened)
+        let who = feature.allowed ? "You turned this on." : "Sent to Apple."
+        return "\(time) · \(who)"
+    }
+    #endif
 
     #if INLY_ADMIN
     private func reload() {

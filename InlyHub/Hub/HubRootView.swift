@@ -695,6 +695,9 @@ private extension HubRootView {
                 onMemories: { companion.memoriesShown = true },
                 onFutureSelf: { companion.futureSelfShown = true },
                 onDeleteAll: { companion.wipeLocalData(in: context) },
+                #if !INLY_ADMIN
+                onErase: { await companion.eraseAllData(in: context) },
+                #endif
                 onRefreshAvailability: { companion.refreshReadiness() },
                 startInStorage: Self.debugOpensStorage,
                 startInWhatLeft: false, // read once in InlySettingsView.onAppear via NetworkLedgerRoute

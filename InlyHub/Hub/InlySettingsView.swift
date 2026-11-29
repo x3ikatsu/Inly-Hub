@@ -15,6 +15,7 @@ struct InlySettingsView: View {
     var onMemories: () -> Void = {}
     var onFutureSelf: () -> Void = {}
     var onDeleteAll: () -> Void = {}
+    var onErase: () async -> [InlyDataErase.Failure] = { [] }
     var onRefreshAvailability: () -> Void = {}
     var startInStorage: Bool = false
     var startInWhatLeft: Bool = false
@@ -33,6 +34,10 @@ struct InlySettingsView: View {
     @State private var confirmDeleteAll = false
     @State private var confirmClearChat = false
     @State private var deletedAll = false
+    #if !INLY_ADMIN
+    @State private var eraseNote: String?
+    @State private var notesLeft: String?
+    #endif
     @State private var storage: HubStorage.Snapshot?
     @State private var bedtimeReminder = FutureSelfReminder.isEnabled
     @State private var accessTick = 0
@@ -180,7 +185,10 @@ struct InlySettingsView: View {
         .confirmationDialog("Clear the notes Inly SI remembers?", isPresented: $confirmClearNotes, titleVisibility: .visible) {
             Button("Clear learning notes", role: .destructive) {
                 HubHaptics.warning()
-                NoteKeeper.clearAll(in: context)
+                let removed = NoteKeeper.clearAll(in: context)
+                #if !INLY_ADMIN
+                notesLeft = removed ? nil : InlyDataErase.notesStill
+                #endif
                 refreshStorage(after: 0.4)
             }
             Button("Cancel", role: .cancel) {}
@@ -190,18 +198,22 @@ struct InlySettingsView: View {
         .confirmationDialog("Delete all my data on this iPhone?", isPresented: $confirmDeleteAll, titleVisibility: .visible) {
             Button("Delete all my data", role: .destructive) {
                 HubHaptics.warning()
+                #if INLY_ADMIN
                 onDeleteAll()
-                #if !INLY_ADMIN
-                WeeklyCheckInMood.clearAll()
-                Task { await InlyHubBackup.eraseRemote() }
-                #endif
                 learning = !NoteKeeper.isPaused
                 withAnimation(HubTheme.snappy) { deletedAll = true }
                 refreshStorage(after: 0.4)
+                #else
+                Task { await finishErase() }
+                #endif
             }
             Button("Cancel", role: .cancel) {}
         } message: {
+            #if INLY_ADMIN
             Text("This permanently erases your chats, History, journal, profile, learning notes, memory notes, Future Self entries, and app preferences stored by Inly Hub on this iPhone. That erase on this iPhone is immediate. The encrypted iCloud copy is deleted too, and it is not replaced with an empty one. If iCloud cannot confirm that, Settings says the copy is still there. It cannot be undone. It does not delete data in the Health app.")
+            #else
+            Text(InlyDataErase.promise)
+            #endif
         }
         .confirmationDialog("Clear the current chat?", isPresented: $confirmClearChat, titleVisibility: .visible) {
             Button("Clear chat", role: .destructive) {
@@ -219,6 +231,17 @@ struct InlySettingsView: View {
             Text("The current chat is moved to History on this iPhone. A new chat begins.")
         }
     }
+
+    #if !INLY_ADMIN
+    private func finishErase() async {
+        let failures = await onErase()
+        eraseNote = InlyDataErase.message(for: failures)
+        notesLeft = nil
+        learning = !NoteKeeper.isPaused
+        withAnimation(HubTheme.snappy) { deletedAll = true }
+        refreshStorage(after: 0.4)
+    }
+    #endif
 
     private func destLink(_ title: String, _ dest: Dest) -> some View {
         Button(title) { go(dest) }
@@ -508,13 +531,28 @@ struct InlySettingsView: View {
                 }
                 Button("Clear learning notes", role: .destructive) { confirmClearNotes = true }
                     .foregroundStyle(HubTheme.mark)
+                #if !INLY_ADMIN
+                if let notesLeft {
+                    Text(notesLeft)
+                        .font(.inly(13))
+                        .foregroundStyle(HubTheme.muted)
+                }
+                #endif
                 Button("Delete all my data", role: .destructive) { confirmDeleteAll = true }
                     .foregroundStyle(HubTheme.mark)
+                #if INLY_ADMIN
                 if deletedAll {
                     Text("Deleted")
                         .font(.inly(13))
                         .foregroundStyle(HubTheme.muted)
                 }
+                #else
+                if let eraseNote {
+                    Text(eraseNote)
+                        .font(.inly(13))
+                        .foregroundStyle(HubTheme.muted)
+                }
+                #endif
             }
         }
         .formStyle(.grouped)
@@ -689,6 +727,13 @@ struct InlySettingsView: View {
                     }
                     Button("Clear learning notes", role: .destructive) { confirmClearNotes = true }
                         .foregroundStyle(HubTheme.mark)
+                    #if !INLY_ADMIN
+                    if let notesLeft {
+                        Text(notesLeft)
+                            .font(.inly(13))
+                            .foregroundStyle(HubTheme.muted)
+                    }
+                    #endif
                 }
                 .listRowBackground(Self.card)
             }
@@ -707,12 +752,21 @@ struct InlySettingsView: View {
                 .accessibilityLabel("Delete all my data")
                 .accessibilityHint("Asks before erasing what is on this iPhone. If an encrypted iCloud copy exists, it is deleted after iCloud confirms. If iCloud cannot confirm, Settings says the copy is still there. Data in the Health app stays.")
                 .accessibilityIdentifier("privacy.eraseAll")
+                #if INLY_ADMIN
                 if deletedAll {
                     Text("Deleted")
                         .font(.inly(13))
                         .foregroundStyle(HubTheme.muted)
                         .frame(maxWidth: .infinity)
                 }
+                #else
+                if let eraseNote {
+                    Text(eraseNote)
+                        .font(.inly(13))
+                        .foregroundStyle(HubTheme.muted)
+                        .frame(maxWidth: .infinity)
+                }
+                #endif
             }
             .listRowBackground(Color.clear)
         }

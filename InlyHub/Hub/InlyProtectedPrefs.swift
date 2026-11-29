@@ -210,6 +210,33 @@ enum InlyProtectedPrefs {
         if key == bioKey { InlyVault.delete(account: bioAccount) }
     }
 
+    /// Name, bio, weekly check-ins, music consent, and the rest of the sealed bag.
+    /// Returns false when the name or bio is still readable afterwards.
+    @discardableResult
+    static func discardAll() -> Bool {
+        beginWrite()
+        loadLocked()
+        cache.removeAll()
+        #if !INLY_ADMIN
+        writtenGen = dirtyGen
+        pendingDefaultsRemovals.removeAll()
+        #endif
+        if loaded { _ = persistLocked() }
+        let empty = cache.isEmpty
+        endWrite()
+        let nameGone = InlyVault.delete(account: nameAccount)
+        let bioGone = InlyVault.delete(account: bioAccount)
+        let defaults = UserDefaults.standard
+        for key in [nameKey, bioKey, poemsKey, bbRsiKey, bbSeasonsKey, bbKindsKey, bbHandKey,
+                    weeklyRecordsKey, weeklyUnlocksKey, weeklyFreeKey, weeklyDarkHoursKey,
+                    "inly.weeklyCheckIn.mood.v1", "inly-music-consent", "inly-music-offered-day"] {
+            defaults.removeObject(forKey: key)
+        }
+        let nameLeft = !(InlyVault.string(for: nameAccount) ?? "").isEmpty || !(defaults.string(forKey: nameKey) ?? "").isEmpty
+        let bioLeft = !(InlyVault.string(for: bioAccount) ?? "").isEmpty || !(defaults.string(forKey: bioKey) ?? "").isEmpty
+        return nameGone && bioGone && !nameLeft && !bioLeft && empty
+    }
+
     /// Poems and Bloodbook state only. Never drops the saved name or bio.
     static func clearSessionPreferences() {
         migrateOnce()

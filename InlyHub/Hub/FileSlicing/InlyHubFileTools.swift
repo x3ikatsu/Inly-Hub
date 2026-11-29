@@ -110,6 +110,35 @@ nonisolated enum InlyHubFileTools {
         InlyComsecFiles.purge(cacheDirectory(fm), fm: fm)
     }
 
+    /// Deletes every imported file and the index cache. True only when no regular file remains.
+    @discardableResult
+    static func forgetAll(_ fm: FileManager = .default) -> Bool {
+        var dirs = [cacheDirectory(fm), filesDirectory(fm)]
+        if let inbox = inboxDirectory(fm) { dirs.append(inbox) }
+        var ok = true
+        for dir in dirs {
+            guard fm.fileExists(atPath: dir.path) else { continue }
+            guard let files = fm.enumerator(at: dir, includingPropertiesForKeys: [.isRegularFileKey]) else {
+                ok = false
+                continue
+            }
+            for case let url as URL in files {
+                let isFile = (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) ?? false
+                if isFile, !InlyComsecFiles.secureDelete(url, fm: fm) { ok = false }
+            }
+            if regularFilesRemain(dir, fm) { ok = false }
+        }
+        return ok
+    }
+
+    private static func regularFilesRemain(_ dir: URL, _ fm: FileManager) -> Bool {
+        guard let files = fm.enumerator(at: dir, includingPropertiesForKeys: [.isRegularFileKey]) else { return true }
+        for case let url as URL in files {
+            if (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true { return true }
+        }
+        return false
+    }
+
     /// Removes an imported file and its cached index (secure delete).
     @discardableResult
     static func forget(fileAt url: URL, fm: FileManager = .default) -> Bool {

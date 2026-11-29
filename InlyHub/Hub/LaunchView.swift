@@ -282,9 +282,22 @@ enum IntroMemory {
         return prepared
     }
 
-    static func clearPhoto() {
-        try? FileManager.default.removeItem(at: photoURL)
+    @discardableResult
+    static func removePhotoFile() -> Bool {
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        var ok = true
+        for name in ["inly-profile-photo.jpg", "inly-profile-photo-uitest.jpg"] {
+            let url = dir.appendingPathComponent(name)
+            guard FileManager.default.fileExists(atPath: url.path) else { continue }
+            do { try FileManager.default.removeItem(at: url) } catch { ok = false }
+            if FileManager.default.fileExists(atPath: url.path) { ok = false }
+        }
         NotificationCenter.default.post(name: .inlyProfileChanged, object: nil)
+        return ok
+    }
+
+    static func clearPhoto() {
+        _ = removePhotoFile()
     }
 }
 

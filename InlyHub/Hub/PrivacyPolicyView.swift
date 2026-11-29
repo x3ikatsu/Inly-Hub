@@ -187,7 +187,7 @@ struct PrivacyPolicyView: View {
             title: "Deleting your data",
             paragraphs: [
                 "Clear chat in Settings archives the current conversation to History and starts a new one. It does not erase History. You can delete individual chats from History and journal entries from your profile.",
-                "Delete all my data in Settings permanently erases your chats, History, journal, profile, learning notes, and the app preferences Inly Hub stores on this iPhone, after you confirm. That erase on this iPhone is immediate and cannot be undone. It also deletes the encrypted iCloud copy. It does not replace that copy with an empty one. If iCloud cannot confirm the deletion, Settings says the copy is still there. Forgetting one memory is different: it stays in Recently forgotten for 30 days, and you can restore it there. After 30 days it is erased, including from the next encrypted copy. It does not delete information you saved to Apple Health. To remove or change that Health data, use the Health app.",
+                InlyDataErase.promise,
                 "You can also revoke Inly’s Health access in the iPhone Settings app, under Privacy & Security > Health.",
                 "Deleting the Inly Hub app from your iPhone removes the app’s local database and settings on that device. It does not automatically delete information you saved to Apple Health."
             ]

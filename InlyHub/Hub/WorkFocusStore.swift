@@ -202,6 +202,18 @@ final class WorkFocusStore {
         weeklyHeldMonday = nil
     }
 
+    /// Drops the in-memory copy after the Keychain item is gone. Does not write a new one.
+    func discardForErase() {
+        persisted = WorkFocusVault.State()
+        isActive = false
+        activatedAt = nil
+        source = ""
+        weeklyHeldMonday = nil
+        for key in [Self.activeKey, Self.activatedAtKey, Self.sourceKey, Self.heldMondayKey] {
+            defaults.removeObject(forKey: key)
+        }
+    }
+
     /// Re-derive the published values from `persisted` without another Keychain read.
     private func applyPersisted() {
         let active: Bool
