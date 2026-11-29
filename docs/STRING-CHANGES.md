@@ -121,9 +121,10 @@ Admin's Profile (legacyBody, ProfileView.swift:205) and PublicFrozenNav-20261119
 
 ### Approved by Ry, Nov 29 2026 (applied): Maps disclosure
 
-Ry's yes ("clear", 11:49 AM ET, t118u). The Maps disclosure didn't match what is sent: a nearby place search sends
-the name you type, not only a place type. Only that clause changed; the rest of the sentence is as it was.
+Ry's yes ("clear", 11:51 AM ET, t120u) to the revised pair below. It replaces the first proposal (approved at 11:49 AM
+ET, t118u, and briefly pushed as 4a0faf7c), which missed that saving a place sends the typed address to Apple, so
+"Nothing else leaves this iPhone" would not have been true.
 
 | Where | Before | After |
 |---|---|---|
-| Hub/InlyMaps.swift:18 InlyMapsPrefs.disclosure (Settings › Apple Maps travel times footer) | "Route start and destination go to Apple to get travel times. Nearby place searches send only a place type, like \"park\", and your rough location. Nothing else leaves this iPhone." | "Route start and destination go to Apple to get travel times. Nearby place searches send what you type, like \"park\", and your rough location. Nothing else leaves this iPhone." |
+| Hub/InlyMaps.swift:18 InlyMapsPrefs.disclosure (Settings › Apple Maps travel times footer) | "Route start and destination go to Apple to get travel times. Nearby place searches send only a place type, like \"park\", and your rough location. Nothing else leaves this iPhone." | "Route start and destination, and the address of a place you save, go to Apple. Nearby place searches send what you type, like \"park\", and your rough location. Nothing else leaves this iPhone." |

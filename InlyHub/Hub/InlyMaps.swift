@@ -15,7 +15,7 @@ import SwiftUI
 
 enum InlyMapsPrefs {
     static let optInKey = InlySettingsKey.mapsTravelTimes.rawValue
-    static let disclosure = "Route start and destination go to Apple to get travel times. Nearby place searches send what you type, like \"park\", and your rough location. Nothing else leaves this iPhone."
+    static let disclosure = "Route start and destination, and the address of a place you save, go to Apple. Nearby place searches send what you type, like \"park\", and your rough location. Nothing else leaves this iPhone."
 
     static var isOn: Bool {
         get { UserDefaults.standard.bool(forKey: optInKey) }
@@ -33,9 +33,10 @@ struct SavedPlace: Codable, Identifiable, Hashable {
 }
 
 /// hub-si-header-fix (Security, PR 21): public Hub keeps saved places in the Keychain on this iPhone only, the same
-/// way WorkFocusVault does (one JSON item in InlyVault.service, AfterFirstUnlockThisDeviceOnly: encrypted, never in a
-/// backup, removed by Erase's Keychain wipe). The old UserDefaults value is migrated once and removed only after the
-/// Keychain copy reads back. Admin keeps UserDefaults, unchanged.
+/// way WorkFocusVault does (one JSON item in InlyVault.service, AfterFirstUnlockThisDeviceOnly: encrypted, and
+/// removed by Erase's Keychain wipe). A ThisDeviceOnly item can be in an encrypted backup of this same iPhone, but it
+/// never restores to another device. The old UserDefaults value is moved in once and removed only after the Keychain
+/// copy reads back. Admin keeps UserDefaults, unchanged.
 enum SavedPlaces {
     /// The old UserDefaults key (public: read only to migrate).
     static let key = InlySettingsKey.savedPlaces.rawValue
@@ -50,13 +51,21 @@ enum SavedPlaces {
         return (try? JSONDecoder().decode([SavedPlace].self, from: data)) ?? []
         #else
         let r = backend.read(account: account)
+        let legacy: [SavedPlace]? = UserDefaults.standard.data(forKey: key)
+            .map { (try? JSONDecoder().decode([SavedPlace].self, from: $0)) ?? [] }
         if r.status == InlyVaultKeyResolver.errSuccess, let d = r.data,
-           let list = try? JSONDecoder().decode([SavedPlace].self, from: d) {
-            clearLegacy()
-            return list
+           let stored = try? JSONDecoder().decode([SavedPlace].self, from: d) {
+            guard let legacy else { return stored }
+            // Security, PR 21: an old key next to a Keychain copy can only come from an older build run after the
+            // move (the move removes the key), so its places are the newer ones. Merge by name, newer wins, so
+            // neither copy overwrites the other. The old key goes only once the merged list reads back.
+            let merged = merge(stored, newer: legacy)
+            if write(merged) { clearLegacy() }
+            return merged
         }
-        guard let data = UserDefaults.standard.data(forKey: key) else { return [] }
-        let legacy = (try? JSONDecoder().decode([SavedPlace].self, from: data)) ?? []
+        guard let legacy else { return [] }
+        // Move in only when there is no Keychain item at all; an item that exists but can't be read right now is
+        // left alone, so an old copy never replaces it.
         if r.status == InlyVaultKeyResolver.errNotFound, write(legacy) {
             clearLegacy()   // only after the Keychain copy read back identical (write checks)
         }
@@ -64,11 +73,16 @@ enum SavedPlaces {
         #endif
     }
 
-    static func save(_ places: [SavedPlace]) {
+    /// False when the list could not be stored (public: the Keychain write didn't read back), so the UI can tell.
+    @discardableResult
+    static func save(_ places: [SavedPlace]) -> Bool {
         #if INLY_ADMIN
         UserDefaults.standard.set(try? JSONEncoder().encode(places), forKey: key)
+        return true
         #else
-        if write(places) { clearLegacy() }
+        guard write(places) else { return false }
+        clearLegacy()
+        return true
         #endif
     }
 
@@ -99,16 +113,24 @@ enum SavedPlaces {
         return back.status == InlyVaultKeyResolver.errSuccess && back.data == data
     }
 
+    /// Places from `stored`, except names that `newer` also has, then everything in `newer`.
+    private static func merge(_ stored: [SavedPlace], newer: [SavedPlace]) -> [SavedPlace] {
+        let newerNames = Set(newer.map { CompanionTravel.key($0.name) })
+        return stored.filter { !newerNames.contains(CompanionTravel.key($0.name)) } + newer
+    }
+
     private static func clearLegacy() {
         let d = UserDefaults.standard
         if d.object(forKey: key) != nil { d.removeObject(forKey: key) }
     }
     #endif
 
-    static func upsert(_ place: SavedPlace) {
+    /// False when the place could not be stored (see `save`).
+    @discardableResult
+    static func upsert(_ place: SavedPlace) -> Bool {
         var list = all().filter { CompanionTravel.key($0.name) != CompanionTravel.key(place.name) }
         list.append(place)
-        save(list)
+        return save(list)
     }
 
     static func named(_ name: String) -> SavedPlace? {
@@ -341,7 +363,11 @@ struct InlyPlacesView: View {
                 }
                 .onDelete { idx in
                     places.remove(atOffsets: idx)
-                    SavedPlaces.save(places)
+                    // A failed save is not silent: a warning haptic, and the list goes back to what is stored.
+                    if !SavedPlaces.save(places) {
+                        HubHaptics.warning()
+                        places = SavedPlaces.all()
+                    }
                 }
                 Button("Add a place") { adding = true }
             } header: {
@@ -439,7 +465,8 @@ struct InlyAddPlaceView: View {
             return
         }
         place.name = name.trimmingCharacters(in: .whitespaces)
-        SavedPlaces.upsert(place)
+        // If it couldn't be stored, the sheet stays open with a warning haptic instead of closing as if it saved.
+        guard SavedPlaces.upsert(place) else { HubHaptics.warning(); return }
         dismiss()
     }
 
@@ -450,8 +477,11 @@ struct InlyAddPlaceView: View {
             note = "Location is off for Inly, so I can't save where you are."
             return
         }
-        SavedPlaces.upsert(SavedPlace(name: name.trimmingCharacters(in: .whitespaces), detail: "Saved from where you were",
-                                      latitude: here.coordinate.latitude, longitude: here.coordinate.longitude))
+        guard SavedPlaces.upsert(SavedPlace(name: name.trimmingCharacters(in: .whitespaces), detail: "Saved from where you were",
+                                            latitude: here.coordinate.latitude, longitude: here.coordinate.longitude)) else {
+            HubHaptics.warning()
+            return
+        }
         dismiss()
     }
 }
