@@ -50,7 +50,11 @@ nonisolated final class InlyPhoneEraseTests: XCTestCase {
         var add = existing
         add[kSecValueData as String] = secret
         add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        XCTAssertEqual(SecItemAdd(add as CFDictionary, nil), errSecSuccess)
+        let added = SecItemAdd(add as CFDictionary, nil)
+        if added == errSecMissingEntitlement {
+            throw XCTSkip("Keychain is not entitled in this simulator build, so the erase suite is skipped.")
+        }
+        XCTAssertEqual(added, errSecSuccess)
 
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         let file = docs.appendingPathComponent("inly-erase-probe.txt")
