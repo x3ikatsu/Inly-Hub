@@ -9,6 +9,9 @@ import InlySIRuntime
 #if canImport(os)
 import os
 #endif
+#if canImport(Darwin)
+import Darwin
+#endif
 #if !(os(macOS) || os(iOS) || os(tvOS) || os(watchOS) || os(visionOS))
 import Synchronization
 #endif
@@ -74,7 +77,12 @@ enum InlySIModelGate {
             return
         }
         Task.detached(priority: .utility) {
+            // pthread_main_np() is non-zero on the main thread. Zero means this check is off it.
+            #if canImport(Darwin)
+            let offMain = pthread_main_np() == 0
+            #else
             let offMain = !Thread.isMainThread
+            #endif
             let verdict = InlyBundleCheck.verify(bundle: bundle, expectedSHA256: pin)
             var loadedModel: InlyModel?
             var loadedWords: InlyTokenizer?

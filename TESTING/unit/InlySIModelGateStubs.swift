@@ -1,6 +1,9 @@
 // Stand-ins so the Hub gate can be compiled without the rest of the app.
 // The real Hub types are what InlyHub builds. This file is only for the unit script.
 import Foundation
+#if canImport(os)
+import os
+#endif
 
 enum ChatRole: String, Sendable { case me, inly }
 
@@ -36,5 +39,8 @@ protocol CompanionModel: AnyObject {
 }
 
 enum InlySIEngine {
+    #if canImport(os)
+    nonisolated static let log = Logger(subsystem: "com.inly.hub", category: "test")
+    #endif
     nonisolated static func note(_ line: String) {}
 }
