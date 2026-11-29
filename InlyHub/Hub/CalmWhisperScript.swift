@@ -8,8 +8,14 @@ import Foundation
 
 /// When Inly SI whispers, and what. Pure, so the evals can check it.
 nonisolated enum CalmWhisperScript {
+    #if INLY_ADMIN
+    static let openLine = "Hey, I'm here. Just breathe with me."
+    #else
+    static let openLine = "Hey. Breathe in, slow."
+    #endif
+
     static let lines: [String: String] = [
-        "open": "Hey, I'm here. Just breathe with me.",
+        "open": openLine,
         "in1": "Okay, breathe in, slow.",
         "in2": "In through your nose.",
         "in3": "Let the air fill you up.",

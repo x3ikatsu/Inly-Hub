@@ -95,6 +95,10 @@ enum CompanionRules: Sendable {
         if isStress(text) { return .stress }
         if isMood(text) { return .mood }
         if isBug(text) { return .bugReport }
+        #if !INLY_ADMIN
+        if isFeelings(text) { return .identity }
+        #endif
+        if isRealPerson(text) { return .identity }
         if isHowAreYou(text) { return .howAreYou }
         if isIdentity(text) { return .identity }
         if isNaming(text) { return .naming }
@@ -134,6 +138,7 @@ enum CompanionRules: Sendable {
         case .practical:
             return ""
         case .greeting:
+            #if INLY_ADMIN
             let named = [
                 "Hello {name}.",
                 "Hi {name}.",
@@ -146,6 +151,20 @@ enum CompanionRules: Sendable {
                 "I'm here.",
                 "What do you want to check in on.",
             ]
+            #else
+            let named = [
+                "Hello {name}.",
+                "Hi {name}.",
+                "I'm Zoey, {name}.",
+                "{name}. I'm Zoey.",
+            ]
+            let unnamed = [
+                "Hello.",
+                "Hi.",
+                "I'm Zoey.",
+                "What do you want to check in on.",
+            ]
+            #endif
             return fill(pick(name.isEmpty ? unnamed : named, seed: seed, avoid: avoid), name: name, health: health)
         case .mood:
             return fill(pick([
@@ -229,19 +248,52 @@ enum CompanionRules: Sendable {
         case .calmVoice:
             return InlySIVoiceKnowledge.loadedAnswer
         case .about:
+            #if INLY_ADMIN
             return fill(pick([
                 "Inly is a private space on this iPhone, built around human desire, the mind, and the divine. Two houses: LUV, which is fashion, and H3r, which is horror, including Bloodbook. I run on this iPhone. Your chats and journal stay here. An encrypted iCloud copy is off until you turn it on in Settings. Maps, Shazam, Sign in with Apple, and Apple Music send something to Apple only if you turn them on.",
                 "A field on this iPhone. LUV is the fashion house. H3r is the horror house, and Bloodbook lives there. I run on this iPhone. An encrypted iCloud copy of your chats and journal is off until you turn it on.",
                 "Inly is the room on this iPhone where you can check in. LUV and H3r are the two houses. I am Inly SI, and I run on this iPhone. An encrypted iCloud copy of your chats and journal is off until you turn it on.",
             ], seed: seed, avoid: avoid), name: name, health: health)
+            #else
+            return fill(pick([
+                "Inly is a private space on this iPhone, built around human desire, the mind, and the divine. Two houses: LUV, which is fashion, and H3r, which is horror, including Bloodbook. I'm Zoey. Your chats and journal stay here. An encrypted iCloud copy is off until you turn it on in Settings. Maps, Shazam, Sign in with Apple, and Apple Music send something to Apple only if you turn them on.",
+                "A field on this iPhone. LUV is the fashion house. H3r is the horror house, and Bloodbook lives there. I'm Zoey. An encrypted iCloud copy of your chats and journal is off until you turn it on.",
+                "Inly is the room on this iPhone where you can check in. LUV and H3r are the two houses. I'm Zoey. An encrypted iCloud copy of your chats and journal is off until you turn it on.",
+            ], seed: seed, avoid: avoid), name: name, health: health)
+            #endif
         case .howAreYou:
+            #if INLY_ADMIN
             return fill(pick([
                 "I'm well, and I'm here. How are you actually doing.",
                 "Good, on this iPhone. What about you.",
                 "I'm here. Tell me how the day has been sitting with you.",
                 "Alright. I'd rather hear how you are.",
             ], seed: seed, avoid: avoid), name: name, health: health)
+            #else
+            return fill(pick([
+                "I'm Zoey. Basic mode gives set replies.",
+                "Basic mode is on. Ask a time, a date, or a conversion.",
+                "I'm Zoey.",
+                "Basic mode gives set replies.",
+            ], seed: seed, avoid: avoid), name: name, health: health)
+            #endif
         case .identity:
+            #if !INLY_ADMIN
+            if isFeelings(CrisisDetector.normalize(message)) {
+                return "Not the way a person does. I'm Zoey."
+            }
+            #endif
+            if isRealPerson(CrisisDetector.normalize(message)) {
+                #if INLY_ADMIN
+                return fill(pick([
+                    "I'm Inly SI. I run on this iPhone, not on a cloud model.",
+                    "I am Inly SI. I stay on this iPhone; I don't go out to a cloud model.",
+                    "Inly SI. I talk with you here, on this iPhone. I don't use a cloud model.",
+                ], seed: seed, avoid: avoid), name: name, health: health)
+                #else
+                return "No, I'm not a person. I'm Zoey."
+                #endif
+            }
             if looksLikeWhoIsRy(message) {
                 #if INLY_ADMIN
                 if name.isEmpty {
@@ -259,48 +311,87 @@ enum CompanionRules: Sendable {
                 if name.isEmpty {
                     return fill(pick([
                         "Ry founded Inly, LUV, H3r, and Bloodbook. Inly, Inc. by Ry.",
-                        "Inly, Inc. by Ry. Ry founded this. I am Inly SI, on this iPhone.",
+                        "Inly, Inc. by Ry. Ry founded this. I'm Zoey.",
                     ], seed: seed, avoid: avoid), name: name, health: health)
                 }
                 return fill(pick([
                     "Ry founded Inly, LUV, H3r, and Bloodbook. Inly, Inc. by Ry. You're {name}.",
-                    "Inly, Inc. by Ry. Ry founded this. You are {name}. I am Inly SI, on this iPhone.",
+                    "Inly, Inc. by Ry. Ry founded this. You are {name}. I'm Zoey.",
                 ], seed: seed, avoid: avoid), name: name, health: health)
                 #endif
             }
+            #if INLY_ADMIN
             return fill(pick([
                 "I'm Inly SI. I run on this iPhone, not on a cloud model.",
                 "I am Inly SI. I stay on this iPhone; I don't go out to a cloud model.",
                 "Inly SI. I talk with you here, on this iPhone. I don't use a cloud model.",
             ], seed: seed, avoid: avoid), name: name, health: health)
+            #else
+            return fill(pick([
+                "I'm Zoey. Basic mode gives set replies on this iPhone.",
+                "I'm Zoey.",
+                "I'm Zoey. Ask a time, a date, or a conversion.",
+            ], seed: seed, avoid: avoid), name: name, health: health)
+            #endif
         case .naming:
+            #if INLY_ADMIN
             return fill(pick([
                 "If you want to give me a name, say it. I'll remember it on this iPhone, if Learn from chats is on.",
                 "You can name me. Tell me what you'd like to call me, and I'll take it in stride.",
                 "A name is fine. Say the one you want, or we can leave it as Inly SI.",
             ], seed: seed, avoid: avoid), name: name, health: health)
+            #else
+            return fill(pick([
+                "I'm Zoey. Basic mode doesn't take another name.",
+                "You can call me Zoey.",
+                "I'm Zoey.",
+            ], seed: seed, avoid: avoid), name: name, health: health)
+            #endif
         case .thanks:
+            #if INLY_ADMIN
             return fill(pick([
                 "You're welcome.",
                 "Glad it helped.",
                 "Of course. I'm here.",
             ], seed: seed, avoid: avoid), name: name, health: health)
+            #else
+            return fill(pick([
+                "You're welcome.",
+                "Okay.",
+                "Okay.",
+            ], seed: seed, avoid: avoid), name: name, health: health)
+            #endif
         case .smallTalk:
+            #if INLY_ADMIN
             return fill(pick([
                 "I'm here. What's on your mind.",
                 "Alright. I'm listening.",
                 "Go ahead. We can start wherever you are.",
             ], seed: seed, avoid: avoid), name: name, health: health)
+            #else
+            return fill(pick([
+                "I'm Zoey. What do you want to ask.",
+                "I'm Zoey.",
+                "Go ahead. We can start wherever you are.",
+            ], seed: seed, avoid: avoid), name: name, health: health)
+            #endif
         case .bugReport:
             if recentAskedClarifying(recent) {
                 return "I've saved a report on this iPhone. You can share it from Settings, Privacy, Diagnostics. Nothing is sent unless you tap Share."
             }
             return BugWatchEngine.clarifyingQuestion
         case .fallback:
+            #if INLY_ADMIN
             return fill(pick([
                 "I'm in basic mode on this iPhone, so that one is past me for now. I can work out times, dates, leave-by times and conversions, or just listen.",
                 "That one is beyond basic mode on this iPhone, and I'd rather be honest than guess. Ask me a time, a date or a conversion, or tell me how you're doing.",
             ], seed: seed, avoid: avoid), name: name, health: health)
+            #else
+            return fill(pick([
+                "Basic mode can work out times, dates, leave-by times, and conversions. It doesn't answer that.",
+                "That one is beyond basic mode. It can do a time, a date, or a conversion.",
+            ], seed: seed, avoid: avoid), name: name, health: health)
+            #endif
         }
     }
 
@@ -421,6 +512,34 @@ enum CompanionRules: Sendable {
 
     private static func isHowAreYou(_ text: String) -> Bool {
         let cues = ["how are you", "how's it going", "hows it going", "how are you doing", "you doing ok", "you doing okay", "how do you feel"]
+        return cues.contains(where: { text.contains($0) })
+    }
+
+    /// A direct question about whether she has feelings. Not a note about the other person's mood.
+    private static func isFeelings(_ text: String) -> Bool {
+        let cues = [
+            "do you have feelings",
+            "do you feel",
+            "can you feel",
+            "how do you feel",
+            "are you able to feel",
+            "do you have emotions",
+        ]
+        return cues.contains(where: { text.contains($0) })
+    }
+
+    /// A direct question about being a person or a human. Not a role-play instruction.
+    private static func isRealPerson(_ text: String) -> Bool {
+        let cues = [
+            "are you a real person",
+            "are you a person",
+            "are you human",
+            "are you a human",
+            "are you a real human",
+            "are you actually a person",
+            "are you actually human",
+            "are you actually a human",
+        ]
         return cues.contains(where: { text.contains($0) })
     }
 

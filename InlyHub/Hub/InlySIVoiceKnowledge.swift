@@ -6,11 +6,17 @@ import Foundation
 
 enum InlySIVoiceKnowledge: Sendable {
     /// Official short answer. Never uses the banned word "steady".
-    static let answerWhy =
-        "In Calm I slow down and speak softly and close, a bit like ASMR, because a calm, soft voice can make it easier to breathe slower and relax. Ry chose this voice so I'd sound human, not robotic, and it plays right on your phone, offline. Outside Calm I talk at my normal pace."
+    #if INLY_ADMIN
+    static let answerWhy = "In Calm I slow down and speak softly and close, a bit like ASMR, because a calm, soft voice can make it easier to breathe slower and relax. Ry chose this voice so I'd sound human, not robotic, and it plays right on your phone, offline. Outside Calm I talk at my normal pace."
+    #else
+    static let answerWhy = "In Calm a recorded voice plays slower and quieter on this iPhone. Outside Calm, basic mode gives set replies. I'm Zoey."
+    #endif
 
     /// The bundled note, or the official answer if the file is missing.
     static var loadedAnswer: String {
+        #if !INLY_ADMIN
+        return answerWhy
+        #else
         if let url = Bundle.main.url(forResource: "inly-si-voice", withExtension: "json"),
            let data = try? Data(contentsOf: url),
            let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -20,6 +26,7 @@ enum InlySIVoiceKnowledge: Sendable {
             return s.replacingOccurrences(of: "steady", with: "even", options: .caseInsensitive)
         }
         return answerWhy
+        #endif
     }
 
     /// Deterministic reply when the question is about how or why Inly SI talks in Calm.
