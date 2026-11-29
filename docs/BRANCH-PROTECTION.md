@@ -1,6 +1,8 @@
 # Branch protection for `main`
 
-This file records Ry's decision for `main`. It does not apply any settings on GitHub. Security applies them.
+**Status: NOT applied yet.** GitHub refused the ruleset on this private repo with `403 Upgrade to GitHub Pro or make this repository public`. Branch rules on a private repo need a paid plan (GitHub Pro on x3ikatsu, or a paid organization), and the repo stays private. Until then, the rules are a written policy followed by hand, and Security checks every PR before merge.
+
+This file records Ry's decision for `main`. It does not change any settings on GitHub.
 
 `main` requires both of these, enforced for admins too (no bypass):
 
