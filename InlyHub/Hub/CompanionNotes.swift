@@ -54,7 +54,7 @@ enum NoteKeeper {
     static let maxLength = 80
     /// Notes put into the instructions (the most-seen, most-recent first).
     static let maxInjected = 12
-    private static let pausedKey = "inlyLearningPaused"
+    private static let pausedKey = InlySettingsKey.learningPaused.rawValue
 
     /// Off = no new notes are made. Existing notes still guide replies until cleared.
     static var isPaused: Bool {

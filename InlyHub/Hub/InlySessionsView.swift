@@ -245,7 +245,7 @@ struct InlySessionsView: View {
         var events = InlySessionLog.collect(in: context)
         #if DEBUG && targetEnvironment(simulator)
         // Screenshot hook: `-inlySessionsDemo sparse|dense`. In memory only, never saved.
-        switch UserDefaults.standard.string(forKey: "inlySessionsDemo") {
+        switch UserDefaults.standard.string(forKey: InlySettingsKey.sessionsDemo.rawValue) {
         case "sparse": inputs = SessionSwarmDemo.sparse(now: Date()); return
         case "dense": inputs = SessionSwarmDemo.dense(now: Date()); return
         default: break

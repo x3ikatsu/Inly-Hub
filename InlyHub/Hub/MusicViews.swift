@@ -28,7 +28,7 @@ struct MusicSettingsView: View {
         .onAppear {
             music.refreshSystem()
             #if DEBUG
-            switch UserDefaults.standard.string(forKey: "inlyMusicAsk") {
+            switch UserDefaults.standard.string(forKey: InlySettingsKey.musicAsk.rawValue) {
             case "music": asking = .music
             case "mic": asking = .mic
             case "worldwide": asking = .worldwide

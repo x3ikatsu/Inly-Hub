@@ -18,14 +18,14 @@ import Foundation
 enum InlyTestAudio {
     static var muted: Bool {
         #if DEBUG
-        return UserDefaults.standard.bool(forKey: "inlyMuteAudio") || capture
+        return UserDefaults.standard.bool(forKey: InlySettingsKey.muteAudio.rawValue) || capture
         #else
         return false
         #endif
     }
     static var capture: Bool {
         #if DEBUG
-        return UserDefaults.standard.bool(forKey: "inlyAudioCapture")
+        return UserDefaults.standard.bool(forKey: InlySettingsKey.audioCapture.rawValue)
         #else
         return false
         #endif
@@ -91,11 +91,11 @@ extension CalmWhisperScript {
 
 /// Voice and weather levels, kept on this iPhone.
 enum CalmAudioPrefs {
-    static let voiceOnKey = "inlyCalmVoiceOn"
-    static let voiceVolumeKey = "inlyCalmVoiceVolume"
-    static let weatherOnKey = "inlyCalmWeatherOn"
-    static let weatherVolumeKey = "inlyCalmWeatherVolume"
-    static let silenceKey = "inlyCalmSilence"
+    static let voiceOnKey = InlySettingsKey.calmVoiceOn.rawValue
+    static let voiceVolumeKey = InlySettingsKey.calmVoiceVolume.rawValue
+    static let weatherOnKey = InlySettingsKey.calmWeatherOn.rawValue
+    static let weatherVolumeKey = InlySettingsKey.calmWeatherVolume.rawValue
+    static let silenceKey = InlySettingsKey.calmSilence.rawValue
 
     private static func bool(_ k: String, _ d: Bool) -> Bool { UserDefaults.standard.object(forKey: k) as? Bool ?? d }
     private static func double(_ k: String, _ d: Double) -> Double { UserDefaults.standard.object(forKey: k) as? Double ?? d }
@@ -221,7 +221,7 @@ final class CalmWhisperAudio {
         #if DEBUG
         // Test only: `-inlyCalmVoiceSource silence|tone` swaps every line for digital silence or a -12 dBFS 1 kHz
         // tone of the same length, to measure what the voice chain itself adds. `-inlyCalmNoRoom YES` bypasses the room.
-        if let mode = UserDefaults.standard.string(forKey: "inlyCalmVoiceSource"), mode == "silence" || mode == "tone" {
+        if let mode = UserDefaults.standard.string(forKey: InlySettingsKey.calmVoiceSource.rawValue), mode == "silence" || mode == "tone" {
             for (id, b) in buffers {
                 guard let nb = AVAudioPCMBuffer(pcmFormat: b.format, frameCapacity: b.frameLength), let ch = nb.floatChannelData else { continue }
                 nb.frameLength = b.frameLength
@@ -230,8 +230,8 @@ final class CalmWhisperAudio {
                 buffers[id] = nb
             }
         }
-        if UserDefaults.standard.bool(forKey: "inlyCalmNoRoom") { room.bypass = true }
-        NSLog("InlyCalmAudio voice source=%@ room=%@", UserDefaults.standard.string(forKey: "inlyCalmVoiceSource") ?? "files", room.bypass ? "off" : "on")
+        if UserDefaults.standard.bool(forKey: InlySettingsKey.calmNoRoom.rawValue) { room.bypass = true }
+        NSLog("InlyCalmAudio voice source=%@ room=%@", UserDefaults.standard.string(forKey: InlySettingsKey.calmVoiceSource.rawValue) ?? "files", room.bypass ? "off" : "on")
         InlyTestAudio.wire(engine)
         #endif
     }

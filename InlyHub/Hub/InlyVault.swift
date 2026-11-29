@@ -24,7 +24,7 @@ enum InlyVault {
     nonisolated static var service: String {
         #if DEBUG && targetEnvironment(simulator)
         // UI tests: `-inlyProfileStore test` uses a separate, throwaway Keychain service.
-        if UserDefaults.standard.string(forKey: "inlyProfileStore") == "test" { return "com.inly.hub.vault.uitest" }
+        if UserDefaults.standard.string(forKey: InlySettingsKey.profileStore.rawValue) == "test" { return "com.inly.hub.vault.uitest" }
         #endif
         return "com.inly.hub.vault"
     }

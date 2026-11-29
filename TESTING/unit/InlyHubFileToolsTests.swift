@@ -2,6 +2,9 @@
 // XCTests for the public-InlyHub glue (InlyHubFileTools): COMSEC-hardened cache, allowed roots, phone_3b default,
 // secure purge. Runs in the iPhone simulator with InlyLocalFileSlicerTests: TESTING/unit/run-file-slicer-sim-tests.sh
 
+#if INLY_XCTEST_HOST
+@testable import InlyHub
+#endif
 import Foundation
 import XCTest
 

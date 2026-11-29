@@ -130,7 +130,7 @@ enum InlyCalmMap {
 
 /// Which categories the person keeps dismissing, on this iPhone only. Never care places.
 enum CalmMapMemory {
-    static let key = "inlyCalmMapDismissed"
+    static let key = InlySettingsKey.calmMapDismissed.rawValue
     static func dismissedKinds() -> Set<CalmPlaceKind> {
         let counts = UserDefaults.standard.dictionary(forKey: key) as? [String: Int] ?? [:]
         return Set(counts.filter { $0.value >= 3 }.compactMap { CalmPlaceKind(rawValue: $0.key) }.filter { !$0.isCare })

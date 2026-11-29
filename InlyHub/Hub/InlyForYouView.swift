@@ -240,7 +240,7 @@ enum HomePerf {
     nonisolated(unsafe) static var tapAt: CFTimeInterval?
     static func tap() { tapAt = CACurrentMediaTime() }
     static func shown(_ count: Int) {
-        guard let t = tapAt, UserDefaults.standard.bool(forKey: "inlyPerfMarks") else { return }
+        guard let t = tapAt, UserDefaults.standard.bool(forKey: InlySettingsKey.perfMarks.rawValue) else { return }
         tapAt = nil
         let line = Data(String(format: "home-shown %.1f ms cards=%d\n", (CACurrentMediaTime() - t) * 1000, count).utf8)
         let u = FileManager.default.temporaryDirectory.appendingPathComponent("perf-home.log")

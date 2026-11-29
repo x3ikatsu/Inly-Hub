@@ -10,13 +10,13 @@ import SwiftUI
 import UIKit
 
 enum BloodbookSky {
-    static let legacyKey = "inly.bloodbook.legacySky"
+    static let legacyKey = InlySettingsKey.bloodbookLegacySky.rawValue
 
     /// Fallback flag: the legacy renderer, if set (or `-inlyBBLegacy YES`), or if Metal is missing.
     static var useLegacy: Bool {
         if UserDefaults.standard.bool(forKey: legacyKey) { return true }
         #if DEBUG
-        if UserDefaults.standard.bool(forKey: "inlyBBLegacy") { return true }
+        if UserDefaults.standard.bool(forKey: InlySettingsKey.bbLegacy.rawValue) { return true }
         #endif
         return MTLCreateSystemDefaultDevice() == nil
     }
@@ -30,7 +30,7 @@ enum BloodbookSky {
         var b = BBSIBias.local()
         #if DEBUG
         // Simulator clips only: `-inlyBBHour 17` starts the sky at that local hour.
-        if let h = UserDefaults.standard.string(forKey: "inlyBBHour").flatMap(Int.init) { b.hour = h }
+        if let h = UserDefaults.standard.string(forKey: InlySettingsKey.bbHour.rawValue).flatMap(Int.init) { b.hour = h }
         #endif
         if music.consent.bloodbookReacts, music.song != nil {
             let m = music.mood
@@ -149,7 +149,7 @@ struct BloodbookSkyView: View {
 
     private static var showStats: Bool {
         #if DEBUG
-        UserDefaults.standard.bool(forKey: "bbsiStats")
+        UserDefaults.standard.bool(forKey: InlySettingsKey.bbsiStats.rawValue)
         #else
         false
         #endif
@@ -168,7 +168,7 @@ struct BloodbookSkyView: View {
             #else
             #if DEBUG
             // Simulator clips only: `-inlyBBSeed N` repeats one sky.
-            let debugSeed = UserDefaults.standard.string(forKey: "inlyBBSeed").flatMap(UInt64.init)
+            let debugSeed = UserDefaults.standard.string(forKey: InlySettingsKey.bbSeed.rawValue).flatMap(UInt64.init)
             let e = BBSIFeedEngine(bias: BloodbookSky.bias(music: music), seed: debugSeed, audio: !listening)
             #else
             let e = BBSIFeedEngine(bias: BloodbookSky.bias(music: music), audio: !listening)

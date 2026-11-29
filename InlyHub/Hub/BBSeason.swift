@@ -9,8 +9,8 @@ struct BBSeason: Equatable {
 }
 
 enum BBSeasons {
-    private static let key = "inly-bb-seasons"
-    private static let kindKey = "inly-bb-kinds"
+    private static let key = InlySettingsKey.bbSeasons.rawValue
+    private static let kindKey = InlySettingsKey.bbKinds.rawValue
     private static let kinds = 72
     private static let life = 20.0 * 60 * 1000
     private static var current: BBSeason?
@@ -71,7 +71,7 @@ struct FilmPatch: Equatable {
 }
 
 enum BBFilm {
-    private static let key = "inly-hand-bb"
+    private static let key = InlySettingsKey.handBb.rawValue
 
     static func read() -> FilmPatch {
         guard let data = InlyProtectedPrefs.data(forKey: key) ?? UserDefaults.standard.data(forKey: key),

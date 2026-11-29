@@ -362,7 +362,7 @@ struct CalmConsentCard<More: View>: View {
 /// encrypted on-device store (not UserDefaults, so not in a plain backup), never sent anywhere.
 @MainActor
 enum WeeklyCheckInMood {
-    static let key = "inly.weeklyCheckIn.mood.v1"
+    static let key = InlySettingsKey.weeklyCheckInMoodV1.rawValue
     private static var memory: [String: Int] = [:]
 
     static let labels = ["Heavy", "Low", "Okay", "Good", "Bright"]

@@ -56,7 +56,15 @@ enum InlyCapability: String, CaseIterable, Identifiable, Sendable {
 }
 
 enum InlyAccessStore {
-    private static func key(_ cap: InlyCapability) -> String { "inly.access.\(cap.rawValue)" }
+    private static func key(_ cap: InlyCapability) -> String {
+        switch cap {
+        case .health: InlySettingsKey.accessHealth.rawValue
+        case .photos: InlySettingsKey.accessPhotos.rawValue
+        case .camera: InlySettingsKey.accessCamera.rawValue
+        case .microphone: InlySettingsKey.accessMicrophone.rawValue
+        case .journal: InlySettingsKey.accessJournal.rawValue
+        }
+    }
 
     static func choice(for cap: InlyCapability) -> InlyAccessChoice {
         let raw = UserDefaults.standard.string(forKey: key(cap)) ?? ""
@@ -71,7 +79,7 @@ enum InlyAccessStore {
     }
 
     #if !INLY_ADMIN
-    static let photosDefaultMarker = "inly.access.photosDefaultAsk.v1"
+    static let photosDefaultMarker = InlySettingsKey.accessPhotosDefaultAskV1.rawValue
 
     /// Runs once per install, at launch, before anything reads Settings › Access. Until this build Photos had no
     /// stored choice and fell back to Always. Someone who already used Inly and never touched Photos keeps Always

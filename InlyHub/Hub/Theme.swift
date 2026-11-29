@@ -178,7 +178,7 @@ enum HubHaptics {
         UISelectionFeedbackGenerator().selectionChanged()
         #if DEBUG
         // nav-photos behaviour check: `-inlyHapticLog YES` appends each tab-selection haptic to tmp/haptics.log.
-        if UserDefaults.standard.bool(forKey: "inlyHapticLog") {
+        if UserDefaults.standard.bool(forKey: InlySettingsKey.hapticLog.rawValue) {
             let u = FileManager.default.temporaryDirectory.appendingPathComponent("haptics.log")
             let line = Data("select \(Date().timeIntervalSince1970)\n".utf8)
             if let h = try? FileHandle(forWritingTo: u) { h.seekToEndOfFile(); h.write(line); try? h.close() } else { try? line.write(to: u) }

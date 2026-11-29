@@ -146,8 +146,8 @@ struct LaunchView: View {
         #if DEBUG
         // `-inlyForceFirstRun YES` or `-inlyForceGate first` simulates a first launch
         // without deleting the owner's profile or journal.
-        if UserDefaults.standard.bool(forKey: "inlyForceFirstRun") { return .first }
-        if let force = UserDefaults.standard.string(forKey: "inlyForceGate") {
+        if UserDefaults.standard.bool(forKey: InlySettingsKey.forceFirstRun.rawValue) { return .first }
+        if let force = UserDefaults.standard.string(forKey: InlySettingsKey.forceGate.rawValue) {
             switch force {
             case "first": return .first
             case "return", "ret": return .ret
@@ -161,7 +161,7 @@ struct LaunchView: View {
             }
         }
         #if !INLY_ADMIN
-        if UserDefaults.standard.string(forKey: "inlyIntroStage") != nil { return .intro }
+        if UserDefaults.standard.string(forKey: InlySettingsKey.introStage.rawValue) != nil { return .intro }
         #endif
         #endif
         #if !INLY_ADMIN
@@ -182,10 +182,10 @@ struct LaunchView: View {
 
     #if DEBUG && !INLY_ADMIN
     private func applyDebugStage() {
-        if let raw = UserDefaults.standard.string(forKey: "inlyIntroBeat") {
+        if let raw = UserDefaults.standard.string(forKey: InlySettingsKey.introBeat.rawValue) {
             beat = raw
         }
-        switch UserDefaults.standard.string(forKey: "inlyIntroStage") {
+        switch UserDefaults.standard.string(forKey: InlySettingsKey.introStage.rawValue) {
         case "home", "luv", "her", "mark": stage = .houses
         case "companion", "inly", "inlysi": stage = .si
         case "more", "settings", "name": stage = .name
@@ -198,9 +198,9 @@ struct LaunchView: View {
 
 enum IntroMemory {
     static let seenKey = InlyOnboardingMemory.seenKey
-    static let nameKey = "inly.profileName"
-    static let bioKey = "inly.profileBio"
-    static let appleUserKey = "inly.appleUserID"
+    static let nameKey = InlySettingsKey.profileName.rawValue
+    static let bioKey = InlySettingsKey.profileBio.rawValue
+    static let appleUserKey = InlySettingsKey.appleUserID.rawValue
 
     /// The name the user saved, or an empty string if they skipped. Never a hardcoded default.
     static var savedName: String {
@@ -255,7 +255,7 @@ enum IntroMemory {
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         #if DEBUG && targetEnvironment(simulator)
-        if UserDefaults.standard.string(forKey: "inlyProfileStore") == "test" {
+        if UserDefaults.standard.string(forKey: InlySettingsKey.profileStore.rawValue) == "test" {
             return dir.appendingPathComponent("inly-profile-photo-uitest.jpg")
         }
         #endif

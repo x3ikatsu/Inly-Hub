@@ -4,7 +4,7 @@
 import Foundation
 
 enum WalkNudge: Sendable {
-    static let dayKey = "inlyWalkNudgeDay"
+    static let dayKey = InlySettingsKey.walkNudgeDay.rawValue
 
     /// Zhang & Chen, Journal of Happiness Studies (2019). Observational; a link, not a cause.
     static let body = "If you want a change of scene, a short walk is one option. A 2019 observational review (Zhang & Chen) found that as little as 10 minutes of activity a week was linked to people reporting higher happiness. That's a link, not proof it will change how you feel."

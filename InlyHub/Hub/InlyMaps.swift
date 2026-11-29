@@ -11,7 +11,7 @@ import MapKit
 import SwiftUI
 
 enum InlyMapsPrefs {
-    static let optInKey = "inlyMapsTravelTimes"
+    static let optInKey = InlySettingsKey.mapsTravelTimes.rawValue
     static let disclosure = "Route start and destination go to Apple to get travel times. Nearby place searches send only a place type, like \"park\", and your rough location. Nothing else leaves this iPhone."
 
     static var isOn: Bool {
@@ -30,7 +30,7 @@ struct SavedPlace: Codable, Identifiable, Hashable {
 }
 
 enum SavedPlaces {
-    static let key = "inlySavedPlaces"
+    static let key = InlySettingsKey.savedPlaces.rawValue
 
     static func all() -> [SavedPlace] {
         guard let data = UserDefaults.standard.data(forKey: key) else { return [] }
@@ -54,7 +54,7 @@ enum SavedPlaces {
 
 /// Typical routes and buffers, on this iPhone only.
 enum RouteMemoryStore {
-    static let key = "inlyRouteMemory"
+    static let key = InlySettingsKey.routeMemory.rawValue
 
     static func load() -> RouteMemory {
         guard let data = UserDefaults.standard.data(forKey: key) else { return RouteMemory() }
@@ -114,7 +114,7 @@ enum InlyTravelTimes {
         guard InlyMapsPrefs.isOn else { return .off }
         #if DEBUG
         // Simulator and UI tests: `-inlyMockETA 18` stands in for Apple Maps.
-        let mock = UserDefaults.standard.integer(forKey: "inlyMockETA")
+        let mock = UserDefaults.standard.integer(forKey: InlySettingsKey.mockETA.rawValue)
         if mock > 0 { return .minutes(mock) }
         #endif
         guard InlyLocationAccess.allowed else { return .noPermission }
@@ -223,7 +223,7 @@ struct InlyMapsToggle: View {
                     InlyMapsPrefs.isOn = value
                     guard value else { locationOff = false; return }
                     #if DEBUG
-                    if UserDefaults.standard.integer(forKey: "inlyMockETA") > 0 { locationOff = false; return }
+                    if UserDefaults.standard.integer(forKey: InlySettingsKey.mockETA.rawValue) > 0 { locationOff = false; return }
                     #endif
                     Task { locationOff = !(await InlyLocationAccess.request()) }
                 }

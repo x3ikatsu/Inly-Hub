@@ -1,16 +1,20 @@
 // Public Inly SI chat chrome: colours, contrast, menu, and the locked snapshot.
 // Run: TESTING/unit/run-companion-chat-style-tests.sh
+#if INLY_XCTEST_HOST
+@testable import InlyHub
+#endif
 import Foundation
 
-@main
-struct CompanionChatStyleTests {
+@MainActor
+enum CompanionChatStyleChecks {
     static var failures = 0
     static func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") {
         print((ok ? "PASS " : "FAIL ") + name + (ok ? "" : "  " + detail()))
         if !ok { failures += 1 }
     }
 
-    static func main() async {
+    static func run() async -> Int {
+        failures = 0
         check("bubble is #1C1C1E",
               CompanionChatStyle.bubbleRed == 28.0 / 255.0
                 && CompanionChatStyle.bubbleGreen == 28.0 / 255.0
@@ -70,7 +74,18 @@ struct CompanionChatStyleTests {
             print("ALL PASS")
         } else {
             print("FAILURES \(failures)")
-            exit(1)
         }
+        return failures
     }
 }
+
+#if !INLY_XCTEST_HOST
+@MainActor
+@main
+struct CompanionChatStyleTests {
+    static func main() async {
+        let failures = await CompanionChatStyleChecks.run()
+        exit(failures == 0 ? 0 : 1)
+    }
+}
+#endif

@@ -94,10 +94,10 @@ struct ForYouMemory: Codable, Equatable, Sendable {
 }
 
 enum ForYouPrefs {
-    static let sectionKey = "inlyForYouOn"
-    static let calendarKey = "inlyForYouCalendar"
-    static let remindersKey = "inlyForYouReminders"
-    static let memoryKey = "inlyForYouMemory"
+    static let sectionKey = InlySettingsKey.forYouOn.rawValue
+    static let calendarKey = InlySettingsKey.forYouCalendar.rawValue
+    static let remindersKey = InlySettingsKey.forYouReminders.rawValue
+    static let memoryKey = InlySettingsKey.forYouMemory.rawValue
 
     /// The Home section itself is on by default; calendar and reminders stay off until turned on.
     static var sectionOn: Bool {

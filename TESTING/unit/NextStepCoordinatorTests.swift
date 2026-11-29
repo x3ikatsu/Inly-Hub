@@ -1,5 +1,8 @@
 // Next step: one suggestion at a time, nothing runs until OK, dismissed ids stay down for the session.
 // Run: TESTING/unit/run-next-step-tests.sh
+#if INLY_XCTEST_HOST
+@testable import InlyHub
+#endif
 import Foundation
 
 @MainActor
@@ -36,8 +39,7 @@ final class RecordingEngine: SuggestionEngine {
 }
 
 @MainActor
-@main
-struct NextStepCoordinatorTests {
+enum NextStepChecks {
     static var failures = 0
 
     static func check(_ name: String, _ ok: Bool, _ detail: @autoclosure () -> String = "") {
@@ -45,12 +47,13 @@ struct NextStepCoordinatorTests {
         if !ok { failures += 1 }
     }
 
-    static func main() async {
+    static func run() async -> Int {
+        failures = 0
         await testOffersDoNotRun()
         await testRateLimit()
         await testAcceptSequence()
         print(failures == 0 ? "ALL PASS" : "\(failures) FAILED")
-        exit(failures == 0 ? 0 : 1)
+        return failures
     }
 
     static func testOffersDoNotRun() async {
@@ -144,3 +147,14 @@ struct NextStepCoordinatorTests {
         #endif
     }
 }
+
+#if !INLY_XCTEST_HOST
+@MainActor
+@main
+struct NextStepCoordinatorTests {
+    static func main() async {
+        let failures = await NextStepChecks.run()
+        exit(failures == 0 ? 0 : 1)
+    }
+}
+#endif

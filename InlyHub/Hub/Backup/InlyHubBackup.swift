@@ -53,15 +53,15 @@ final class InlyBackupUI {
 
 @MainActor
 enum InlyHubBackup {
-    static let enabledKey = "inly.hub.backup.enabled"
-    static let noticeKey = "inly.hub.backup.noticeSeen"
+    static let enabledKey = InlySettingsKey.hubBackupEnabled.rawValue
+    static let noticeKey = InlySettingsKey.hubBackupNoticeSeen.rawValue
     private static let service = "com.inly.hub.backup"
     private static let account = "backup-key.v1"
     private static let wrapAccount = "backup-recovery-wrap.v1"
-    private static let didTryRestore = "inly.hub.backup.didTryRestore"
-    private static let highWaterKey = "inly.hub.backup.highWater"
-    private static let pendingDeleteKey = "inly.hub.backup.pendingDelete"
-    private static let pendingEraseKey = "inly.hub.backup.pendingErase"
+    private static let didTryRestore = InlySettingsKey.hubBackupDidTryRestore.rawValue
+    private static let highWaterKey = InlySettingsKey.hubBackupHighWater.rawValue
+    private static let pendingDeleteKey = InlySettingsKey.hubBackupPendingDelete.rawValue
+    private static let pendingEraseKey = InlySettingsKey.hubBackupPendingErase.rawValue
     private static var runID = 0
     private static var deleteGeneration = 0
 

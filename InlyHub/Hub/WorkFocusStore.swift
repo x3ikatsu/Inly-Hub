@@ -111,11 +111,11 @@ nonisolated enum WorkFocusVault {
 final class WorkFocusStore {
     static let shared = WorkFocusStore()
     /// Old UserDefaults keys, read only to migrate (see WorkFocusVault).
-    nonisolated static let activeKey = "inly.workFocus.active"
-    nonisolated static let activatedAtKey = "inly.workFocus.activatedAt"
-    nonisolated static let sourceKey = "inly.workFocus.source"
-    nonisolated static let heldMondayKey = "inly.workFocus.heldWeeklyMonday"
-    static let debugKey = "inlyWorkFocus"
+    nonisolated static let activeKey = InlySettingsKey.workFocusActive.rawValue
+    nonisolated static let activatedAtKey = InlySettingsKey.workFocusActivatedAt.rawValue
+    nonisolated static let sourceKey = InlySettingsKey.workFocusSource.rawValue
+    nonisolated static let heldMondayKey = InlySettingsKey.workFocusHeldWeeklyMonday.rawValue
+    static let debugKey = InlySettingsKey.workFocus.rawValue
 
     var isActive: Bool = false
     var activatedAt: Date? = nil
@@ -278,7 +278,7 @@ enum WorkFocusMonitor {
         guard used else { return }
         #if DEBUG && !INLY_ADMIN
         // 271074 screenshot hook: -inlyNoFocusAsk YES keeps the system Focus prompt off the sim screenshots.
-        if UserDefaults.standard.bool(forKey: "inlyNoFocusAsk") { return }
+        if UserDefaults.standard.bool(forKey: InlySettingsKey.noFocusAsk.rawValue) { return }
         #endif
         let center = INFocusStatusCenter.default
         if center.authorizationStatus == .notDetermined {

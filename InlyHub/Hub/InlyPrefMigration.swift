@@ -46,24 +46,24 @@ enum InlyPrefMigration: Sendable {
             else { failed += 1; lines.append("FAIL  \(id)  prefs  \(reason)") }
         }
 
-        let named = plan(vault: [:], defaults: ["inly.profileName": "Ry"], writeOK: true)
-        check("migrate-name", named.vault["inly.profileName"] == "Ry" && named.defaults["inly.profileName"] == nil)
+        let named = plan(vault: [:], defaults: [InlySettingsKey.profileName.rawValue: "Ry"], writeOK: true)
+        check("migrate-name", named.vault[InlySettingsKey.profileName.rawValue] == "Ry" && named.defaults[InlySettingsKey.profileName.rawValue] == nil)
 
-        let failedWrite = plan(vault: [:], defaults: ["inly.profileName": "Ry"], writeOK: false)
-        check("migrate-name-keeps-defaults-on-failure", failedWrite.vault["inly.profileName"] == nil && failedWrite.defaults["inly.profileName"] == "Ry")
+        let failedWrite = plan(vault: [:], defaults: [InlySettingsKey.profileName.rawValue: "Ry"], writeOK: false)
+        check("migrate-name-keeps-defaults-on-failure", failedWrite.vault[InlySettingsKey.profileName.rawValue] == nil && failedWrite.defaults[InlySettingsKey.profileName.rawValue] == "Ry")
 
-        let keep = plan(vault: ["inly.profileName": "Ry"], defaults: ["inly.profileName": "Other"], writeOK: true)
-        check("migrate-vault-wins", keep.vault["inly.profileName"] == "Ry" && keep.defaults["inly.profileName"] == nil)
+        let keep = plan(vault: [InlySettingsKey.profileName.rawValue: "Ry"], defaults: [InlySettingsKey.profileName.rawValue: "Other"], writeOK: true)
+        check("migrate-vault-wins", keep.vault[InlySettingsKey.profileName.rawValue] == "Ry" && keep.defaults[InlySettingsKey.profileName.rawValue] == nil)
 
         let emptyVaultEmptyUD = plan(vault: [:], defaults: [:], writeOK: true)
         check("migrate-empty", emptyVaultEmptyUD.vault.isEmpty && emptyVaultEmptyUD.defaults.isEmpty)
 
         let bioPoems = plan(
             vault: [:],
-            defaults: ["inly.profileBio": "Founder", "inly.recentPoems": "one\u{1e}two"],
+            defaults: [InlySettingsKey.profileBio.rawValue: "Founder", InlySettingsKey.recentPoems.rawValue: "one\u{1e}two"],
             writeOK: true
         )
-        check("migrate-bio-poems", bioPoems.vault["inly.profileBio"] == "Founder" && bioPoems.vault["inly.recentPoems"] != nil && bioPoems.defaults.isEmpty)
+        check("migrate-bio-poems", bioPoems.vault[InlySettingsKey.profileBio.rawValue] == "Founder" && bioPoems.vault[InlySettingsKey.recentPoems.rawValue] != nil && bioPoems.defaults.isEmpty)
 
         return (passed, failed, lines)
     }

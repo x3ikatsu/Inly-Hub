@@ -25,7 +25,7 @@ enum InlyVoiceID: String, CaseIterable, Identifiable, Sendable {
 }
 
 enum InlyVoicePrefs {
-    static let idKey = "inlyVoiceID"
+    static let idKey = InlySettingsKey.voiceID.rawValue
 
     static var id: InlyVoiceID {
         get { InlyVoiceID(rawValue: UserDefaults.standard.string(forKey: idKey) ?? "") ?? .inly }

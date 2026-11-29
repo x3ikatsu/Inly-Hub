@@ -85,7 +85,7 @@ struct InlySIFirstUseView: View {
         #if DEBUG && !INLY_ADMIN
         .onAppear {
             // 271074 screenshot hook: `-inlySIFirstUse YES -inlyAboutSI YES` opens About Inly SI.
-            if UserDefaults.standard.bool(forKey: "inlyAboutSI") {
+            if UserDefaults.standard.bool(forKey: InlySettingsKey.aboutSI.rawValue) {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { showAbout = true }
             }
         }

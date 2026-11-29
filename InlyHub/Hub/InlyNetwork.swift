@@ -12,7 +12,7 @@ import UIKit
 
 
 nonisolated enum InlyNetworkAlertPrefs {
-    static let key = "inly.networkLiveAlerts"
+    static let key = InlySettingsKey.networkLiveAlerts.rawValue
     /// On by default. The Settings switch writes this key.
     static var isEnabled: Bool {
         get {
@@ -211,7 +211,7 @@ nonisolated final class InlyNetworkAudit: @unchecked Sendable {
     private(set) var probedHosts: [(Date, String)] = []
     private var begun: [UUID: String] = [:]
     var isOn: Bool {
-        UserDefaults.standard.bool(forKey: "inlyNetworkAudit")
+        UserDefaults.standard.bool(forKey: InlySettingsKey.networkAudit.rawValue)
             || ProcessInfo.processInfo.arguments.contains("-inlyNetworkAudit")
     }
 

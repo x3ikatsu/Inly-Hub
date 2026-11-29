@@ -464,7 +464,7 @@ nonisolated struct InlySyncBatcher<Item> {
 @MainActor
 final class InlyComsecSyncManager {
     static let shared = InlyComsecSyncManager()
-    static let pausedKey = "inly.comsec.syncPausedRevoked"
+    static let pausedKey = InlySettingsKey.comsecSyncPausedRevoked.rawValue
 
     private let defaults: UserDefaults
     private let deleteSyncKeys: () -> Void

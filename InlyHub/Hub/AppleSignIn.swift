@@ -92,7 +92,7 @@ struct InlySignInWithAppleButton: View {
         #if DEBUG
         .onAppear {
             // Screenshot hook: `-inlyAppleError 1000` shows the note without a real attempt.
-            let code = UserDefaults.standard.integer(forKey: "inlyAppleError")
+            let code = UserDefaults.standard.integer(forKey: InlySettingsKey.appleError.rawValue)
             if code != 0 { show(InlyAppleSignInOutcome.classify(domain: InlyAppleSignInOutcome.authorizationDomain, code: code)) }
         }
         #endif

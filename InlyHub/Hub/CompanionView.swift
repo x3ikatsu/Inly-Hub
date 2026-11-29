@@ -94,16 +94,16 @@ struct CompanionView: View {
                 #endif
                 #if DEBUG
                 .onAppear {
-                    if UserDefaults.standard.string(forKey: "inlyOpen") == "companionProfile" {
+                    if UserDefaults.standard.string(forKey: InlySettingsKey.openRoute.rawValue) == "companionProfile" {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) {
                             if path.isEmpty { path.append(.profile) }
                         }
                     }
                     // DEBUG screenshot hook (pub-nav-back-header): `-inlyShowHistory YES` opens History over the chat.
-                    if UserDefaults.standard.bool(forKey: "inlyShowHistory") {
+                    if UserDefaults.standard.bool(forKey: InlySettingsKey.showHistory.rawValue) {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { chat.openHistory() }
                     }
-                    if UserDefaults.standard.bool(forKey: "inlyShowCompanionMenu") {
+                    if UserDefaults.standard.bool(forKey: InlySettingsKey.showCompanionMenu.rawValue) {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
                             debugMenuShown = true
                         }
@@ -1178,7 +1178,7 @@ struct CompanionView: View {
     static func firstUsePending() -> Bool {
         #if DEBUG
         // Simulator hooks: `-inlySIFirstUse YES` forces it, `-inlySIFirstUse reset` clears the flag.
-        switch UserDefaults.standard.string(forKey: "inlySIFirstUse") {
+        switch UserDefaults.standard.string(forKey: InlySettingsKey.siFirstUse.rawValue) {
         case "YES", "1", "true": return true
         case "reset": UserDefaults.standard.removeObject(forKey: InlySIIntroMemory.seenKey)
         case "NO", "0", "false": return false
@@ -1461,7 +1461,7 @@ struct CompanionProfileView: View {
         }
         #if DEBUG
         .onAppear {
-            if UserDefaults.standard.bool(forKey: "inlyScrollCompanionProfile") {
+            if UserDefaults.standard.bool(forKey: InlySettingsKey.scrollCompanionProfile.rawValue) {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
                     withAnimation(.easeInOut(duration: 0.4)) {
                         // Park the name just under the nav so the about line

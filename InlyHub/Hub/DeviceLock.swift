@@ -23,7 +23,7 @@ final class DeviceLock {
     init() {
         #if DEBUG
         // Simulator and device screenshots only: `-inlySkipLock YES`.
-        if UserDefaults.standard.bool(forKey: "inlySkipLock") {
+        if UserDefaults.standard.bool(forKey: InlySettingsKey.skipLock.rawValue) {
             skipLock = true
             unlocked = true
             everUnlocked = true
