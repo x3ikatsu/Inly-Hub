@@ -159,19 +159,13 @@ struct LuvSlotView: View {
     }
 }
 
-struct HerView: View {
-    var body: some View {
-        Color.clear
-            .frame(maxWidth: .infinity, minHeight: 1)
-            .accessibilityHidden(true)
-    }
-}
-
+/// REDROOM's page (the H3r world switch shows it when picked): the living artwork behind REDROOM's calm page, the H3r
+/// mark and the lit REDROOM mark. No words on screen (logos only). h3r-tab-redo removed the old H3r bits that no
+/// longer had a caller: HerView (blank), the TwinMark column and HerWingSwitch (the BB / RR switch that moved into
+/// holding H3r on 19 Nov).
 struct SplitView: View {
     var pick: HerPick
     var body: some View {
-        // ZStack only so RR artwork can fill the page behind the typography.
-        // Date, mark, copy and padding stay exactly where they were.
         ZStack(alignment: .topLeading) {
             if pick == .rr {
                 RRLivingArtwork()
@@ -179,128 +173,10 @@ struct SplitView: View {
                     .frame(height: (UIScreen.main.bounds.height))
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
-            }
-            #if !INLY_ADMIN
-            if pick == .rr {
-                // 271074 calm RR (houses mockup 08): the H3r mark and the lit RR twin mark; no words on screen.
                 CalmRRPage()
-            } else {
-                legacyColumn
             }
-            #else
-            legacyColumn
-            #endif
-            #if INLY_ADMIN
-            // pub-her-look-around: RR gets look-around (Drag or Motion) on its artwork; no pins.
-            if pick == .rr {
-                HStack {
-                    Spacer()
-                    LookModeToggle(look: HerExplore.rr.look)
-                        .padding(.trailing, 16)
-                }
-            }
-            #endif
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        #if INLY_ADMIN
-        .modifier(HerLookGestures(explore: HerExplore.rr, enabled: pick == .rr))
-        .onAppear { if pick == .rr { HerExplore.rr.prepareVisit(); HerExplore.rr.resume() } }
-        .onDisappear { if pick == .rr { HerExplore.rr.pause() } }
-        #endif
-    }
-
-    private var legacyColumn: some View {
-            VStack(alignment: .leading, spacing: 0) {
-                FeedDate(text: FeedDate.today)
-                TwinMark(letter: pick == .rr ? "R" : "B", heavy: true)
-                    .foregroundStyle(HubTheme.fg)
-                    .frame(width: 72, height: 50)
-                    .padding(.top, 48)
-                if pick == .rr {
-                    FeedBody(text: "RR is the other wing.")
-                        .padding(.top, 22)
-                    #if INLY_ADMIN
-                    // Living worlds (pub-her-living-worlds): reports from RR while you were away. Fiction.
-                    LivingWorldChip(world: .rr)
-                        .padding(.top, 18)
-                    #endif
-                }
-            }
-            .padding(.horizontal, 28)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-}
-
-/// Compact BB / RR switch for the top of H3r. Black track, Inly-red selected pill, haptic on change.
-struct HerWingSwitch: View {
-    var pick: HerPick
-    var onPick: (HerPick) -> Void
-    /// Optional coordinate space name used by the intro preview's pointer.
-    var anchorSpace: String? = nil
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Namespace private var wing
-
-    #if INLY_ADMIN
-    private static let selected = Color(red: 233 / 255, green: 52 / 255, blue: 38 / 255)
-    #else
-    private static let selected = InlyCrimson.brand   // selected pill fill (t810u)
-    #endif
-
-    var body: some View {
-        HStack(spacing: 0) {
-            ForEach(HerPick.allCases) { item in
-                let on = pick == item
-                Button {
-                    guard item != pick else { return }
-                    HubHaptics.select()
-                    onPick(item)
-                } label: {
-                    TwinMark(letter: item == .bb ? "B" : "R", heavy: on)
-                        .foregroundStyle(on ? Color.white : Color.white.opacity(0.55))
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 36)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .background {
-                    if on {
-                        Capsule()
-                            .fill(Self.selected)
-                            .matchedGeometryEffect(id: "herWingPill", in: wing)
-                    }
-                }
-                .background(anchor(of: item))
-                .accessibilityLabel(item == .bb ? "BB" : "RR")
-                .accessibilityAddTraits(on ? .isSelected : [])
-                .accessibilityIdentifier(item == .bb ? "her.wing.bb" : "her.wing.rr")
-            }
-        }
-        .padding(3)
-        .frame(width: 152)
-        .background(Color.black, in: Capsule())
-        .overlay(Capsule().stroke(Color.white.opacity(0.12), lineWidth: 0.5))
-        .animation(reduceMotion ? nil : HubTheme.ease, value: pick)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("her.wing.switch")
-    }
-
-    @ViewBuilder
-    private func anchor(of item: HerPick) -> some View {
-        if let space = anchorSpace {
-            GeometryReader { geo in
-                Color.clear.preference(
-                    key: HerWingFrameKey.self,
-                    value: [item.rawValue: geo.frame(in: .named(space))]
-                )
-            }
-        }
-    }
-}
-
-struct HerWingFrameKey: PreferenceKey {
-    static var defaultValue: [String: CGRect] = [:]
-    static func reduce(value: inout [String: CGRect], nextValue: () -> [String: CGRect]) {
-        value.merge(nextValue(), uniquingKeysWith: { $1 })
     }
 }
 

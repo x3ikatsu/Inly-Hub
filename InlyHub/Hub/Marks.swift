@@ -249,6 +249,10 @@ struct HerMark: View {
     }
 }
 
+#if INLY_ADMIN
+/// Admin only. The public Hub draws Bloodbook and REDROOM with Marketing's approved marks (BloodbookMark,
+/// REDROOMMark; h3r-tab-redo, 29 Nov 2026). Admin's frozen Panes.swift (PublicFrozenNav-20261119, never edited) still
+/// draws this twin mark, so it stays compiled there.
 /// Folded monogram (a letter and its mirror, sharing the spine). Drawn as
 /// SwiftUI Shapes at native scale — no Canvas, blur, shadow, or scaleEffect
 /// — so the edges stay crisp on @2x and @3x.
@@ -325,6 +329,7 @@ private struct TwinLetterShape: Shape, Sendable {
         return p
     }
 }
+#endif
 
 struct LuvGlyph: View {
     var kind: LuvPick
