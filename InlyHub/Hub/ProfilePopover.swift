@@ -322,3 +322,25 @@ struct ProfileMenuSheet: View {
     }
 }
 #endif
+
+
+/// Public: presents the profile menu sheet. Admin: a no-op, so HubRootView can attach one modifier without `#if`.
+struct PublicProfileMenuHost: ViewModifier {
+    @Bindable var model: HubModel
+    var onMemories: () -> Void
+
+    func body(content: Content) -> some View {
+        #if INLY_ADMIN
+        content
+        #else
+        content
+            .sheet(isPresented: Binding(
+                get: { model.profileMenu && model.tab == .home },
+                set: { if !$0 { model.closeProfileMenu() } }
+            )) {
+                ProfileMenuSheet(model: model, onMemories: onMemories)
+                    .hubSheetChrome()
+            }
+        #endif
+    }
+}
