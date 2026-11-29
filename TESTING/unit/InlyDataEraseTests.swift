@@ -28,6 +28,11 @@ struct InlyDataEraseTests {
         check("imported file cache is gone", phone.importedCache.isEmpty)
         check("keychain items are gone", InlyDataErase.isEmpty(phone, .keychain))
         check("inly.seenOpen is gone", phone.flags["inly.seenOpen"] == nil)
+        check("inlyChatReaction is gone", phone.flags["inlyChatReaction"] == nil)
+        check("bbsi.reduceFlashing is gone", phone.flags["bbsi.reduceFlashing"] == nil)
+        check("inly.bloodbook.legacySky is gone", phone.flags["inly.bloodbook.legacySky"] == nil)
+        check("inly.comsec.syncPausedRevoked is gone", phone.flags["inly.comsec.syncPausedRevoked"] == nil)
+        check("wind-down reminder is cancelled", phone.notifications.isEmpty)
         check("leftover flags are gone", InlyDataErase.isEmpty(phone, .flags))
         check("chats are gone", InlyDataErase.isEmpty(phone, .chats))
         check("history is gone", InlyDataErase.isEmpty(phone, .history))
@@ -92,6 +97,17 @@ struct InlyDataEraseTests {
             at: Date(timeIntervalSince1970: 1_800_000_000))
         let lines = InlyOutboundLog.features(from: [shazam, shazam])
         check("music recognition is listed once", lines.map(\.sentence) == ["Music recognition sent to Apple."])
+        let facts = InlyOutboundLog.facts(for: lines[0])
+        check("shazam row names where and why", facts.where == "shazam.apple.com" && facts.why == "Identifying this song" && facts.whether == "You turned this on.")
+        var flood = [shazam]
+        for index in 0..<80 {
+            flood.append(InlyOutboundLog.Use(
+                capability: "apple-music", purpose: "Apple Music", host: "music.apple.com", allowed: true,
+                at: Date(timeIntervalSince1970: 1_800_000_000 + Double(index + 1))))
+        }
+        let kept = InlyOutboundLog.retained(flood, historyCap: InlyOutboundLog.historyCap)
+        check("a later music flood keeps shazam", kept.contains { $0.capability == "shazam" })
+        check("the screen still lists music recognition", InlyOutboundLog.features(from: kept).contains { $0.sentence == "Music recognition sent to Apple." })
         let maps = InlyOutboundLog.Use(
             capability: "apple-maps", purpose: "Getting directions", host: "https://maps.apple.com/dir", allowed: true,
             at: Date(timeIntervalSince1970: 1_800_000_100))

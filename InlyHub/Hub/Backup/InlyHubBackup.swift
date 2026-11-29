@@ -201,6 +201,9 @@ enum InlyHubBackup {
         markTried()
         phase = .saved
         InlyBackupUI.shared.sheet = nil
+        #if !INLY_ADMIN
+        InlyOutboundLog.record(capability: "icloud", purpose: "Bringing the encrypted copy back", host: "icloud.com", allowed: true)
+        #endif
         return true
     }
 
@@ -338,6 +341,9 @@ enum InlyHubBackup {
                 highWater = snapshot.revision
                 markTried()
                 phase = .saved
+                #if !INLY_ADMIN
+                InlyOutboundLog.record(capability: "icloud", purpose: "Bringing the encrypted copy back", host: "icloud.com", allowed: true)
+                #endif
             }
         default:
             return
@@ -469,6 +475,9 @@ enum InlyHubBackup {
         let db = CKContainer(identifier: InlyHubCloudGate.containerId).privateCloudDatabase
         do {
             try await db.deleteRecord(withID: CKRecord.ID(recordName: InlyBackupCrypto.recordName))
+            #if !INLY_ADMIN
+            InlyOutboundLog.record(capability: "icloud", purpose: "Deleting the encrypted copy", host: "icloud.com", allowed: true)
+            #endif
             return true
         } catch let error as CKError where error.code == .unknownItem {
             return true

@@ -91,6 +91,11 @@ final class BugWatchRuntime {
     private var pendingBug = BugWatchEngine.ChatBug()
     private weak var context: ModelContext?
 
+    /// Drops a half-built bug report held in memory. Delete all my data calls this.
+    func discardDraft() {
+        pendingBug = BugWatchEngine.ChatBug()
+    }
+
     var shareDiagnostics: Bool {
         get { UserDefaults.standard.bool(forKey: Self.shareKey) }
         set { UserDefaults.standard.set(newValue, forKey: Self.shareKey) }

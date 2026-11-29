@@ -143,6 +143,9 @@ struct NotesView: View {
                         .foregroundStyle(note.kind == .whatHelped ? HubTheme.mark.opacity(0.9) : HubTheme.muted)
                     Text(JournalDate.string(note.lastSeenAt))
                     if note.count > 1 { Text("\(note.count) chats") }
+                    #if !INLY_ADMIN
+                    Text(InlyDataErase.forgetHint)
+                    #endif
                 }
                 .font(.inly(11))
                 .tracking(0.4)
@@ -160,6 +163,9 @@ struct NotesView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Delete note")
+            #if !INLY_ADMIN
+            .accessibilityHint(InlyDataErase.forgetHint)
+            #endif
         }
         .padding(.vertical, 8)
         .listRowInsets(EdgeInsets(top: 4, leading: 28, bottom: 4, trailing: 18))

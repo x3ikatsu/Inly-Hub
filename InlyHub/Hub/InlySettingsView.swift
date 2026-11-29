@@ -15,7 +15,7 @@ struct InlySettingsView: View {
     var onMemories: () -> Void = {}
     var onFutureSelf: () -> Void = {}
     var onDeleteAll: () -> Void = {}
-    var onErase: () async -> [InlyDataErase.Failure] = { [] }
+    var onErase: () async -> [InlyDataErase.Failure]
     var onRefreshAvailability: () -> Void = {}
     var startInStorage: Bool = false
     var startInWhatLeft: Bool = false

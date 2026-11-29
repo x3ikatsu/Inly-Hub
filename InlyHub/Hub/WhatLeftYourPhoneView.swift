@@ -144,9 +144,9 @@ struct WhatLeftYourPhoneView: View {
 
     #if !INLY_ADMIN
     private func outboundDetail(_ feature: InlyOutboundLog.Feature) -> String {
-        let time = feature.at.formatted(date: .omitted, time: .shortened)
-        let who = feature.allowed ? "You turned this on." : "Sent to Apple."
-        return "\(time) · \(who)"
+        let when = feature.at.formatted(date: .abbreviated, time: .shortened)
+        let facts = InlyOutboundLog.facts(for: feature)
+        return "\(when) · \(facts.where) · \(facts.why) · \(facts.whether)"
     }
     #endif
 

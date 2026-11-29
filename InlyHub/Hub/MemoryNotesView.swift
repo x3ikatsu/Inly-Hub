@@ -142,6 +142,10 @@ struct MemoryNotesView: View {
                     reload()
                 }
                 .foregroundStyle(HubTheme.mark)
+                .accessibilityHint(InlyDataErase.forgetHint)
+                Text(InlyDataErase.forgetHint)
+                    .font(.inly(11))
+                    .foregroundStyle(HubTheme.muted)
             }
             .font(.inly(13, weight: .medium))
             .foregroundStyle(HubTheme.fg)

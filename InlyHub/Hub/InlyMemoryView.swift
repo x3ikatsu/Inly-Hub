@@ -159,6 +159,10 @@ struct InlyMemoryView: View {
                 Button("Still true") { MemoryNoteStore.confirm(note, in: context); reload() }
                 Button("Delete") { MemoryNoteStore.delete(note, in: context); reload() }
                     .foregroundStyle(HubTheme.mark)
+                    .accessibilityHint(InlyDataErase.forgetHint)
+                Text(InlyDataErase.forgetHint)
+                    .font(.inly(12))
+                    .foregroundStyle(HubTheme.muted)
             }
             .font(.inly(14, weight: .medium))
             .foregroundStyle(HubTheme.fg)
