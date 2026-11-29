@@ -114,7 +114,7 @@ struct ProfilePopoverOverlay: View {
 
 /// Rows: you (avatar, name; the profile in use on this iPhone, no visible check since t781u), what Inly SI remembers,
 /// About and Settings. Faint dividers between rows. Plain rows: no haptics (spec).
-private struct ProfilePopoverCard: View {
+struct ProfilePopoverCard: View {
     @Bindable var model: HubModel
     var height: CGFloat
     var tall: Bool
@@ -230,7 +230,7 @@ private struct ProfilePopoverRowStyle: ButtonStyle {
     }
 }
 
-private struct PopoverAvatar: View {
+struct PopoverAvatar: View {
     var initials: String
     var photo: UIImage?
     var size: CGFloat = 28
@@ -287,3 +287,38 @@ private struct PopoverGlass: ViewModifier {
         }
     }
 }
+
+
+#if !INLY_ADMIN
+/// Public Home: the same profile card (Memory, About, Settings) in a system sheet, opened from the in-screen button.
+struct ProfileMenuSheet: View {
+    @Bindable var model: HubModel
+    var onMemories: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        GeometryReader { geo in
+            let tall = typeSize.isAccessibilitySize
+            ProfilePopoverCard(
+                model: model,
+                height: geo.size.height,
+                tall: tall,
+                onProfile: { pick { model.showProfile() } },
+                onMemories: { pick { onMemories() } },
+                onAbout: { pick { model.showAbout() } },
+                onSettings: { pick { model.showSettings() } }
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .presentationDetents([.medium])
+        .presentationDragIndicator(.visible)
+        .accessibilityIdentifier("profilePopover.card")
+        .accessibilityAddTraits(.isModal)
+    }
+
+    private func pick(_ action: @escaping () -> Void) {
+        model.closeProfileMenu()
+        DispatchQueue.main.async { action() }
+    }
+}
+#endif

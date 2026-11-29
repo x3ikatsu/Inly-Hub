@@ -47,12 +47,7 @@ extension Font {
 
 /// The public description of Inly SI.
 enum InlyModelCopy {
-    #if INLY_ADMIN
     static let line = "Inly SI runs entirely on your iPhone using Inly’s own built-in replies. Inly is building its own model."
-    #else
-    // Approved by Ry, Nov 29 2026 (docs/STRING-CHANGES.md). Admin keeps its wording above.
-    static let line = "Inly is building Zoey’s own model."
-    #endif
 }
 
 /// The only red. #690008. Logo, glows, and accents. Text, selected tabs, and control tints stay white or grey:
@@ -112,10 +107,15 @@ enum HubTheme {
     /// full-width system tab bar (~402 pt on iPhone 18 Pro).
     static let dockMaxWidth: CGFloat = 268
     /// Additional scroll inset on top of the system 34 pt home-indicator safe area.
-    /// 64 + 22 + 16 - 34 = 68, so content still clears the lowered dock.
     /// The inset only reserves rest space; scroll content still draws under the bar
     /// so Liquid Glass can lens it.
+    #if INLY_ADMIN
+    /// 64 + 22 + 16 - 34 = 68, so content still clears the lowered dock.
     static let dockClearance: CGFloat = 64 + 22 + 16 - 34
+    #else
+    /// Public X-like pill: 54 pt tall, 16 pt above the home indicator, plus a little slack.
+    static let dockClearance: CGFloat = 54 + 16 + 8
+    #endif
 }
 
 enum HubTab: String, CaseIterable, Identifiable {
