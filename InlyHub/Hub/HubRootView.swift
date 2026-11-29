@@ -254,7 +254,13 @@ struct HubRootView: View {
                 InlyPrivacyShieldCover()
             }
         }
-        .onAppear { publishSiriScreen(); applySceneMoment(scenePhase, locked: false) }
+        .onAppear {
+            publishSiriScreen(); applySceneMoment(scenePhase, locked: false)
+            #if INLY_ZOEY_CHAT && !INLY_ADMIN
+            ZoeyChatRoute.bind(chat)
+            ZoeyVoiceLevel.shared.start()
+            #endif
+        }
         #if !INLY_ADMIN
         .task {
             // After the first frame has been drawn and the feed is on screen.
@@ -268,6 +274,10 @@ struct HubRootView: View {
         .onChange(of: chat.isShown) { _, _ in publishSiriScreen() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.protectedDataWillBecomeUnavailableNotification)) { _ in
             applySceneMoment(.inactive, locked: true)
+            #if INLY_ZOEY_CHAT && !INLY_ADMIN
+            // Relock: if Zoey is open over H3r, close her with the H3r cover so nothing from H3r sits behind her.
+            if model.tab == .her, chat.isShown || chat.progress > 0 { chat.close() }
+            #endif
         }
         .onChange(of: chat.isShown) { _, shown in
             model.chatOpen = shown
@@ -282,6 +292,11 @@ struct HubRootView: View {
         .onChange(of: scenePhase) { _, phase in
             applySceneMoment(phase, locked: false)
             if phase == .background { companion.learnNow() }
+            #if INLY_ZOEY_CHAT && !INLY_ADMIN
+            // Same moment as H3rTitleScreen's PR 19 background handling: leaving the app (the start of a relock)
+            // closes Zoey when she is open over H3r, along with the H3r cover.
+            if phase == .background, model.tab == .her, chat.isShown || chat.progress > 0 { chat.close() }
+            #endif
             if phase == .active {
                 companion.refreshReadiness()
                 #if DEBUG
@@ -792,22 +807,50 @@ private struct HomeLogoOverlay: View {
                 entering: logoEntering && chat.progress <= 0.02 && !pull.active
             )
             .modifier(HomePullMark(pull: pull))
-            // Tap the logo to refresh (Ry t838u). HomeMarkView itself takes no touches, so the target sits on top.
-            .overlay {
-                if model.tab == .home, !pull.active, !(model.logoHidden && !logoEntering), chat.progress <= 0.02 {
-                    Color.clear
-                        .frame(width: 88, height: 56)
-                        .contentShape(Rectangle())
-                        .onTapGesture { pull.tapRefresh() }
-                        .accessibilityElement()
-                        .accessibilityLabel("Refresh feed")
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityIdentifier("home-logo-refresh")
-                }
+            .overlay { logoTap }
+            #if INLY_ZOEY_CHAT && !INLY_ADMIN
+            .onAppear {
+                ZoeyVoiceLevel.shared.start()
+                HomeMarkMotion.shared.sync(from: pull)
             }
+            .onChange(of: pull.phase) { _, _ in HomeMarkMotion.shared.sync(from: pull) }
+            .onChange(of: pull.doneTick) { _, _ in HomeMarkMotion.shared.didSettle(from: pull) }
+            #endif
             // Same center line as Inly Admin's SI · Admin chip (InlyHeaderLayout).
             .padding(.top, InlyHeaderLayout.rowTop)
             .transition(.opacity)
+        }
+    }
+
+    /// The logo itself never takes hits (`allowsHitTesting(false)`). This overlay is the only tap target.
+    /// A pull already in progress removes it (`!pull.active`), so a tap cannot fight the refresh gesture.
+    @ViewBuilder
+    private var logoTap: some View {
+        if model.tab == .home, !pull.active, !(model.logoHidden && !logoEntering), chat.progress <= 0.02 {
+            #if INLY_ZOEY_CHAT && !INLY_ADMIN
+            Color.clear
+                .frame(width: 88, height: 56)
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    // Open only. No house, title, or other context is passed; nothing is written to her memory here.
+                    HubHaptics.play(.enter)
+                    ZoeyChatRoute.open()
+                }
+                .accessibilityElement()
+                .accessibilityLabel("Zoey")
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("home-logo-zoey")
+            #else
+            // Tap the logo to refresh (Ry t838u).
+            Color.clear
+                .frame(width: 88, height: 56)
+                .contentShape(Rectangle())
+                .onTapGesture { pull.tapRefresh() }
+                .accessibilityElement()
+                .accessibilityLabel("Refresh feed")
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("home-logo-refresh")
+            #endif
         }
     }
 
@@ -835,3 +878,5 @@ nonisolated private struct ChatEdgeClip: Shape {
         Path(rect.insetBy(dx: 0, dy: -max(rect.height, 1200)))
     }
 }
+
+
