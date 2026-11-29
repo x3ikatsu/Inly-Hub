@@ -417,7 +417,7 @@ private struct PublicHubGlass<S: Shape>: ViewModifier {
     var shape: S
     var interactive: Bool
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @Environment(\.accessibilityContrast) private var contrast
+    @Environment(\.colorSchemeContrast) private var contrast
 
     private var solid: Bool {
         kind == .card || reduceTransparency || contrast == .increased
