@@ -897,8 +897,8 @@ final class Item_existing: RigorousCase {
     }
     func testProfileBar() {
         launch(RunEnv.hub, ["-inlyOpen", "home", "-inlyProfileStore", "test"], screen: "Home")
-        // Ry, 18 Nov 18:05: no profile bar above the tab bar; holding the Home tab opens the menu.
-        see(app.tabBars.buttons["Home"], "Home tab", timeout: 30)
+        // Public: the profile menu is an in-screen Home button, not a hold on the Home tab.
+        see(any("tab-Home"), "Home tab", timeout: 30)
         notSee(any("profileBar"), "no profile bar above the tab bar")
         holdHome()
         see(any("profilePopover.card"), "profile menu", timeout: 5)
@@ -916,7 +916,7 @@ final class Item_existing: RigorousCase {
 }
 
 
-/// pub-profile-popover: hold the Home tab and a Liquid Glass profile menu grows out of it (Ry, 18 Nov 2026).
+/// pub-profile-popover: the profile menu is a sheet opened from the in-screen Home profile button.
 @MainActor
 final class Item_pub_profile_popover: RigorousCase {
     override var phase: String { "P4" }
@@ -924,9 +924,9 @@ final class Item_pub_profile_popover: RigorousCase {
 
     private func openCard() -> XCUIElement {
         launch(RunEnv.hub, ["-inlyOpen", "home", "-inlyProfileStore", "test"], screen: "Home")
-        see(app.tabBars.buttons["Home"], "Home tab", timeout: 30)
+        see(any("tab-Home"), "Home tab", timeout: 30)
         notSee(any("profileBar"), "no profile bar above the tab bar")
-        notSee(any("profilePopover.card"), "menu before the hold")
+        notSee(any("profilePopover.card"), "menu before opening")
         holdHome()
         let card = any("profilePopover.card")
         see(card, "profile card", timeout: 5)
@@ -946,35 +946,29 @@ final class Item_pub_profile_popover: RigorousCase {
 
     func testSizeAndAnchor() {
         let card = openCard()
-        wait(1, "spring settles")
-        step("measure", "card size", expect: "55–60 % of the screen wide, 30–35 % tall") {
+        wait(1, "sheet settles")
+        step("measure", "sheet size", expect: "a medium sheet: at least 80 % of the screen wide and 30–70 % tall") {
             let screen = app.windows.firstMatch.frame.size
             let f = card.frame
             let w = f.width / screen.width, h = f.height / screen.height
-            let ok = (0.55...0.60).contains(w) && (0.30...0.35).contains(h)
+            let ok = w >= 0.80 && (0.30...0.70).contains(h)
             return (ok, String(format: "%.0f × %.0f pt on %.0f × %.0f (%.1f %% wide, %.1f %% tall)", f.width, f.height, screen.width, screen.height, w * 100, h * 100))
-        }
-        step("measure", "anchored above the Home tab", expect: "card bottom 8–24 pt above the Home tab, centred over it (±40 pt, clamped on screen)") {
-            let entry = app.tabBars.buttons["Home"].frame, f = card.frame
-            let gap = entry.minY - f.maxY
-            let screen = app.windows.firstMatch.frame
-            let ok = gap >= 8 && gap <= 24 && f.minX >= 8 && f.maxX <= screen.maxX - 8 && abs(f.midX - entry.midX) <= 40
-            return (ok, String(format: "gap %.1f pt, card x %.0f–%.0f, centre offset %.1f pt", gap, f.minX, f.maxX, f.midX - entry.midX))
         }
     }
 
     func testTapOutsideDismisses() {
         _ = openCard()
-        step("tap", "outside the card (top of the screen)", expect: "tapped the dimmed background") {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.18)).tap()
-            return (true, "tapped")
+        step("swipe", "down on the sheet", expect: "the system sheet dismisses") {
+            let card = any("profilePopover.card")
+            if card.exists { card.swipeDown(velocity: .fast) } else { app.swipeDown(velocity: .fast) }
+            return (true, "swiped down")
         }
-        step("assert", "card dismissed", expect: "the card is gone within 2 s") {
+        step("assert", "sheet dismissed", expect: "the card is gone within 2 s") {
             let gone = NSPredicate(format: "exists == false")
             let r = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: gone, object: any("profilePopover.card"))], timeout: 2)
             return (r == .completed, r == .completed ? "dismissed" : "still shown")
         }
-        see(app.tabBars.buttons["Home"], "Home is back", timeout: 3)
+        see(any("tab-Home"), "Home is back", timeout: 3)
     }
 
     func testSettingsRowOpensSettings() {

@@ -266,16 +266,15 @@ final class PVLoadTimes: RigorousCase {
         launch(RunEnv.hub, ["-inlyOpen", "home", "-inlyPerfMarks", "YES", "-inlySIFirstUse", "NO", "-inlyProfileStore", "test"], screen: "Home")
         see(any("screen.home"), "Home ready", timeout: 30, shot: false)
         wait(3, "Home settles")
-        let tabs = app.tabBars.buttons
-        timed("tab switch", "Home → LUV", any("screen.luv")) { tabs["LUV"].tap() }
+        timed("tab switch", "Home → LUV", any("screen.luv")) { any("tab-LUV").tap() }
         wait(1, "LUV settles")
-        timed("tab switch", "LUV → Home", any("screen.home")) { tabs["Home"].tap() }
+        timed("tab switch", "LUV → Home", any("screen.home")) { any("tab-Home").tap() }
         wait(1, "Home settles")
-        timed("open Bloodbook", "Home → H3r (Bloodbook)", any("her.wing.switch")) { tabs["H3r"].tap() }
-        wait(2, "Bloodbook settles")
-        timed("tab switch", "H3r → Home", any("screen.home")) { tabs["Home"].tap() }
+        timed("open H3r", "Home → H3r", any("her.wing.switch")) { any("tab-H3r").tap() }
+        wait(2, "H3r settles")
+        timed("tab switch", "H3r → Home", any("screen.home")) { any("tab-Home").tap() }
         wait(2, "Home settles")
-        timed("profile popover", "hold Home → menu", any("profilePopover.card")) { tabs["Home"].press(forDuration: 0.5) }
+        timed("profile menu", "Home profile button → menu", any("profilePopover.card")) { any("home.profile").tap() }
         wait(1, "card settles")
         step("tap", "outside the card", expect: "card closes", shot: false) {
             app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.15)).tap()

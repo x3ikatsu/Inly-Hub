@@ -76,11 +76,11 @@ final class P2ScreensTests: RigorousCase {
     func testTabsSwitch() {
         launch(RunEnv.hub, ["-inlyOpen", "home"], screen: "Home")
         wait(6, "Home settles")
-        for t in app.tabBars.buttons.allElementsBoundByIndex.prefix(6) {
-            let name = t.label
-            tap(t, "tab \(name)")
-            wait(2, "\(name) settles")
-            noSteady(name)
+        for id in ["tab-Home", "tab-LUV", "tab-H3r"] {
+            let t = any(id)
+            tap(t, "tab \(id)")
+            wait(2, "\(id) settles")
+            noSteady(id)
         }
     }
 }
