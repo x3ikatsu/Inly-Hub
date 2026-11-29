@@ -55,6 +55,8 @@ extension HubHaptics {
         case calmSwellIn, calmSwellPeak
         case calmOrb(Int)
         case calmDull, calmWarm
+        /// An H3r title card's hard cut to the title, on the hit. One firm tap.
+        case titleCut
 
         /// Name in the DEBUG haptic log.
         var logName: String {
@@ -81,6 +83,7 @@ extension HubHaptics {
             case .calmOrb(let level): "calmOrb\(max(0, min(4, level)))"
             case .calmDull: "calmDull"
             case .calmWarm: "calmWarm"
+            case .titleCut: "titleCut"
             }
         }
     }
@@ -145,6 +148,7 @@ extension HubHaptics {
         case .calmOrb(let level): .impact(.soft, 0.3 + 0.1 * CGFloat(max(0, min(4, level))))
         case .calmDull: .impact(.rigid, 0.28)
         case .calmWarm: .impact(.soft, 0.45)
+        case .titleCut: .impact(.rigid, 0.7)
         }
     }
 
