@@ -21,11 +21,11 @@ struct ActivityCenterTests {
         var clock = Date(timeIntervalSince1970: 10_000)
         let center = ActivityCenter(makeID: { uid() }, now: { clock })
 
-        let upload = center.present(title: "Uploading to your bot", subtitle: "Your attachments keep uploading…")
+        let upload = center.present(title: "Uploading", subtitle: "")
         check("present starts working", center.items.first?.phase == .working && center.items.first?.progress == nil)
-        check("present announces the two lines",
-              center.announcement == "Uploading to your bot. Your attachments keep uploading…")
-        check("present is recorded", center.changes == [.presented(id: upload, title: "Uploading to your bot")])
+        check("present announces Uploading with no detail line",
+              center.announcement == "Uploading" && center.items.first?.subtitle == "")
+        check("present is recorded", center.changes == [.presented(id: upload, title: "Uploading")])
 
         center.report(upload, progress: 0)
         check("zero stays working", center.items.first?.phase == .working && center.items.first?.progress == 0)
@@ -36,16 +36,16 @@ struct ActivityCenterTests {
         center.report(upload, progress: 0.2)
         check("under 25 percent does not announce", center.announcementTick == tick)
         center.report(upload, progress: 0.25, subtitle: "Still uploading…")
-        check("25 percent is spoken once", center.announcement == "Uploading to your bot. 25 percent")
+        check("progress does not announce a percentage", center.announcement == "Uploading" && center.announcementTick == tick)
         check("subtitle can update with progress", center.items.first?.subtitle == "Still uploading…")
         center.report(upload, progress: 0.3)
         let after25 = center.announcementTick
         center.report(upload, progress: 0.49)
-        check("the same quarter is not spoken again", center.announcementTick == after25)
+        check("later progress is not spoken", center.announcementTick == after25 && center.announcement == "Uploading")
         center.report(upload, progress: 0.5)
-        check("50 percent is spoken", center.announcement == "Uploading to your bot. 50 percent")
+        check("50 percent is not spoken", center.announcement == "Uploading")
         center.report(upload, progress: 0.75)
-        check("75 percent is spoken", center.announcement == "Uploading to your bot. 75 percent")
+        check("75 percent is not spoken", center.announcement == "Uploading")
         check("progress phase", center.items.first?.phase == .progress)
 
         center.report(upload, progress: 1.8)
@@ -60,7 +60,7 @@ struct ActivityCenterTests {
         center.complete(upload, subtitle: "Uploaded")
         check("complete fills the ring and marks done",
               center.items.first?.phase == .done && center.items.first?.progress == 1 && center.items.first?.subtitle == "Uploaded")
-        check("complete is announced", center.announcement == "Uploading to your bot. Uploaded")
+        check("complete is announced", center.announcement == "Uploading. Uploaded")
         let doneChanges = center.changes.filter {
             if case .completed = $0 { return true }
             return false
