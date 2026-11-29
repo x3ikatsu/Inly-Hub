@@ -118,3 +118,11 @@ Ry's yes ("clear", 11:29 AM ET, t114u) to both pairs below. Public Hub only; Adm
 | Hub/ProfileView.swift public Profile › Journal empty state (nativeBody) | "Hold or double-tap a line in the chat to keep it here, or start a new one." | "Start a new entry." |
 
 Admin's Profile (legacyBody, ProfileView.swift:205) and PublicFrozenNav-20261119 keep the old lines.
+
+### Proposed for Ry (not applied)
+
+The Maps disclosure doesn't match what is sent: a nearby place search sends the name you type, not only a place type.
+
+| Where | Before | After (proposed) |
+|---|---|---|
+| Hub/InlyMaps.swift:15 InlyMapsPrefs.disclosure (Settings › Apple Maps travel times footer) | "Route start and destination go to Apple to get travel times. Nearby place searches send only a place type, like \"park\", and your rough location. Nothing else leaves this iPhone." | "Route start and destination go to Apple to get travel times. Nearby place searches send what you type, like \"park\", and your rough location. Nothing else leaves this iPhone." |
