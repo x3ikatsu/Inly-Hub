@@ -58,9 +58,9 @@ enum InlySuggestDemoTiming {
 
 enum InlySuggestDemoCopy {
     static let message = "Here are the photos from today."
-    static let uploadTitle = "Uploading to your bot"
-    static let uploadSubtitle = "Your attachments keep uploading…"
-    static let uploadDone = "Uploaded"
+    static let uploadTitle = "Uploading"
+    static let uploadSubtitle = ""
+    static let uploadDone = ""
 }
 
 @MainActor
@@ -108,6 +108,7 @@ final class InlySuggestDemoModel {
         showMessage = true
         try? await Task.sleep(for: InlySuggestDemoTiming.bannerDelay)
         if Task.isCancelled { return }
+        // Debug demo only. The public Hub has no upload, so this is not wired to a live trigger.
         let id = center.present(title: InlySuggestDemoCopy.uploadTitle, subtitle: InlySuggestDemoCopy.uploadSubtitle)
         let steps = InlySuggestDemoTiming.progressSteps
         for step in 1...steps {

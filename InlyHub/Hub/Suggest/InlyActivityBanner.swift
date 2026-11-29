@@ -115,16 +115,18 @@ struct InlyActivityBanner: View {
                     .foregroundStyle(HubTheme.fg)
                     .lineLimit(typeSize.isAccessibilitySize ? 4 : 2)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(item.subtitle)
-                    .font(.inly(13, weight: .regular))
-                    .foregroundStyle(HubTheme.muted)
-                    .lineLimit(typeSize.isAccessibilitySize ? 4 : 2)
-                    .fixedSize(horizontal: false, vertical: true)
+                if !detail.isEmpty {
+                    Text(detail)
+                        .font(.inly(13, weight: .regular))
+                        .foregroundStyle(HubTheme.muted)
+                        .lineLimit(typeSize.isAccessibilitySize ? 4 : 2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
-            .accessibilityLabel("\(item.title). \(item.subtitle)")
-            .accessibilityValue(progressValue)
+            .accessibilityLabel(spoken)
+            .accessibilityValue("")
             .accessibilityAddTraits(.updatesFrequently)
 
             Button(action: onDismiss) {
@@ -172,9 +174,13 @@ struct InlyActivityBanner: View {
         }
     }
 
-    private var progressValue: Text {
-        guard let progress = item.progress, item.phase == .progress else { return Text("") }
-        return Text("\(Int((progress * 100).rounded())) percent")
+    /// Empty while an upload is running, so the banner is one line and VoiceOver says that line only.
+    private var detail: String {
+        item.subtitle.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var spoken: String {
+        detail.isEmpty ? item.title : "\(item.title). \(detail)"
     }
 }
 
