@@ -330,6 +330,14 @@ struct HubRootView: View {
             openCalmIfRequested()
             #endif
         }
+        .onChange(of: CalmSession.shared.isActive) { _, active in
+            // The cover is hidden while locked. If the session ends then, drop the flags
+            // so Face ID does not start a second session or log it twice.
+            if !active {
+                companion.showBreathing = false
+                companion.showWindDown = false
+            }
+        }
         .fullScreenCover(isPresented: gated(companion.showBreathing) { companion.showBreathing = $0 }) {
             CalmBreathingView { companion.showBreathing = false }
         }

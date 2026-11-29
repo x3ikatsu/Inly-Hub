@@ -494,7 +494,7 @@ struct WeeklyCheckInHost: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .sheet(isPresented: $store.isPresented) {
+            .sheet(isPresented: checkInPresented) {
                 WeeklyCheckInView(store: store, onOpenBloodbook: { model.openBloodbook() })
                     #if INLY_ADMIN
                     .presentationDetents([.medium, .large])
@@ -545,6 +545,22 @@ struct WeeklyCheckInHost: ViewModifier {
                 }
                 #endif
             }
+    }
+
+    /// Same gate as the other covers. A relock hides the sheet and Face ID brings it back.
+    /// Inly Admin keeps the raw flag: its frozen hub is not edited.
+    private var checkInPresented: Binding<Bool> {
+        #if INLY_ADMIN
+        $store.isPresented
+        #else
+        Binding(
+            get: { (DeviceLock.current?.protectsSurfaces ?? false) && store.isPresented },
+            set: { presented in
+                let allowed = DeviceLock.current?.protectsSurfaces ?? false
+                if !presented, allowed { store.isPresented = false }
+            }
+        )
+        #endif
     }
 
     private func handleForeground() async {

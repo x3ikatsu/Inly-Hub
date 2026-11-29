@@ -14,9 +14,10 @@ final class DeviceLock {
     private(set) var isChecking = false
     private(set) var problem: String?
 
-    /// Back from the background after this long locks again.
-    static let relockAfter: TimeInterval = 30
-    private var backgroundedAt: Date?
+    /// Back from the background after this long locks again. ContinuousClock, so a wall-clock change cannot shorten it.
+    static let relockAfter: Duration = .seconds(30)
+    private let clock = ContinuousClock()
+    private var backgroundedAt: ContinuousClock.Instant?
     /// DEBUG `-inlySkipLock YES`: never asks, including after 30 s in the background.
     private var skipLock = false
     /// The live gate. HubRootView reads this when a Calm intent arrives before scenePhase updates.
@@ -35,27 +36,30 @@ final class DeviceLock {
     }
 
     /// False once a background stay has reached the relock window, even if `unlocked` has not flipped yet.
+    /// A negative elapsed time (clock step backward) locks too.
     var protectsSurfaces: Bool {
         if skipLock { return true }
         if !unlocked { return false }
-        if let since = backgroundedAt, Date.now.timeIntervalSince(since) >= Self.relockAfter {
-            return false
-        }
+        if backgroundStayExpired() { return false }
         return true
     }
 
     /// Lock immediately when the background stay is already long enough. No prompt by itself.
     func relockIfBackgroundExpired() {
-        guard !skipLock, let since = backgroundedAt else { return }
-        if Date.now.timeIntervalSince(since) >= Self.relockAfter {
-            unlocked = false
-        }
+        guard !skipLock, backgroundStayExpired() else { return }
+        unlocked = false
+    }
+
+    private func backgroundStayExpired() -> Bool {
+        guard let since = backgroundedAt else { return false }
+        let elapsed = since.duration(to: clock.now)
+        return elapsed < Duration.zero || elapsed >= Self.relockAfter
     }
 
     func scenePhaseChanged(_ phase: ScenePhase) {
         switch phase {
         case .background:
-            if unlocked { backgroundedAt = .now }
+            if unlocked { backgroundedAt = clock.now }
         case .inactive:
             // Coming forward is inactive, then active. Lock here so a Calm intent
             // posted during inactive cannot treat the previous unlock as still valid.
