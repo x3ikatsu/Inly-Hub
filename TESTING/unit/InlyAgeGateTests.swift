@@ -57,6 +57,11 @@ struct InlyAgeGateTests {
         ]
         check("onboarding lines do not promise an encrypted copy", lines.allSatisfy { !$0.localizedCaseInsensitiveContains("icloud") && !$0.localizedCaseInsensitiveContains("encrypt") })
         check("onboarding lines do not promise a model", lines.allSatisfy { !$0.localizedCaseInsensitiveContains("model") })
+        check("Zoey does not claim to remember, learn, run, or back up", lines.allSatisfy { line in
+            let lower = line.lowercased()
+            return !lower.contains("remember") && !lower.contains("learn") && !lower.contains("i run") && !lower.contains("back up") && !lower.contains("backup")
+        })
+        check("the tour starts with Zoey", InlyOnboardingCopy.houses.hasPrefix("Hi, I\u{2019}m Zoey."))
 
         if failed == 0 { print("ALL PASS") } else { print("\(failed) FAILED") }
         exit(failed == 0 ? 0 : 1)

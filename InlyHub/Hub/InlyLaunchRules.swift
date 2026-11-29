@@ -220,14 +220,15 @@ nonisolated enum InlyOnboardingPrivacy {
     }
 }
 
-/// Exact public onboarding lines. One short line per screen.
+/// Exact public onboarding lines. Zoey speaks one short line per screen.
+/// She does not claim to remember, learn, run on the phone, or back anything up.
 nonisolated enum InlyOnboardingCopy {
-    static let houses = "Home holds LUV and H3r."
-    static let si = "Swipe left for Inly SI\u{2019}s basic mode."
-    static let stay = "Your chats stay on this iPhone."
+    static let houses = "Hi, I\u{2019}m Zoey. LUV and H3r are on Home."
+    static let si = "Swipe left for basic mode. I don\u{2019}t answer yet."
+    static let stay = "I don\u{2019}t take your chats off this iPhone."
     static let nameFallback = "A name, if you want one."
     static let pass = "I\u{2019}m 18 or older"
     static let under = "I\u{2019}m under 18"
-    static let stop = "Inly is for adults."
+    static let stop = "This is for adults."
     static let continueTitle = "Continue"
 }
