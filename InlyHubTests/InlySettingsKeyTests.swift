@@ -16,10 +16,14 @@ nonisolated final class InlySettingsKeyTests: XCTestCase {
 
     func testDeleteAllCanEnumerateEveryKey() {
         let enumerated = InlySettingsKey.deleteAllKeys
-        let every = InlySettingsKey.allCases.map(\.rawValue)
-        XCTAssertEqual(enumerated, every)
-        XCTAssertEqual(Set(enumerated), Set(every))
-        for key in InlySettingsKey.allCases {
+        let cleared = InlySettingsKey.allCases
+            .filter { !InlySettingsKey.preservedOnDelete.contains($0) }
+            .map(\.rawValue)
+        XCTAssertEqual(enumerated, cleared)
+        XCTAssertEqual(Set(enumerated), Set(cleared))
+        XCTAssertTrue(enumerated.contains(InlySettingsKey.agePassed.rawValue))
+        XCTAssertFalse(enumerated.contains(InlySettingsKey.ageStopped.rawValue))
+        for key in InlySettingsKey.allCases where key != .ageStopped {
             XCTAssertTrue(enumerated.contains(key.rawValue), key.rawValue)
         }
         // Keys clearLocalPreferences still names by hand. They have to be in the list it can walk.
@@ -50,9 +54,27 @@ nonisolated final class InlySettingsKeyTests: XCTestCase {
         for stored in InlySettingsKey.deleteAllKeys {
             defaults.removeObject(forKey: stored)
         }
-        for key in InlySettingsKey.allCases {
+        for key in InlySettingsKey.allCases where key != .ageStopped {
             XCTAssertNil(defaults.object(forKey: key.rawValue), key.rawValue)
         }
+        XCTAssertNil(defaults.object(forKey: InlySettingsKey.agePassed.rawValue))
+        XCTAssertEqual(defaults.string(forKey: InlySettingsKey.ageStopped.rawValue), "kept")
+    }
+
+    func testDeleteAllClearsAgePassedAndKeepsAgeStopped() {
+        XCTAssertTrue(InlyDataErase.flagKeys.contains(InlySettingsKey.agePassed.rawValue))
+        XCTAssertFalse(InlyDataErase.flagKeys.contains(InlySettingsKey.ageStopped.rawValue))
+        XCTAssertTrue(InlySettingsKey.deleteAllKeys.contains(InlySettingsKey.agePassed.rawValue))
+        XCTAssertFalse(InlySettingsKey.deleteAllKeys.contains(InlySettingsKey.ageStopped.rawValue))
+
+        var phone = InlyDataErase.seeded()
+        XCTAssertEqual(phone.flags[InlySettingsKey.agePassed.rawValue], "1")
+        XCTAssertEqual(phone.flags[InlySettingsKey.ageStopped.rawValue], "1")
+        let failures = InlyDataErase.eraseAll(&phone)
+        XCTAssertTrue(failures.isEmpty)
+        XCTAssertNil(phone.flags[InlySettingsKey.agePassed.rawValue])
+        XCTAssertEqual(phone.flags[InlySettingsKey.ageStopped.rawValue], "1")
+        XCTAssertTrue(InlyDataErase.isEmpty(phone, .flags))
     }
 
     func testStoredStringsStayByteIdentical() {
