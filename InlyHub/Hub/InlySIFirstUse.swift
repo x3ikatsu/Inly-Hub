@@ -27,7 +27,11 @@ struct InlySIFirstUseView: View {
                 .foregroundStyle(HubTheme.muted)
                 .padding(.top, 4)
 
+            #if INLY_ADMIN
             Text("A calm place to think out loud. Inly SI runs on-device, so what you share stays private. It's here to help you slow down, put words to what you feel, and make sense of your mind, one conversation at a time.")
+            #else
+            Text("Basic mode gives set replies. Zoey\u{2019}s model isn\u{2019}t loaded yet.")
+            #endif
                 .font(.inly(17))
                 .foregroundStyle(HubTheme.fg.opacity(0.86))
                 .lineSpacing(3)

@@ -111,7 +111,7 @@ struct InlyOnboardingFlow: View {
     }
 
     private var nameField: some View {
-        TextField("", text: $name)
+        TextField("Name (optional)", text: $name)
             .textInputAutocapitalization(.words)
             .font(.inly(17))
             .foregroundStyle(Color.white.opacity(0.92))

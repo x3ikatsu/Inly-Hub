@@ -210,21 +210,21 @@ nonisolated enum InlyOnboardingFacts {
     }
 }
 
-/// "Stays on this iPhone" only while backup is off, or no encrypted copy exists.
+/// The stay line only when backup is off and no encrypted copy exists.
 nonisolated enum InlyOnboardingPrivacy {
     static func nameLine(backupEnabled: Bool, encryptedCopyExists: Bool) -> String {
-        if backupEnabled && encryptedCopyExists {
-            return InlyOnboardingCopy.nameFallback
+        if !backupEnabled && !encryptedCopyExists {
+            return InlyOnboardingCopy.stay
         }
-        return InlyOnboardingCopy.stay
+        return InlyOnboardingCopy.nameFallback
     }
 }
 
 /// Exact public onboarding lines. Zoey speaks one short line per screen.
 /// She does not claim to remember, learn, run on the phone, or back anything up.
 nonisolated enum InlyOnboardingCopy {
-    static let houses = "Hi, I\u{2019}m Zoey. LUV and H3r are on Home."
-    static let si = "Swipe left for basic mode. I don\u{2019}t answer yet."
+    static let houses = "Hi, I\u{2019}m Zoey. LUV and H3r sit either side of Home."
+    static let si = "Swipe left for basic mode. It gives set replies. I don\u{2019}t answer yet."
     static let stay = "I don\u{2019}t take your chats off this iPhone."
     static let nameFallback = "A name, if you want one."
     static let pass = "I\u{2019}m 18 or older"

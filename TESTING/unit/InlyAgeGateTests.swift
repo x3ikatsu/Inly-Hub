@@ -47,8 +47,9 @@ struct InlyAgeGateTests {
         check("a new install that has not passed stays blocked", !InlyAgeGate.hasPassed(armed))
         check("arming stores no birthdate", !storesBirthdate(armed))
 
-        check("backup off can say the chats stay", InlyOnboardingPrivacy.nameLine(backupEnabled: false, encryptedCopyExists: true) == InlyOnboardingCopy.stay)
-        check("no copy yet can say the chats stay", InlyOnboardingPrivacy.nameLine(backupEnabled: true, encryptedCopyExists: false) == InlyOnboardingCopy.stay)
+        check("backup off with a copy does not say the chats stay", InlyOnboardingPrivacy.nameLine(backupEnabled: false, encryptedCopyExists: true) == InlyOnboardingCopy.nameFallback)
+        check("backup on with no copy does not say the chats stay", InlyOnboardingPrivacy.nameLine(backupEnabled: true, encryptedCopyExists: false) == InlyOnboardingCopy.nameFallback)
+        check("backup off and no copy can say the chats stay", InlyOnboardingPrivacy.nameLine(backupEnabled: false, encryptedCopyExists: false) == InlyOnboardingCopy.stay)
         check("backup on with a copy does not say the chats stay", InlyOnboardingPrivacy.nameLine(backupEnabled: true, encryptedCopyExists: true) == InlyOnboardingCopy.nameFallback)
         let lines = [
             InlyOnboardingCopy.houses, InlyOnboardingCopy.si, InlyOnboardingCopy.stay,
