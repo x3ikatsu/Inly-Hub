@@ -419,8 +419,9 @@ struct HubRootView: View {
         }
     }
 
-    /// H3r: Bloodbook and RR stay in the tree so switching keeps each side's state.
-    /// The compact BB / RR switch sits at the top; the system tab bar stays LUV / Home / H3r.
+    /// H3r: three worlds behind one nav slot (h3r-tab-redo). The H3r title screen, Bloodbook and REDROOM. Bloodbook
+    /// stays in the tree so switching keeps its state; REDROOM is drawn only when picked. A world switch from the
+    /// hold picker plays the 1.00 s splash over this page (under the nav bar).
     @ViewBuilder
     private var herPage: some View {
         if workFocus.isActive {
@@ -438,6 +439,14 @@ struct HubRootView: View {
             .allowsHitTesting(model.herSplit == .bb)
             .accessibilityHidden(model.herSplit != .bb)
 
+            #if !INLY_ADMIN
+            if model.herSplit == nil {
+                // The H3r world: one title at a time, or its calm empty state (H3rTitleView.swift).
+                H3rWorldPage()
+                    .transition(.opacity)
+            }
+            #endif
+
             if model.herSplit == .rr {
                 ScrollView {
                     SplitView(pick: .rr)
@@ -454,6 +463,11 @@ struct HubRootView: View {
             }
 
             // nav-hold-menus: the BB / RR switch that sat here moved into holding H3r (TabHoldMenu.swift).
+
+            #if !INLY_ADMIN
+            WorldSplashOverlay(model: model)
+                .zIndex(10)
+            #endif
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // nav-bugs (Ry's tab-switch video): Bloodbook's Metal sky needs a frame or two to draw, so switching to H3r
@@ -487,8 +501,8 @@ struct HubRootView: View {
                 LuvView()
             }
         case .her:
-            // H3r content is drawn in herPage (Bloodbook, RR, and the top BB/RR switch).
-            HerView()
+            // H3r content is drawn in herPage (the H3r title screen, Bloodbook and REDROOM).
+            EmptyView()
         }
     }
 

@@ -21,6 +21,12 @@ final class HubModel {
     /// Current H3r wing (Bloodbook or RR), or nil for the blank H3r root. pub-h3r-blank (Ry t925u, 20 Nov 2026): H3r
     /// opens blank like LUV and only goes into Bloodbook or RR when the user picks one (hold H3r, or a Bloodbook link).
     var herSplit: HerPick? = nil
+    #if !INLY_ADMIN
+    /// h3r-tab-redo: the world whose 1.00 s splash is playing (H3rWorlds.swift), and a token so a newer switch
+    /// replaces an older splash instead of being cut short by it.
+    var worldSplash: HubWorld? = nil
+    var worldSplashID = 0
+    #endif
     var luvSplit: LuvPick?
     var menu = false
     /// pub-profile-popover: the floating profile card above the tab bar.
@@ -93,9 +99,8 @@ final class HubModel {
         apply(.none)
         barMini = false
         logoHidden = false
-        // pub-h3r-blank: choosing H3r from the bar always lands on the blank H3r root. Bloodbook and RR keep their
-        // state in the tree (HubRootView.herPage) and come back when picked.
-        if next == .her { herSplit = nil }
+        // h3r-tab-redo: the H3r slot shows the current world's mark, so choosing it lands in that world (H3r,
+        // Bloodbook or REDROOM). Worlds change only from the hold picker, with the splash.
         #if !INLY_ADMIN
         selectedAt = Date()
         #endif
@@ -133,6 +138,24 @@ final class HubModel {
         apply(.her(pick))
     }
 
+    #if !INLY_ADMIN
+    /// h3r-tab-redo: a pick from the H3r hold picker. The slot's icon and the world change at once (t = 0); the
+    /// splash covers the load. Picking the world you're already in does nothing (the picker never offers it).
+    func switchWorld(_ next: HubWorld) {
+        if tab != .her { select(.her) }
+        guard next != world else { return }
+        // The hold menu clears itself after its own 0.15 s dismiss, which runs alongside the splash.
+        herSplit = next.herPick
+        worldSplashID &+= 1
+        worldSplash = next
+    }
+
+    /// The splash for switch `id` finished. A newer switch keeps its own splash.
+    func endWorldSplash(_ id: Int) {
+        if id == worldSplashID { worldSplash = nil }
+    }
+    #endif
+
     func pickLuv(_ pick: LuvPick) {
         apply(.luv(pick))
     }
@@ -141,20 +164,20 @@ final class HubModel {
         tab = .home
         apply(.menu)
         badge = false
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        HubHaptics.open()
     }
 
     func holdLuv() {
         tab = .luv
         apply(.luv(.a))
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        HubHaptics.open()
     }
 
     func holdHer() {
         tab = .her
         apply(.her(.bb))
         logoHidden = true
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        HubHaptics.open()
     }
 
     /// Navigate to Bloodbook only. Does not change Bloodbook itself.

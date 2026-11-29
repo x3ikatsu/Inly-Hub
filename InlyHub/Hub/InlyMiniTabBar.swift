@@ -42,9 +42,8 @@ struct InlyMiniTabBar: View {
     @State private var moved = false
     /// pub-nav-glass (Ry t923u/t927u/t928u): the tab under the finger right now, for immediate press feedback.
     @State private var pressed: HubTab?
-    /// Haptic triggers (SwiftUI .sensoryFeedback; they follow the iPhone's own haptics setting).
-    @State private var tapTick = 0
-    @State private var holdTick = 0
+    // Haptics go through HubHaptics (HubHaptics.swift): .select on a tab change, .holdRecognized the moment a hold is
+    // recognised. UIKit generators follow the iPhone's own haptics setting.
     @Namespace private var glassSpace
     /// System-like hold: ~0.3 s (UIKit's long-press default is 0.5 s; a context menu commits at ~0.3-0.35 s).
     static let holdDelay: Double = 0.3
@@ -69,12 +68,12 @@ struct InlyMiniTabBar: View {
                     .animation(.spring(response: 0.22, dampingFraction: 0.7), value: pressed)
                     .frame(width: 64, height: 64)
                     .contentShape(Rectangle())
-                    .onTapGesture { tapTick += 1; onExpand() }
+                    .onTapGesture { HubHaptics.select(); onExpand() }
                     .onLongPressGesture(minimumDuration: Self.holdDelay, pressing: { down in
                         pressed = down ? model.tab : nil
                     }) {
                         pressed = nil
-                        holdTick += 1
+                        HubHaptics.play(.holdRecognized)
                         openHold(model.tab)
                     }
                     .accessibilityElement(children: .ignore)
@@ -82,7 +81,7 @@ struct InlyMiniTabBar: View {
                     .accessibilityLabel(Self.name(model.tab))
                     .accessibilityHint("Shows all tabs")
                     .accessibilityIdentifier("tab-mini")
-                    .accessibilityAction(named: Self.holdActionName(model.tab)) { openHold(model.tab) }
+                    .accessibilityAction(named: holdActionName(model.tab)) { openHold(model.tab) }
                 .transition(.scale.combined(with: .opacity))
             } else {
                 bar.transition(.scale.combined(with: .opacity))
@@ -90,9 +89,8 @@ struct InlyMiniTabBar: View {
         }
         .animation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.86), value: minimized)
         // pub-nav-glass haptics (Ry t927u/t928u): light selection on a tab change, a clearly heavier tap the moment a
-        // hold is recognised (the menu opens on the same frame). Menu picks are light (TabHoldMenu.swift).
-        .sensoryFeedback(.selection, trigger: tapTick)
-        .sensoryFeedback(.impact(weight: .heavy, intensity: 1.0), trigger: holdTick)
+        // hold is recognised (the menu opens on the same frame). Menu picks are light (TabHoldMenu.swift). All of them
+        // play through HubHaptics at the moment itself.
     }
 
     #if !INLY_ADMIN
@@ -144,10 +142,12 @@ struct InlyMiniTabBar: View {
                         .contentShape(Rectangle())
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel(Self.name(t))
+                        // VoiceOver hears which world the H3r slot is in (the mark carries no visible name).
+                        .accessibilityValue(t == .her && model.world != .h3r ? model.world.spokenName : "")
                         .accessibilityAddTraits(model.tab == t ? [.isButton, .isSelected] : .isButton)
                         .accessibilityIdentifier("tab-\(Self.name(t))")
                         .accessibilityAction { choose(t) }
-                        .accessibilityAction(named: Self.holdActionName(t)) { holdTick += 1; openHold(t) }
+                        .accessibilityAction(named: holdActionName(t)) { HubHaptics.play(.holdRecognized); openHold(t) }
                 }
             }
             .padding(.horizontal, Self.sidePad)
@@ -171,7 +171,8 @@ struct InlyMiniTabBar: View {
                 switch t {
                 case .home: Image(systemName: "house.fill").font(.system(size: NavGlass.symbolSize, weight: .medium))
                 case .luv: Image("LuvTab").renderingMode(.template).resizable().scaledToFit()
-                case .her: Image("HerTab").renderingMode(.template).resizable().scaledToFit()
+                // h3r-tab-redo: the slot shows the current world's mark (H3r is the shipping HerTab, unchanged).
+                case .her: WorldMark(world: model.world)
                 }
             }
             .frame(width: NavGlass.iconHeight, height: NavGlass.iconHeight)
@@ -230,7 +231,7 @@ struct InlyMiniTabBar: View {
                             .accessibilityAddTraits(model.tab == t ? [.isButton, .isSelected] : .isButton)
                             .accessibilityIdentifier("tab-\(Self.name(t))")
                             .accessibilityAction { choose(t) }
-                            .accessibilityAction(named: Self.holdActionName(t)) { holdTick += 1; openHold(t) }
+                            .accessibilityAction(named: holdActionName(t)) { HubHaptics.play(.holdRecognized); openHold(t) }
                     }
                 }
                 .frame(width: w, height: h)
@@ -277,7 +278,12 @@ struct InlyMiniTabBar: View {
             switch t {
             case .home: Image(systemName: "house.fill").font(.system(size: 21, weight: .semibold))
             case .luv: Image("LuvTab").renderingMode(.template).resizable().scaledToFit()
+            #if INLY_ADMIN
             case .her: Image("HerTab").renderingMode(.template).resizable().scaledToFit()
+            #else
+            // The minimized circle shows the current world's mark too.
+            case .her: WorldMark(world: model.world)
+            #endif
             }
         }
         .frame(width: 24, height: 24)
@@ -310,7 +316,7 @@ struct InlyMiniTabBar: View {
                         Self.navLog("hold fired \(start)")
                         holdFired = true
                         pressed = nil
-                        holdTick += 1
+                        HubHaptics.play(.holdRecognized)
                         openHold(start)
                     }
                 }
@@ -328,7 +334,7 @@ struct InlyMiniTabBar: View {
                 if !moved, let t0 = pressStart, v.time.timeIntervalSince(t0) >= Self.holdDelay {
                     let start = Self.tab(at: v.startLocation.x)
                     Self.navLog("hold (late) \(start) dur=\(v.time.timeIntervalSince(t0))")
-                    holdTick += 1
+                    HubHaptics.play(.holdRecognized)
                     openHold(start)
                     return
                 }
@@ -340,18 +346,11 @@ struct InlyMiniTabBar: View {
     /// Same guard and haptic as the system bar's selection binding.
     private func choose(_ next: HubTab) {
         Self.navLog("choose \(next) model=\(model.tab) luvSplit=\(String(describing: model.luvSplit)) sheet=\(String(describing: model.sheet))")
-        // pub-h3r-blank (Ry t925u): tapping H3r while Bloodbook or RR is open goes back to the blank H3r root.
-        guard next != model.tab || model.luvSplit != nil || model.sheet != nil || (next == .her && model.herSplit != nil) else { return }
-        tapTick += 1
-        #if DEBUG
-        // Keeps the nav-photos behaviour check's haptic log (`-inlyHapticLog YES`, tmp/haptics.log) now that the haptic
-        // itself is SwiftUI's .sensoryFeedback(.selection).
-        if UserDefaults.standard.bool(forKey: InlySettingsKey.hapticLog.rawValue) {
-            let u = FileManager.default.temporaryDirectory.appendingPathComponent("haptics.log")
-            let line = Data("select \(Date().timeIntervalSince1970)\n".utf8)
-            if let h = try? FileHandle(forWritingTo: u) { h.seekToEndOfFile(); h.write(line); try? h.close() } else { try? line.write(to: u) }
-        }
-        #endif
+        // h3r-tab-redo: the H3r slot shows the current world's mark, so tapping it while you're in that world does
+        // nothing (worlds change only from the hold picker). This replaces pub-h3r-blank's tap-back-to-blank-root.
+        guard next != model.tab || model.luvSplit != nil || model.sheet != nil else { return }
+        // The haptic log (`-inlyHapticLog YES`, tmp/haptics.log, "select <time>") is written by HubHaptics.
+        HubHaptics.select()
         model.select(next)
     }
 
@@ -365,8 +364,17 @@ struct InlyMiniTabBar: View {
         #endif
     }
 
-    static func holdActionName(_ t: HubTab) -> String {
-        switch t { case .home: "Profile menu"; case .luv: "LUV slots"; case .her: "Bloodbook or RR" }
+    /// VoiceOver's name for a tab's hold. H3r names the two worlds the picker will offer.
+    private func holdActionName(_ t: HubTab) -> String {
+        switch t {
+        case .home: "Profile menu"
+        case .luv: "LUV slots"
+        #if INLY_ADMIN
+        case .her: "Bloodbook or RR"
+        #else
+        case .her: model.otherWorlds.map(\.spokenName).joined(separator: " or ")
+        #endif
+        }
     }
 
     private func openHold(_ t: HubTab) {

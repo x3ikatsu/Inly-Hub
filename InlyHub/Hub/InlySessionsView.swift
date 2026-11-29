@@ -347,10 +347,19 @@ struct InlySessionsView: View {
                 HStack(spacing: 6) {
                     Circle().fill(h.color).frame(width: 9, height: 9)
                         .overlay(Circle().stroke(Color.black.opacity(0.7), lineWidth: 1))
-                    Text("\(h.title) \(swarm.legend[h] ?? 0)")
-                        .font(.inly(12, weight: .medium))
-                        .foregroundStyle(Color.white.opacity(0.7))
-                        .lineLimit(1)
+                    // Logos only (Ry, Nov 29): Bloodbook shows its mark, never its name; VoiceOver keeps the name.
+                    HStack(spacing: 4) {
+                        if h == .bloodbook {
+                            Image("BloodbookMark").renderingMode(.template).resizable().scaledToFit()
+                                .frame(width: 13, height: 13)
+                                .accessibilityLabel(h.title)
+                        }
+                        Text(h == .bloodbook ? "\(swarm.legend[h] ?? 0)" : "\(h.title) \(swarm.legend[h] ?? 0)")
+                            .font(.inly(12, weight: .medium))
+                            .lineLimit(1)
+                    }
+                    .foregroundStyle(Color.white.opacity(0.7))
+                    .accessibilityElement(children: .combine)
                 }
             }
         }
@@ -573,7 +582,14 @@ struct InlySessionsView: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     Circle().fill(dot.house.color).frame(width: 10, height: 10)
-                    Text(dot.house.title).font(.inly(15, weight: .semibold)).foregroundStyle(.white)
+                    if dot.house == .bloodbook {
+                        // Logos only (Ry, Nov 29): the mark, with the name for VoiceOver.
+                        Image("BloodbookMark").renderingMode(.template).resizable().scaledToFit()
+                            .frame(width: 18, height: 18).foregroundStyle(.white)
+                            .accessibilityLabel(dot.house.title)
+                    } else {
+                        Text(dot.house.title).font(.inly(15, weight: .semibold)).foregroundStyle(.white)
+                    }
                     Spacer()
                     Button { selected = nil } label: {
                         Image(systemName: "xmark").font(.system(size: 13, weight: .semibold)).foregroundStyle(HubTheme.muted)
