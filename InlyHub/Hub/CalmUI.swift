@@ -480,55 +480,6 @@ struct CalmDayArc: View {
     }
 }
 
-// MARK: - Onboarding stages (screen 06)
-
-/// Inly SI coach card: the logo, and a dot that drifts left leaving a soft trail. Reduce Motion: still dots.
-struct CalmSwipeStage: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        VStack(spacing: 34) {
-            CalmBreathingHalo(size: 72)
-            TimelineView(.animation(minimumInterval: 1 / 30, paused: reduceMotion)) { t in
-                let p = reduceMotion ? 0.5 : (t.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 2.4)) / 2.4
-                ZStack {
-                    ForEach(0..<5, id: \.self) { i in
-                        Circle()
-                            .fill(HubTheme.fg.opacity(0.85 - Double(i) * 0.16))
-                            .frame(width: 10 - CGFloat(i), height: 10 - CGFloat(i))
-                            .offset(x: 60 - CGFloat(p) * 120 + CGFloat(i) * 14)
-                    }
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(InlyCrimson.brand)
-                        .offset(x: -84)
-                }
-                .frame(width: 200, height: 20)
-                .opacity(reduceMotion ? 1 : (p < 0.85 ? 1 : 1 - (p - 0.85) / 0.15))
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityHidden(true)
-    }
-}
-
-/// "On this iPhone" coach card: the logo and three glyphs (notes, sunrise, lock).
-struct CalmOnPhoneStage: View {
-    var body: some View {
-        VStack(spacing: 36) {
-            CalmBreathingHalo(size: 72)
-            HStack(spacing: 34) {
-                CalmHaloIcon(symbol: "note.text", size: 46)
-                CalmHaloIcon(symbol: "sunrise", size: 46)
-                CalmHaloIcon(symbol: "lock", size: 46)
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Memory, Future Self and Calm")
-    }
-}
-
 // MARK: - Calm breathing screen (Ry, 3:20 AM steer)
 
 /// Black, the official logo in the centre breathing 4 s in, 4 s hold, 4 s out (scale ~0.96–1.05 and glow), a soft

@@ -25,6 +25,11 @@ struct InlyIntroScreen: View {
     var body: some View {
         ZStack {
             Color.black
+            #if !INLY_ADMIN
+            InlyIntroOrbs()
+                .frame(width: 168, height: 168)
+                .accessibilityHidden(true)
+            #endif
             InlyIntroMark()
                 .frame(width: 56, height: 56)
             Text(InlyMotto.text)

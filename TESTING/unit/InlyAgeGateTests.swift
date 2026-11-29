@@ -1,0 +1,71 @@
+// Age tap: under 18 stops, 18 or older passes, and no birthdate is stored.
+// Run: TESTING/unit/run-age-gate-tests.sh
+import Foundation
+
+@main
+struct InlyAgeGateTests {
+    static func main() {
+        var failed = 0
+        func check(_ name: String, _ ok: Bool) {
+            if ok { print("PASS \(name)") } else { failed += 1; print("FAIL \(name)") }
+        }
+
+        let under = UserDefaults(suiteName: "inly.agegate.under")!
+        under.removePersistentDomain(forName: "inly.agegate.under")
+        let before = Set(under.dictionaryRepresentation().keys)
+        check("under 18 is blocked", InlyAgeGate.decide(says18OrOlder: false) == .stop)
+        check("deciding does not store anything", Set(under.dictionaryRepresentation().keys) == before)
+        check("under 18 does not pass", !InlyAgeGate.hasPassed(under))
+
+        let older = UserDefaults(suiteName: "inly.agegate.older")!
+        older.removePersistentDomain(forName: "inly.agegate.older")
+        let olderBefore = Set(older.dictionaryRepresentation().keys)
+        check("18 or older passes", InlyAgeGate.decide(says18OrOlder: true) == .pass)
+        InlyAgeGate.recordPass(older)
+        check("pass flag is set", InlyAgeGate.hasPassed(older))
+        let added = Set(older.dictionaryRepresentation().keys).subtracting(olderBefore)
+        check("only the pass flag is added", added == [InlyAgeGate.passKey])
+        check("no birthdate is stored", !storesBirthdate(older))
+
+        let legacy = UserDefaults(suiteName: "inly.agegate.legacy")!
+        legacy.removePersistentDomain(forName: "inly.agegate.legacy")
+        legacy.set(true, forKey: InlyTutorialMemory.seenKey)
+        InlyAgeGate.migrateLegacy(legacy)
+        check("someone who already finished is not asked", InlyAgeGate.hasPassed(legacy))
+
+        let named = UserDefaults(suiteName: "inly.agegate.named")!
+        named.removePersistentDomain(forName: "inly.agegate.named")
+        named.set("Ada", forKey: InlyTutorialMemory.legacyNameKey)
+        InlyAgeGate.migrateLegacy(named)
+        check("a saved name from the old flow is not asked", InlyAgeGate.hasPassed(named))
+
+        let armed = UserDefaults(suiteName: "inly.agegate.armed")!
+        armed.removePersistentDomain(forName: "inly.agegate.armed")
+        InlyAgeGate.arm(armed)
+        armed.set(true, forKey: InlyTutorialMemory.seenKey)
+        InlyAgeGate.migrateLegacy(armed)
+        check("a new install that has not passed stays blocked", !InlyAgeGate.hasPassed(armed))
+        check("arming stores no birthdate", !storesBirthdate(armed))
+
+        check("backup off can say the chats stay", InlyOnboardingPrivacy.nameLine(backupEnabled: false, encryptedCopyExists: true) == InlyOnboardingCopy.stay)
+        check("no copy yet can say the chats stay", InlyOnboardingPrivacy.nameLine(backupEnabled: true, encryptedCopyExists: false) == InlyOnboardingCopy.stay)
+        check("backup on with a copy does not say the chats stay", InlyOnboardingPrivacy.nameLine(backupEnabled: true, encryptedCopyExists: true) == InlyOnboardingCopy.nameFallback)
+        let lines = [
+            InlyOnboardingCopy.houses, InlyOnboardingCopy.si, InlyOnboardingCopy.stay,
+            InlyOnboardingCopy.nameFallback, InlyOnboardingCopy.pass, InlyOnboardingCopy.under,
+            InlyOnboardingCopy.stop
+        ]
+        check("onboarding lines do not promise an encrypted copy", lines.allSatisfy { !$0.localizedCaseInsensitiveContains("icloud") && !$0.localizedCaseInsensitiveContains("encrypt") })
+        check("onboarding lines do not promise a model", lines.allSatisfy { !$0.localizedCaseInsensitiveContains("model") })
+
+        if failed == 0 { print("ALL PASS") } else { print("\(failed) FAILED") }
+        exit(failed == 0 ? 0 : 1)
+    }
+
+    static func storesBirthdate(_ defaults: UserDefaults) -> Bool {
+        defaults.dictionaryRepresentation().keys.contains { key in
+            let lower = key.lowercased()
+            return lower.contains("birth") || lower.contains("dob") || lower.contains("dateofbirth")
+        }
+    }
+}

@@ -33,9 +33,6 @@ nonisolated enum MetalWarmup {
         guard !already else { return }
         DispatchQueue.global(qos: .userInitiated).async {
             let t0 = CACurrentMediaTime()
-            #if !INLY_ADMIN
-            _ = fieldPipeline()   // intro field: the Inly Admin build has no intro field, so it skips this compile
-            #endif
             _ = bloodbookPipeline()
             let ms = (CACurrentMediaTime() - t0) * 1000
             LaunchClock.mark(String(format: "metal prewarm done %.0f", ms))

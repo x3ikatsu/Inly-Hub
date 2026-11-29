@@ -152,3 +152,82 @@ nonisolated enum InlySISuggestions {
         healthSummaryAvailable ? [slowDown, poem, day, journal] : [slowDown, poem, journal]
     }
 }
+
+/// One quiet 18+ tap. The only thing stored is the pass flag. Never a birthdate.
+nonisolated enum InlyAgeGate {
+    static let passKey = "inly.agePassed"
+
+    enum Decision: Equatable, Sendable {
+        case pass
+        case stop
+    }
+
+    static func decide(says18OrOlder: Bool) -> Decision {
+        says18OrOlder ? .pass : .stop
+    }
+
+    static func hasPassed(_ defaults: UserDefaults = .standard) -> Bool {
+        defaults.bool(forKey: passKey)
+    }
+
+    /// The pass flag and nothing else.
+    static func recordPass(_ defaults: UserDefaults = .standard) {
+        defaults.set(true, forKey: passKey)
+    }
+
+    /// This install has reached the age tap and has not passed. Writes false on the same key.
+    static func arm(_ defaults: UserDefaults = .standard) {
+        if defaults.object(forKey: passKey) == nil {
+            defaults.set(false, forKey: passKey)
+        }
+    }
+
+    /// People who already finished the one-time flow before the age tap existed are not asked.
+    /// Runs only while the pass key has never been written. A saved name counts, same as the old gate.
+    static func migrateLegacy(_ defaults: UserDefaults = .standard) {
+        guard defaults.object(forKey: passKey) == nil else { return }
+        let seen = defaults.bool(forKey: InlyTutorialMemory.seenKey)
+        let legacyName = (defaults.string(forKey: InlyTutorialMemory.legacyNameKey) ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if seen || !legacyName.isEmpty {
+            defaults.set(true, forKey: passKey)
+        }
+    }
+}
+
+/// Local facts the onboarding line is allowed to trust. Same keys the backup stores.
+nonisolated enum InlyOnboardingFacts {
+    static let backupEnabledKey = "inly.hub.backup.enabled"
+    static let backupHighWaterKey = "inly.hub.backup.highWater"
+
+    static func backupEnabled(_ defaults: UserDefaults = .standard) -> Bool {
+        defaults.bool(forKey: backupEnabledKey)
+    }
+
+    /// A saved revision means an encrypted copy has been written. High water stays after a failed delete.
+    static func encryptedCopyExists(_ defaults: UserDefaults = .standard) -> Bool {
+        defaults.integer(forKey: backupHighWaterKey) > 0
+    }
+}
+
+/// "Stays on this iPhone" only while backup is off, or no encrypted copy exists.
+nonisolated enum InlyOnboardingPrivacy {
+    static func nameLine(backupEnabled: Bool, encryptedCopyExists: Bool) -> String {
+        if backupEnabled && encryptedCopyExists {
+            return InlyOnboardingCopy.nameFallback
+        }
+        return InlyOnboardingCopy.stay
+    }
+}
+
+/// Exact public onboarding lines. One short line per screen.
+nonisolated enum InlyOnboardingCopy {
+    static let houses = "Home holds LUV and H3r."
+    static let si = "Swipe left for Inly SI\u{2019}s basic mode."
+    static let stay = "Your chats stay on this iPhone."
+    static let nameFallback = "A name, if you want one."
+    static let pass = "I\u{2019}m 18 or older"
+    static let under = "I\u{2019}m under 18"
+    static let stop = "Inly is for adults."
+    static let continueTitle = "Continue"
+}
