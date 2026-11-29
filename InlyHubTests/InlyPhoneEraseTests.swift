@@ -4,6 +4,7 @@
 
 import Foundation
 import Security
+import SwiftData
 import UserNotifications
 import XCTest
 #if targetEnvironment(simulator)
