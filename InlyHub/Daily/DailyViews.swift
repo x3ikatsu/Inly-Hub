@@ -502,6 +502,7 @@ struct DailyFeedCards: View {
                 DailyFeedCard(
                     kicker: "This week's check-in",
                     title: "Bloodbook",
+                    mark: "BloodbookMark",
                     detail: "A short check-in for this week. Take a minute when you're ready.",
                     serif: false,
                     action: { NotificationCenter.default.post(name: .inlyOpenWeeklyCheckIn, object: "open") }
@@ -518,6 +519,8 @@ struct DailyFeedCards: View {
 struct DailyFeedCard: View {
     var kicker: String
     var title: String
+    /// Logos only (Ry, Nov 29): a world card shows its mark in place of the title; the title stays for VoiceOver.
+    var mark: String? = nil
     var detail: String
     var serif: Bool
     var action: () -> Void
@@ -530,11 +533,20 @@ struct DailyFeedCard: View {
                     .tracking(1.6)
                     .textCase(.uppercase)
                     .foregroundStyle(DailyInk.accent)
-                Text(title)
-                    .font(serif ? .system(size: 26, weight: .regular, design: .serif) : .inly(22, weight: .medium))
-                    .foregroundStyle(HubTheme.fg)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
+                if let mark {
+                    Image(mark)
+                        .renderingMode(.template)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 28, height: 28)
+                        .foregroundStyle(HubTheme.fg)
+                } else {
+                    Text(title)
+                        .font(serif ? .system(size: 26, weight: .regular, design: .serif) : .inly(22, weight: .medium))
+                        .foregroundStyle(HubTheme.fg)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
+                }
                 Text(detail)
                     .font(.inly(15))
                     .foregroundStyle(HubTheme.muted)

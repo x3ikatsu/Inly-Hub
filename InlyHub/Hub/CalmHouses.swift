@@ -104,7 +104,8 @@ struct CalmLuvRoom: View {
     }
 }
 
-/// RR before there's content: the H3r mark, then the RR twin mark lit.
+/// REDROOM before there's content: the H3r mark, then REDROOM's own mark lit (Marketing's approved vector mark, at its
+/// splash size: 48 pt cap height in a 120 pt box, the height the old twin mark had). No words on screen.
 struct CalmRRPage: View {
     var body: some View {
         VStack(spacing: 70) {
@@ -114,17 +115,17 @@ struct CalmRRPage: View {
                 Circle()
                     .fill(RadialGradient(colors: [InlyCrimson.brand.opacity(0.45), .clear], center: .center, startRadius: 0, endRadius: 110))
                     .frame(width: 240, height: 240)
-                TwinMark(letter: "R", heavy: true)
+                WorldMark(world: .redroom, splash: true)
                     .foregroundStyle(InlyCrimson.brand)
-                    .scaleEffect(2.2)
+                    .frame(width: 120, height: 120)
                     .shadow(color: InlyCrimson.brand, radius: 10)
             }
             .frame(height: 80)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("RR is the other wing.")
-        .onAppear { CalmHaptics.orb(0) }
+        .accessibilityLabel("REDROOM is the other wing.")
+        // No orb tap on appear: REDROOM now opens from the H3r picker, whose light tap is the only haptic (look-spec §8).
     }
 }
 
