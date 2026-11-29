@@ -237,7 +237,6 @@ enum InlyProtectedPrefs {
         return nameGone && bioGone && !nameLeft && !bioLeft && empty
     }
 
-    /// Poems and Bloodbook state only. Never drops the saved name or bio.
     static func clearSessionPreferences() {
         migrateOnce()
         beginWrite(); defer { endWrite() }

@@ -23,19 +23,22 @@ nonisolated enum InlyOutboundLog {
         var id: String { capability }
         var capability: String
         var sentence: String
+        var purpose: String
+        var host: String
         var allowed: Bool
         var at: Date
     }
 
     private static let lock = NSLock()
-    private static let cap = 80
+    /// Extra events past the latest one for each feature. The latest of every feature is always kept.
+    static let historyCap = 80
 
     static func record(capability: String, purpose: String, host: String, allowed: Bool, at: Date = .now, defaults: UserDefaults = .standard) {
         let use = Use(capability: capability, purpose: purpose, host: hostOnly(host), allowed: allowed, at: at)
         lock.lock()
         var all = load(defaults)
         all.append(use)
-        if all.count > cap { all.removeFirst(all.count - cap) }
+        all = retained(all, historyCap: historyCap)
         save(all, defaults)
         lock.unlock()
         DispatchQueue.main.async {
@@ -56,16 +59,42 @@ nonisolated enum InlyOutboundLog {
         lock.unlock()
     }
 
+    /// Keeps the latest event for every feature, then as much newer history as `historyCap` allows.
+    static func retained(_ uses: [Use], historyCap: Int) -> [Use] {
+        var newest: [String: Int] = [:]
+        for (index, use) in uses.enumerated() {
+            if let prior = newest[use.capability] {
+                if uses[prior].at <= use.at { newest[use.capability] = index }
+            } else {
+                newest[use.capability] = index
+            }
+        }
+        let pinned = Set(newest.values)
+        let spare = uses.indices.filter { !pinned.contains($0) }
+        let dropCount = max(0, spare.count - historyCap)
+        let drop = Set(spare.prefix(dropCount))
+        return uses.enumerated().compactMap { index, use in drop.contains(index) ? nil : use }
+    }
+
     static func features(from uses: [Use]) -> [Feature] {
         var out: [Feature] = []
         for use in uses {
+            let row = Feature(
+                capability: use.capability, sentence: sentence(for: use), purpose: use.purpose,
+                host: use.host, allowed: use.allowed, at: use.at)
             if let index = out.firstIndex(where: { $0.capability == use.capability }) {
-                if use.allowed { out[index].allowed = true }
-                continue
+                if use.at >= out[index].at { out[index] = row }
+            } else {
+                out.append(row)
             }
-            out.append(Feature(capability: use.capability, sentence: sentence(for: use), allowed: use.allowed, at: use.at))
         }
         return out
+    }
+
+    /// Date is formatted by the screen. These are the where, why, and whether.
+    static func facts(for feature: Feature) -> (where: String, why: String, whether: String) {
+        let whether = feature.allowed ? "You turned this on." : "Sent to Apple."
+        return (feature.host, feature.purpose, whether)
     }
 
     static func sentence(for use: Use) -> String {

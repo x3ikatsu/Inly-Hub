@@ -16,6 +16,7 @@ nonisolated enum InlyDataErase {
         case importedFiles = "imported files"
         case keychain = "Keychain"
         case flags = "leftover flags"
+        case notifications = "notifications"
         case chats = "chats"
         case history = "History"
         case journal = "journal"
@@ -58,6 +59,7 @@ nonisolated enum InlyDataErase {
         var importedCache: [String] = []
         var keychain: [String: Data] = [:]
         var flags: [String: String] = [:]
+        var notifications: [String] = []
         var chats: [String] = []
         var history: [String] = []
         var journal: [String] = []
@@ -148,7 +150,14 @@ nonisolated enum InlyDataErase {
         "inly.workFocus.source",
         "inly.workFocus.heldWeeklyMonday",
         "inly.outboundUses",
+        "inlyChatReaction",
+        "bbsi.reduceFlashing",
+        "inly.bloodbook.legacySky",
+        "inly.comsec.syncPausedRevoked",
     ]
+
+    /// Shown beside a single-note Delete. Clear learning notes does not use this.
+    static let forgetHint = "Kept for 30 days."
 
     static func seeded() -> Phone {
         Phone(
@@ -171,7 +180,12 @@ nonisolated enum InlyDataErase {
                 "inly.seenOpen": "1",
                 "inly.seenInlySI": "1",
                 "inlyOpen": "storage",
+                "inlyChatReaction": "heart",
+                "bbsi.reduceFlashing": "1",
+                "inly.bloodbook.legacySky": "1",
+                "inly.comsec.syncPausedRevoked": "1",
             ],
+            notifications: ["com.inly.hub.winddown"],
             chats: ["Couldn't sleep again."],
             history: ["Morning. I want to start slower."],
             journal: ["Notes on the parent house."],
@@ -215,6 +229,7 @@ nonisolated enum InlyDataErase {
         step(.memoryNotes, eraseMemoryNotes)
         step(.futureSelf, eraseFutureSelf)
         step(.preferences, erasePreferences)
+        step(.notifications, eraseNotifications)
         step(.iCloud, eraseICloud)
         return failures
     }
@@ -257,6 +272,10 @@ nonisolated enum InlyDataErase {
         for key in flagKeys {
             phone.flags.removeValue(forKey: key)
         }
+    }
+
+    static func eraseNotifications(_ phone: inout Phone) {
+        phone.notifications.removeAll()
     }
 
     static func eraseChats(_ phone: inout Phone) {
@@ -313,6 +332,7 @@ nonisolated enum InlyDataErase {
         case .importedFiles: return phone.importedFiles.isEmpty && phone.importedCache.isEmpty
         case .keychain: return phone.keychain.isEmpty
         case .flags: return flagKeys.allSatisfy { phone.flags[$0] == nil }
+        case .notifications: return phone.notifications.isEmpty
         case .chats: return phone.chats.isEmpty
         case .history: return phone.history.isEmpty
         case .journal: return phone.journal.isEmpty
