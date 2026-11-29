@@ -3,27 +3,30 @@
 // Admin does not link this package. The gate stays out of that target.
 #if !INLY_ADMIN
 import Foundation
+import os
 import InlySIRuntime
 
-enum InlySIModelPin {
+nonisolated enum InlySIModelPin {
     static let bundleSHA256 = ""
+}
+
+private struct InlySIModelGateState: Sendable {
+    var started = false
+    var model: InlyModel?
+    var tokenizer: InlyTokenizer?
 }
 
 /// One check per launch, off the main thread. The caller does not wait, and nothing is shown.
 nonisolated enum InlySIModelGate {
-    private static let lock = NSLock()
-    private static var started = false
-    private static var held: InlyModel?
-    private static var words: InlyTokenizer?
+    private static let state = OSAllocatedUnfairLock(initialState: InlySIModelGateState())
 
     static func startOnce() {
-        lock.lock()
-        if started {
-            lock.unlock()
-            return
+        let begin = state.withLock { value -> Bool in
+            if value.started { return false }
+            value.started = true
+            return true
         }
-        started = true
-        lock.unlock()
+        guard begin else { return }
         let pin = InlySIModelPin.bundleSHA256
         let bundle = Bundle.main.url(forResource: "InlySIModel", withExtension: "bundle")
         Task.detached(priority: .utility) {
@@ -36,20 +39,17 @@ nonisolated enum InlySIModelGate {
                 InlySIEngine.log.info("model=basic reason=load-failed")
                 return
             }
-            lock.lock()
-            held = model
-            words = tokenizer
-            lock.unlock()
+            state.withLock { value in
+                value.model = model
+                value.tokenizer = tokenizer
+            }
         }
     }
 
     @MainActor
     static func companion() -> (any CompanionModel)? {
-        lock.lock()
-        let model = held
-        let tokenizer = words
-        lock.unlock()
-        guard let model, let tokenizer else { return nil }
+        let pair = state.withLock { ($0.model, $0.tokenizer) }
+        guard let model = pair.0, let tokenizer = pair.1 else { return nil }
         return InlyRuntimeCompanion(model: model, tokenizer: tokenizer)
     }
 }
