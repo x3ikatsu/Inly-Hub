@@ -90,8 +90,9 @@ struct InlyWipeHarnessTests {
 
         let port = MemoryWipe()
         let journalText = "Can this stay between us?"
-        let failures = await InlyLocalWipe.erase(using: port)
-        check("real erase reports no failure", failures.isEmpty)
+        let outcome = await InlyLocalWipe.erase(using: port)
+        check("real erase reports no failure", outcome.failures.isEmpty)
+        check("full erase does not skip iCloud", outcome.skipped.isEmpty)
         check("real erase clears name and bio", port.phone.name.isEmpty && port.phone.bio.isEmpty)
         check("real erase clears the photo", port.phone.photo == nil)
         check("real erase clears the access log", port.phone.accessLog.isEmpty)
@@ -121,6 +122,13 @@ struct InlyWipeHarnessTests {
         for store in InlyDataErase.Store.allCases {
             check("real erase emptied \(store.rawValue)", InlyDataErase.isEmpty(port.phone, store))
         }
+
+        let held = MemoryWipe()
+        let cloudBefore = held.phone.iCloudCopy
+        let withoutCloud = await InlyLocalWipe.erase(using: held, options: InlyEraseOptions(includeICloud: false))
+        check("test erase skips only iCloud", withoutCloud.skipped == [.iCloud] && withoutCloud.failures.isEmpty)
+        check("skipped iCloud leaves the copy", held.phone.iCloudCopy == cloudBefore && cloudBefore)
+        check("skipped iCloud still clears the access log", held.phone.accessLog.isEmpty)
 
         if failed == 0 { print("ALL PASS") } else { print("FAILED \(failed)"); exit(1) }
     }

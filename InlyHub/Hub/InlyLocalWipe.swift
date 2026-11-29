@@ -10,6 +10,16 @@ import UserNotifications
 #endif
 import Foundation
 
+struct InlyEraseOptions: Equatable, Sendable {
+    /// Production delete-all removes the encrypted iCloud copy. Tests set this to false so they never call iCloud.
+    var includeICloud = true
+}
+
+struct InlyEraseOutcome: Equatable, Sendable {
+    var failures: [InlyDataErase.Failure]
+    var skipped: [InlyDataErase.Store]
+}
+
 protocol InlyWipePort {
     func eraseNameAndBio() -> Bool
     func erasePhoto() -> Bool
@@ -33,8 +43,10 @@ protocol InlyWipePort {
 
 enum InlyLocalWipe {
     /// The real erase. Every store is one call. Removing a call leaves that store full, and the harness fails.
-    static func erase(using port: some InlyWipePort) async -> [InlyDataErase.Failure] {
+    /// `includeICloud: false` records iCloud as skipped and does not call `eraseICloud`.
+    static func erase(using port: some InlyWipePort, options: InlyEraseOptions = .init()) async -> InlyEraseOutcome {
         var failed: [InlyDataErase.Store] = []
+        var skipped: [InlyDataErase.Store] = []
         func mark(_ store: InlyDataErase.Store, _ ok: Bool) {
             if ok || failed.contains(store) { return }
             failed.append(store)
@@ -57,26 +69,34 @@ enum InlyLocalWipe {
         mark(.flags, port.eraseFlags())
         mark(.keychain, port.eraseKeychain())
         mark(.notifications, await port.eraseNotifications())
-        mark(.iCloud, await port.eraseICloud())
-
-        return failed.map { store in
-            InlyDataErase.Failure(store: store.rawValue, note: store == .iCloud ? InlyDataErase.iCloudStill : InlyDataErase.calmLeftover)
+        if options.includeICloud {
+            mark(.iCloud, await port.eraseICloud())
+        } else {
+            skipped.append(.iCloud)
         }
+
+        return InlyEraseOutcome(
+            failures: failed.map { store in
+                InlyDataErase.Failure(store: store.rawValue, note: store == .iCloud ? InlyDataErase.iCloudStill : InlyDataErase.calmLeftover)
+            },
+            skipped: skipped
+        )
     }
 
     #if !INLY_WIPE_HARNESS
     /// Erases every store named by the privacy promise, then the encrypted iCloud copy.
     /// Does not upload an empty backup. Does not touch Apple Health.
-    static func erase(in context: ModelContext) async -> [InlyDataErase.Failure] {
+    static func erase(in context: ModelContext, options: InlyEraseOptions = .init()) async -> InlyEraseOutcome {
         #if INLY_ADMIN
         _ = context
-        return []
+        _ = options
+        return InlyEraseOutcome(failures: [], skipped: [])
         #else
         InlyMusic.shared.forget()
-        var failures = await erase(using: InlyDeviceWipe(context: context))
-        if InlySealedStore.stillHas(.prefs) { failures = noting(failures, .weekly) }
-        if InlySealedStore.stillHas(.lessons) { failures = noting(failures, .lessons) }
-        return failures
+        var outcome = await erase(using: InlyDeviceWipe(context: context), options: options)
+        if InlySealedStore.stillHas(.prefs) { outcome.failures = noting(outcome.failures, .weekly) }
+        if InlySealedStore.stillHas(.lessons) { outcome.failures = noting(outcome.failures, .lessons) }
+        return outcome
         #endif
     }
 

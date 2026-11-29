@@ -1,19 +1,34 @@
 // Inly, LUV, H3r, BLOODBOOK and this app were founded, created and are solely owned by Rylan O'Neal Smith (Ry).
-// Phone-level erase. Seeds the real stores and runs InlyLocalWipe.erase. A no-op step leaves its store full.
+// Phone-level erase. Simulator only. Seeds the real stores and runs InlyLocalWipe.erase without calling iCloud.
+// A no-op step leaves its store full.
 
 import Foundation
 import Security
 import UserNotifications
 import XCTest
+#if targetEnvironment(simulator)
+import UIKit
+#endif
 @testable import InlyHub
 
+#if targetEnvironment(simulator)
 nonisolated final class InlyPhoneEraseTests: XCTestCase {
-    func testRealEraseEmptiesPhoneStores() async {
-        await Self.seedAndErase()
+    override func setUp() async throws {
+        try XCTSkipUnless(Self.onSimulator, "Inly erase tests run only in the simulator.")
+    }
+
+    private static var onSimulator: Bool {
+        ProcessInfo.processInfo.environment["SIMULATOR_UDID"] != nil
+    }
+
+    func testRealEraseEmptiesPhoneStores() async throws {
+        try XCTSkipUnless(Self.onSimulator, "Inly erase tests run only in the simulator.")
+        try await Self.seedAndErase()
     }
 
     @MainActor
-    private static func seedAndErase() async {
+    private static func seedAndErase() async throws {
+        let context = InlyStore.container.mainContext
         let defaults = UserDefaults.standard
         let keys = ["inly.seenOpen", "inly.pendingStartCalm", "inlyChatReaction"]
         for key in keys { defaults.set("probe", forKey: key) }
@@ -34,9 +49,32 @@ nonisolated final class InlyPhoneEraseTests: XCTestCase {
 
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         let file = docs.appendingPathComponent("inly-erase-probe.txt")
-        try? FileManager.default.createDirectory(at: docs, withIntermediateDirectories: true)
-        XCTAssertNoThrow(try Data("a journal line that should leave".utf8).write(to: file))
+        try FileManager.default.createDirectory(at: docs, withIntermediateDirectories: true)
+        try Data("a journal line that should leave".utf8).write(to: file)
         XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
+
+        let importedDir = InlyHubFileTools.filesDirectory()
+        try FileManager.default.createDirectory(at: importedDir, withIntermediateDirectories: true)
+        let imported = importedDir.appendingPathComponent("inly-erase-import.txt")
+        try Data("imported page".utf8).write(to: imported)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: imported.path))
+
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 32, height: 32))
+        let image = renderer.image { ctx in
+            UIColor.black.setFill()
+            ctx.fill(CGRect(x: 0, y: 0, width: 32, height: 32))
+        }
+        XCTAssertNotNil(IntroMemory.savePhoto(image))
+        XCTAssertTrue(IntroMemory.hasPhoto)
+
+        let journalText = "Can this stay between us?"
+        AccessLog.record(.journal, detail: journalText, in: context)
+        let chat = ChatSession(title: "probe chat")
+        context.insert(chat)
+        context.insert(ChatMessage(role: .me, text: "hello from the probe", session: chat.id))
+        context.insert(JournalEntry(text: "a probe page", source: .manual))
+        try context.save()
+        XCTAssertFalse(AccessLog.all(in: context).filter { $0.detail.contains(journalText) }.isEmpty)
 
         InlyOutboundLog.record(capability: "shazam", purpose: "Identifying this song", host: "shazam.apple.com", allowed: true)
         XCTAssertFalse(InlyOutboundLog.features().isEmpty)
@@ -47,11 +85,17 @@ nonisolated final class InlyPhoneEraseTests: XCTestCase {
         content.body = "This notice should not stay."
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 3600, repeats: false)
         let request = UNNotificationRequest(identifier: "com.inly.hub.erase-probe", content: content, trigger: trigger)
-        do { try await center.add(request) } catch {
-            XCTFail("could not schedule the probe notice: \(error)")
+        var noticeScheduled = false
+        do {
+            try await center.add(request)
+            noticeScheduled = true
+        } catch {
+            // A fresh simulator can refuse the request. The rest of the erase is still checked.
         }
 
-        _ = await InlyLocalWipe.erase(in: InlyStore.container.mainContext)
+        let outcome = await InlyLocalWipe.erase(in: context, options: InlyEraseOptions(includeICloud: false))
+        XCTAssertTrue(outcome.failures.isEmpty, "local erase failed: \(outcome.failures.map(\.store))")
+        XCTAssertEqual(outcome.skipped, [.iCloud])
 
         for key in keys {
             XCTAssertNil(defaults.object(forKey: key), "\(key) is still stored")
@@ -60,10 +104,30 @@ nonisolated final class InlyPhoneEraseTests: XCTestCase {
         let status = SecItemCopyMatching(existing as CFDictionary, &out)
         XCTAssertEqual(status, errSecItemNotFound)
         XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: imported.path))
+        XCTAssertFalse(IntroMemory.hasPhoto)
         XCTAssertTrue(InlyOutboundLog.features().isEmpty)
-        let pending = await center.pendingNotificationRequests()
-        XCTAssertFalse(pending.contains { $0.identifier == "com.inly.hub.erase-probe" })
-        let delivered = await center.deliveredNotifications()
-        XCTAssertFalse(delivered.contains { $0.request.identifier == "com.inly.hub.erase-probe" })
+        XCTAssertTrue(AccessLog.all(in: context).filter { $0.detail.contains(journalText) }.isEmpty)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<AccessLogEntry>()), 0)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<ChatMessage>()), 0)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<ChatSession>()), 0)
+        XCTAssertEqual(try context.fetchCount(FetchDescriptor<JournalEntry>()), 0)
+        if noticeScheduled {
+            let pending = await center.pendingNotificationRequests()
+            XCTAssertFalse(pending.contains { $0.identifier == "com.inly.hub.erase-probe" })
+            let delivered = await center.deliveredNotifications()
+            XCTAssertFalse(delivered.contains { $0.request.identifier == "com.inly.hub.erase-probe" })
+        }
     }
 }
+#else
+nonisolated final class InlyPhoneEraseTests: XCTestCase {
+    override func setUp() async throws {
+        throw XCTSkip("Inly erase tests run only in the simulator.")
+    }
+
+    func testRealEraseEmptiesPhoneStores() throws {
+        throw XCTSkip("Inly erase tests run only in the simulator.")
+    }
+}
+#endif
