@@ -62,11 +62,13 @@ struct PrivacyPolicyView: View {
     /// The policy text, unchanged. (Admin's body is exactly this, as before.)
     private var fullPolicy: some View {
             VStack(alignment: .leading, spacing: 0) {
+                Group {
                 #if INLY_ADMIN
                 Text("Inly Hub")
                 #else
                 Text("Inly")
                 #endif
+                }
                     .font(.inly(22, weight: .medium))
                     .tracking(-0.4)
                     .foregroundStyle(HubTheme.fg)
