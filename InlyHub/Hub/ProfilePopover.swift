@@ -344,3 +344,29 @@ struct PublicProfileMenuHost: ViewModifier {
         #endif
     }
 }
+
+
+/// Public: the in-screen Home profile button. Admin: a no-op, so HubRootView needs no `#if` in the stack.
+struct HomeProfileButtonOverlay: ViewModifier {
+    @Bindable var model: HubModel
+    var chatProgress: CGFloat
+
+    func body(content: Content) -> some View {
+        #if INLY_ADMIN
+        content
+        #else
+        content
+            .overlay(alignment: .topTrailing) {
+                if model.tab == .home, model.sheet == nil, chatProgress < 0.02 {
+                    Button(action: { model.openProfileMenu() }) {
+                        PopoverAvatar(url: model.avatar, name: model.name, size: 32)
+                    }
+                    .accessibilityIdentifier("home.profile")
+                    .accessibilityLabel("Profile")
+                    .padding(.trailing, 16)
+                    .offset(y: 69.5 - 22)
+                }
+            }
+        #endif
+    }
+}
