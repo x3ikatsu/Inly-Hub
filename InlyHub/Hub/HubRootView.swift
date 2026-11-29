@@ -26,6 +26,10 @@ struct HubRootView: View {
     @Environment(\.horizontalSizeClass) private var hSize
 
     var body: some View {
+        withHubChrome(hubStack)
+    }
+
+    private var hubStack: some View {
         GeometryReader { geo in
             let size = geo.size
             let p = chat.progress
@@ -241,6 +245,12 @@ struct HubRootView: View {
             }
         }
         #endif
+    }
+
+    /// Split out of `body` so the type checker can finish (HubRootView.swift was timing out
+    /// after the public profile-menu and nav work landed).
+    private func withHubChrome<V: View>(_ content: V) -> some View {
+        content
         // Weekly Bloodbook check-in (pub-weekly-bloodbook-checkin). Monday only, Live Activity + short sheet.
         .modifier(WeeklyCheckInHost(model: model))
         // Work Focus (pub-work-focus). Holds the Monday Live Activity; After hours on H3r.
