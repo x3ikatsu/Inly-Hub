@@ -358,8 +358,10 @@ struct HomeProfileButtonOverlay: ViewModifier {
         content
             .overlay(alignment: .topTrailing) {
                 if model.tab == .home, model.sheet == nil, chatProgress < 0.02 {
-                    Button(action: { model.openProfileMenu() }) {
-                        PopoverAvatar(url: model.avatar, name: model.name, size: 32)
+                    Button {
+                        model.openProfileMenu()
+                    } label: {
+                        PopoverAvatar(initials: IntroMemory.initials(from: model.username), photo: model.profilePhoto, size: 32)
                     }
                     .accessibilityIdentifier("home.profile")
                     .accessibilityLabel("Profile")
