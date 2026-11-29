@@ -238,6 +238,11 @@ struct HubRootView: View {
             .onChange(of: model.scrollToTopToken) { _, _ in
                 proxy.scrollTo("hub-tab-top", anchor: .top)
             }
+            #if DEBUG && !INLY_ADMIN
+            .onChange(of: model.debugScrollMidToken) { _, _ in
+                proxy.scrollTo("hub-tab-top", anchor: .bottom)
+            }
+            #endif
         }
     }
 
@@ -565,7 +570,7 @@ struct HubRootView: View {
     }
 
     #if DEBUG
-    /// Simulator hooks: `-inlyOpen chat|settings|storage|about|bb|rr|menu|luv|her|home|memories|futureself|bbcheckin|weeklycheckin|workfocus`, `-inlySkipLaunch YES`, `-inlyWorkFocus YES`, `-inlyWeeklyCheckInNow YES`.
+    /// Simulator hooks: `-inlyOpen chat|settings|storage|about|bb|rr|menu|luv|her|home|hideBar|memories|futureself|bbcheckin|weeklycheckin|workfocus`, `-inlySkipLaunch YES`, `-inlyWorkFocus YES`, `-inlyWeeklyCheckInNow YES`.
     /// Card hooks: `-inlyShowCrisis YES`, `-inlyShowBBOffer YES`, `-inlyShowHealthWait YES`, `-inlyShowMindConfirm YES`.
     /// Feature hooks: `-inlyShowWalk YES`, `-inlyShowRemember YES`, `-inlyShowStaleMemory YES`, `-inlyMorningFollowUp YES`, `-inlyShowWindDown YES`.
     /// RuleCompanion demo: `-inlyDemoRule YES` seeds a short conversation for screenshots.
@@ -722,6 +727,15 @@ struct HubRootView: View {
             model.select(.her)
         case "home":
             model.select(.home)
+        #if !INLY_ADMIN
+        case "hideBar":
+            // Mid-scroll screenshot: scroll the Home feed, then hide the pill (Ry, 29 Nov 2026, 12:56 ET).
+            model.select(.home)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                model.debugScrollMidToken += 1
+                model.barHidden = true
+            }
+        #endif
         default:
             break
         }

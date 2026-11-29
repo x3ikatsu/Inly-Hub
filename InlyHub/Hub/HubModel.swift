@@ -38,6 +38,16 @@ final class HubModel {
     var holdMenuAnchor: CGRect = .zero
     /// Public: increment to scroll the current tab to the top and pop overlays (re-tap the selected tab).
     var scrollToTopToken = 0
+    /// Public: the X-like pill is slid off and faded after a downward scroll. Admin uses `barMini` instead.
+    var barHidden = false
+    #if DEBUG
+    /// Screenshot hook: scroll the Home/LUV feed so a mid-scroll, bar-hidden shot has real content underneath.
+    var debugScrollMidToken = 0
+    #endif
+
+    func revealBar() {
+        if barHidden { barHidden = false }
+    }
 
     /// Hold a tab. Admin: Home opens the profile card; LUV and H3r open their own menu, after switching to that tab.
     /// Public: only LUV has a hold menu (Collections / Lookbook / Drops). Home and H3r never open a hold menu.
@@ -57,6 +67,7 @@ final class HubModel {
         holdMenu = t
         #else
         guard t == .luv else { return }
+        revealBar()
         if tab != .luv { select(.luv) }
         apply(.none)
         holdMenuAnchor = anchor
@@ -74,6 +85,7 @@ final class HubModel {
     func retapCurrentTab() {
         apply(.none)
         scrollToTopToken += 1
+        revealBar()
     }
     var sheet: HubSheet?
     var badge = false
@@ -122,6 +134,9 @@ final class HubModel {
         apply(.none)
         barMini = false
         logoHidden = false
+        #if !INLY_ADMIN
+        revealBar()
+        #endif
         // h3r-tab-redo: the H3r slot shows the current world's mark, so choosing it lands in that world (H3r,
         // Bloodbook or REDROOM). Worlds change only from the hold picker, with the splash.
         #if !INLY_ADMIN
@@ -261,20 +276,34 @@ final class HubModel {
             #if INLY_ADMIN
             if barMini { barMini = false }
             #endif
+            #if !INLY_ADMIN
+            revealBar()
+            #endif
             return
         }
         #if !INLY_ADMIN
         if Date().timeIntervalSince(selectedAt) < 0.8 { return }   // the page swap, not the finger
+        // Don't hide during the LUV long-press menu. VoiceOver visibility is enforced in the bar view.
+        if holdMenu != nil {
+            revealBar()
+            return
+        }
         #endif
         if delta > 6 {
             if tab == .home && sheet == nil { setLogoHidden(true) }
             #if INLY_ADMIN
             if !barMini { barMini = true; InlyMiniTabBar.navLog("barMini on offset=\(Int(offset)) delta=\(Int(delta)) tab=\(tab)") }
             #endif
+            #if !INLY_ADMIN
+            if !barHidden { barHidden = true }
+            #endif
         } else if delta < -6 {
             if tab == .home && sheet == nil { setLogoHidden(false) }
             #if INLY_ADMIN
             if barMini { barMini = false }
+            #endif
+            #if !INLY_ADMIN
+            revealBar()
             #endif
         }
     }
