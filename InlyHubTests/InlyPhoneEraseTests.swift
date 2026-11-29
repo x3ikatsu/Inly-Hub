@@ -46,7 +46,13 @@ nonisolated final class InlyPhoneEraseTests: XCTestCase {
         var add = existing
         add[kSecValueData as String] = secret
         add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        XCTAssertEqual(SecItemAdd(add as CFDictionary, nil), errSecSuccess)
+        let added = SecItemAdd(add as CFDictionary, nil)
+        // An unsigned simulator build has no keychain entitlement, so the seed
+        // cannot land. The erase must report that instead of claiming success.
+        let keychainUsable = added == errSecSuccess
+        if !keychainUsable {
+            XCTAssertEqual(added, errSecMissingEntitlement)
+        }
 
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         let file = docs.appendingPathComponent("inly-erase-probe.txt")
@@ -95,15 +101,22 @@ nonisolated final class InlyPhoneEraseTests: XCTestCase {
         }
 
         let outcome = await InlyLocalWipe.erase(in: context, options: InlyEraseOptions(includeICloud: false))
-        XCTAssertTrue(outcome.failures.isEmpty, "local erase failed: \(outcome.failures.map(\.store))")
+        if keychainUsable {
+            XCTAssertTrue(outcome.failures.isEmpty, "local erase failed: \(outcome.failures.map(\.store))")
+        } else {
+            let reported = Set(outcome.failures.map(\.store))
+            XCTAssertEqual(reported, [InlyDataErase.Store.nameAndBio.rawValue, InlyDataErase.Store.keychain.rawValue])
+        }
         XCTAssertEqual(outcome.skipped, [.iCloud])
 
         for key in keys {
             XCTAssertNil(defaults.object(forKey: key), "\(key) is still stored")
         }
-        var out: CFTypeRef?
-        let status = SecItemCopyMatching(existing as CFDictionary, &out)
-        XCTAssertEqual(status, errSecItemNotFound)
+        if keychainUsable {
+            var out: CFTypeRef?
+            let status = SecItemCopyMatching(existing as CFDictionary, &out)
+            XCTAssertEqual(status, errSecItemNotFound)
+        }
         XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
         XCTAssertFalse(FileManager.default.fileExists(atPath: imported.path))
         XCTAssertFalse(IntroMemory.hasPhoto)
