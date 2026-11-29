@@ -162,12 +162,13 @@ enum ForYouEngine {
                 }
             }
         }
-        for place in ctx.places {
+        // hub-si-header-fix: leave and chat cards open the old Inly SI chat, so they are not built while it is hidden.
+        for place in ctx.places where ChatPresenter.publicChatEnabled {
             if let card = leaveCard(place, now: now, calendar: calendar, chats: ctx.chats) {
                 ranked.append((leaveUrgency(place, now: now, calendar: calendar), card))
             }
         }
-        for chat in ctx.chats {
+        for chat in ctx.chats where ChatPresenter.publicChatEnabled {
             if let card = chatCard(chat, now: now) {
                 let age = max(0, Int(now.timeIntervalSince(chat.lastAt) / 60))
                 ranked.append((800 + age, card))

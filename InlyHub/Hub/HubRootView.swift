@@ -16,7 +16,8 @@ struct HubRootView: View {
         #if INLY_ADMIN
         true
         #else
-        companionReady || chat.progress > 0.001 || chat.isShown
+        // hub-si-header-fix: never built in public Hub while the old Inly SI chat is hidden (INLY_ZOEY_CHAT off).
+        ChatPresenter.publicChatEnabled && (companionReady || chat.progress > 0.001 || chat.isShown)
         #endif
     }
     @State private var workFocus = WorkFocusStore.shared
@@ -79,7 +80,7 @@ struct HubRootView: View {
                             )
                             .gesture(
                                 InlyPan(
-                                    isEnabled: model.canSwipeToChat && companion.isReady,
+                                    isEnabled: ChatPresenter.publicChatEnabled && model.canSwipeToChat && companion.isReady,
                                     shouldBegin: { v, _ in v.x < 0 && abs(v.x) > abs(v.y) * 1.2 },
                                     onChange: { t in chat.dragOpen(t.x, width: size.width) },
                                     onEnd: { _, v in chat.endOpen(velocity: v.x, width: size.width) }
@@ -404,18 +405,18 @@ struct HubRootView: View {
 
     private func openForYou(_ card: ForYouCard) {
         switch card.action {
+        case .openChat, .openCompanion:
+            // hub-si-header-fix: chat cards are not built while the chat is hidden (InlyForYou); this is the backstop.
+            guard ChatPresenter.publicChatEnabled else { return }
+            if case .openChat(let id) = card.action, let session = InlyStore.session(id, in: context) {
+                companion.resume(session)
+            }
+            chat.open()
         case .calendar(_, let start):
             let url = URL(string: "calshow:\(Int(start.timeIntervalSinceReferenceDate))")
             if let url { UIApplication.shared.open(url) }
         case .reminder:
             if let url = URL(string: "x-apple-reminderkit://") { UIApplication.shared.open(url) }
-        case .openChat(let id):
-            if let session = InlyStore.session(id, in: context) {
-                companion.resume(session)
-            }
-            chat.open()
-        case .openCompanion:
-            chat.open()
         }
     }
 
@@ -425,6 +426,7 @@ struct HubRootView: View {
     @ViewBuilder
     private var herPage: some View {
         if workFocus.isActive {
+            // hub-si-header-fix: the After hours Talk pill only shows while the chat can open (CalmAfterHours).
             WorkFocusAfterHoursView(onTalk: { chat.open() })
         } else {
         ZStack(alignment: .top) {
@@ -792,7 +794,10 @@ private struct HomeLogoOverlay: View {
         if showMark {
             HomeMarkView(
                 flat: pull.flat,
-                lift: pull.lift,
+                // hub-si-header-fix (refresh logo, Ry 29 Nov): the header mark itself is the refresh indicator. It
+                // used to grow 1.9x and drop 30 pt into the pull gap with the finger, then spring back up over the
+                // header on release. It now morphs and breathes in place, so there is one logo that never travels.
+                lift: 0,
                 live: pull.live,
                 pulse: pull.pulse,
                 hidden: (((model.logoHidden && !logoEntering) || chat.progress > 0.02) && !pull.active),
