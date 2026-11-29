@@ -1,0 +1,488 @@
+// Inly, LUV, H3r, BLOODBOOK and this app were founded, created and are solely owned by Rylan O'Neal Smith (Ry).
+// h3r-tab-redo (Ry, 29 Nov 2026): the H3r world. Not a feed: one title at a time, no likes, no comments, and no
+// swiping to another video. Slide up and the preview sits at the top with its details below (Read more). Previews
+// run 5-15 min and play landscape full screen when the phone turns. They stream from Inly's own server later; no
+// outside host is ever used. Books, if a title has one, are read by swiping sideways.
+// Until a real title exists, H3r shows a calm empty state. Title, price and how long a title stays up are still
+// placeholders in Marketing's stills, so none of that is shipped as copy.
+// Public InlyHub only (Admin compiles this folder, so the whole file is behind !INLY_ADMIN).
+
+#if !INLY_ADMIN
+import AVKit
+import SwiftUI
+import UIKit
+
+// MARK: - Content
+
+/// One title on H3r. Every field is real data from Inly's own server, or nil. Nothing here is a placeholder.
+struct H3rTitle: Identifiable, Equatable, Sendable {
+    var id: String
+    /// The title as Ry names it.
+    var name: String
+    /// PostScript name of this title's own typeface (each title gets its own face, bundled with its licence).
+    /// nil draws the title in SF. The app's interface is always SF.
+    var titleFontName: String? = nil
+    var genre: String? = nil
+    /// The preview's real length. Previews run 5-15 min.
+    var previewSeconds: Int? = nil
+    /// A line from the preview, shown as the pull quote.
+    var quote: String? = nil
+    var synopsis: String? = nil
+    /// HLS (.m3u8) or a progressive file, on an Inly-owned host only (`H3rCatalog.ownHosts`).
+    var preview: URL? = nil
+    /// A still for before the preview has a frame.
+    var poster: URL? = nil
+    /// A book, read by swiping sideways. nil for most titles.
+    var book: H3rBook? = nil
+    /// Public link for Share (behind `H3rActions.share`).
+    var shareURL: URL? = nil
+}
+
+struct H3rBook: Equatable, Sendable {
+    var pages: [String]
+}
+
+enum H3rCatalog {
+    /// The one title on H3r now. None yet: the film hasn't been named and Inly's media server isn't live, so H3r
+    /// shows its empty state. When the server is live this reads the current title from it.
+    static var current: H3rTitle? { nil }
+
+    /// Hosts Inly owns and runs. Previews and posters load only from these (or from the app bundle). Empty until
+    /// Inly's own media server is live, so nothing can stream from an outside host in the meantime.
+    static let ownHosts: Set<String> = []
+
+    static func allowed(_ url: URL?) -> URL? {
+        guard let url else { return nil }
+        if url.isFileURL { return url }
+        guard url.scheme == "https", let host = url.host, ownHosts.contains(host) else { return nil }
+        return url
+    }
+}
+
+/// Share, Download, Notify and Buy (StoreKit in-app purchase) stay out of the shipped UI until each one actually
+/// works. Each is a compile-time flag, off everywhere. Turn one on (SWIFT_ACTIVE_COMPILATION_CONDITIONS) only in
+/// the same change that makes it work.
+enum H3rActions {
+    #if INLY_H3R_SHARE
+    static let share = true
+    #else
+    static let share = false
+    #endif
+    #if INLY_H3R_DOWNLOAD
+    static let download = true
+    #else
+    static let download = false
+    #endif
+    #if INLY_H3R_NOTIFY
+    static let notify = true
+    #else
+    static let notify = false
+    #endif
+    #if INLY_H3R_BUY
+    static let buy = true
+    #else
+    static let buy = false
+    #endif
+    static var any: Bool { share || download || notify || buy }
+}
+
+// MARK: - The H3r world page
+
+/// What the H3r world shows: the current title, or the calm empty state.
+struct H3rWorldPage: View {
+    var title: H3rTitle? = H3rCatalog.current
+
+    var body: some View {
+        if let title {
+            H3rTitleScreen(title: title)
+        } else {
+            H3rEmptyState()
+        }
+    }
+}
+
+/// No title yet: the H3r mark resting in #690008 on black, no words on screen. VoiceOver reads the sentence.
+/// No haptic on appear (it would land on top of the pick's tap after a world switch).
+struct H3rEmptyState: View {
+    var body: some View {
+        VStack(spacing: 0) {
+            Spacer(minLength: 0)
+            CalmHouseMark(kind: .her, size: 56, glow: 0.55)
+            Spacer(minLength: 0)
+            Color.clear.frame(height: HubTheme.dockClearance)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(HubTheme.bg)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(H3rCopy.emptyA11y)
+        .accessibilityIdentifier("h3r.empty")
+    }
+}
+
+/// Every user-visible H3r string (docs/STRING-CHANGES.md). None of these is a world name (logos only).
+enum H3rCopy {
+    static let emptyA11y = "Nothing on H3r yet."
+    static let kicker = "Preview"
+    static let adult = "18+"
+    static let readMore = "Read more"
+    static let readLess = "Show less"
+    static let read = "Read"
+    static let close = "Close"
+    static let share = "Share"
+    static let download = "Download"
+    static let notify = "Notify me"
+    static let buy = "Buy"
+    static let slideUpHint = "Slide up for details"
+}
+
+// MARK: - One title
+
+struct H3rTitleScreen: View {
+    let title: H3rTitle
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var detailsUp = false
+    @State private var readMore = false
+    @State private var landscape = false
+    @State private var reading = false
+    @State private var preview = H3rPreviewPlayer()
+
+    private var slide: Animation { reduceMotion ? .easeInOut(duration: 0.2) : HubTheme.spring }
+
+    var body: some View {
+        GeometryReader { geo in
+            let full = geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom
+            let top = geo.size.width * 9 / 16 + geo.safeAreaInsets.top
+            VStack(spacing: 0) {
+                H3rPreviewSurface(player: preview.player)
+                    .frame(width: geo.size.width, height: detailsUp ? top : full)
+                    .clipped()
+                    .overlay(alignment: .bottomLeading) {
+                        if !detailsUp {
+                            heading
+                                .padding(.horizontal, 24)
+                                .padding(.bottom, geo.safeAreaInsets.bottom + HubTheme.dockClearance + 44)
+                                .transition(.opacity)
+                        }
+                    }
+                    .contentShape(Rectangle())
+                    .onTapGesture { if detailsUp, preview.player != nil { landscape = true } }
+                    .accessibilityElement(children: .contain)
+                if detailsUp {
+                    details
+                        .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .frame(width: geo.size.width, alignment: .top)
+            .ignoresSafeArea()
+        }
+        .background(HubTheme.bg.ignoresSafeArea())
+        // Slide up for details, down for the preview. Vertical only: there is no next or previous video.
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 16)
+                .onEnded { v in
+                    guard abs(v.translation.height) > abs(v.translation.width) else { return }
+                    if v.translation.height < -40, !detailsUp { withAnimation(slide) { detailsUp = true } }
+                    if v.translation.height > 60, detailsUp { withAnimation(slide) { detailsUp = false } }
+                }
+        )
+        .accessibilityAction(named: H3rCopy.slideUpHint) { withAnimation(slide) { detailsUp.toggle() } }
+        .onAppear { preview.load(H3rCatalog.allowed(title.preview)); preview.playInline() }
+        .onDisappear { preview.pause() }
+        // Turning the phone plays the preview landscape, full screen.
+        .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
+            if UIDevice.current.orientation.isLandscape, preview.player != nil, !landscape { landscape = true }
+        }
+        .onAppear { UIDevice.current.beginGeneratingDeviceOrientationNotifications() }
+        .onDisappear { UIDevice.current.endGeneratingDeviceOrientationNotifications() }
+        .fullScreenCover(isPresented: $landscape) {
+            H3rLandscapePlayer(player: preview.player, onClose: { landscape = false })
+        }
+        .fullScreenCover(isPresented: $reading) {
+            if let book = title.book {
+                H3rBookReader(book: book, onClose: { reading = false })
+            }
+        }
+    }
+
+    // MARK: Heading (preview kicker, title in its own face, facts)
+
+    private var heading: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(H3rCopy.kicker)
+                .font(.inly(10.5, weight: .semibold))
+                .tracking(2.2)
+                .textCase(.uppercase)
+                .foregroundStyle(Color(white: 0.56))
+            titleText
+            if !facts.isEmpty {
+                Text(facts.joined(separator: " · "))
+                    .font(.inly(13))
+                    .foregroundStyle(HubTheme.fg.opacity(0.62))
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    /// Each title gets its own face; SF Semibold (-0.6 tracking) when the title has none.
+    @ViewBuilder
+    private var titleText: some View {
+        if let face = title.titleFontName {
+            Text(title.name)
+                .font(.custom(face, size: 34, relativeTo: .largeTitle))
+                .foregroundStyle(InlyCrimson.brand)
+        } else {
+            Text(title.name)
+                .font(.system(size: 34, weight: .semibold))
+                .tracking(-0.6)
+                .foregroundStyle(InlyCrimson.brand)
+        }
+    }
+
+    /// Only real facts. Hub is 18+.
+    private var facts: [String] {
+        var out: [String] = []
+        if let g = title.genre { out.append(g) }
+        out.append(H3rCopy.adult)
+        if let s = title.previewSeconds {
+            out.append(Duration.seconds(s).formatted(.time(pattern: s >= 3600 ? .hourMinuteSecond : .minuteSecond)))
+        }
+        return out
+    }
+
+    // MARK: Details (below the preview after sliding up)
+
+    private var details: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                Capsule()
+                    .fill(Color.white.opacity(0.25))
+                    .frame(width: 36, height: 4)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 10)
+                    .accessibilityHidden(true)
+                heading
+                if H3rActions.buy {
+                    // StoreKit in-app purchase. Off until Buy works end to end (price comes from the App Store).
+                    Button(H3rCopy.buy) {}
+                        .font(.inly(16, weight: .semibold))
+                        .foregroundStyle(HubTheme.fg)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .background(InlyCrimson.brand, in: Capsule())
+                        .buttonStyle(HubPressStyle())
+                }
+                if H3rActions.share || H3rActions.download || H3rActions.notify {
+                    actions
+                }
+                if let quote = title.quote {
+                    Text("\u{201C}\(quote)\u{201D}")
+                        .font(title.titleFontName.map { Font.custom($0, size: 19, relativeTo: .title3) } ?? .inly(19, weight: .medium))
+                        .italic(title.titleFontName != nil)
+                        .foregroundStyle(HubTheme.fg)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if let synopsis = title.synopsis {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(synopsis)
+                            .font(.inly(15))
+                            .foregroundStyle(HubTheme.fg.opacity(0.78))
+                            .lineLimit(readMore ? nil : 4)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button(readMore ? H3rCopy.readLess : H3rCopy.readMore) {
+                            withAnimation(slide) { readMore.toggle() }
+                        }
+                        .font(.inly(14, weight: .semibold))
+                        .foregroundStyle(HubTheme.fg)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .buttonStyle(HubPressStyle())
+                    }
+                }
+                if let book = title.book, !book.pages.isEmpty {
+                    Button { reading = true } label: {
+                        Label(H3rCopy.read, systemImage: "book.closed")
+                            .font(.inly(15, weight: .medium))
+                            .foregroundStyle(HubTheme.fg)
+                    }
+                    .buttonStyle(HubPressStyle())
+                }
+            }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 24)
+        }
+        .scrollIndicators(.hidden)
+        .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: HubTheme.dockClearance + 34) }
+    }
+
+    private var actions: some View {
+        HStack(spacing: 0) {
+            if H3rActions.share, let url = title.shareURL {
+                ShareLink(item: url) { actionLabel(H3rCopy.share, "square.and.arrow.up") }
+            }
+            if H3rActions.download {
+                Button {} label: { actionLabel(H3rCopy.download, "arrow.down.circle") }   // wire before the flag
+            }
+            if H3rActions.notify {
+                Button {} label: { actionLabel(H3rCopy.notify, "bell") }                   // wire before the flag
+            }
+        }
+        .buttonStyle(HubPressStyle())
+    }
+
+    private func actionLabel(_ text: String, _ symbol: String) -> some View {
+        VStack(spacing: 6) {
+            Image(systemName: symbol)
+                .font(.system(size: 17, weight: .regular))
+                .frame(width: 44, height: 44)
+                .glassEffect(.regular, in: Circle())
+            Text(text).font(.inly(11))
+        }
+        .foregroundStyle(HubTheme.fg)
+        .frame(maxWidth: .infinity)
+    }
+}
+
+// MARK: - Preview playback (AVKit, HLS-ready)
+
+/// Owns the one AVPlayer for the title on screen. Inline it plays muted; full screen it plays with sound.
+@Observable
+final class H3rPreviewPlayer {
+    private(set) var player: AVPlayer?
+
+    func load(_ url: URL?) {
+        guard player == nil, let url else { return }
+        let p = AVPlayer(playerItem: AVPlayerItem(url: url))   // .m3u8 (HLS) or a progressive file
+        p.isMuted = true
+        p.preventsDisplaySleepDuringVideoPlayback = true
+        player = p
+    }
+
+    func playInline() { player?.isMuted = true; player?.play() }
+    func pause() { player?.pause() }
+}
+
+/// The preview filling its frame (aspect fill), or black before a frame exists. No controls inline.
+struct H3rPreviewSurface: UIViewRepresentable {
+    var player: AVPlayer?
+
+    final class LayerView: UIView {
+        override static var layerClass: AnyClass { AVPlayerLayer.self }
+        var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
+    }
+
+    func makeUIView(context: Context) -> LayerView {
+        let v = LayerView()
+        v.backgroundColor = .black
+        v.playerLayer.videoGravity = .resizeAspectFill
+        v.playerLayer.player = player
+        v.isAccessibilityElement = false
+        return v
+    }
+
+    func updateUIView(_ v: LayerView, context: Context) {
+        if v.playerLayer.player !== player { v.playerLayer.player = player }
+    }
+}
+
+/// Full-screen landscape player (look-spec still 08): system controls, sound on, close returns to portrait.
+struct H3rLandscapePlayer: View {
+    var player: AVPlayer?
+    var onClose: () -> Void
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Color.black.ignoresSafeArea()
+            H3rSystemPlayer(player: player)
+                .ignoresSafeArea()
+            Button(action: onClose) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(HubTheme.fg)
+                    .frame(width: 44, height: 44)
+                    .glassEffect(.regular, in: Circle())
+            }
+            .buttonStyle(HubPressStyle())
+            .padding(16)
+            .accessibilityLabel(H3rCopy.close)
+        }
+        .statusBarHidden()
+        .onAppear {
+            InlyOrientationDelegate.request(.landscape)
+            player?.isMuted = false
+            player?.play()
+        }
+        .onDisappear {
+            player?.isMuted = true
+            InlyOrientationDelegate.request(.portrait)
+        }
+    }
+}
+
+struct H3rSystemPlayer: UIViewControllerRepresentable {
+    var player: AVPlayer?
+
+    func makeUIViewController(context: Context) -> AVPlayerViewController {
+        let c = AVPlayerViewController()
+        c.player = player
+        c.showsPlaybackControls = true
+        c.allowsPictureInPicturePlayback = false
+        c.entersFullScreenWhenPlaybackBegins = false
+        c.view.backgroundColor = .black
+        return c
+    }
+
+    func updateUIViewController(_ c: AVPlayerViewController, context: Context) {
+        if c.player !== player { c.player = player }
+    }
+}
+
+// MARK: - Books (sideways)
+
+/// A title's book, one page per screen, read by swiping sideways. Only reachable when a title has a book.
+struct H3rBookReader: View {
+    var book: H3rBook
+    var onClose: () -> Void
+
+    var body: some View {
+        ZStack(alignment: .topTrailing) {
+            HubTheme.bg.ignoresSafeArea()
+            TabView {
+                ForEach(Array(book.pages.enumerated()), id: \.offset) { _, page in
+                    ScrollView {
+                        Text(page)
+                            .font(.inly(17))
+                            .foregroundStyle(HubTheme.fg)
+                            .padding(.horizontal, 28)
+                            .padding(.vertical, 72)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .scrollIndicators(.hidden)
+                }
+            }
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            Button(action: onClose) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(HubTheme.fg)
+                    .frame(width: 44, height: 44)
+                    .glassEffect(.regular, in: Circle())
+            }
+            .buttonStyle(HubPressStyle())
+            .padding(16)
+            .accessibilityLabel(H3rCopy.close)
+        }
+    }
+}
+
+#if DEBUG
+/// Layout check only. Clearly fake data, never in the shipped catalog.
+#Preview("H3r title (sample data)") {
+    H3rTitleScreen(title: H3rTitle(id: "preview", name: "Sample", genre: "Horror", previewSeconds: 600,
+                                   synopsis: String(repeating: "Sample synopsis text for layout. ", count: 12)))
+        .preferredColorScheme(.dark)
+}
+
+#Preview("H3r empty") {
+    H3rEmptyState().preferredColorScheme(.dark)
+}
+#endif
+#endif
