@@ -30,7 +30,8 @@ final class ConformanceTests: XCTestCase {
     func testMissingHashRefuses() {
         let bundle = vectors.appendingPathComponent("InlySIModel-toy-int4.bundle")
         let verdict = InlyBundleCheck.verify(bundle: bundle, expectedSHA256: "")
-        XCTAssertEqual(verdict, .refused(.checksumMismatch))
+        XCTAssertEqual(verdict, .refused(.missingHash))
+        XCTAssertEqual(verdict.logLine, "model=basic reason=missing-hash")
         XCTAssertFalse(verdict.loads)
     }
 
@@ -40,6 +41,23 @@ final class ConformanceTests: XCTestCase {
         XCTAssertEqual(verdict.logLine, "model=basic reason=bundle-missing")
         let gone = vectors.appendingPathComponent("no-such-bundle")
         XCTAssertEqual(InlyBundleCheck.verify(bundle: gone, expectedSHA256: String(repeating: "cd", count: 32)), .refused(.bundleMissing))
+    }
+
+    func testRequiredFilesMustBeListed() throws {
+        let source = vectors.appendingPathComponent("InlySIModel-toy-int4.bundle")
+        for missing in ["config.json", "tokenizer.json", "model.safetensors"] {
+            let copy = FileManager.default.temporaryDirectory.appendingPathComponent("inly-list-\(UUID().uuidString)")
+            try FileManager.default.copyItem(at: source, to: copy)
+            defer { try? FileManager.default.removeItem(at: copy) }
+            let text = try String(contentsOf: copy.appendingPathComponent("CHECKSUMS.sha256"), encoding: .utf8)
+            let kept = text.split(separator: "\n", omittingEmptySubsequences: false).filter { line in
+                line.split(separator: " ", omittingEmptySubsequences: true).last.map(String.init) != missing
+            }
+            let body = kept.joined(separator: "\n")
+            try body.write(to: copy.appendingPathComponent("CHECKSUMS.sha256"), atomically: true, encoding: .utf8)
+            let sha = InlySHA256.hex(Data(body.utf8))
+            XCTAssertEqual(InlyBundleCheck.verify(bundle: copy, expectedSHA256: sha), .refused(.checksumMismatch), missing)
+        }
     }
 
     func testTokenizerMatchesVectors() throws {
@@ -122,12 +140,15 @@ final class ConformanceTests: XCTestCase {
         let line = try String(contentsOf: vectors.appendingPathComponent("expected_log_line.toy-\(name).txt"), encoding: .utf8)
         let sha = String(line.split(separator: "=").last!).trimmingCharacters(in: .whitespacesAndNewlines)
         let verdict = InlyBundleCheck.verify(bundle: bundle, expectedSHA256: sha)
-        XCTAssertTrue(verdict.loads, verdict.logLine)
-        return try InlyModel(bundle: bundle)
+        guard case .verified(let verified) = verdict else {
+            XCTFail(verdict.logLine)
+            throw InlyLoadError.loadFailed
+        }
+        return try InlyModel(verified: verified)
     }
 
     private func referenceLogits(_ name: String) throws -> [[Float]] {
-        let file = try InlySafetensors.read(vectors.appendingPathComponent("toy.expected.safetensors"))
+        let file = try InlySafetensors.read(Data(contentsOf: vectors.appendingPathComponent("toy.expected.safetensors")))
         let key = name == "fp32" ? "fp32.logits" : "\(name).logits"
         guard let tensor = file.tensors[key] else { throw InlyLoadError.tensorInvalid }
         let flat = try InlySafetensors.f32(tensor)

@@ -1,14 +1,21 @@
 import Foundation
 
+/// Bytes that were hashed. The model and tokenizer are built only from these.
+public struct InlyVerifiedBundle: Equatable, Sendable {
+    public var modelID: String
+    public var sha256: String
+    public var files: [String: Data]
+}
+
 /// Result of comparing a bundle with the hash compiled into the app.
 public enum InlyBundleVerdict: Equatable, Sendable {
-    case verified(modelID: String, sha256: String)
+    case verified(InlyVerifiedBundle)
     case refused(InlyBundleRefusal)
 
     public var logLine: String {
         switch self {
-        case .verified(let modelID, let sha):
-            return "model=\(modelID) sha=\(sha)"
+        case .verified(let bundle):
+            return "model=\(bundle.modelID) sha=\(bundle.sha256)"
         case .refused(let reason):
             return "model=basic reason=\(reason.rawValue)"
         }
@@ -22,6 +29,7 @@ public enum InlyBundleVerdict: Equatable, Sendable {
 
 public enum InlyBundleRefusal: String, Equatable, Sendable {
     case bundleMissing = "bundle-missing"
+    case missingHash = "missing-hash"
     case checksumMismatch = "checksum-mismatch"
     case configInvalid = "config-invalid"
     case tensorInvalid = "tensor-invalid"
@@ -34,35 +42,36 @@ public enum InlyBundleCheck {
     public static func verify(bundle: URL?, expectedSHA256: String) -> InlyBundleVerdict {
         let pinned = expectedSHA256.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard pinned.count == 64, pinned.allSatisfy({ $0.isHexDigit }) else {
-            return .refused(.checksumMismatch)
+            return .refused(.missingHash)
         }
         guard let bundle, FileManager.default.fileExists(atPath: bundle.path) else {
             return .refused(.bundleMissing)
         }
         let checksURL = bundle.appendingPathComponent("CHECKSUMS.sha256")
-        guard let checks = try? Data(contentsOf: checksURL) else {
+        guard let checks = try? InlySHA256.readAndHash(checksURL) else {
             return .refused(.checksumMismatch)
         }
-        let bundleSHA = InlySHA256.hex(checks)
-        guard bundleSHA == pinned else { return .refused(.checksumMismatch) }
-        guard let text = String(data: checks, encoding: .utf8) else { return .refused(.checksumMismatch) }
+        guard checks.hex == pinned else { return .refused(.checksumMismatch) }
+        guard let text = String(data: checks.data, encoding: .utf8) else { return .refused(.checksumMismatch) }
+        var files: [String: Data] = [:]
         for line in text.split(whereSeparator: \.isNewline) {
             let parts = line.split(separator: " ", omittingEmptySubsequences: true)
             guard parts.count >= 2, parts[0].count == 64 else { return .refused(.checksumMismatch) }
             let name = String(parts[1])
-            guard name != "CHECKSUMS.sha256" else { return .refused(.checksumMismatch) }
+            guard name != "CHECKSUMS.sha256", !name.contains("/"), !name.contains("..") else {
+                return .refused(.checksumMismatch)
+            }
             let file = bundle.appendingPathComponent(name)
-            guard let data = try? Data(contentsOf: file) else { return .refused(.checksumMismatch) }
-            guard InlySHA256.hex(data) == String(parts[0]).lowercased() else { return .refused(.checksumMismatch) }
+            guard let read = try? InlySHA256.readAndHash(file), read.hex == String(parts[0]).lowercased() else {
+                return .refused(.checksumMismatch)
+            }
+            files[name] = read.data
         }
-        let modelID = readModelID(bundle) ?? "inly-scratch"
-        return .verified(modelID: modelID, sha256: bundleSHA)
-    }
-
-    private static func readModelID(_ bundle: URL) -> String? {
-        guard let data = try? Data(contentsOf: bundle.appendingPathComponent("config.json")),
-              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let id = json["model_id"] as? String, !id.isEmpty else { return nil }
-        return id
+        guard let configData = files["config.json"], let _ = files["tokenizer.json"] else {
+            return .refused(.checksumMismatch)
+        }
+        guard let parsed = try? InlyModel.parseConfig(configData) else { return .refused(.configInvalid) }
+        guard files[parsed.weightsName] != nil else { return .refused(.checksumMismatch) }
+        return .verified(InlyVerifiedBundle(modelID: parsed.config.modelID, sha256: checks.hex, files: files))
     }
 }

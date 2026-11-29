@@ -31,7 +31,10 @@ artifacts/
 
 # On-device model weights (bundled at build time; see MODELS.md)
 *.safetensors
-!TESTING/inly-si-runtime/**/*.safetensors
+!TESTING/inly-si-runtime/vectors/toy.expected.safetensors
+!TESTING/inly-si-runtime/vectors/InlySIModel-toy-fp32.bundle/model.safetensors
+!TESTING/inly-si-runtime/vectors/InlySIModel-toy-int8.bundle/model.safetensors
+!TESTING/inly-si-runtime/vectors/InlySIModel-toy-int4.bundle/model.safetensors
 *.mlx
 *.gguf
 *.bin

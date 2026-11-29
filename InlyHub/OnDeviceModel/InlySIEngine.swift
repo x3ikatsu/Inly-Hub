@@ -30,8 +30,12 @@ enum InlySIEngine {
     /// Starts the one load-time check if it has not run. Returns the model only when that check already passed.
     /// A missing bundle, a missing hash, or a mismatch stays on built-in replies. This does not wait.
     static func makeModel() -> (any CompanionModel)? {
+        #if !INLY_ADMIN
         InlySIModelGate.startOnce()
         return InlySIModelGate.companion()
+        #else
+        return nil
+        #endif
     }
 
     /// Admin routing helper. Chat stays on built-in replies.

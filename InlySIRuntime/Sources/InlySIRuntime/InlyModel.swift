@@ -1,6 +1,7 @@
 import Foundation
 
-/// Llama-style dense decoder. Weights are float32 after an exact dequant. No biases, tied embeddings.
+/// Dense decoder: pre-norm, RMSNorm, grouped-query attention, half-split rotary, SwiGLU.
+/// Weights are float32 after an exact dequant. No biases. The input and output embeddings are tied.
 public struct InlyModel: Sendable {
     public let config: Config
     public let weights: [String: [Float]]
@@ -26,9 +27,15 @@ public struct InlyModel: Sendable {
         public var endToken: Int
     }
 
-    public init(bundle: URL) throws {
-        let parsed = try Self.parse(try Data(contentsOf: bundle.appendingPathComponent("config.json")))
-        let tensors = try InlySafetensors.read(bundle.appendingPathComponent(parsed.weightsName)).tensors
+    /// Built only from bytes `verify` already hashed. Nothing here reads the bundle again.
+    public init(verified: InlyVerifiedBundle) throws {
+        guard let configData = verified.files["config.json"],
+              let tokenizerListed = verified.files["tokenizer.json"], !tokenizerListed.isEmpty else {
+            throw InlyLoadError.configInvalid
+        }
+        let parsed = try Self.parseConfig(configData)
+        guard let weightData = verified.files[parsed.weightsName] else { throw InlyLoadError.checksumMismatch }
+        let tensors = try InlySafetensors.read(weightData).tensors
         let weights = try Self.materialize(tensors, config: parsed.config)
         try Self.validate(weights, config: parsed.config, stored: Set(tensors.keys))
         self.config = parsed.config
@@ -258,7 +265,7 @@ public struct InlyModel: Sendable {
         }
     }
 
-    private static func parse(_ data: Data) throws -> (config: Config, weightsName: String) {
+    static func parseConfig(_ data: Data) throws -> (config: Config, weightsName: String) {
         guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
               json["architecture"] as? String == "inly-dense-v0",
               json["rope_style"] as? String == "half_split",

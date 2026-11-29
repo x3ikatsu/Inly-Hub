@@ -1,74 +1,112 @@
-// SHA-256 of bundle bytes. Written here so the check does not depend on another library.
+// Bundle hashing. On Apple this is CryptoKit, streamed in chunks. The other
+// branch exists only so the Linux conformance host can run the same checks.
 import Foundation
+#if canImport(CryptoKit)
+import CryptoKit
+#endif
 
 enum InlySHA256 {
     static func hex(_ data: Data) -> String {
-        var hash = Hash()
-        hash.update(data)
-        return hash.finalize().map { String(format: "%02x", $0) }.joined()
+        #if canImport(CryptoKit)
+        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        #else
+        var hasher = Stream()
+        hasher.update(data)
+        return hasher.finalize()
+        #endif
     }
 
-    struct Hash {
-        private var h: [UInt32] = [
-            0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
-            0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
-        ]
-        private var buffer = [UInt8]()
-        private var bitCount: UInt64 = 0
+    /// One read. The digest and the bytes are the same stream, so the model is built from what was hashed.
+    static func readAndHash(_ url: URL) throws -> (hex: String, data: Data) {
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        #if canImport(CryptoKit)
+        var hasher = SHA256()
+        #else
+        var hasher = Stream()
+        #endif
+        var data = Data()
+        while true {
+            let chunk = handle.readData(ofLength: 1 << 20)
+            if chunk.isEmpty { break }
+            #if canImport(CryptoKit)
+            hasher.update(data: chunk)
+            #else
+            hasher.update(chunk)
+            #endif
+            data.append(chunk)
+        }
+        #if canImport(CryptoKit)
+        let hex = hasher.finalize().map { String(format: "%02x", $0) }.joined()
+        #else
+        let hex = hasher.finalize()
+        #endif
+        return (hex, data)
+    }
+}
 
-        mutating func update(_ data: Data) {
-            bitCount &+= UInt64(data.count) &* 8
-            buffer.append(contentsOf: data)
-            while buffer.count >= 64 {
-                compress(Array(buffer.prefix(64)))
-                buffer.removeFirst(64)
+#if !canImport(CryptoKit)
+private struct Stream {
+    private var h: [UInt32] = [
+        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+        0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+    ]
+    private var block = [UInt8](repeating: 0, count: 64)
+    private var filled = 0
+    private var bitCount: UInt64 = 0
+
+    mutating func update(_ data: Data) {
+        bitCount &+= UInt64(data.count) &* 8
+        var offset = 0
+        while offset < data.count {
+            let take = min(64 - filled, data.count - offset)
+            data.copyBytes(to: &block[filled], from: offset..<(offset + take))
+            filled += take
+            offset += take
+            if filled == 64 {
+                compress(block)
+                filled = 0
             }
         }
+    }
 
-        mutating func finalize() -> [UInt8] {
-            var tail = buffer
-            tail.append(0x80)
-            while (tail.count % 64) != 56 { tail.append(0) }
-            var len = bitCount.bigEndian
-            withUnsafeBytes(of: &len) { tail.append(contentsOf: $0) }
-            var i = 0
-            while i < tail.count {
-                compress(Array(tail[i..<(i + 64)]))
-                i += 64
-            }
-            var out = [UInt8]()
-            out.reserveCapacity(32)
-            for word in h {
-                let be = word.bigEndian
-                withUnsafeBytes(of: be) { out.append(contentsOf: $0) }
-            }
-            return out
+    mutating func finalize() -> String {
+        var tail = Array(block.prefix(filled))
+        tail.append(0x80)
+        while (tail.count % 64) != 56 { tail.append(0) }
+        var len = bitCount.bigEndian
+        withUnsafeBytes(of: &len) { tail.append(contentsOf: $0) }
+        var index = 0
+        while index < tail.count {
+            compress(Array(tail[index..<(index + 64)]))
+            index += 64
         }
+        return h.map { String(format: "%08x", $0) }.joined()
+    }
 
-        private mutating func compress(_ block: [UInt8]) {
-            var w = [UInt32](repeating: 0, count: 64)
-            for i in 0..<16 {
-                let o = i * 4
-                w[i] = UInt32(block[o]) << 24 | UInt32(block[o + 1]) << 16 | UInt32(block[o + 2]) << 8 | UInt32(block[o + 3])
-            }
-            for i in 16..<64 {
-                let s0 = rot(w[i - 15], 7) ^ rot(w[i - 15], 18) ^ (w[i - 15] >> 3)
-                let s1 = rot(w[i - 2], 17) ^ rot(w[i - 2], 19) ^ (w[i - 2] >> 10)
-                w[i] = w[i - 16] &+ s0 &+ w[i - 7] &+ s1
-            }
-            var a = h[0], b = h[1], c = h[2], d = h[3], e = h[4], f = h[5], g = h[6], hh = h[7]
-            for i in 0..<64 {
-                let S1 = rot(e, 6) ^ rot(e, 11) ^ rot(e, 25)
-                let ch = (e & f) ^ (~e & g)
-                let t1 = hh &+ S1 &+ ch &+ k[i] &+ w[i]
-                let S0 = rot(a, 2) ^ rot(a, 13) ^ rot(a, 22)
-                let maj = (a & b) ^ (a & c) ^ (b & c)
-                let t2 = S0 &+ maj
-                hh = g; g = f; f = e; e = d &+ t1; d = c; c = b; b = a; a = t1 &+ t2
-            }
-            h[0] = h[0] &+ a; h[1] = h[1] &+ b; h[2] = h[2] &+ c; h[3] = h[3] &+ d
-            h[4] = h[4] &+ e; h[5] = h[5] &+ f; h[6] = h[6] &+ g; h[7] = h[7] &+ hh
+    private mutating func compress(_ block: [UInt8]) {
+        var w = [UInt32](repeating: 0, count: 64)
+        for i in 0..<16 {
+            let o = i * 4
+            w[i] = UInt32(block[o]) << 24 | UInt32(block[o + 1]) << 16 | UInt32(block[o + 2]) << 8 | UInt32(block[o + 3])
         }
+        for i in 16..<64 {
+            let s0 = rot(w[i - 15], 7) ^ rot(w[i - 15], 18) ^ (w[i - 15] >> 3)
+            let s1 = rot(w[i - 2], 17) ^ rot(w[i - 2], 19) ^ (w[i - 2] >> 10)
+            w[i] = w[i - 16] &+ s0 &+ w[i - 7] &+ s1
+        }
+        var a = h[0], b = h[1], c = h[2], d = h[3], e = h[4], f = h[5], g = h[6], hh = h[7]
+        for i in 0..<64 {
+            let s1 = rot(e, 6) ^ rot(e, 11) ^ rot(e, 25)
+            let ch = (e & f) ^ (~e & g)
+            let t1 = hh &+ s1 &+ ch &+ Self.k[i] &+ w[i]
+            let s0 = rot(a, 2) ^ rot(a, 13) ^ rot(a, 22)
+            let maj = (a & b) ^ (a & c) ^ (b & c)
+            let t2 = s0 &+ maj
+            hh = g; g = f; f = e; e = d &+ t1; d = c; c = b; b = a; a = t1 &+ t2
+        }
+        h[0] = h[0] &+ a; h[1] = h[1] &+ b; h[2] = h[2] &+ c; h[3] = h[3] &+ d
+        h[4] = h[4] &+ e; h[5] = h[5] &+ f; h[6] = h[6] &+ g; h[7] = h[7] &+ hh
     }
 
     private static let k: [UInt32] = [
@@ -86,3 +124,4 @@ enum InlySHA256 {
 private func rot(_ value: UInt32, _ shift: UInt32) -> UInt32 {
     (value >> shift) | (value << (32 - shift))
 }
+#endif

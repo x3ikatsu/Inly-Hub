@@ -1,5 +1,7 @@
 // The expected bundle hash is compiled into the app. It is not read from the bundle.
 // Empty means the hash is missing: do not load, and stay on built-in replies.
+// Admin does not link this package. The gate stays out of that target.
+#if !INLY_ADMIN
 import Foundation
 import InlySIRuntime
 
@@ -27,9 +29,10 @@ nonisolated enum InlySIModelGate {
         Task.detached(priority: .utility) {
             let verdict = InlyBundleCheck.verify(bundle: bundle, expectedSHA256: pin)
             InlySIEngine.log.info("\(verdict.logLine, privacy: .public)")
-            guard verdict.loads, let bundle else { return }
-            guard let model = try? InlyModel(bundle: bundle),
-                  let tokenizer = try? InlyTokenizer(json: Data(contentsOf: bundle.appendingPathComponent("tokenizer.json"))) else {
+            guard case .verified(let verified) = verdict else { return }
+            guard let model = try? InlyModel(verified: verified),
+                  let tokenizerData = verified.files["tokenizer.json"],
+                  let tokenizer = try? InlyTokenizer(json: tokenizerData) else {
                 InlySIEngine.log.info("model=basic reason=load-failed")
                 return
             }
@@ -80,6 +83,8 @@ final class InlyRuntimeCompanion: CompanionModel {
                     let prompt = tokenizer.renderChat(messages: messages)
                     let ids = try model.sample(prompt: prompt, count: 128, temperature: 0.7, topP: 0.9, seed: UInt64.random(in: 1...UInt64.max))
                     let text = tokenizer.decode(ids)
+                    // TODO: Screen this text before it reaches the user. CompanionSession.routeEngine
+                    // swaps back to built-in replies before every reply, and InlySIUnsureGate.screen has no caller.
                     continuation.yield(text)
                     continuation.finish()
                 } catch {
@@ -94,3 +99,4 @@ final class InlyRuntimeCompanion: CompanionModel {
 
     func classify(_ error: Error) -> CompanionFailure { .other }
 }
+#endif

@@ -7,8 +7,7 @@ struct InlyTensor {
 }
 
 enum InlySafetensors {
-    static func read(_ url: URL) throws -> (tensors: [String: InlyTensor], metadata: [String: String]) {
-        let raw = try Data(contentsOf: url)
+    static func read(_ raw: Data) throws -> (tensors: [String: InlyTensor], metadata: [String: String]) {
         guard raw.count >= 8 else { throw InlyLoadError.tensorInvalid }
         let prefix = [UInt8](raw.prefix(8))
         var n: UInt64 = 0
