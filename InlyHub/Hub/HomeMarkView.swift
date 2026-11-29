@@ -79,16 +79,39 @@ struct HomeMarkView: View {
     @ViewBuilder
     private func heavyStage(e: CGFloat, lift: CGFloat) -> some View {
         if reduceMotion {
+            #if INLY_ZOEY_CHAT
+            let fade: CGFloat = pulse ? 0.7 : HomeMarkMotion.shared.breath
+            #else
+            let fade: CGFloat = pulse ? 0.7 : 1
+            #endif
             InlyAppLogo()
                 .frame(width: 56, height: 56)
-                .opacity(pulse ? 0.7 : 1)
+                .opacity(fade)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
+            #if INLY_ZOEY_CHAT
+            let voiceOn = HomeMarkMotion.shared.voiceGain > 0.001
+            TimelineView(.animation(paused: !pulse && !voiceOn)) { timeline in
+                InlyLogoMorphStage(
+                    e: e,
+                    lift: lift,
+                    breath: pulse ? Self.breathe(timeline.date) : 1,
+                    pulsing: pulse,
+                    voiceMix: HomeMarkMotion.shared.voiceGain,
+                    voiceBands: ZoeyVoiceLevel.shared.bands,
+                    tabFaint: false,
+                    displaySize: InlyLogoTrace.restSize
+                )
+            }
+            .frame(height: 56)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            #else
             TimelineView(.animation(paused: !pulse)) { timeline in
                 InlyLogoMorphStage(e: e, lift: lift, breath: pulse ? Self.breathe(timeline.date) : 1, pulsing: pulse)
             }
             .frame(height: 56)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            #endif
         }
     }
     #endif
@@ -182,3 +205,5 @@ private struct MarkEnter: ViewModifier {
         }
     }
 }
+
+

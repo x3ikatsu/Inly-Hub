@@ -71,6 +71,16 @@ struct InlyLogoMorphStage: View, Animatable {
     var lift: CGFloat
     var breath: CGFloat = 1      // 0...1 while refreshing, 1 otherwise
     var pulsing: Bool = false
+    #if INLY_ZOEY_CHAT
+    /// 0...1 how much of Zoey's voice reaction is mixed in (0 = today's mark).
+    var voiceMix: CGFloat = 0
+    /// Smoothed low / mid / high bands from the shared playback meter.
+    var voiceBands: SIMD3<CGFloat> = .zero
+    /// Tab-size reaction stays very sparse and faint.
+    var tabFaint: Bool = false
+    /// Drawn size; the Home header uses the 56 pt rest size, the nav slot a tab size.
+    var displaySize: CGFloat = InlyLogoTrace.restSize
+    #endif
 
     var animatableData: AnimatablePair<CGFloat, CGFloat> {
         get { AnimatablePair(e, lift) }
@@ -78,19 +88,43 @@ struct InlyLogoMorphStage: View, Animatable {
     }
 
     var body: some View {
-        let size = InlyLogoTrace.restSize * (1 + InlyLogoTrace.liftedScale * lift)
+        #if INLY_ZOEY_CHAT
+        let base = displaySize
+        let mix = min(max(voiceMix, 0), 1)
+        let faint: Float = tabFaint ? 0.35 : 1
+        let rest = InlyLogoTrace.restMix(e) * (1 - mix)
+        let atRest = e.magnitude < 0.0005 && lift.magnitude < 0.0005 && !pulsing && mix < 0.001
+        #else
+        let base = InlyLogoTrace.restSize
         let rest = InlyLogoTrace.restMix(e)
         let atRest = e.magnitude < 0.0005 && lift.magnitude < 0.0005 && !pulsing
+        #endif
+        let size = base * (1 + InlyLogoTrace.liftedScale * lift)
         ZStack {
             if !atRest && rest < 0.999 {
                 let g = InlyLogoTrace.morph(e)
                 let lineBreath: Float = pulsing ? Float(0.72 + 0.28 * breath) : 1
+                #if INLY_ZOEY_CHAT
+                // Only length, thickness, and soft light move, inside the traced strokes.
+                let lenV = g.v.w * (pulsing ? Float(0.9 + 0.1 * breath) : 1) * (1 + 0.07 * Float(voiceBands.x) * Float(mix) * faint)
+                let lenD = g.d.w * (pulsing ? Float(0.9 + 0.1 * breath) : 1) * (1 + 0.07 * Float(voiceBands.y) * Float(mix) * faint)
+                let weight = g.ws * (1 + 0.10 * Float(voiceBands.x * 0.5 + voiceBands.y * 0.5) * Float(mix) * faint)
+                let light = g.ps * (1 + 0.16 * Float(voiceBands.z) * Float(mix) * faint)
+                let alpha = Float(1 - rest) * lineBreath * (1 + 0.12 * Float(mix) * faint)
+                let vStroke = SIMD4<Float>(g.v.x, g.v.y, g.v.z, lenV)
+                let dStroke = SIMD4<Float>(g.d.x, g.d.y, g.d.z, lenD)
+                let pack = SIMD4<Float>(768 / Float(size), weight, light, alpha)
+                #else
+                let vStroke = SIMD4<Float>(g.v.x, g.v.y, g.v.z, g.v.w * (pulsing ? Float(0.9 + 0.1 * breath) : 1))
+                let dStroke = SIMD4<Float>(g.d.x, g.d.y, g.d.z, g.d.w * (pulsing ? Float(0.9 + 0.1 * breath) : 1))
+                let pack = SIMD4<Float>(768 / Float(size), g.ws, g.ps, Float(1 - rest) * lineBreath)
+                #endif
                 Rectangle()
                     .fill(Color.white)
                     .colorEffect(ShaderLibrary.inlyLogoMorph(
-                        .float4(g.v.x, g.v.y, g.v.z, g.v.w * (pulsing ? Float(0.9 + 0.1 * breath) : 1)),
-                        .float4(g.d.x, g.d.y, g.d.z, g.d.w * (pulsing ? Float(0.9 + 0.1 * breath) : 1)),
-                        .float4(768 / Float(size), g.ws, g.ps, Float(1 - rest) * lineBreath),
+                        .float4(vStroke.x, vStroke.y, vStroke.z, vStroke.w),
+                        .float4(dStroke.x, dStroke.y, dStroke.z, dStroke.w),
+                        .float4(pack.x, pack.y, pack.z, pack.w),
                         .floatArray(InlyLogoTrace.table)))
                     .frame(width: size, height: size)
                     .allowsHitTesting(false)
@@ -107,3 +141,5 @@ struct InlyLogoMorphStage: View, Animatable {
     }
 }
 #endif
+
+
