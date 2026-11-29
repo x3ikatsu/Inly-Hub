@@ -1209,7 +1209,7 @@ struct CompanionView: View {
         if canSend {
             send()
         } else {
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            HubHaptics.play(.chatNudge)
         }
     }
 
@@ -1220,20 +1220,20 @@ struct CompanionView: View {
             return
         }
         if dictation.state == .unavailable {
-            UINotificationFeedbackGenerator().notificationOccurred(.warning)
+            HubHaptics.warning()   // mic unavailable
             return
         }
         dictationBase = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         HubHaptics.press()   // mic starts
         await dictation.toggle()
         if dictation.state == .unavailable {
-            UINotificationFeedbackGenerator().notificationOccurred(.warning)
+            HubHaptics.warning()   // mic unavailable
         }
     }
 
     private func showKeep(_ message: ChatMessage) {
         guard !message.notice, !message.text.isEmpty else { return }
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        HubHaptics.play(.chatKeep)
         withAnimation(.spring(response: 0.32, dampingFraction: 0.78)) { keepFor = message.id }
     }
 

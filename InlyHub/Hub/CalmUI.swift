@@ -13,29 +13,28 @@ import UIKit
 // MARK: - Haptics
 
 /// Small, soft taps for the calm screens. Always well below notification strength.
-/// UIKit generators follow Settings › Sounds & Haptics › System Haptics.
+/// They play through HubHaptics (HubHaptics.swift), so they follow Settings › Sounds & Haptics › System Haptics.
 enum CalmHaptics {
     /// A sheet opening: one slow swell (soft 0.3, then 0.5).
     static func swell() {
-        let g = UIImpactFeedbackGenerator(style: .soft)
-        g.prepare()
-        g.impactOccurred(intensity: 0.3)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { g.impactOccurred(intensity: 0.5) }
+        HubHaptics.prepare(.calmSwellIn)
+        HubHaptics.play(.calmSwellIn)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { HubHaptics.play(.calmSwellPeak) }
     }
 
     /// A mood orb: the tap grows with the orb (level 0...4).
     static func orb(_ level: Int) {
-        UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.3 + 0.1 * CGFloat(max(0, min(4, level))))
+        HubHaptics.play(.calmOrb(level))
     }
 
     /// "Not this week" and other quiet exits: one dull tap.
     static func dull() {
-        UIImpactFeedbackGenerator(style: .rigid).impactOccurred(intensity: 0.28)
+        HubHaptics.play(.calmDull)
     }
 
     /// A switch turning on: a little warmth.
     static func warm() {
-        UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.45)
+        HubHaptics.play(.calmWarm)
     }
 }
 
