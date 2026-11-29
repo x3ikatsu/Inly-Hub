@@ -137,8 +137,8 @@ nonisolated struct PickedMovie: Transferable {
 }
 
 nonisolated enum MediaPath: String, Sendable {
-    case modelImage = "Vision notes"
-    case visionText = "Vision notes"
+    case modelImage = "Vision notes, image"
+    case visionText = "Vision notes, text"
     case visionOnly = "Vision notes"
 }
 
