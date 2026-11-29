@@ -141,7 +141,7 @@ struct InlyMiniTabBar: View {
                         .frame(width: Self.pitch, height: h)
                         .contentShape(Rectangle())
                         .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(Self.name(t))
+                        .accessibilityLabel(accessibilityName(t))
                         // VoiceOver hears which world the H3r slot is in (the mark carries no visible name).
                         .accessibilityValue(t == .her && model.world != .h3r ? model.world.spokenName : "")
                         .accessibilityAddTraits(model.tab == t ? [.isButton, .isSelected] : .isButton)
@@ -169,7 +169,7 @@ struct InlyMiniTabBar: View {
         VStack(spacing: NavGlass.labelGap) {
             Group {
                 switch t {
-                case .home: Image(systemName: "house.fill").font(.system(size: NavGlass.symbolSize, weight: .medium))
+                case .home: homeSlot(symbolSize: NavGlass.symbolSize, weight: .medium, markSize: NavGlass.iconHeight)
                 case .luv: Image("LuvTab").renderingMode(.template).resizable().scaledToFit()
                 // h3r-tab-redo: the slot shows the current world's mark (H3r is the shipping HerTab, unchanged).
                 case .her: WorldMark(world: model.world)
@@ -227,7 +227,7 @@ struct InlyMiniTabBar: View {
                             .frame(width: Self.pitch, height: h)
                             .contentShape(Rectangle())
                             .accessibilityElement(children: .ignore)
-                            .accessibilityLabel(Self.name(t))
+                            .accessibilityLabel(accessibilityName(t))
                             .accessibilityAddTraits(model.tab == t ? [.isButton, .isSelected] : .isButton)
                             .accessibilityIdentifier("tab-\(Self.name(t))")
                             .accessibilityAction { choose(t) }
@@ -271,12 +271,46 @@ struct InlyMiniTabBar: View {
         switch t { case .luv: "LUV"; case .home: "Home"; case .her: "H3r" }
     }
 
+    /// VoiceOver name for a slot. When the Home slot is showing the Inly mark (and a tap opens Zoey),
+    /// the label is "Zoey". While Zoey is open, or on Home, it stays "Home".
+    private func accessibilityName(_ t: HubTab) -> String {
+        #if INLY_ZOEY_CHAT && !INLY_ADMIN
+        if t == .home, HomeMarkMotion.showsTabMark(tab: model.tab, chatOpen: model.chatOpen) {
+            return "Zoey"
+        }
+        #endif
+        return Self.name(t)
+    }
+
+    #if !INLY_ADMIN
+    @ViewBuilder
+    private func homeSlot(symbolSize: CGFloat, weight: Font.Weight, markSize: CGFloat) -> some View {
+        #if INLY_ZOEY_CHAT
+        let zoey = HomeMarkMotion.showsTabMark(tab: model.tab, chatOpen: model.chatOpen)
+        ZStack {
+            Image(systemName: "house.fill")
+                .font(.system(size: symbolSize, weight: weight))
+                .opacity(zoey ? 0 : 1)
+            HomeTabZoeyMark(size: markSize)
+                .opacity(zoey ? 1 : 0)
+        }
+        .animation(.easeInOut(duration: HomeMarkMotion.tabCrossfade), value: zoey)
+        #else
+        Image(systemName: "house.fill").font(.system(size: symbolSize, weight: weight))
+        #endif
+    }
+    #endif
+
     @ViewBuilder
     private func glyph(_ t: HubTab, selected: Bool) -> some View {
         let c = selected ? Self.red : Color.white.opacity(0.88)
         Group {
             switch t {
+            #if INLY_ZOEY_CHAT && !INLY_ADMIN
+            case .home: homeSlot(symbolSize: 21, weight: .semibold, markSize: 24)
+            #else
             case .home: Image(systemName: "house.fill").font(.system(size: 21, weight: .semibold))
+            #endif
             case .luv: Image("LuvTab").renderingMode(.template).resizable().scaledToFit()
             #if INLY_ADMIN
             case .her: Image("HerTab").renderingMode(.template).resizable().scaledToFit()
@@ -346,6 +380,15 @@ struct InlyMiniTabBar: View {
     /// Same guard and haptic as the system bar's selection binding.
     private func choose(_ next: HubTab) {
         Self.navLog("choose \(next) model=\(model.tab) luvSplit=\(String(describing: model.luvSplit)) sheet=\(String(describing: model.sheet))")
+        #if INLY_ZOEY_CHAT && !INLY_ADMIN
+        // From H3r or LUV, the Inly mark opens Zoey (no house/title context). The slot then turns back
+        // into the Home icon, so a second tap still goes Home. While Zoey is open, this branch is skipped.
+        if next == .home, HomeMarkMotion.showsTabMark(tab: model.tab, chatOpen: model.chatOpen) {
+            HubHaptics.play(.enter)
+            ZoeyChatRoute.open()
+            return
+        }
+        #endif
         // h3r-tab-redo: the H3r slot shows the current world's mark, so tapping it while you're in that world does
         // nothing (worlds change only from the hold picker). This replaces pub-h3r-blank's tap-back-to-blank-root.
         guard next != model.tab || model.luvSplit != nil || model.sheet != nil else { return }
@@ -492,3 +535,5 @@ enum NavGlass {
     }
 }
 #endif
+
+

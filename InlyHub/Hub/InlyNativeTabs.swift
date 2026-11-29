@@ -60,6 +60,17 @@ struct InlyTabShell<Content: View>: View {
     /// The selected tab's icon in exact #690008, rendered as an original-colour image (not tinted by the glass).
     @ViewBuilder
     private func tabIcon(_ tab: HubTab, _ name: String, system: Bool) -> some View {
+        #if INLY_ZOEY_CHAT
+        if tab == .home, HomeMarkMotion.showsTabMark(tab: model.tab, chatOpen: model.chatOpen) {
+            HomeTabZoeyMark(size: 25)
+        } else if model.tab == tab, let red = Self.brandIcon(name, system: system) {
+            Image(uiImage: red)
+        } else if system {
+            Image(systemName: name)
+        } else {
+            Image(name)
+        }
+        #else
         if model.tab == tab, let red = Self.brandIcon(name, system: system) {
             Image(uiImage: red)
         } else if system {
@@ -67,6 +78,7 @@ struct InlyTabShell<Content: View>: View {
         } else {
             Image(name)
         }
+        #endif
     }
     static func brandIcon(_ name: String, system: Bool) -> UIImage? {
         let base = system ? UIImage(systemName: name) : UIImage(named: name)
@@ -205,6 +217,13 @@ struct InlyTabShell<Content: View>: View {
                 // touchable, so any write from it is UIKit settling its own initial selection. It used to land a
                 // second after launch and send the first LUV tap back to Home. Only the custom bar picks tabs.
                 guard Self.useSystemBar else { return }
+                #if INLY_ZOEY_CHAT
+                if next == .home, HomeMarkMotion.showsTabMark(tab: model.tab, chatOpen: model.chatOpen) {
+                    HubHaptics.play(.enter)
+                    ZoeyChatRoute.open()
+                    return
+                }
+                #endif
                 guard next != model.tab || model.luvSplit != nil || model.sheet != nil else { return }
                 HubHaptics.select()
                 model.select(next)
@@ -501,3 +520,5 @@ private struct HomeTabHold: UIViewRepresentable {
         #endif
     }
 }
+
+
