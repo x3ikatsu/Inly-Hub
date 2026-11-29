@@ -28,7 +28,7 @@ final class ZoeyVoiceLevel {
     /// Smoothed overall level, 0...1.
     private(set) var level: CGFloat = 0
     /// Smoothed low / mid / high bands, 0...1, already heavy-smoothed (calm, not jittery).
-    private(set) var bands: SIMD3<CGFloat> = .zero
+    private(set) var bands: SIMD3<Float> = .zero
     /// True while Zoey's playback is producing level (or the debug fake is running).
     private(set) var isPlaying: Bool = false
 
@@ -40,7 +40,7 @@ final class ZoeyVoiceLevel {
     private static let publishHz: Double = 90
     private static let attack: Float = 0.18   // heavy rise, close to HomeMarkView.follow
     private static let release: Float = 0.28  // heavier fall, so it settles like breath
-    private static let floor: Float = 0.03
+    nonisolated private static let floor: Float = 0.03
 
     private var fake = false
     private var started = false
@@ -69,6 +69,8 @@ final class ZoeyVoiceLevel {
     #if canImport(AVFoundation)
     func attachPlayback(_ node: AVAudioNode) {
         start()
+        // Playback / mixer output only. Never the microphone (engine.inputNode).
+        if node is AVAudioInputNode { return }
         detach()
         let format = node.outputFormat(forBus: 0)
         guard format.channelCount > 0, format.sampleRate > 0 else { return }
@@ -181,7 +183,7 @@ final class ZoeyVoiceLevel {
         smoothLevel = step(smoothLevel, talking ? peak : 0)
         let shown = smoothLevel > 0.02
         level = CGFloat(min(max(smoothLevel, 0), 1))
-        bands = SIMD3(CGFloat(smooth.x), CGFloat(smooth.y), CGFloat(smooth.z))
+        bands = SIMD3(smooth.x, smooth.y, smooth.z)
         if isPlaying != shown { isPlaying = shown }
         HomeMarkMotion.shared.voiceDidUpdate(talking: shown)
     }

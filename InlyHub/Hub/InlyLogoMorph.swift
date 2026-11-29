@@ -75,7 +75,7 @@ struct InlyLogoMorphStage: View, Animatable {
     /// 0...1 how much of Zoey's voice reaction is mixed in (0 = today's mark).
     var voiceMix: CGFloat = 0
     /// Smoothed low / mid / high bands from the shared playback meter.
-    var voiceBands: SIMD3<CGFloat> = .zero
+    var voiceBands: SIMD3<Float> = .zero
     /// Tab-size reaction stays very sparse and faint.
     var tabFaint: Bool = false
     /// Drawn size; the Home header uses the 56 pt rest size, the nav slot a tab size.
