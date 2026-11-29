@@ -46,9 +46,14 @@ struct InlyComsecShieldTests {
         InlyComsecNotifications.harden(leak)
         check("notifications: personal text replaced", leak.title == "Inly" && leak.subtitle.isEmpty && leak.body == "Something new is waiting in Inly.")
         let weekly = UNMutableNotificationContent()
-        weekly.title = "Bloodbook"; weekly.body = "A short check-in for this week, when you have a minute."
+        weekly.title = "Inly"; weekly.body = "A short check-in for this week, when you have a minute."
         InlyComsecNotifications.harden(weekly)
-        check("notifications: existing weekly check-in copy kept (already generic)", weekly.title == "Bloodbook")
+        check("notifications: weekly check-in copy kept (already generic)", weekly.title == "Inly" && weekly.body == "A short check-in for this week, when you have a minute.")
+        // Logos only (Ry, Nov 29 2026): "Bloodbook" is no longer an approved lock-screen title.
+        let named = UNMutableNotificationContent()
+        named.title = "Bloodbook"; named.body = "A short check-in for this week, when you have a minute."
+        InlyComsecNotifications.harden(named)
+        check("notifications: world name off the lock screen", named.title == "Inly" && named.body == "Something new is waiting in Inly.")
         let wind = UNMutableNotificationContent()
         wind.title = "Wind down"; wind.body = "Your Future Self is ready, if you want it."
         InlyComsecNotifications.harden(wind)

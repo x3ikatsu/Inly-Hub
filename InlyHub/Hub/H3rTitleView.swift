@@ -36,6 +36,12 @@ struct H3rTitle: Identifiable, Equatable, Sendable {
     var book: H3rBook? = nil
     /// Public link for Share (behind `H3rActions.share`).
     var shareURL: URL? = nil
+    /// The time limit: the title leaves H3r at this moment (titles don't stay up forever). nil = no end set.
+    var availableUntil: Date? = nil
+    /// Price stays out of the data until Ry sets it; Buy is compiled out until StoreKit works (INLY_H3R_BUY).
+
+    /// Still inside its run window at `now`.
+    func isUp(at now: Date) -> Bool { availableUntil.map { now < $0 } ?? true }
 }
 
 struct H3rBook: Equatable, Sendable {
@@ -43,9 +49,26 @@ struct H3rBook: Equatable, Sendable {
 }
 
 enum H3rCatalog {
-    /// The one title on H3r now. None yet: the film hasn't been named and Inly's media server isn't live, so H3r
-    /// shows its empty state. When the server is live this reads the current title from it.
-    static var current: H3rTitle? { nil }
+    /// The first H3r title (Ry, Inly All Hands, Nov 29 2026): "Wanhope". It stays up until the new year, so it
+    /// leaves at the start of Jan 1 2027 on the phone's own clock (its last day is Dec 31 2026). It overlaps no
+    /// other title. The price is TBD, so there is no price here and Buy stays compiled out. Its preview isn't on
+    /// Inly's own server yet (`preview` nil, `ownHosts` empty), so `current` stays nil and H3r keeps its empty state
+    /// until the stream is live.
+    static let wanhope = H3rTitle(id: "wanhope", name: "Wanhope", availableUntil: endOf2026)
+
+    /// One title at a time, in order. No two titles overlap.
+    static let schedule: [H3rTitle] = [wanhope]
+
+    /// The one title on H3r now: the first scheduled title that's still inside its run window and has a preview it
+    /// can actually play from an Inly-owned host. nil = the calm empty state (nothing half-there is ever shown).
+    static var current: H3rTitle? { current(at: .now) }
+
+    static func current(at now: Date) -> H3rTitle? {
+        schedule.first { $0.isUp(at: now) && allowed($0.preview) != nil }
+    }
+
+    /// 00:00 on Jan 1 2027, local time: the end of "until the new year".
+    static let endOf2026: Date = Calendar.current.date(from: DateComponents(year: 2027, month: 1, day: 1)) ?? .distantPast
 
     /// Hosts Inly owns and runs. Previews and posters load only from these (or from the app bundle). Empty until
     /// Inly's own media server is live, so nothing can stream from an outside host in the meantime.
@@ -128,10 +151,19 @@ enum H3rCopy {
     static let readLess = "Show less"
     static let read = "Read"
     static let close = "Close"
+    // Compiled in only with their flag, so the shipped binary doesn't carry them (Release string scan).
+    #if INLY_H3R_SHARE
     static let share = "Share"
+    #endif
+    #if INLY_H3R_DOWNLOAD
     static let download = "Download"
+    #endif
+    #if INLY_H3R_NOTIFY
     static let notify = "Notify me"
+    #endif
+    #if INLY_H3R_BUY
     static let buy = "Buy"
+    #endif
     static let slideUpHint = "Slide up for details"
 }
 
@@ -140,6 +172,7 @@ enum H3rCopy {
 struct H3rTitleScreen: View {
     let title: H3rTitle
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     @State private var detailsUp = false
     @State private var readMore = false
     @State private var landscape = false
@@ -194,6 +227,15 @@ struct H3rTitleScreen: View {
         }
         .onAppear { UIDevice.current.beginGeneratingDeviceOrientationNotifications() }
         .onDisappear { UIDevice.current.endGeneratingDeviceOrientationNotifications() }
+        // Security (PR 19 review): the full-screen covers sit above the app's device lock, so they must never outlive
+        // it. Leaving the app (the only way a relock can happen: DeviceLock.relockAfter counts from the background)
+        // pauses the preview and closes the landscape player and the book, so the lock screen is what comes back.
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .background else { return }
+            preview.pause()
+            landscape = false
+            reading = false
+        }
         .fullScreenCover(isPresented: $landscape) {
             H3rLandscapePlayer(player: preview.player, onClose: { landscape = false })
         }
@@ -262,18 +304,19 @@ struct H3rTitleScreen: View {
                     .padding(.top, 10)
                     .accessibilityHidden(true)
                 heading
-                if H3rActions.buy {
-                    // StoreKit in-app purchase. Off until Buy works end to end (price comes from the App Store).
-                    Button(H3rCopy.buy) {}
-                        .font(.inly(16, weight: .semibold))
-                        .foregroundStyle(HubTheme.fg)
-                        .frame(maxWidth: .infinity, minHeight: 48)
-                        .background(InlyCrimson.brand, in: Capsule())
-                        .buttonStyle(HubPressStyle())
-                }
-                if H3rActions.share || H3rActions.download || H3rActions.notify {
-                    actions
-                }
+                // Security (PR 19 review): the action views are compiled out, not just hidden, until each one works.
+                #if INLY_H3R_BUY
+                // StoreKit in-app purchase. Off until Buy works end to end (price comes from the App Store).
+                Button(H3rCopy.buy) {}
+                    .font(.inly(16, weight: .semibold))
+                    .foregroundStyle(HubTheme.fg)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .background(InlyCrimson.brand, in: Capsule())
+                    .buttonStyle(HubPressStyle())
+                #endif
+                #if INLY_H3R_SHARE || INLY_H3R_DOWNLOAD || INLY_H3R_NOTIFY
+                actions
+                #endif
                 if let quote = title.quote {
                     Text("\u{201C}\(quote)\u{201D}")
                         .font(title.titleFontName.map { Font.custom($0, size: 19, relativeTo: .title3) } ?? .inly(19, weight: .medium))
@@ -313,17 +356,20 @@ struct H3rTitleScreen: View {
         .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: HubTheme.dockClearance + 34) }
     }
 
+    #if INLY_H3R_SHARE || INLY_H3R_DOWNLOAD || INLY_H3R_NOTIFY
     private var actions: some View {
         HStack(spacing: 0) {
-            if H3rActions.share, let url = title.shareURL {
+            #if INLY_H3R_SHARE
+            if let url = title.shareURL {
                 ShareLink(item: url) { actionLabel(H3rCopy.share, "square.and.arrow.up") }
             }
-            if H3rActions.download {
-                Button {} label: { actionLabel(H3rCopy.download, "arrow.down.circle") }   // wire before the flag
-            }
-            if H3rActions.notify {
-                Button {} label: { actionLabel(H3rCopy.notify, "bell") }                   // wire before the flag
-            }
+            #endif
+            #if INLY_H3R_DOWNLOAD
+            Button {} label: { actionLabel(H3rCopy.download, "arrow.down.circle") }   // wire before the flag
+            #endif
+            #if INLY_H3R_NOTIFY
+            Button {} label: { actionLabel(H3rCopy.notify, "bell") }                   // wire before the flag
+            #endif
         }
         .buttonStyle(HubPressStyle())
     }
@@ -339,6 +385,7 @@ struct H3rTitleScreen: View {
         .foregroundStyle(HubTheme.fg)
         .frame(maxWidth: .infinity)
     }
+    #endif
 }
 
 // MARK: - Preview playback (AVKit, HLS-ready)
