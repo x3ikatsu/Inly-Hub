@@ -163,12 +163,3 @@ enum NoteKeeper {
         return Double(x.intersection(y).count) / Double(min(x.count, y.count)) >= 0.6
     }
 }
-
-/// Debug builds only: text log of what learning kept.
-nonisolated enum NoteLog {
-    static func write(_ line: String) {
-        #if DEBUG
-        MediaLog.write("[notes] " + line)
-        #endif
-    }
-}

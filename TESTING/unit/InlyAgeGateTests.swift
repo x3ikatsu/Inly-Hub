@@ -29,20 +29,20 @@ struct InlyAgeGateTests {
 
         let legacy = UserDefaults(suiteName: "inly.agegate.legacy")!
         legacy.removePersistentDomain(forName: "inly.agegate.legacy")
-        legacy.set(true, forKey: InlyTutorialMemory.seenKey)
+        legacy.set(true, forKey: InlyOnboardingMemory.seenKey)
         InlyAgeGate.migrateLegacy(legacy)
         check("someone who already finished is not asked", InlyAgeGate.hasPassed(legacy))
 
         let named = UserDefaults(suiteName: "inly.agegate.named")!
         named.removePersistentDomain(forName: "inly.agegate.named")
-        named.set("Ada", forKey: InlyTutorialMemory.legacyNameKey)
+        named.set("Zoey", forKey: InlyOnboardingMemory.legacyNameKey)
         InlyAgeGate.migrateLegacy(named)
         check("a saved name from the old flow is not asked", InlyAgeGate.hasPassed(named))
 
         let armed = UserDefaults(suiteName: "inly.agegate.armed")!
         armed.removePersistentDomain(forName: "inly.agegate.armed")
         InlyAgeGate.arm(armed)
-        armed.set(true, forKey: InlyTutorialMemory.seenKey)
+        armed.set(true, forKey: InlyOnboardingMemory.seenKey)
         InlyAgeGate.migrateLegacy(armed)
         check("a new install that has not passed stays blocked", !InlyAgeGate.hasPassed(armed))
         check("arming stores no birthdate", !storesBirthdate(armed))
@@ -69,8 +69,8 @@ struct InlyAgeGateTests {
 
         let legacyStop = UserDefaults(suiteName: "inly.agegate.legacyStop")!
         legacyStop.removePersistentDomain(forName: "inly.agegate.legacyStop")
-        legacyStop.set(true, forKey: InlyTutorialMemory.seenKey)
-        legacyStop.set("Ada", forKey: InlyTutorialMemory.legacyNameKey)
+        legacyStop.set(true, forKey: InlyOnboardingMemory.seenKey)
+        legacyStop.set("Zoey", forKey: InlyOnboardingMemory.legacyNameKey)
         InlyAgeGate.recordStop(legacyStop)
         InlyAgeGate.migrateLegacy(legacyStop)
         check("a stopped legacy install is not migrated past the stop", InlyAgeGate.hasStopped(legacyStop) && !InlyAgeGate.hasPassed(legacyStop))

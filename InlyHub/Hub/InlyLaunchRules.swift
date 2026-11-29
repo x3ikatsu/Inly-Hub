@@ -40,20 +40,20 @@ nonisolated enum InlyIntroTiming {
     }
 }
 
-/// The public walkthrough (edge-to-edge logo with the flying orbs) shows once: on the first
+/// Zoey's onboarding (houses, basic mode, and the name) shows once: on the first
 /// launch after the app is downloaded. The flag lives in UserDefaults, which iOS deletes with
 /// the app, so deleting and reinstalling shows it again, but no update, migration or vault
 /// upgrade can bring it back.
 ///
-/// The old bug (since day one): the gate only skipped the walkthrough when a name was saved, and
+/// The old bug (since day one): the gate only skipped onboarding when a name was saved, and
 /// it read the name from UserDefaults. Skipping the name, or the name moving into the Keychain
-/// (protected prefs), sent every launch back into the walkthrough.
-nonisolated enum InlyTutorialMemory {
+/// (protected prefs), sent every launch back into onboarding.
+nonisolated enum InlyOnboardingMemory {
     static let seenKey = "inly.seenOpen"
     static let legacyNameKey = "inly.profileName"
 
     enum Opening: Equatable {
-        /// First launch after download: intro, then the walkthrough.
+        /// First launch after download: intro, then onboarding.
         case firstRun
         /// Every later launch: intro, then straight into the app.
         case returning
@@ -70,7 +70,7 @@ nonisolated enum InlyTutorialMemory {
         return .firstRun
     }
 
-    /// Called the moment the walkthrough appears (not when it finishes), so quitting halfway
+    /// Called the moment onboarding appears (not when it finishes), so quitting halfway
     /// through still counts as shown.
     static func markShown(_ defaults: UserDefaults = .standard) {
         defaults.set(true, forKey: seenKey)
@@ -119,7 +119,7 @@ nonisolated enum InlyAppleSignInOutcome: Equatable {
 }
 
 /// Inly SI's first-use page (title, short intro, About sheet, Get Started) shows once: the
-/// first time someone swipes to Inly SI. Same rule as the walkthrough: a UserDefaults flag set
+/// first time someone swipes to Inly SI. Same rule as onboarding: a UserDefaults flag set
 /// the moment it appears, so no update can bring it back; deleting the app resets it.
 nonisolated enum InlySIIntroMemory {
     static let seenKey = "inly.seenInlySI"
@@ -197,8 +197,8 @@ nonisolated enum InlyAgeGate {
     static func migrateLegacy(_ defaults: UserDefaults = .standard) {
         guard !hasStopped(defaults) else { return }
         guard defaults.object(forKey: passKey) == nil else { return }
-        let seen = defaults.bool(forKey: InlyTutorialMemory.seenKey)
-        let legacyName = (defaults.string(forKey: InlyTutorialMemory.legacyNameKey) ?? "")
+        let seen = defaults.bool(forKey: InlyOnboardingMemory.seenKey)
+        let legacyName = (defaults.string(forKey: InlyOnboardingMemory.legacyNameKey) ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         if seen || !legacyName.isEmpty {
             defaults.set(true, forKey: passKey)

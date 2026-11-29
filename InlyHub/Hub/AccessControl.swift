@@ -79,7 +79,7 @@ enum InlyAccessStore {
     /// gets the new default, Ask each time.
     static func settlePhotosDefault(_ d: UserDefaults = .standard) {
         guard !d.bool(forKey: photosDefaultMarker) else { return }
-        if d.string(forKey: key(.photos)) == nil, InlyTutorialMemory.opening(d) == .returning {
+        if d.string(forKey: key(.photos)) == nil, InlyOnboardingMemory.opening(d) == .returning {
             d.set(InlyAccessChoice.always.rawValue, forKey: key(.photos))
         }
         d.set(true, forKey: photosDefaultMarker)
@@ -136,53 +136,6 @@ enum AccessLog {
         try? context.save()
     }
 }
-
-#if !INLY_ADMIN
-/// Glass review shown before an iOS permission prompt, or before a tool when the choice is Ask each time.
-struct AccessExplainer: View {
-    var capability: InlyCapability
-    var onContinue: () -> Void
-    var onNotNow: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 10) {
-                Image(systemName: capability.symbol)
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundStyle(HubTheme.mark)
-                Text(capability.title)
-                    .font(.inly(17, weight: .semibold))
-                    .foregroundStyle(HubTheme.fg)
-            }
-            Text(capability.explainer)
-                .font(.inly(16))
-                .foregroundStyle(HubTheme.fg)
-                .fixedSize(horizontal: false, vertical: true)
-            Text("Stays on this iPhone.")
-                .font(.inly(13, weight: .medium))
-                .foregroundStyle(HubTheme.muted)
-            HStack(spacing: 12) {
-                Button("Not now", action: onNotNow)
-                    .font(.inly(16, weight: .medium))
-                    .foregroundStyle(HubTheme.muted)
-                    .buttonStyle(HubPressStyle())
-                Spacer()
-                Button("Continue", action: onContinue)
-                    .font(.inly(16, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, 10)
-                    .background(HubTheme.mark, in: Capsule())
-                    .buttonStyle(HubPressStyle())
-            }
-        }
-        .padding(20)
-        .hubGlass(.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .padding(.horizontal, 20)
-        .accessibilityElement(children: .contain)
-    }
-}
-#endif
 
 struct AccessConfirmCard: View {
     var tool: CompanionToolName

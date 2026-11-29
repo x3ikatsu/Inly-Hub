@@ -14,7 +14,7 @@ struct LaunchEval {
     @MainActor
     static func main() async {
         await intro()
-        tutorial()
+        onboarding()
         appleSignIn()
         inlySIFirstUse()
         racism()
@@ -59,27 +59,27 @@ struct LaunchEval {
         check(result == nil && !finished, "cancelled intro does not finish")
     }
 
-    // MARK: Tutorial shows once
+    // MARK: Zoey's onboarding shows once
 
-    static func tutorial() {
+    static func onboarding() {
         let suite = "inly.launch.eval.\(UUID().uuidString)"
         guard let d = UserDefaults(suiteName: suite) else { check(false, "suite"); return }
         defer { d.removePersistentDomain(forName: suite) }
-        check(InlyTutorialMemory.opening(d) == .firstRun, "fresh install shows the tutorial")
-        InlyTutorialMemory.markShown(d)
-        check(InlyTutorialMemory.opening(d) == .returning, "after it shows, the next launch skips it")
-        for _ in 0..<5 { check(InlyTutorialMemory.opening(d) == .returning, "never again (relaunch)") }
+        check(InlyOnboardingMemory.opening(d) == .firstRun, "fresh install shows Zoey's onboarding")
+        InlyOnboardingMemory.markShown(d)
+        check(InlyOnboardingMemory.opening(d) == .returning, "after it shows, the next launch skips it")
+        for _ in 0..<5 { check(InlyOnboardingMemory.opening(d) == .returning, "never again (relaunch)") }
         // The old bug: no name saved (skipped, or moved into the Keychain) brought it back.
-        d.removeObject(forKey: InlyTutorialMemory.legacyNameKey)
-        check(InlyTutorialMemory.opening(d) == .returning, "skipping the name does not bring it back")
+        d.removeObject(forKey: InlyOnboardingMemory.legacyNameKey)
+        check(InlyOnboardingMemory.opening(d) == .returning, "skipping the name does not bring it back")
         // Delete + reinstall wipes UserDefaults: shows again.
         d.removePersistentDomain(forName: suite)
-        check(InlyTutorialMemory.opening(d) == .firstRun, "delete + reinstall shows it again")
+        check(InlyOnboardingMemory.opening(d) == .firstRun, "delete + reinstall shows it again")
         // Updating from an older build with a saved name (Ry's phone): no re-show, and remembered.
-        d.set("Ry", forKey: InlyTutorialMemory.legacyNameKey)
-        check(InlyTutorialMemory.opening(d) == .returning, "update with a saved name does not re-show")
-        d.removeObject(forKey: InlyTutorialMemory.legacyNameKey)
-        check(InlyTutorialMemory.opening(d) == .returning, "and stays remembered")
+        d.set("Ry", forKey: InlyOnboardingMemory.legacyNameKey)
+        check(InlyOnboardingMemory.opening(d) == .returning, "update with a saved name does not re-show")
+        d.removeObject(forKey: InlyOnboardingMemory.legacyNameKey)
+        check(InlyOnboardingMemory.opening(d) == .returning, "and stays remembered")
     }
 
     // MARK: Sign in with Apple: cancel vs failure
@@ -107,7 +107,7 @@ struct LaunchEval {
         check(InlySIIntroMemory.shouldShow(d), "first swipe to Inly SI shows the first-use page")
         InlySIIntroMemory.markShown(d)
         for _ in 0..<5 { check(!InlySIIntroMemory.shouldShow(d), "never again after it was seen") }
-        check(InlySIIntroMemory.seenKey != InlyTutorialMemory.seenKey, "separate flag from the walkthrough")
+        check(InlySIIntroMemory.seenKey != InlyOnboardingMemory.seenKey, "separate flag from onboarding")
         d.removePersistentDomain(forName: suite)
         check(InlySIIntroMemory.shouldShow(d), "delete + reinstall shows it again")
         let withHealth = InlySISuggestions.chips(healthSummaryAvailable: true).map(\.title)

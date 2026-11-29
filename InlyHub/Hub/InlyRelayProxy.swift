@@ -32,7 +32,7 @@ enum InlyRelayProxy {
     /// First launch: new users are on automatically. Existing installs: left as they are (direct) for now.
     static func enrollOnLaunch(_ d: UserDefaults = .standard) {
         guard d.object(forKey: enabledKey) == nil else { return }
-        d.set(InlyTutorialMemory.opening(d) == .firstRun, forKey: enabledKey)
+        d.set(InlyOnboardingMemory.opening(d) == .firstRun, forKey: enabledKey)
     }
 
     static var isEnabled: Bool { UserDefaults.standard.bool(forKey: enabledKey) }

@@ -4,7 +4,6 @@ import SwiftUI
 @Observable
 final class HubModel {
     var tab: HubTab = .home
-    var mini = false
     /// nav-photos: InlyMiniTabBar's shrink on scroll, like iOS 26 .onScrollDown: scrolling down shrinks it to a circle
     /// that stays until you scroll back up, reach the top, tap it, or switch tabs.
     var barMini = false
@@ -50,11 +49,6 @@ final class HubModel {
     var sheet: HubSheet?
     var badge = false
     var figure: FigureID?
-    var menuHighlight: HomeMenuItem?
-    var menuFrames: [HomeMenuItem: CGRect] = [:]
-    /// DEBUG: absolute x in the dock stack, used to play a scrub for recordings.
-    var debugScrubX: CGFloat? = nil
-    @ObservationIgnored private var miniSettleTask: Task<Void, Never>?
 
     var username: String = IntroMemory.savedName
     /// Profile subtitle (bio), photo: the same store the Profile sheet reads, kept live.
@@ -97,7 +91,6 @@ final class HubModel {
         if next == .home, tab != .home { HomePerf.tap() }
         #endif
         apply(.none)
-        mini = false
         barMini = false
         logoHidden = false
         // pub-h3r-blank: choosing H3r from the bar always lands on the blank H3r root. Bloodbook and RR keep their
@@ -138,33 +131,28 @@ final class HubModel {
 
     func pickHer(_ pick: HerPick) {
         apply(.her(pick))
-        mini = false
     }
 
     func pickLuv(_ pick: LuvPick) {
         apply(.luv(pick))
-        mini = false
     }
 
     func holdHome() {
         tab = .home
         apply(.menu)
         badge = false
-        mini = false
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
 
     func holdLuv() {
         tab = .luv
         apply(.luv(.a))
-        mini = false
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
 
     func holdHer() {
         tab = .her
         apply(.her(.bb))
-        mini = false
         logoHidden = true
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
@@ -173,7 +161,6 @@ final class HubModel {
     func openBloodbook() {
         tab = .her
         apply(.her(.bb))
-        mini = false
         logoHidden = true
         WeeklyCheckInStore.shared.noteFreeStart()
     }
@@ -184,12 +171,10 @@ final class HubModel {
             menu = false
             profileMenu = false
             holdMenu = nil
-            menuHighlight = nil
             sheet = nil
             luvSplit = nil
         case .menu:
             menu = true
-            menuHighlight = nil
             sheet = nil
             luvSplit = nil
         case .about:
@@ -223,7 +208,6 @@ final class HubModel {
         if menu || luvSplit != nil { return }
         if offset < 12 {
             setLogoHidden(false)
-            expandDock()
             if barMini { barMini = false }
             return
         }
@@ -232,51 +216,14 @@ final class HubModel {
         #endif
         if delta > 6 {
             if tab == .home && sheet == nil { setLogoHidden(true) }
-            collapseDock()
             if !barMini { barMini = true; InlyMiniTabBar.navLog("barMini on offset=\(Int(offset)) delta=\(Int(delta)) tab=\(tab)") }
         } else if delta < -6 {
             if tab == .home && sheet == nil { setLogoHidden(false) }
-            expandDock()
             if barMini { barMini = false }
         }
     }
 
     func setLogoHidden(_ v: Bool) { if logoHidden != v { logoHidden = v } }
-
-    @ObservationIgnored private var lastCollapse: ContinuousClock.Instant = .now
-
-    /// Scroll-down shrinks the dock to a circular pill. Scrolling up, tapping
-    /// the pill, or a brief pause springs it back — like iOS 26 .onScrollDown.
-    /// One settle task per collapse (not one per scroll frame): it springs back 480 ms after the last scroll-down.
-    func collapseDock() {
-        if !mini { mini = true }
-        lastCollapse = .now
-        guard miniSettleTask == nil else { return }
-        miniSettleTask = Task { @MainActor in
-            while !Task.isCancelled {
-                let wait = lastCollapse + .milliseconds(480) - .now
-                if wait <= .zero { break }
-                try? await Task.sleep(for: wait)
-            }
-            guard !Task.isCancelled else { return }
-            miniSettleTask = nil
-            mini = false
-        }
-    }
-
-    func expandDock() {
-        miniSettleTask?.cancel()
-        miniSettleTask = nil
-        if mini { mini = false }
-    }
-
-#if DEBUG
-    func debugSetMini(_ on: Bool) {
-        miniSettleTask?.cancel()
-        miniSettleTask = nil
-        mini = on
-    }
-#endif
 
     /// Pull-to-refresh from src/components/hub/refresh.ts (arm 8% / min 56, hold 900, unfold 1100, pulse 2400).
     func pullRefresh(dy: CGFloat, fieldH: CGFloat) {
