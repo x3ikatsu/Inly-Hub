@@ -259,6 +259,13 @@ struct HubRootView: View {
         .task {
             // After the first frame has been drawn and the feed is on screen.
             try? await Task.sleep(for: .milliseconds(1500))
+            // The chat view's first build is about half a second of main-thread work. Start it only between
+            // gestures (no touch and no scrolling for a moment), so it never lands mid-scroll as a hitch.
+            // Swiping to the chat still builds it at once (companionShown also watches chat.progress).
+            while !Task.isCancelled, !companionReady,
+                  !FramePace.shared.untouched(for: 1.2) || Date.now.timeIntervalSince(model.lastScrollAt) < 1.2 {
+                try? await Task.sleep(for: .milliseconds(200))
+            }
             companionReady = true
             LaunchClock.mark("chat view built (deferred)")
         }

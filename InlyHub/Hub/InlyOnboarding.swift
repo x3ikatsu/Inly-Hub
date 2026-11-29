@@ -193,7 +193,8 @@ struct InlyIntroOrbs: View {
     private var still: Bool { frozen || reduceMotion }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: still ? 60 : 1.0 / 30.0, paused: still)) { timeline in
+        // No frame cap: the display's own rate (120 Hz on ProMotion). The old 1/30 s floor made the orbs step at 30 fps.
+        TimelineView(.animation(minimumInterval: still ? 60 : nil, paused: still)) { timeline in
             let turn = still ? 0 : timeline.date.timeIntervalSinceReferenceDate * 0.28
             Canvas { ctx, size in
                 let c = CGPoint(x: size.width / 2, y: size.height / 2)
@@ -247,7 +248,9 @@ private struct InlyOnboardingHome: View {
     }
 
     private var dock: some View {
-        TimelineView(.animation(minimumInterval: reduceMotion ? 60 : 1.0 / 30.0, paused: reduceMotion)) { timeline in
+        // Only the pulse and the ring tick per frame. The glass capsule sits outside the timeline, so the
+        // Liquid Glass layer is built once instead of being rebuilt on every tick. No frame cap (120 Hz on ProMotion).
+        TimelineView(.animation(minimumInterval: reduceMotion ? 60 : nil, paused: reduceMotion)) { timeline in
             let time = timeline.date.timeIntervalSinceReferenceDate
             let focus = InlyOnboardingCue.tab(for: beat)
             HStack(spacing: 0) {
@@ -255,11 +258,11 @@ private struct InlyOnboardingHome: View {
                 tab(.home, focus: focus, time: time)
                 tab(.her, focus: focus, time: time)
             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 14)
-            .frame(maxWidth: HubTheme.dockMaxWidth)
-            .hubGlass(.dock, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
         }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 14)
+        .frame(maxWidth: HubTheme.dockMaxWidth)
+        .hubGlass(.dock, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
         .accessibilityHidden(true)
     }
 
@@ -364,7 +367,7 @@ private struct InlyOnboardingSwipe: View {
     }
 
     private var swipeCue: some View {
-        TimelineView(.animation(minimumInterval: reduceMotion ? 60 : 1.0 / 30.0, paused: reduceMotion)) { timeline in
+        TimelineView(.animation(minimumInterval: reduceMotion ? 60 : nil, paused: reduceMotion)) { timeline in
             let p = progress(timeline.date.timeIntervalSinceReferenceDate)
             ZStack {
                 Capsule()

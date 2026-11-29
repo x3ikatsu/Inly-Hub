@@ -11,6 +11,13 @@ final class FramePace: NSObject {
     private var link: CADisplayLink?
     private var quiet: Timer?
     private var hooked = false
+    /// Last touch-down anywhere in the window (CACurrentMediaTime).
+    private(set) var lastTouch: CFTimeInterval = 0
+
+    /// True when no finger has gone down for `seconds`. Used to start one-time heavy builds between gestures.
+    func untouched(for seconds: CFTimeInterval) -> Bool {
+        CACurrentMediaTime() - lastTouch >= seconds
+    }
 
     /// High rate for interaction and animation. The device clamps this to
     /// 60 on non-ProMotion hardware (iPhone 14) and 120 on ProMotion.
@@ -33,6 +40,7 @@ final class FramePace: NSObject {
     }
 
     func note() {
+        lastTouch = CACurrentMediaTime()
         link?.preferredFrameRateRange = Self.interactive
         quiet?.invalidate()
         quiet = Timer.scheduledTimer(withTimeInterval: 0.6, repeats: false) { _ in

@@ -219,7 +219,11 @@ final class HubModel {
     /// Called on every scroll frame. Writes only on a real change: an @Observable write notifies even when the value
     /// is the same, and these used to re-render HubRootView (and the chat behind it) on every frame of a scroll or
     /// a pull-to-refresh (Ry t839u: "no hitches"; measured with TESTING/assets/pull_trace_check.py).
+    /// When the feed last moved (finger or momentum). Not observed, so writing it never redraws anything.
+    @ObservationIgnored private(set) var lastScrollAt = Date.distantPast
+
     func handleScroll(offset: CGFloat, delta: CGFloat) {
+        lastScrollAt = .now
         if menu || luvSplit != nil { return }
         if offset < 12 {
             setLogoHidden(false)
