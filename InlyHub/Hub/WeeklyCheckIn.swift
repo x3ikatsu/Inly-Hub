@@ -709,9 +709,16 @@ struct WeeklyCheckInView: View {
             .contentMargins(.bottom, 24, for: .scrollContent)
             #endif
             .background(HubTheme.bg.ignoresSafeArea())
-            .navigationTitle(WeeklyCheckInCopy.title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                // Logos only (Ry, Nov 29): the Bloodbook mark replaces the title text; VoiceOver keeps the name.
+                ToolbarItem(placement: .principal) {
+                    Image("BloodbookMark").renderingMode(.template).resizable().scaledToFit()
+                        .frame(width: 22, height: 22)
+                        .foregroundStyle(HubTheme.fg)
+                        .accessibilityLabel(WeeklyCheckInCopy.title)
+                        .accessibilityAddTraits(.isHeader)
+                }
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close") { dismiss() }
                         .accessibilityIdentifier("weeklyCheckIn.close")

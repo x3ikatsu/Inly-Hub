@@ -11,6 +11,10 @@ struct InlyHubApp: App {
     @State private var entered = InlyHubApp.startsInHub
     @State private var lock = DeviceLock()
     @Environment(\.scenePhase) private var scenePhase
+    #if !INLY_ADMIN
+    /// h3r-tab-redo: the app stays portrait; only the H3r preview's full-screen player turns landscape.
+    @UIApplicationDelegateAdaptor(InlyOrientationDelegate.self) private var orientationDelegate
+    #endif
 
     init() {
         _ = LaunchClock.start
