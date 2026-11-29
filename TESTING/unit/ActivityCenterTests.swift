@@ -71,13 +71,17 @@ struct ActivityCenterTests {
               center.changes.filter { if case .completed = $0 { return true }; return false }.count == doneChanges.count
                 && center.items.first?.phase == .done && center.items.first?.progress == 1)
 
-        check("nil dwell never reaps", center.autoDismissAfter == nil && center.reap(at: clock.addingTimeInterval(10_000)).isEmpty)
-
-        center.autoDismissAfter = ActivityBannerTiming.demoAutoDismiss
+        check("default dwell is 2.5s", center.autoDismissAfter == ActivityBannerTiming.autoDismissAfter && ActivityBannerTiming.autoDismissAfter == .milliseconds(2500))
         clock = center.items[0].updatedAt
         check("just under 2.5s stays", center.reap(at: clock.addingTimeInterval(2.49)).isEmpty && center.items.count == 1)
         let reaped = center.reap(at: clock.addingTimeInterval(2.5))
         check("2.5s dwell removes the finished banner", reaped == [upload] && center.items.isEmpty)
+
+        let staying = ActivityCenter(makeID: { uid() }, now: { clock })
+        staying.autoDismissAfter = nil
+        let pinned = staying.present(title: "Stay", subtitle: "Stay")
+        staying.complete(pinned)
+        check("nil dwell never reaps", staying.reap(at: clock.addingTimeInterval(10_000)).isEmpty && staying.items.count == 1)
 
         let replaced = ActivityCenter(makeID: { uid() }, now: { clock })
         let working = replaced.present(title: "Working…", subtitle: "Working…")

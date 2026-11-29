@@ -37,11 +37,11 @@ enum ActivityChange: Equatable, Sendable {
     case reaped(ids: [UUID])
 }
 
-/// Named timing for the banner. Nil matches the reference: it stays until the circled check dismisses it.
+/// Named timing for the banner. A finished banner leaves after 2.5 s. Nil keeps one until the circled check dismisses it.
 enum ActivityBannerTiming {
-    static let autoDismissAfter: Duration? = nil
-    /// The demo can switch to this so the other choice is easy to film.
-    static let demoAutoDismiss: Duration = .milliseconds(2500)
+    static let autoDismissAfter: Duration = .milliseconds(2500)
+    /// The demo films this same 2.5 s leave.
+    static let demoAutoDismiss: Duration = autoDismissAfter
 }
 
 /// One in-app activity stack. MainActor because the banner host and the coordinator both write it from the UI.
@@ -108,7 +108,7 @@ final class ActivityCenter {
         noteQuarter(item)
     }
 
-    /// Ring completes. The banner stays up unless `autoDismissAfter` is set and `reap` runs.
+    /// Ring completes. The banner leaves after `autoDismissAfter` once `reap` runs. Nil keeps it up.
     func complete(_ id: UUID, title: String? = nil, subtitle: String? = nil) {
         guard let index = items.firstIndex(where: { $0.id == id }) else { return }
         guard items[index].phase != .done else { return }

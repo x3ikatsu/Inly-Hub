@@ -11,11 +11,11 @@ import SwiftUI
 enum InlySuggestDemoLaunch {
     enum Mode: Equatable {
         case off
-        /// Film: message, banner, card, OK. The finished banner stays (autoDismissAfter nil).
+        /// Film: message, banner, card, OK. The finished banner leaves after 2.5 s.
         case play
-        /// Same film, with the banner leaving 2.5s after Done.
+        /// Same film. The banner leaves 2.5 s after Done, before OK starts the next one.
         case dismiss
-        /// Settled frame for a still: message, completed banner, card. No auto OK.
+        /// Settled frame for a still: message, completed banner, card. No auto OK, and no auto-dismiss.
         case hold
     }
 
@@ -74,8 +74,8 @@ final class InlySuggestDemoModel {
 
     init(mode: InlySuggestDemoLaunch.Mode) {
         let center = ActivityCenter()
-        if mode == .dismiss {
-            center.autoDismissAfter = ActivityBannerTiming.demoAutoDismiss
+        if mode == .hold {
+            center.autoDismissAfter = nil
         }
         self.center = center
         coordinator = NextStepCoordinator(engine: LocalSuggestionEngine(clock: Self.paced), center: center)
@@ -119,7 +119,7 @@ final class InlySuggestDemoModel {
         try? await Task.sleep(for: InlySuggestDemoTiming.cardDelay)
         if Task.isCancelled { return }
         coordinator.consider(.chatEnded(id: "demo"))
-        let pause = mode == .dismiss ? InlySuggestDemoTiming.beforeOKAfterDismissDemo : InlySuggestDemoTiming.beforeOK
+        let pause = center.autoDismissAfter == nil ? InlySuggestDemoTiming.beforeOK : InlySuggestDemoTiming.beforeOKAfterDismissDemo
         try? await Task.sleep(for: pause)
         if Task.isCancelled { return }
         await coordinator.accept()
