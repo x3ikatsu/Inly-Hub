@@ -4,7 +4,8 @@
 import XCTest
 @testable import InlyHub
 
-final class EngineRoutingTests: XCTestCase {
+nonisolated final class EngineRoutingTests: XCTestCase {
+    @MainActor
     private func context(budget: Int = 8_000) -> RouteContext {
         RouteContext(
             basic: EngineStats(available: true, latencyMs: 12, failureRate: 0),
@@ -15,6 +16,7 @@ final class EngineRoutingTests: XCTestCase {
         )
     }
 
+    @MainActor
     func testRetryClassification() {
         XCTAssertEqual(RetryPolicy.classify(.rateLimited), .retryWithDelay)
         XCTAssertEqual(RetryPolicy.classify(.concurrentRequests), .retryWithDelay)
@@ -25,6 +27,7 @@ final class EngineRoutingTests: XCTestCase {
         XCTAssertEqual(RetryPolicy.classify(.cancelled), .neverRetry)
     }
 
+    @MainActor
     func testNeverRetryStopsImmediately() {
         let decision = RetryPolicy.decide(kind: .guardrail, attempt: 0, elapsedMs: 0, jitter: 0)
         XCTAssertEqual(decision.action, .neverRetry)
@@ -36,6 +39,7 @@ final class EngineRoutingTests: XCTestCase {
         XCTAssertFalse(turn.recovered)
     }
 
+    @MainActor
     func testProvidedDelayAndTimeBudget() {
         let waited = RetryPolicy.decide(kind: .rateLimited, attempt: 0, elapsedMs: 0, providedDelayMs: 250, jitter: 0)
         XCTAssertEqual(waited.action, .retryWithDelay)
@@ -47,6 +51,7 @@ final class EngineRoutingTests: XCTestCase {
         XCTAssertEqual(capped.action, .failOverNow)
     }
 
+    @MainActor
     func testRouterStaysOnBuiltInReplies() {
         let choice = EngineRouter.pick(context())
         XCTAssertEqual(choice.engine, .basic)

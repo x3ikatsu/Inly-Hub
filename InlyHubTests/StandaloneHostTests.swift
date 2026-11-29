@@ -3,7 +3,7 @@
 
 import XCTest
 
-final class StandaloneHostTests: XCTestCase {
+nonisolated final class StandaloneHostTests: XCTestCase {
     func testActivityCenter() async {
         let failures = await ActivityCenterChecks.run()
         XCTAssertEqual(failures, 0)
@@ -23,8 +23,9 @@ final class StandaloneHostTests: XCTestCase {
         XCTAssertEqual(InlyAgeGateChecks.run(), 0)
     }
 
-    func testRelayConfig() {
-        XCTAssertEqual(InlyRelayConfigChecks.run(), 0)
+    func testRelayConfig() async {
+        let failures = await InlyRelayConfigChecks.run()
+        XCTAssertEqual(failures, 0)
     }
 
     func testNextStep() async {
