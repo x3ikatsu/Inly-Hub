@@ -9,6 +9,10 @@ enum InlySiriScreenBroker {
     static var current: InlySiriAskScreen = .home
 }
 
+// hub-si-header-fix (Security, PR 21): the "Ask Inly SI" intent and its App Shortcut exist only where the Inly SI
+// chat does (Admin, or public with INLY_ZOEY_CHAT). Compiling them out keeps them out of Siri, Spotlight and the
+// Shortcuts app, which an empty AppShortcutsProvider would not. InlySiriScreenBroker and InlySiriAskPolicy stay.
+#if INLY_ADMIN || INLY_ZOEY_CHAT
 /// Standard AppIntent (the iOS 27.3 "Ask about this page" Safari API is not required and may be absent from this SDK).
 struct AskInlySIAboutScreenIntent: AppIntent {
     static let title: LocalizedStringResource = "Ask Inly SI about this screen"
@@ -46,3 +50,4 @@ struct InlyAppShortcuts: AppShortcutsProvider {
         )
     }
 }
+#endif
