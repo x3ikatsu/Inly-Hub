@@ -7,7 +7,7 @@ import UIKit
 @main
 struct InlyHubApp: App {
     /// Chosen synchronously from UserDefaults before the first frame, so the feed
-    /// is never mounted under the splash / walkthrough / profile gate.
+    /// is never mounted under the splash / onboarding / profile gate.
     @State private var entered = InlyHubApp.startsInHub
     @State private var lock = DeviceLock()
     @Environment(\.scenePhase) private var scenePhase

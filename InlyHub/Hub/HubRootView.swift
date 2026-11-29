@@ -361,7 +361,7 @@ struct HubRootView: View {
             companion.bootstrap(in: context)
             companion.refreshReadiness()
             #if DEBUG
-            await debugLaunch()
+            debugLaunch()
             #endif
         }
     }
@@ -502,12 +502,12 @@ struct HubRootView: View {
     }
 
     #if DEBUG
-    /// Simulator hooks: `-inlyOpen chat|settings|storage|about|bb|rr|menu|luv|her|home|memories|futureself|bbcheckin|weeklycheckin|workfocus`, `-inlySkipLaunch YES`, `-inlyWorkFocus YES`, `-inlyDockDemo YES`, `-inlyWeeklyCheckInNow YES`.
+    /// Simulator hooks: `-inlyOpen chat|settings|storage|about|bb|rr|menu|luv|her|home|memories|futureself|bbcheckin|weeklycheckin|workfocus`, `-inlySkipLaunch YES`, `-inlyWorkFocus YES`, `-inlyWeeklyCheckInNow YES`.
     /// Card hooks: `-inlyShowCrisis YES`, `-inlyShowBBOffer YES`, `-inlyShowHealthWait YES`, `-inlyShowMindConfirm YES`.
     /// Feature hooks: `-inlyShowWalk YES`, `-inlyShowRemember YES`, `-inlyShowStaleMemory YES`, `-inlyMorningFollowUp YES`, `-inlyShowWindDown YES`.
     /// RuleCompanion demo: `-inlyDemoRule YES` seeds a short conversation for screenshots.
     /// Calm session / Live Activity: `-inlyStartCalm YES` opens the breathing session.
-    private func debugLaunch() async {
+    private func debugLaunch() {
         let d = UserDefaults.standard
         if d.object(forKey: "inlyWorkFocus") != nil || d.string(forKey: "inlyOpen") == "workfocus" {
             workFocus.apply(active: d.string(forKey: "inlyOpen") == "workfocus" || d.bool(forKey: "inlyWorkFocus"), source: "debug")
@@ -662,39 +662,6 @@ struct HubRootView: View {
         default:
             break
         }
-        if d.string(forKey: "inlyDockDemo") != nil {
-            await playDockDemo()
-        }
-    }
-
-    /// Plays tap, drag-scrub and scroll-minimize for a headless sim recording.
-    private func playDockDemo() async {
-        model.select(.home)
-        try? await Task.sleep(for: .milliseconds(700))
-        model.select(.luv)
-        try? await Task.sleep(for: .milliseconds(700))
-        model.select(.home)
-        try? await Task.sleep(for: .milliseconds(550))
-        model.select(.her)
-        try? await Task.sleep(for: .milliseconds(700))
-        model.select(.home)
-        try? await Task.sleep(for: .milliseconds(500))
-        // Viscous scrub across the dock, then snap onto H3r.
-        let start: CGFloat = 52
-        let end: CGFloat = 188
-        model.debugScrubX = start
-        try? await Task.sleep(for: .milliseconds(60))
-        for step in 1...20 {
-            model.debugScrubX = start + (end - start) * CGFloat(step) / 20
-            try? await Task.sleep(for: .milliseconds(30))
-        }
-        try? await Task.sleep(for: .milliseconds(160))
-        model.debugScrubX = nil
-        try? await Task.sleep(for: .milliseconds(850))
-        model.debugSetMini(true)
-        try? await Task.sleep(for: .milliseconds(1100))
-        model.expandDock()
-        try? await Task.sleep(for: .milliseconds(600))
     }
     #endif
 }

@@ -5,8 +5,8 @@ import Metal
 import os
 import QuartzCore
 
-/// Compiles the field and Bloodbook pipelines off the main thread during the splash,
-/// so the first hub / intro field frame does not hitch on shader compile.
+/// Compiles the Bloodbook pipeline off the main thread during the splash,
+/// so the first Bloodbook frame does not hitch on shader compile.
 /// Cache access is serialized by an unfair lock. The Bloodbook shader itself is unchanged.
 nonisolated enum MetalWarmup {
     struct Warm {
@@ -18,7 +18,6 @@ nonisolated enum MetalWarmup {
     /// Metal types are not Sendable in the SDK; the lock serializes every read and write.
     private struct Cache: @unchecked Sendable {
         var started = false
-        var field: Warm?
         var bloodbook: Warm?
     }
 
@@ -53,15 +52,6 @@ nonisolated enum MetalWarmup {
             }
         }
         #endif
-    }
-
-    static func fieldPipeline() -> Warm? {
-        if let existing = box.withLock({ $0.field }) { return existing }
-        let made = compile(resource: "FieldShaders", vertex: "field_vertex", fragment: "field_fragment")
-        return box.withLock { state in
-            if state.field == nil { state.field = made }
-            return state.field
-        }
     }
 
     static func bloodbookPipeline() -> Warm? {

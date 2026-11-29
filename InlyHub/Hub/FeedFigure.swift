@@ -36,31 +36,6 @@ struct AsphaltPlate: View {
     }
 }
 
-#if !INLY_ADMIN
-struct FeedFigure: View {
-    var id: FigureID
-    var onOpen: (FigureID) -> Void
-    var body: some View {
-        Button {
-            onOpen(id)
-        } label: {
-            AsphaltPlate(wet: id == .wet)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-        .buttonStyle(.plain)
-        .frame(width: 128, height: 102)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(.white.opacity(0.1), lineWidth: 0.5)
-        )
-        .frame(maxWidth: .infinity)
-        .padding(.top, 18)
-        .accessibilityLabel("Expand image")
-    }
-}
-#endif
-
 struct FigureLightbox: View {
     var id: FigureID
     var onClose: () -> Void

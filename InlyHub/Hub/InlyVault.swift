@@ -435,24 +435,4 @@ nonisolated enum InlyVaultSeal {
         #endif
     }
 }
-
-enum InlyMinimumBuild {
-    static var bundled: Int {
-        if let raw = Bundle.main.object(forInfoDictionaryKey: "InlyMinimumSupportedBuild") as? NSNumber {
-            return raw.intValue
-        }
-        if let text = Bundle.main.object(forInfoDictionaryKey: "InlyMinimumSupportedBuild") as? String, let value = Int(text) {
-            return value
-        }
-        return InlyHardening.bundledMinimumBuild
-    }
-
-    static var current: Int {
-        Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "") ?? 0
-    }
-
-    static var isSupported: Bool {
-        InlyHardening.meetsMinimum(current: current, minimum: bundled)
-    }
-}
 #endif

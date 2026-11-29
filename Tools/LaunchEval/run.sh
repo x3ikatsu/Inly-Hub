@@ -1,5 +1,5 @@
 #!/bin/bash
-# Launch + safety rule evals: intro is 6.0 s, tutorial shows once, Sign in with Apple cancel vs
+# Launch + safety rule evals: intro is 6.0 s, Zoey's onboarding shows once, Sign in with Apple cancel vs
 # failure, and the racism rule (direct, disguised, role-play, hypothetical, jailbreak, false positives).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"

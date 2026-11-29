@@ -14,8 +14,8 @@ struct LaunchView: View {
     @State private var name = ""
     #endif
 
-    /// first: intro, then the walkthrough (public) or sign-in (admin). ret: intro, then the app.
-    /// intro: the walkthrough itself. adminSignIn: Inly Admin's motto + Sign in with Apple screen.
+    /// first: intro, then onboarding (public) or sign-in (admin). ret: intro, then the app.
+    /// intro: onboarding itself. adminSignIn: Inly Admin's motto + Sign in with Apple screen.
     enum Gate { case first, ret, intro, app, adminSignIn }
 
     var body: some View {
@@ -100,7 +100,7 @@ struct LaunchView: View {
     /// After the one-time tour has already been seen, only the age tap remains.
     static func openingStage() -> InlyOnboardingStage {
         if InlyAgeGate.hasStopped() { return .stop }
-        if InlyTutorialMemory.opening() == .returning, !InlyAgeGate.hasPassed() {
+        if InlyOnboardingMemory.opening() == .returning, !InlyAgeGate.hasPassed() {
             return .name
         }
         return .houses
@@ -110,7 +110,7 @@ struct LaunchView: View {
     /// The 6.0 s intro is over (it fades itself out inside those 6.0 s).
     private func introFinished() {
         #if INLY_ADMIN
-        // Inly Admin has no walkthrough: intro, then motto + Sign in with Apple, then the app.
+        // Inly Admin has no onboarding: intro, then motto + Sign in with Apple, then the app.
         guard gate == .first || gate == .ret else { return }
         if IntroMemory.appleUserID != nil {
             onEnter()
@@ -120,10 +120,10 @@ struct LaunchView: View {
         #else
         switch gate {
         case .first:
-            // Mark the walkthrough shown the moment it appears, so it never comes back.
+            // Mark onboarding shown the moment it appears, so it never comes back.
             // Arm the age flag first, so a later migration cannot treat this launch as already passed.
             InlyAgeGate.arm()
-            InlyTutorialMemory.markShown()
+            InlyOnboardingMemory.markShown()
             gate = .intro
         case .ret:
             onEnter()
@@ -169,8 +169,8 @@ struct LaunchView: View {
         if InlyAgeGate.hasStopped() { return .intro }
         #endif
         // Shown-once flag only. (The old check needed a saved name read from UserDefaults,
-        // so skipping the name or the name moving to the Keychain re-showed the walkthrough.)
-        switch InlyTutorialMemory.opening() {
+        // so skipping the name or the name moving to the Keychain re-showed onboarding.)
+        switch InlyOnboardingMemory.opening() {
         case .firstRun: return .first
         case .returning:
             #if !INLY_ADMIN
@@ -197,7 +197,7 @@ struct LaunchView: View {
 }
 
 enum IntroMemory {
-    static let seenKey = InlyTutorialMemory.seenKey
+    static let seenKey = InlyOnboardingMemory.seenKey
     static let nameKey = "inly.profileName"
     static let bioKey = "inly.profileBio"
     static let appleUserKey = "inly.appleUserID"
