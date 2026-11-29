@@ -119,10 +119,11 @@ Ry's yes ("clear", 11:29 AM ET, t114u) to both pairs below. Public Hub only; Adm
 
 Admin's Profile (legacyBody, ProfileView.swift:205) and PublicFrozenNav-20261119 keep the old lines.
 
-### Proposed for Ry (not applied)
+### Approved by Ry, Nov 29 2026 (applied): Maps disclosure
 
-The Maps disclosure doesn't match what is sent: a nearby place search sends the name you type, not only a place type.
+Ry's yes ("clear", 11:49 AM ET, t118u). The Maps disclosure didn't match what is sent: a nearby place search sends
+the name you type, not only a place type. Only that clause changed; the rest of the sentence is as it was.
 
-| Where | Before | After (proposed) |
+| Where | Before | After |
 |---|---|---|
-| Hub/InlyMaps.swift:15 InlyMapsPrefs.disclosure (Settings › Apple Maps travel times footer) | "Route start and destination go to Apple to get travel times. Nearby place searches send only a place type, like \"park\", and your rough location. Nothing else leaves this iPhone." | "Route start and destination go to Apple to get travel times. Nearby place searches send what you type, like \"park\", and your rough location. Nothing else leaves this iPhone." |
+| Hub/InlyMaps.swift:18 InlyMapsPrefs.disclosure (Settings › Apple Maps travel times footer) | "Route start and destination go to Apple to get travel times. Nearby place searches send only a place type, like \"park\", and your rough location. Nothing else leaves this iPhone." | "Route start and destination go to Apple to get travel times. Nearby place searches send what you type, like \"park\", and your rough location. Nothing else leaves this iPhone." |
