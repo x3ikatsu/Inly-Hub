@@ -270,7 +270,9 @@ final class CompanionSession {
         }
         readiness = model.readiness
         #if !INLY_ADMIN
-        InlySIEngine.log.info("engine \(self.model.backend == .rules ? "basic" : "model")")
+        let snap = InlySIModelGate.snapshot()
+        InlySIEngineCoreState.loaded = snap.loaded && model.backend == .inly
+        InlySIEngineCoreState.testModel = snap.testModel && model.backend == .inly
         #endif
     }
 
@@ -635,7 +637,19 @@ final class CompanionSession {
             let window = await prepareContext(for: text, skip: skip, chat: chat, in: context, squeeze: retried || reuse.shortContext)
             do {
                 for try await partial in model.reply(to: text, context: window) {
+                    #if !INLY_ADMIN
+                    if model.backend != .rules {
+                        if let clean = InlySIUnsureGate.screen(reply: partial, message: text) {
+                            reply.text = InlyChatRouting.present(clean, testModel: InlySIEngineCoreState.testModel)
+                        } else {
+                            reply.text = ""
+                        }
+                    } else {
+                        reply.text = partial
+                    }
+                    #else
                     reply.text = partial
+                    #endif
                 }
                 if reply.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                     reply.notice = true
@@ -691,6 +705,7 @@ final class CompanionSession {
 
     private func routeEngine(hasLesson: Bool) {
         guard !modelInjected else { return }
+        #if INLY_ADMIN
         let info = ProcessInfo.processInfo
         let thermal: ThermalBand
         switch info.thermalState {
@@ -706,18 +721,30 @@ final class CompanionSession {
             hasLesson: hasLesson,
             remainingBudgetMs: RetryPolicy.timeBudgetMs
         )
-        #if INLY_ADMIN
         let choice = AdminEngine.pick(context)
         AdminEngineDiagnostics.shared.noteRoute(choice)
-        #else
-        _ = InlySIEngine.pick(context)
-        #endif
-        // TODO: A verified model must not reach the user until InlySIUnsureGate.screen runs on its text.
-        // This swap keeps every reply on built-in replies. screen currently has no caller.
         if model.backend != .rules {
             model = RuleCompanion()
             readiness = model.readiness
         }
+        #else
+        _ = hasLesson
+        // A verified pin uses Inly's runtime. Anything else is the built-in replies. No other engine.
+        let snap = InlySIModelGate.snapshot()
+        switch InlyChatRouting.route(loadedAndVerified: snap.loaded) {
+        case .runtime:
+            if let runtime = InlySIModelGate.companion() {
+                model = runtime
+            } else {
+                model = RuleCompanion()
+            }
+        case .basic:
+            model = RuleCompanion()
+        }
+        readiness = model.readiness
+        InlySIEngineCoreState.loaded = model.backend == .inly
+        InlySIEngineCoreState.testModel = snap.testModel && model.backend == .inly
+        #endif
     }
 
     /// Keeps the prompt well inside the window: this chat's last `maxTurns` turns, folding older ones into its summary.
@@ -757,10 +784,12 @@ final class CompanionSession {
         // Inly Admin: the chat also reads what the other Inly SI features know, through InlySICore (permission-scoped).
         #if INLY_ADMIN
         let known = InlySICoreRuntime.chatKnown(base: NoteKeeper.known(in: context), query: text)
+        return CompanionContext(summary: memory.summary, recent: live.map(Self.turn), known: known, health: health, journal: journal)
         #else
         let known = NoteKeeper.known(in: context)
+        let system = CompanionPersona.instructions(summary: memory.summary, known: known, health: health, journal: journal)
+        return CompanionContext(summary: memory.summary, recent: live.map(Self.turn), known: known, health: health, journal: journal, system: system)
         #endif
-        return CompanionContext(summary: memory.summary, recent: live.map(Self.turn), known: known, health: health, journal: journal)
     }
 
     private static func turn(_ m: ChatMessage) -> CompanionTurn {

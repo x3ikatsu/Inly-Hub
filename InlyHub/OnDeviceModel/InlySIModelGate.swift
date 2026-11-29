@@ -26,6 +26,8 @@ struct InlySIModelGateSnapshot: Sendable, Equatable {
     var offMainThread = false
     var logLine = ""
     var loaded = false
+    /// True only when the loaded bundle came in through the DEBUG smoke path.
+    var testModel = false
 }
 
 private struct InlySIModelGateState: Sendable {
@@ -33,10 +35,36 @@ private struct InlySIModelGateState: Sendable {
     var checks = 0
     var loads = 0
     var offMainThread = false
+    var testModel = false
     var verdict: InlyBundleVerdict?
     var model: InlyModel?
     var tokenizer: InlyTokenizer?
 }
+
+#if DEBUG && !INLY_ADMIN
+/// DEBUG only. A bundle on disk, such as the 5M smoke model, whose replies are nonsense.
+/// The weights are not in the repo. Both the path and the pin have to be set, and the hash is checked before load.
+/// Release builds do not compile this. The public pin stays empty, so public Hub stays on built-in replies.
+enum InlySITestBundle {
+    static func request() -> (url: URL, sha: String)? {
+        let env = ProcessInfo.processInfo.environment
+        let args = ProcessInfo.processInfo.arguments
+        func take(_ key: String) -> String? {
+            if let value = env[key]?.trimmingCharacters(in: .whitespacesAndNewlines), !value.isEmpty {
+                return value
+            }
+            let flag = "-" + key
+            guard let index = args.firstIndex(of: flag) else { return nil }
+            let next = args.index(after: index)
+            guard next < args.endIndex else { return nil }
+            let value = args[next].trimmingCharacters(in: .whitespacesAndNewlines)
+            return value.isEmpty ? nil : value
+        }
+        guard let path = take("INLY_SI_TEST_BUNDLE"), let sha = take("INLY_SI_TEST_SHA256") else { return nil }
+        return (URL(fileURLWithPath: path, isDirectory: true), sha)
+    }
+}
+#endif
 
 /// One check per launch, off the main thread. The caller does not wait, and nothing is shown.
 /// Apple keeps this state in an OSAllocatedUnfairLock. The other lock is only the Linux test host.
@@ -54,14 +82,25 @@ enum InlySIModelGate {
     }
 
     nonisolated static func startOnce() {
+        #if DEBUG && !INLY_ADMIN
+        // The smoke bundle is used only while the pin is empty. Setting the pin is how a trained model takes this path.
+        let pinned = InlySIModelPin.bundleSHA256.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let test = InlySITestBundle.request(),
+           InlyChatRouting.usesSmokeBundle(pinIsEmpty: pinned.isEmpty, testRequested: true) {
+            start(pin: test.sha, bundle: test.url, testModel: true)
+            return
+        }
+        #endif
         start(pin: InlySIModelPin.bundleSHA256, bundle: Bundle.main.url(forResource: "InlySIModel", withExtension: "bundle"))
     }
 
     /// Empty pin refuses before any background work. A real pin checks and loads once, off the main thread.
-    nonisolated static func start(pin: String, bundle: URL?) {
+    /// `testModel` marks the DEBUG smoke bundle. Its replies are labeled in the chat, and it is not the trained model.
+    nonisolated static func start(pin: String, bundle: URL?, testModel: Bool = false) {
         let begin = withState { value -> Bool in
             if value.started { return false }
             value.started = true
+            value.testModel = testModel
             return true
         }
         guard begin else { return }
@@ -72,8 +111,10 @@ enum InlySIModelGate {
             withState { value in
                 value.checks += 1
                 value.verdict = verdict
+                value.testModel = false
             }
             record(verdict.logLine)
+            noteReady()
             return
         }
         Task.detached(priority: .utility) {
@@ -111,6 +152,14 @@ enum InlySIModelGate {
             } else if case .refused = verdict {
                 record(verdict.logLine)
             }
+            noteReady()
+        }
+    }
+
+    /// Asks the open chat to read the gate again. Nothing in this notice is the prompt or the reply.
+    nonisolated private static func noteReady() {
+        DispatchQueue.main.async {
+            NotificationCenter.default.post(name: Notification.Name("inly.si.availabilityChanged"), object: nil)
         }
     }
 
@@ -124,12 +173,14 @@ enum InlySIModelGate {
 
     nonisolated static func snapshot() -> InlySIModelGateSnapshot {
         withState { value in
-            InlySIModelGateSnapshot(
+            let loaded = value.model != nil && value.tokenizer != nil
+            return InlySIModelGateSnapshot(
                 checks: value.checks,
                 loads: value.loads,
                 offMainThread: value.offMainThread,
                 logLine: value.verdict?.logLine ?? "",
-                loaded: value.model != nil && value.tokenizer != nil
+                loaded: loaded,
+                testModel: loaded && value.testModel
             )
         }
     }
@@ -169,16 +220,17 @@ final class InlyRuntimeCompanion: CompanionModel {
         let model = model
         let tokenizer = tokenizer
         let recent = context.recent.map { ($0.role == .me ? "user" : "assistant", $0.text) }
+        let system = context.system.trimmingCharacters(in: .whitespacesAndNewlines)
         return AsyncThrowingStream { continuation in
             let task = Task.detached {
                 do {
                     var messages = recent
                     messages.append(("user", message))
-                    let prompt = tokenizer.renderChat(messages: messages)
+                    let prompt = tokenizer.renderChat(messages: messages, system: system.isEmpty ? nil : system)
                     let ids = try model.sample(prompt: prompt, count: 128, temperature: 0.7, topP: 0.9, seed: UInt64.random(in: 1...UInt64.max))
-                    let text = tokenizer.decode(ids)
-                    // TODO: Screen this text before it reaches the user. CompanionSession.routeEngine
-                    // swaps back to built-in replies before every reply, and InlySIUnsureGate.screen has no caller.
+                    let stop = ids.firstIndex(where: { $0 == tokenizer.eos || $0 == tokenizer.endOfTurn }) ?? ids.count
+                    let text = tokenizer.decode(Array(ids[..<stop]))
+                    // Screened by the session before it is shown. The prompt and this text are not logged.
                     continuation.yield(text)
                     continuation.finish()
                 } catch {

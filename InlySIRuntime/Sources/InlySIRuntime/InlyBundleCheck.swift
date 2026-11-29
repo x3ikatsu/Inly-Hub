@@ -67,7 +67,7 @@ public enum InlyBundleCheck {
             }
             files[name] = read.data
         }
-        guard let configData = files["config.json"], let _ = files["tokenizer.json"] else {
+        guard let configData = files["config.json"], let _ = files["tokenizer.json"], files["PROVENANCE.txt"] != nil else {
             return .refused(.checksumMismatch)
         }
         guard let parsed = try? InlyModel.parseConfig(configData) else { return .refused(.configInvalid) }

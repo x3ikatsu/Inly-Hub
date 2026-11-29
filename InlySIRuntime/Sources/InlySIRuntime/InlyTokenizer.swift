@@ -1,6 +1,7 @@
 import Foundation
 
-/// inly-bpe-v1. Special ids are never produced from user text.
+/// inly-bpe-v1. A trained bundle has 32,000 ids. Special ids are never produced from user text.
+/// The chat template is fixed below. The file cannot replace it with Jinja.
 public struct InlyTokenizer: Sendable {
     public let vocabSize: Int
     public let byteOffset: Int
@@ -8,6 +9,7 @@ public struct InlyTokenizer: Sendable {
     public let defaultSystem: String
     public let bos: Int
     public let eos: Int
+    public let pad: Int
     public let endOfTurn: Int
     public let systemID: Int
     public let userID: Int
@@ -56,16 +58,22 @@ public struct InlyTokenizer: Sendable {
                   let content = item["content"] as? String else { throw InlyLoadError.configInvalid }
             specialContent[id] = content
         }
+        guard Self.fixed(chat["bos"], 1), Self.fixed(chat["eos"], 2), Self.fixed(chat["pad"], 0),
+              Self.fixed(chat["end_of_turn"], 6), Self.fixed(chat["system"], 3),
+              Self.fixed(chat["user"], 4), Self.fixed(chat["assistant"], 5) else {
+            throw InlyLoadError.configInvalid
+        }
         self.vocabSize = vocab
         self.byteOffset = byteOffset
         self.mergeOffset = mergeOffset
         self.defaultSystem = system
-        self.bos = chat["bos"] as? Int ?? 1
-        self.eos = chat["eos"] as? Int ?? 2
-        self.endOfTurn = chat["end_of_turn"] as? Int ?? 6
-        self.systemID = chat["system"] as? Int ?? 3
-        self.userID = chat["user"] as? Int ?? 4
-        self.assistantID = chat["assistant"] as? Int ?? 5
+        self.bos = 1
+        self.eos = 2
+        self.pad = 0
+        self.endOfTurn = 6
+        self.systemID = 3
+        self.userID = 4
+        self.assistantID = 5
         self.merges = merges
         self.rank = rank
         self.tokenBytes = bytes
@@ -138,6 +146,7 @@ public struct InlyTokenizer: Sendable {
         return String(decoding: bytes, as: UTF8.self)
     }
 
+    /// `<bos><system>\n{system}<end>\n<user>\n…<end>\n<assistant>\n…<end>`. Special ids: bos 1, eos 2, pad 0, end 6.
     public func renderChat(messages: [(String, String)], system: String? = nil, addGenerationPrompt: Bool = true) -> [Int] {
         let systemText = (system?.isEmpty == false) ? system! : defaultSystem
         var ids = [bos, systemID] + encode("\n" + systemText) + [endOfTurn] + encode("\n")
@@ -174,6 +183,14 @@ public struct InlyTokenizer: Sendable {
             ids = out
         }
         return ids
+    }
+
+    /// Missing means the id fixed in code. A different id is refused.
+    private static func fixed(_ value: Any?, _ id: Int) -> Bool {
+        guard let value else { return true }
+        if let n = value as? Int { return n == id }
+        if let n = value as? NSNumber { return n.intValue == id }
+        return false
     }
 
     private func isLetter(_ scalar: Unicode.Scalar) -> Bool {

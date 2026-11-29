@@ -68,6 +68,8 @@ struct CompanionContext: Sendable {
     var health: String = ""
     /// Recent journal lines, treated as untrusted data.
     var journal: [String] = []
+    /// System text for the fixed chat template. Empty uses the tokenizer's own default.
+    var system: String = ""
 }
 
 enum CompanionFailure {
@@ -76,7 +78,7 @@ enum CompanionFailure {
     case other
 }
 
-/// The seam for backends. Public chat uses built-in replies. Apple's model is Admin only.
+/// The seam for backends. Public chat uses the pinned runtime when it is loaded, and built-in replies otherwise. Apple's model is not a public engine.
 @MainActor
 protocol CompanionModel: AnyObject {
     var readiness: CompanionReadiness { get }
@@ -185,7 +187,7 @@ enum CompanionPersona {
 }
 
 
-/// Built-in replies. No other engine is loaded.
+/// Built-in replies, unless a pinned bundle is already loaded and verified.
 enum CompanionModels {
     @MainActor
     static func make() -> any CompanionModel {

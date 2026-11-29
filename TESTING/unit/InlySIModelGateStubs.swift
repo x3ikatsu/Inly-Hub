@@ -18,6 +18,7 @@ struct CompanionContext: Sendable {
     var known: [String] = []
     var health: String = ""
     var journal: [String] = []
+    var system: String = ""
 }
 
 enum CompanionReadiness: Equatable { case ready }

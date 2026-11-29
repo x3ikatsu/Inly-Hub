@@ -23,6 +23,14 @@ struct InlySettingsView: View {
     var onProfile: () -> Void = {}
     var onWindDown: () -> Void = {}
 
+    /// The Settings "Inly SI" value. Basic until a pinned bundle is loaded. A DEBUG smoke bundle says so.
+    private var inlySIValue: String {
+        InlyChatRouting.settingsLabel(
+            loadedAndVerified: companionBackend == .inly && InlySIEngineCoreState.loaded,
+            testModel: InlySIEngineCoreState.testModel
+        )
+    }
+
     @Environment(\.modelContext) private var context
     @State private var path = NavigationPath()
     @State private var cleared = false
@@ -334,7 +342,7 @@ struct InlySettingsView: View {
             if any(Self.siRows) {
                 Section {
                     if shows("Inly SI", Self.siRows[0].1) {
-                        SettingsValueRow(title: "Inly SI", symbol: "cpu", tint: Self.tintRed, value: companionBackend.label)
+                        SettingsValueRow(title: "Inly SI", symbol: "cpu", tint: Self.tintRed, value: inlySIValue)
                         if case .unavailable(let reason) = companionReadiness {
                             Text(reason.settingsLine)
                                 .font(.subheadline)
@@ -409,7 +417,7 @@ struct InlySettingsView: View {
         Form {
             Section("Status") {
                 LabeledContent("Privacy", value: "Strict")
-                LabeledContent("Inly SI", value: companionBackend.label)
+                LabeledContent("Inly SI", value: inlySIValue)
             }
             .foregroundStyle(HubTheme.muted)
 
@@ -649,7 +657,7 @@ struct InlySettingsView: View {
             if privacyMore {
                 Section {
                     LabeledContent("Privacy", value: "Strict")
-                    LabeledContent("Inly SI", value: companionBackend.label)
+                    LabeledContent("Inly SI", value: inlySIValue)
                     destLink("What Inly SI has learned", .lessons)
                     destLink("Access log", .accessLog)
                     destLink("Diagnostics", .diagnostics)

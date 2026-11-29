@@ -1,5 +1,6 @@
 // Inly, LUV, H3r, BLOODBOOK and this app were founded, created and are solely owned by Rylan O'Neal Smith (Ry).
-// Public chat uses built-in replies. No on-device model ships in this build.
+// Public chat uses Inly's runtime when a pinned bundle is loaded and verified, and built-in replies otherwise.
+// No other model is used. The pin ships empty, so a release build stays on built-in replies.
 // Crisis flow, the racism rule and the reply screen always run before and after a reply (InlySIUnsureGate).
 
 import Foundation
@@ -24,8 +25,14 @@ enum InlySIEngine {
         #endif
     }
 
-    /// True only after a pinned bundle has been checked. The check does not block this read.
-    static var canRun: Bool { false }
+    /// True only when a pinned bundle has been verified and loaded. The check does not block this read.
+    static var canRun: Bool {
+        #if !INLY_ADMIN
+        InlySIModelGate.snapshot().loaded
+        #else
+        false
+        #endif
+    }
 
     /// Starts the one load-time check if it has not run. Returns the model only when that check already passed.
     /// A missing bundle, a missing hash, or a mismatch stays on built-in replies. This does not wait.
@@ -52,8 +59,10 @@ extension Notification.Name {
     static let inlySIAvailabilityChanged = Notification.Name("inly.si.availabilityChanged")
 }
 
-/// Load flag readable from the main actor. Stays false: no on-device model is loaded.
+/// Load flag readable from the main actor. True only when the pinned bundle is loaded.
 @MainActor
 enum InlySIEngineCoreState {
     static var loaded = false
+    /// DEBUG smoke bundle. Release leaves this false, so the public copy stays the basic sentence.
+    static var testModel = false
 }

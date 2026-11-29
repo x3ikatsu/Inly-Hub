@@ -284,17 +284,32 @@ public struct InlyModel: Sendable {
               let maxSeq = int(json["max_seq_len"]),
               let format = json["weights_format"] as? String,
               let weightsName = json["weights"] as? String,
+              weightsName == "model.safetensors",
               heads % kv == 0, dModel == heads * headDim else {
             throw InlyLoadError.configInvalid
         }
+        let version = modelID.dropFirst("inly-scratch-".count)
+        guard modelID.hasPrefix("inly-scratch-"), !version.isEmpty,
+              version.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "-" || $0 == "." }) else {
+            throw InlyLoadError.configInvalid
+        }
         let quant = json["quant"] as? [String: Any]
+        if format == "int4" || format == "int8" {
+            guard quant?["scheme"] as? String == "inly-affine-gs-v1", int(quant?["group_size"]) == 64 else {
+                throw InlyLoadError.configInvalid
+            }
+        }
+        let bos = int(json["bos_token_id"]) ?? 1
+        let eos = int(json["eos_token_id"]) ?? 2
+        let pad = int(json["pad_token_id"]) ?? 0
+        let endToken = int(json["end_token_id"]) ?? 6
+        guard bos == 1, eos == 2, pad == 0, endToken == 6 else { throw InlyLoadError.configInvalid }
         let config = Config(
             modelID: modelID, vocab: vocab, dModel: dModel, layers: layers, heads: heads, kvHeads: kv,
             headDim: headDim, ffn: ffn, maxSeq: maxSeq, eps: float(json["rms_norm_eps"]) ?? 1e-5,
             ropeTheta: Double(float(json["rope_theta"]) ?? 10000), format: format,
             groupSize: int(quant?["group_size"]) ?? 64, bits: int(quant?["bits"]) ?? 0,
-            embedBits: int(quant?["embed_bits"]) ?? 0, bos: int(json["bos_token_id"]) ?? 1,
-            eos: int(json["eos_token_id"]) ?? 2, endToken: int(json["end_token_id"]) ?? 6
+            embedBits: int(quant?["embed_bits"]) ?? 0, bos: bos, eos: eos, endToken: endToken
         )
         return (config, weightsName)
     }

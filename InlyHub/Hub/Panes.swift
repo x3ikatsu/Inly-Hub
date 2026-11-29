@@ -368,6 +368,14 @@ struct SettingsView: View {
     @State private var deletedAll = false
     @State private var storage: HubStorage.Snapshot?
     @State private var bedtimeReminder = FutureSelfReminder.isEnabled
+
+    /// Same value as Settings › Inly SI. Basic until a pinned bundle is loaded.
+    private var inlySIValue: String {
+        InlyChatRouting.settingsLabel(
+            loadedAndVerified: companionBackend == .inly && InlySIEngineCoreState.loaded,
+            testModel: InlySIEngineCoreState.testModel
+        )
+    }
     @Environment(\.scenePhase) private var scenePhase
 
     private enum Pane { case list, privacy, storage, policy, lessons, accessLog }
@@ -441,7 +449,7 @@ struct SettingsView: View {
             row("Sounds", sounds ? "On" : "Off") { sounds.toggle() }
             row("Privacy", ledger ? "Open" : "Strict", discloses: true) { pane = .privacy }
             row("Storage", storage.map { HubStorage.display($0.total) } ?? "Measuring…", discloses: true) { pane = .storage }
-            staticRow("Companion", companionBackend.label, last: companionReadiness.isReady)
+            staticRow("Companion", inlySIValue, last: companionReadiness.isReady)
             if case .unavailable(let reason) = companionReadiness {
                 companionRow(reason)
             }
@@ -468,7 +476,7 @@ struct SettingsView: View {
                     .padding(.top, 8)
                     .padding(.bottom, 12)
             }
-            staticRow("Inly", companionBackend.label)
+            staticRow("Inly", inlySIValue)
             if case .unavailable(let reason) = companionReadiness {
                 companionRow(reason)
             }

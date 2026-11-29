@@ -1270,7 +1270,14 @@ struct CompanionTitlePill: View {
     /// Same fact as the explainer. Nothing here is waiting on a model.
     static var basicReason: String { "Inly SI uses its built-in replies." }
 
-    /// Basic is the public reply path. Admin still distinguishes its own engines.
+    /// Basic is the public reply path until a pinned bundle is loaded. Admin still distinguishes its own engines.
+    private var modeName: String {
+        #if INLY_ADMIN
+        backend.shortMode
+        #else
+        InlyChatRouting.settingsLabel(loadedAndVerified: isFull, testModel: InlySIEngineCoreState.testModel)
+        #endif
+    }
     private var isFull: Bool {
         #if INLY_ADMIN
         backend != .rules
@@ -1306,7 +1313,7 @@ struct CompanionTitlePill: View {
                             .frame(width: 6, height: 6)
                             .accessibilityHidden(true)
                     }
-                    Text(backend.shortMode)
+                    Text(modeName)
                         .fixedSize()
                     if !isFull {
                         Image(systemName: "info.circle")
@@ -1403,7 +1410,11 @@ struct CompanionProfileView: View {
                         .font(.inly(14, weight: .medium))
                         .foregroundStyle(HubTheme.descriptionGrey)
                     #else
-                    Text(InlyModelCopy.line)
+                    Text(InlyChatRouting.profileLine(
+                        loadedAndVerified: session.backend == .inly && InlySIEngineCoreState.loaded,
+                        testModel: InlySIEngineCoreState.testModel,
+                        basic: InlyModelCopy.line
+                    ))
                         .font(.inly(14, weight: .medium))
                         .foregroundStyle(HubTheme.descriptionGrey)
                         .multilineTextAlignment(.center)
