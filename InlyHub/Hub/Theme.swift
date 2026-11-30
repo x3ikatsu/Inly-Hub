@@ -87,11 +87,11 @@ enum HubTheme {
     /// Near-solid dark: the permanent tint of the Liquid Glass tab bar, the Home hold menu and the Live Activity cards.
     static var nav: Color { Inly.Color.pfpBlack }  // whole-hub: was InlySurface.nearSolidDark (#101012 @ 94%)
 
-    static let ease = Animation.timingCurve(0.16, 1, 0.3, 1, duration: 0.44)
+    static let ease = Animation.timingCurve(0.16, 1, 0.3, 1, duration: 0.22)  // whole-hub 2x (was 0.44)
     /// Native spring for screen-to-screen moves. Interruptible if the user taps again.
-    static let spring = Animation.spring(response: 0.46, dampingFraction: 0.86)
+    static let spring = Animation.spring(response: 0.23, dampingFraction: 0.86)  // whole-hub 2x (was 0.46)
     /// Quick interruptible spring for tab changes and light transitions.
-    static let snappy = Animation.spring(response: 0.28, dampingFraction: 0.9)
+    static let snappy = Animation.spring(response: 0.14, dampingFraction: 0.9)  // whole-hub 2x (was 0.28)
     /// Nav-only, 2x quicker (Ry, 29 Nov 2026). Same curves as `ease` / `spring` / `snappy` / `stateIn`:
     /// half the duration or spring `response`, damping unchanged. Not used for Settings, Music, notes, or Bloodbook play.
     static let navEase = Animation.timingCurve(0.16, 1, 0.3, 1, duration: 0.22)
