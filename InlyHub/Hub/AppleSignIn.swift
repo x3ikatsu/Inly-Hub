@@ -138,7 +138,7 @@ struct InlyAppleSignInNotice: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 11)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .inlyBlackSurface(in: RoundedRectangle(cornerRadius: 16, style: .continuous)) { $0.glassEffect(.regular, in: RoundedRectangle(cornerRadius: 16, style: .continuous)) }
         .accessibilityElement(children: .combine)
     }
 }

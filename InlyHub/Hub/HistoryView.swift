@@ -82,7 +82,7 @@ struct HistoryView: View {
                     .accessibilityLabel("New chat")
                 }
                 .padding(.horizontal, 4)
-                .glassEffect(.regular.interactive(), in: Capsule())
+                .inlyBlackSurface(in: Capsule()) { $0.glassEffect(.regular.interactive(), in: Capsule()) }
             }
         }
         .padding(.horizontal, InlyNavMetrics.edge)

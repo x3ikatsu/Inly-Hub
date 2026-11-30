@@ -85,7 +85,7 @@ enum HubTheme {
     static var markCore: Color { InlyPalette.core }
     static let quiet = Color.white.opacity(0.52)
     /// Near-solid dark: the permanent tint of the Liquid Glass tab bar, the Home hold menu and the Live Activity cards.
-    static var nav: Color { InlySurface.nearSolidDark }
+    static var nav: Color { Inly.Color.pfpBlack }  // whole-hub: was InlySurface.nearSolidDark (#101012 @ 94%)
 
     static let ease = Animation.timingCurve(0.16, 1, 0.3, 1, duration: 0.44)
     /// Native spring for screen-to-screen moves. Interruptible if the user taps again.
@@ -203,27 +203,11 @@ extension View {
     /// Real Liquid Glass (refraction, specular edge, optional touch response).
     @ViewBuilder
     func hubGlass<S: Shape>(_ kind: HubGlassKind = .regular, in shape: S, interactive: Bool = false) -> some View {
-        if #available(iOS 26.0, *) {
-            // The dock must stay untinted. A Glass.tint or opaque fill underneath
-            // flattens Liquid Glass into a solid capsule.
-            if kind == .dock {
-                self.glassEffect(interactive ? .regular.interactive() : .regular, in: shape)
-            } else {
-                let base = Glass.regular.tint(kind.tint)
-                self.glassEffect(interactive ? base.interactive() : base, in: shape)
-            }
-        } else {
-            self.background {
-                shape
-                    .fill(.ultraThinMaterial)
-                    .environment(\.colorScheme, .dark)
-                    .overlay {
-                        if kind != .dock {
-                            shape.fill(kind.tint)
-                        }
-                    }
-            }
-        }
+        // whole-hub (Ry, 29 Nov 2026): no Liquid Glass or material in the public app. Every glass surface is the
+        // X pfp's #000000 with a 0.5 pt white hairline (was Glass.regular tinted white 0.04 / black 0.22 / dock
+        // untinted, or ultraThinMaterial on iOS < 26: all of them read as #0D0D0D-#1C1C1E grey on black).
+        self.background(Inly.Color.pfpBlack, in: shape)
+            .overlay { shape.stroke(Inly.Color.hairline, lineWidth: Inly.Color.hairlineWidth) }
     }
 
     @ViewBuilder
@@ -235,14 +219,10 @@ extension View {
         }
     }
 
-    /// Leave the system Liquid Glass sheet on iOS 26+. Opaque black on older iOS.
-    @ViewBuilder
+    /// whole-hub (Ry, 29 Nov 2026): every sheet is opaque #000000 on every iOS (the system Liquid Glass sheet on
+    /// iOS 26 read as grey over black).
     func hubSheetBackground() -> some View {
-        if #available(iOS 26.0, *) {
-            self
-        } else {
-            self.presentationBackground(HubTheme.bg)
-        }
+        self.presentationBackground(Inly.Color.pfpBlack)
     }
 
     /// Apple-style sheet chrome for every Inly sheet: the system drag indicator

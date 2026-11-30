@@ -57,7 +57,7 @@ struct InlyNavIconButton: View {
                 InlyNavIcon(systemName: systemName, label: label)
                     .frame(width: InlyNavMetrics.circle, height: InlyNavMetrics.circle)
                     .contentShape(Circle())
-                    .glassEffect(.regular.interactive(), in: Circle())
+                    .inlyBlackSurface(in: Circle()) { $0.glassEffect(.regular.interactive(), in: Circle()) }
             }
             .buttonStyle(.plain)
             .accessibilityLabel(label)

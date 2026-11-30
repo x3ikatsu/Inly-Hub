@@ -171,9 +171,13 @@ struct CompanionPublicComposer: View {
         .padding(.trailing, 2)
         .padding(.vertical, 2)
         .background {
+            // whole-hub: #000000 + hairline (was ultraThinMaterial). Admin unchanged.
             Capsule()
-                .fill(.ultraThinMaterial)
+                .fill(Inly.Color.surface(admin: .clear))
+                #if INLY_ADMIN
+                .background(.ultraThinMaterial, in: Capsule())
                 .environment(\.colorScheme, .dark)
+                #endif
                 .overlay {
                     Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 0.5)
                 }
@@ -197,9 +201,16 @@ struct CompanionPublicComposer: View {
                 .rotationEffect(.degrees(!reduceMotion && menuOpen ? 45 : 0))
                 .frame(width: control, height: control)
                 .background {
+                    #if INLY_ADMIN
                     Circle()
                         .fill(.thinMaterial)
                         .environment(\.colorScheme, .dark)
+                    #else
+                    // whole-hub: #000000 + hairline (was thinMaterial).
+                    Circle()
+                        .fill(Inly.Color.pfpBlack)
+                        .overlay { Circle().strokeBorder(Inly.Color.hairline, lineWidth: Inly.Color.hairlineWidth) }
+                    #endif
                 }
                 .frame(width: hit, height: hit)
                 .contentShape(Circle())
@@ -238,8 +249,11 @@ struct CompanionPublicComposer: View {
         .fixedSize(horizontal: true, vertical: true)
         .background {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(.ultraThinMaterial)
+                .fill(Inly.Color.surface(admin: .clear))
+                #if INLY_ADMIN
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 .environment(\.colorScheme, .dark)
+                #endif
                 .overlay {
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
                         .strokeBorder(Color.white.opacity(0.12), lineWidth: 0.5)

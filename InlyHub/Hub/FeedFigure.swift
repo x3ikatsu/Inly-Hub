@@ -5,7 +5,9 @@ struct AsphaltPlate: View {
     var body: some View {
         ZStack {
             LinearGradient(
-                colors: wet
+                colors: Inly.Color.allBlack
+                    ? [Inly.Color.pfpBlack, Inly.Color.pfpBlack]  // whole-hub: was a white 0.10-0.03 grey ramp
+                    : wet
                     ? [Color(white: 0.08), Color(white: 0.05), Color(white: 0.03)]
                     : [Color(white: 0.10), Color(white: 0.06), Color(white: 0.04)],
                 startPoint: .top,

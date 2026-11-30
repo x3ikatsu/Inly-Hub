@@ -219,7 +219,7 @@ struct AccessLogView: View {
                             .font(.inly(12))
                             .foregroundStyle(HubTheme.dim)
                     }
-                    .listRowBackground(Color.white.opacity(0.04))
+                    .listRowBackground(Inly.Color.surface(admin: Color.white.opacity(0.04)))
                 }
             }
         }

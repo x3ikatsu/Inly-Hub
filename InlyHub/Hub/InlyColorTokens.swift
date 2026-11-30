@@ -17,3 +17,44 @@ enum Inly {
         static let hairlineWidth: CGFloat = 0.5
     }
 }
+
+// whole-hub (Ry, 29 Nov 2026: "thats the black we use every where"): every public Hub surface is #000000. Files that
+// the Admin target also compiles go through these two helpers, so Admin keeps its own look until Ry says
+// "push to admin".
+extension Inly.Color {
+    /// true in the public app (every surface #000000), false in Admin.
+    static var allBlack: Bool {
+        #if INLY_ADMIN
+        false
+        #else
+        true
+        #endif
+    }
+
+    /// #000000 in the public app; `admin` in Admin.
+    static func surface(admin: SwiftUI.Color) -> SwiftUI.Color {
+        #if INLY_ADMIN
+        admin
+        #else
+        pfpBlack
+        #endif
+    }
+}
+
+extension View {
+    /// Public: a #000000 surface in `shape` with a 0.5 pt white hairline edge (no glass, no material, no grey).
+    func inlyBlackSurface<S: InsettableShape>(in shape: S, edge: SwiftUI.Color = Inly.Color.hairline) -> some View {
+        background(Inly.Color.pfpBlack, in: shape)
+            .overlay { shape.strokeBorder(edge, lineWidth: Inly.Color.hairlineWidth) }
+    }
+
+    /// Public: `inlyBlackSurface`. Admin: whatever `admin` draws (its existing glass), unchanged.
+    @ViewBuilder
+    func inlyBlackSurface<S: InsettableShape, V: View>(in shape: S, admin: (Self) -> V) -> some View {
+        #if INLY_ADMIN
+        admin(self)
+        #else
+        inlyBlackSurface(in: shape)
+        #endif
+    }
+}

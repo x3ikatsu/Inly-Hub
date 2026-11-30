@@ -710,7 +710,7 @@ struct CompanionView: View {
                     .foregroundStyle(Color.white)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
-                    .background(Color(white: 0.12), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .background(Inly.Color.pfpBlack, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(.white.opacity(0.2), lineWidth: 0.5))
             }
             .buttonStyle(.plain)
@@ -726,7 +726,7 @@ struct CompanionView: View {
                         .foregroundStyle(Color.white)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 8)
-                        .background(Color(white: 0.12), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .background(Inly.Color.pfpBlack, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).stroke(.white.opacity(0.2), lineWidth: 0.5))
                 }
                 .buttonStyle(.plain)
@@ -1624,7 +1624,7 @@ struct MediaBubble: View {
                     .resizable()
                     .scaledToFill()
             } else {
-                Color(white: 0.07)
+                Inly.Color.pfpBlack  // whole-hub: was white 0.07 (#121212)
             }
             if let url = videoURL, player == nil {
                 ZStack {

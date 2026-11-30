@@ -116,7 +116,7 @@ struct SessionLessonsView: View {
                             .font(.inly(14))
                             .foregroundStyle(HubTheme.muted)
                     }
-                    .listRowBackground(Color.white.opacity(0.04))
+                    .listRowBackground(Inly.Color.surface(admin: Color.white.opacity(0.04)))
                 }
             }
         }

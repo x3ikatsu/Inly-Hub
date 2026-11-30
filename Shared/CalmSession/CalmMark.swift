@@ -42,5 +42,10 @@ struct CalmMark: View {
 /// near-soild dark the liquid glasses nav's permeant color theme"). Live Activity cards, the Liquid Glass tab bar and
 /// the Home hold menu all use it, so it reads the same whatever scrolls behind.
 enum InlySurface {
+    #if INLY_ADMIN
     static let nearSolidDark = Color(red: 16 / 255, green: 16 / 255, blue: 18 / 255).opacity(0.94)
+    #else
+    /// whole-hub (Ry, 29 Nov 2026): #000000 everywhere in the public app (was #101012 at 94%).
+    static let nearSolidDark = Color(.sRGB, red: 0, green: 0, blue: 0, opacity: 1)
+    #endif
 }

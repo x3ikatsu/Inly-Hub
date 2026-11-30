@@ -272,7 +272,8 @@ private struct InlyOnboardingHome: View {
         let ring = holdRing(on: on, time: time)
         return ZStack {
             if on {
-                Capsule().fill(Color.white.opacity(0.12)).frame(width: 64, height: 40)
+                Capsule().fill(Inly.Color.surface(admin: Color.white.opacity(0.12))).frame(width: 64, height: 40)
+                    .overlay { Capsule().strokeBorder(Inly.Color.allBlack ? Inly.Color.bubbleHairline : .clear, lineWidth: Inly.Color.hairlineWidth) }
             }
             if ring > 0 {
                 Circle()

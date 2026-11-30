@@ -267,8 +267,9 @@ struct InlySettingsView: View {
     private static let baseDark = UITraitCollection(traitsFrom: [
         UITraitCollection(userInterfaceStyle: .dark), UITraitCollection(userInterfaceLevel: .base),
     ])
-    static let page = Color(uiColor: UIColor.systemGroupedBackground.resolvedColor(with: baseDark))
-    static let card = Color(uiColor: UIColor.secondarySystemGroupedBackground.resolvedColor(with: baseDark))
+    // whole-hub: was systemGroupedBackground (dark) #000000 / secondarySystemGroupedBackground (dark) #1C1C1E.
+    static let page = Inly.Color.pfpBlack
+    static let card = Inly.Color.pfpBlack
     static let divider = Color(uiColor: UIColor.separator.resolvedColor(with: baseDark))
     static let value = Color(uiColor: .secondaryLabel)
     static let chevron = Color(uiColor: .tertiaryLabel)
@@ -997,7 +998,7 @@ struct SettingsProfileCard: View {
                     Image(uiImage: photo).resizable().scaledToFill()
                 } else {
                     ZStack {
-                        Color(uiColor: .systemGray2)
+                        Inly.Color.pfpBlack  // whole-hub: was systemGray2 (#636366); the initial sits on #000000 with the ring below
                         Text(String(name.prefix(1)).uppercased())
                             .font(.system(size: 26, weight: .semibold))
                             .foregroundStyle(.white)

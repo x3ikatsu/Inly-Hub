@@ -305,7 +305,7 @@ struct InlySISuggestionList: View {
                             .contentShape(Capsule())
                         }
                         .buttonStyle(.plain)
-                        .glassEffect(.regular.interactive(), in: .capsule)
+                        .inlyBlackSurface(in: Capsule()) { $0.glassEffect(.regular.interactive(), in: .capsule) }
                         .accessibilityIdentifier("inlysi.chip.\(index)")
                     }
                 }

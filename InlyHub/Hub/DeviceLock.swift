@@ -121,7 +121,7 @@ struct LockGate: View {
                         .foregroundStyle(.white)
                         .padding(.horizontal, 22)
                         .frame(minHeight: 46)
-                        .background(.white.opacity(0.1), in: Capsule())
+                        .background(Inly.Color.surface(admin: .white.opacity(0.1)), in: Capsule())
                         .overlay(Capsule().stroke(.white.opacity(0.2), lineWidth: 0.5))
                 }
                 .buttonStyle(HubPressStyle())

@@ -53,7 +53,7 @@ struct InlySessionsView: View {
     @State private var selected: SwarmDot?
     @State private var shown = false
 
-    private static let hull = Color(red: 0.149, green: 0.149, blue: 0.149)   // #262626
+    private static let hull = Inly.Color.surface(admin: Color(red: 0.149, green: 0.149, blue: 0.149))   // whole-hub: #262626 -> #000000 (public)
     private static let line = Color(white: 0.30)
 
     var body: some View {

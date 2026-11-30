@@ -161,7 +161,11 @@ struct DailyShareCard: View {
                     .foregroundStyle(DailyInk.accent)
                     .padding(.top, 36)
                 Text(title)
-                    .font(.inly(titleSize, weight: .regular))
+                    #if INLY_ADMIN
+                    .font(.system(size: titleSize, weight: .regular, design: .serif))
+                    #else
+                    .font(.inly(titleSize, weight: .regular))  // whole-hub: Inter Tight, not the system serif
+                    #endif
                     .foregroundStyle(HubTheme.fg)
                     .lineLimit(4)
                     .minimumScaleFactor(0.7)

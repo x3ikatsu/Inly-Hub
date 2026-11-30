@@ -439,7 +439,7 @@ struct H3rTitleScreen: View {
             Image(systemName: symbol)
                 .font(.system(size: 17, weight: .regular))
                 .frame(width: 44, height: 44)
-                .glassEffect(.regular, in: Circle())
+                .inlyBlackSurface(in: Circle()) { $0.glassEffect(.regular, in: Circle()) }
             Text(text).font(.inly(11))
         }
         .foregroundStyle(HubTheme.fg)
@@ -555,7 +555,7 @@ struct H3rLandscapePlayer: View {
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(HubTheme.fg)
                     .frame(width: 44, height: 44)
-                    .glassEffect(.regular, in: Circle())
+                    .inlyBlackSurface(in: Circle()) { $0.glassEffect(.regular, in: Circle()) }
             }
             .buttonStyle(HubPressStyle())
             .padding(16)
@@ -641,7 +641,7 @@ struct H3rBookReader: View {
                     .font(.system(size: 15, weight: .semibold))
                     .foregroundStyle(HubTheme.fg)
                     .frame(width: 44, height: 44)
-                    .glassEffect(.regular, in: Circle())
+                    .inlyBlackSurface(in: Circle()) { $0.glassEffect(.regular, in: Circle()) }
             }
             .buttonStyle(HubPressStyle())
             .padding(16)
