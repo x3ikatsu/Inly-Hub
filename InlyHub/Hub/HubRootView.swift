@@ -42,6 +42,8 @@ struct HubRootView: View {
                     Group {
                         if model.tab == .her {
                             herPage
+                        } else if Self.usesFieldPage(tab: model.tab, room: model.luvSplit) {
+                            fieldPage
                         } else {
                             homeLuvScroll(width: size.width)
                         }
@@ -52,7 +54,7 @@ struct HubRootView: View {
                     // in place (17 pt semibold, centre 69.5 pt from the top, the pushed-screen title line).
                     .toolbar(.hidden, for: .navigationBar)
                     .overlay(alignment: .top) {
-                        if model.tab == .luv {
+                        if model.tab == .luv, Self.luvTitleShown(room: model.luvSplit) {
                             // hub-restore-nav-luv: the title sits in the 44 pt title line just under the top safe area
                             // (status bar / Dynamic Island) on every iPhone, instead of a fixed 69.5 pt from the
                             // screen edge that ignored the safe area. The content's 52 pt top padding clears it.
@@ -431,6 +433,35 @@ struct HubRootView: View {
         )
     }
 
+    /// whole-hub home (Ry: Home 3 point field + 1's still): public Home and LUV's own page are fixed pages, content
+    /// only; LUV's rooms keep their scroll. Admin never uses them.
+    static func usesFieldPage(tab: HubTab, room: LuvPick?) -> Bool {
+        #if INLY_ADMIN
+        false
+        #else
+        tab == .home || (tab == .luv && room == nil)
+        #endif
+    }
+
+    @ViewBuilder private var fieldPage: some View {
+        #if !INLY_ADMIN
+        if model.tab == .home {
+            InlyHomeFieldPage()
+        } else {
+            InlyLuvFieldPage()
+        }
+        #endif
+    }
+
+    /// Public LUV's own page shows the LuvMark instead of the "LUV" title line; rooms keep the title.
+    static func luvTitleShown(room: LuvPick?) -> Bool {
+        #if INLY_ADMIN
+        true
+        #else
+        room != nil
+        #endif
+    }
+
     private var title: String {
         switch model.tab {
         case .home:
@@ -504,30 +535,8 @@ struct HubRootView: View {
                 .transition(.opacity)
             }
 
-            // Public: world marks live on this screen (not in a H3r tab hold menu). Logos only; VoiceOver reads the names.
-            #if !INLY_ADMIN
-            HStack(spacing: 22) {
-                ForEach(model.otherWorlds) { w in
-                    Button {
-                        HubHaptics.play(.pickCommit)
-                        model.switchWorld(w)
-                    } label: {
-                        WorldMark(world: w)
-                            .frame(width: 28, height: 28)
-                            .foregroundStyle(Color.white)
-                    }
-                    .accessibilityLabel(w.spokenName)
-                }
-            }
-            .padding(.top, 56)
-            .frame(maxWidth: .infinity)
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("her.wing.switch")
-            .zIndex(5)
-            .opacity(model.worldSplash == nil ? 1 : 0)
-            .allowsHitTesting(model.worldSplash == nil)
-            #endif
-
+            // whole-hub ("everything you do is in the nav"): the on-screen world marks are gone; hold H3r in the nav to
+            // switch worlds (TabHoldMenu .her rows: the two worlds you're not in).
             #if !INLY_ADMIN
             WorldSplashOverlay(model: model)
                 .zIndex(10)
@@ -915,7 +924,9 @@ private struct HomeLogoOverlay: View {
         #if INLY_ADMIN
         return !AdminSearchTab.shared.isOpen
         #else
-        return true
+        // whole-hub home: the master mark is drawn in InlyHomeFieldPage, low in the dark under the still, so the
+        // header mark (and its tap-to-refresh, an action outside the nav) is off. Home has no feed to refresh.
+        return false
         #endif
     }
 }

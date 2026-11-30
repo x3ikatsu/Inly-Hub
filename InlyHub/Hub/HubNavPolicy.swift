@@ -64,4 +64,15 @@ enum HubNavPolicy {
     static func publicScrollMovesBar(menu: Bool, luvRoomOpen: Bool) -> Bool {
         !menu
     }
+
+    // MARK: Home point field (whole-hub home)
+
+    /// The field never draws faster than this.
+    static let pointFieldMaxFPS: Double = 30
+
+    /// The field animates only on screen, in the foreground, outside Low Power Mode and without Reduce Motion;
+    /// otherwise it holds a static constellation.
+    static func pointFieldAnimates(onScreen: Bool, active: Bool, lowPower: Bool, reduceMotion: Bool) -> Bool {
+        onScreen && active && !lowPower && !reduceMotion
+    }
 }

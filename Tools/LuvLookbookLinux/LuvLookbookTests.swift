@@ -150,4 +150,33 @@ nonisolated final class LuvLookbookTests: XCTestCase {
         XCTAssertTrue(root.contains("including: dismissLayerShown ? .gesture : .none"))
         XCTAssertFalse(root.contains(".offset(y: 69.5 - 22)"), "LUV title respects the top safe area")
     }
+
+    // MARK: Whole-hub Home (point field + the still)
+
+    @MainActor func testPointFieldIsCappedAndPausesOffscreenLowPowerAndReduceMotion() async {
+        XCTAssertLessThanOrEqual(HubNavPolicy.pointFieldMaxFPS, 30)
+        XCTAssertTrue(HubNavPolicy.pointFieldAnimates(onScreen: true, active: true, lowPower: false, reduceMotion: false))
+        XCTAssertFalse(HubNavPolicy.pointFieldAnimates(onScreen: false, active: true, lowPower: false, reduceMotion: false))
+        XCTAssertFalse(HubNavPolicy.pointFieldAnimates(onScreen: true, active: false, lowPower: false, reduceMotion: false))
+        XCTAssertFalse(HubNavPolicy.pointFieldAnimates(onScreen: true, active: true, lowPower: true, reduceMotion: false))
+        XCTAssertFalse(HubNavPolicy.pointFieldAnimates(onScreen: true, active: true, lowPower: false, reduceMotion: true))
+    }
+
+    @MainActor func testHomeLuvH3rPagesAreContentOnlyWithTheRealMarks() async throws {
+        let field = try source("InlyHub/Hub/HomeField.swift")
+        for action in ["Button", "onTapGesture", "Link(", "NavigationLink"] {
+            XCTAssertFalse(field.contains(action), "Home / LUV / H3r pages are content only (\(action))")
+        }
+        XCTAssertTrue(field.contains("InlyAppLogo()") && field.contains(".blendMode(.plusLighter)"), "master mark, additive")
+        XCTAssertTrue(field.contains("Image(\"LuvMark\")"), "LUV's large mark on top")
+        XCTAssertTrue(field.contains("LuvLook.campaignColonnade"), "Home leads with the colonnade still")
+        XCTAssertTrue(field.contains("TimelineView(.animation(minimumInterval: 1 / Self.maxFPS, paused: !animating))"))
+        XCTAssertTrue(field.contains("NSProcessInfoPowerStateDidChange"))
+        XCTAssertTrue(field.contains(".onDisappear { onScreen = false }"))
+        let root = try source("InlyHub/Hub/HubRootView.swift")
+        XCTAssertTrue(root.contains("InlyHomeFieldPage()") && root.contains("InlyLuvFieldPage()"))
+        XCTAssertFalse(root.contains("her.wing.switch"), "world switch lives in H3r's hold menu, not on screen")
+        let her = try source("InlyHub/Hub/H3rTitleView.swift")
+        XCTAssertTrue(her.contains(".background(InlyHerFieldBackdrop())"))
+    }
 }

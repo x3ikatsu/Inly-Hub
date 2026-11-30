@@ -168,12 +168,20 @@ struct H3rEmptyState: View {
     var body: some View {
         VStack(spacing: 0) {
             Spacer(minLength: 0)
+            #if INLY_ADMIN
             CalmHouseMark(kind: .her, size: 56, glow: 0.55)
+            #else
+            CalmHouseMark(kind: .her, size: 72, glow: 0.55)   // whole-hub home: over the point field
+            #endif
             Spacer(minLength: 0)
             Color.clear.frame(height: HubTheme.dockClearance)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        #if INLY_ADMIN
         .background(HubTheme.bg)
+        #else
+        .background(InlyHerFieldBackdrop())
+        #endif
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(H3rCopy.emptyA11y)
         .accessibilityIdentifier("h3r.empty")
