@@ -4,7 +4,7 @@
     "name": "Hypatia",
     "years": "c. 350–415",
     "who": "Mathematician and philosopher of Alexandria",
-    "story": "In a city famous for its library and its arguments, Hypatia taught mathematics and philosophy to anyone serious enough to learn, including public officials. She wrote on astronomy and edited difficult mathematical works so they could actually be used. Her murder in a political-religious riot did not erase the fact that, for a generation, the most respected teacher in Alexandria was a woman with a blackboard and a clear mind.",
+    "story": "In a city famous for its library and its arguments, Hypatia taught mathematics and philosophy to anyone serious enough to learn, including public officials. She wrote on astronomy and edited difficult mathematical works so they could actually be used. Her murder in a political riot did not erase the fact that, for a generation, the most respected teacher in Alexandria was a woman with a blackboard and a clear mind.",
     "sourceURL": "https://en.wikipedia.org/wiki/Hypatia"
   },
   {
@@ -372,7 +372,7 @@
     "name": "Michael Faraday",
     "years": "1791–1867",
     "who": "Experimental physicist and chemist",
-    "story": "A bookbinder’s apprentice who educated himself from the volumes he bound, Michael Faraday discovered electromagnetic induction, invented the first electric motor and generator in prototype, and filled a lifetime with experiments he insisted on making visible to the public. He declined honors that did not sit well with his faith and his sense of class. He made the field, as a physical idea, something one could almost feel with a hand.",
+    "story": "A bookbinder’s apprentice who educated himself from the volumes he bound, Michael Faraday discovered electromagnetic induction, invented the first electric motor and generator in prototype, and filled a lifetime with experiments he insisted on making visible to the public. He made the field, as a physical idea, something one could almost feel with a hand.",
     "sourceURL": "https://en.wikipedia.org/wiki/Michael_Faraday",
     "quote": "Nothing is too wonderful to be true, if it be consistent with the laws of nature."
   },
@@ -389,7 +389,7 @@
     "name": "Isaac Newton",
     "years": "1643–1727",
     "who": "Mathematician and natural philosopher",
-    "story": "In a few intense years, later expanded over a lifetime, Isaac Newton invented a mathematics of change, showed that the same law could govern an apple and a planet, and took light apart with prisms. He was also secretive, quarrelsome and absorbed in alchemy and scripture. The legend is tidy; the mind was vaster and stranger than the legend.",
+    "story": "In a few intense years, later expanded over a lifetime, Isaac Newton invented a mathematics of change, showed that the same law could govern an apple and a planet, and took light apart with prisms. He was also secretive, quarrelsome and absorbed in alchemy. The legend is tidy; the mind was vaster and stranger than the legend.",
     "sourceURL": "https://en.wikipedia.org/wiki/Isaac_Newton",
     "quote": "I do not know what I may appear to the world, but to myself I seem to have been only like a boy playing on the seashore... whilst the great ocean of truth lay all undiscovered before me."
   },
@@ -406,7 +406,7 @@
     "name": "Johannes Kepler",
     "years": "1571–1630",
     "who": "Astronomer",
-    "story": "Using Tycho Brahe’s unusually precise observations, Johannes Kepler abandoned perfect circles and showed that planets travel in ellipses, sweeping equal areas in equal times. He was also a man of hard luck, mystical leanings and fierce intellectual honesty, willing to throw out years of work when the numbers said so. He made the solar system a place of exact, unexpected beauty.",
+    "story": "Using Tycho Brahe’s unusually precise observations, Johannes Kepler abandoned perfect circles and showed that planets travel in ellipses, sweeping equal areas in equal times. He was also a man of hard luck and fierce intellectual honesty, willing to throw out years of work when the numbers said so. He made the solar system a place of exact, unexpected beauty.",
     "sourceURL": "https://en.wikipedia.org/wiki/Johannes_Kepler"
   },
   {
@@ -414,7 +414,7 @@
     "name": "Nicolaus Copernicus",
     "years": "1473–1543",
     "who": "Astronomer",
-    "story": "A church administrator with a private passion, Nicolaus Copernicus spent decades refining a model in which the Earth moves around the Sun. He delayed publication until late in life; De revolutionibus arrived as he was dying. The book did not end debate at once, but it quietly moved us from the center of the picture.",
+    "story": "Nicolaus Copernicus spent decades refining a model in which the Earth moves around the Sun. He delayed publication until late in life; De revolutionibus arrived as he was dying. The book did not end debate at once, but it quietly moved us from the center of the picture.",
     "sourceURL": "https://en.wikipedia.org/wiki/Nicolaus_Copernicus"
   },
   {
@@ -511,7 +511,7 @@
     "name": "Robert Evans",
     "years": "1937–2022",
     "who": "Visual supernova hunter",
-    "story": "From the backyard of a parsonage in New South Wales, Reverend Robert Evans learned thousands of galaxies by sight and caught supernovae as they appeared, with a memory that professional surveys struggled to match. He discovered dozens of exploding stars visually, a feat colleagues called almost impossible. He liked to say the universe was generous to people who keep looking up.",
+    "story": "From a backyard in New South Wales, Robert Evans learned thousands of galaxies by sight and caught supernovae as they appeared, with a memory that professional surveys struggled to match. He discovered dozens of exploding stars visually, a feat colleagues called almost impossible. He liked to say the universe was generous to people who keep looking up.",
     "sourceURL": "https://en.wikipedia.org/wiki/Robert_Evans_(astronomer)"
   },
   {
@@ -527,7 +527,7 @@
     "name": "John Dobson",
     "years": "1915–2014",
     "who": "Sidewalk astronomer",
-    "story": "A former monk, John Dobson designed a simple, large-bodied telescope from inexpensive materials and then took it to the sidewalks of San Francisco so strangers could see Jupiter for themselves. The Dobsonian mount became a standard, and the sidewalk became a classroom. He thought the universe should be public.",
+    "story": "John Dobson designed a simple, large-bodied telescope from inexpensive materials and then took it to the sidewalks of San Francisco so strangers could see Jupiter for themselves. The Dobsonian mount became a standard, and the sidewalk became a classroom. He thought the universe should be public.",
     "sourceURL": "https://en.wikipedia.org/wiki/John_Dobson_(amateur_astronomer)"
   },
   {
@@ -646,8 +646,8 @@
     "id": "gregor-mendel",
     "name": "Gregor Mendel",
     "years": "1822–1884",
-    "who": "Monk and founder of genetics",
-    "story": "In an Augustinian monastery garden in Brno, Gregor Mendel crossed pea plants with a patience and a numerical care that his era barely noticed. The ratios he recorded later became the grammar of heredity. He died uncelebrated for that work; a hidden garden had already told on the future.",
+    "who": "Founder of genetics",
+    "story": "In a garden in Brno, Gregor Mendel crossed pea plants with a patience and a numerical care that his era barely noticed. The ratios he recorded later became the grammar of heredity. He died uncelebrated for that work; a hidden garden had already told on the future.",
     "sourceURL": "https://en.wikipedia.org/wiki/Gregor_Mendel"
   },
   {
@@ -744,7 +744,7 @@
     "id": "tupaia",
     "name": "Tupaia",
     "years": "c. 1725–1770",
-    "who": "Ra'iatean navigator and priest",
+    "who": "Ra'iatean navigator",
     "story": "Tupaia, already a master of Polynesian wayfinding, boarded James Cook’s Endeavour and charted islands, steered among reefs, and interpreted across cultures that otherwise would have collided more blindly. His drawings and his map of the Polynesian world are themselves a geography. European exploration narratives often swallowed his name; the voyage was also his.",
     "sourceURL": "https://en.wikipedia.org/wiki/Tupaia_(navigator)"
   },
@@ -781,19 +781,11 @@
     "sourceURL": "https://en.wikipedia.org/wiki/Zheng_He"
   },
   {
-    "id": "xuanzang",
-    "name": "Xuanzang",
-    "years": "602–664",
-    "who": "Monk, scholar and traveler",
-    "story": "Xuanzang left Tang China without official leave, walked and rode to India, studied at Nalanda, and returned with scriptures, relics and a precise record of the Buddhist world along the Silk Roads. His Great Tang Records on the Western Regions still help historians and archaeologists. Faith, in his case, looked like scholarship with sore feet.",
-    "sourceURL": "https://en.wikipedia.org/wiki/Xuanzang"
-  },
-  {
     "id": "alexandra-david-neel",
     "name": "Alexandra David-Néel",
     "years": "1868–1969",
     "who": "Explorer and writer",
-    "story": "A Belgian-French opera singer turned seeker, Alexandra David-Néel traveled widely in Asia and in 1924 reached Lhasa, then closed to foreigners, disguised and exhausted, after years of study of Tibetan language and religion. Her books brought a serious, if sometimes romantic, account of those worlds to European readers. She lived to be one hundred, still writing from a small house in Digne.",
+    "story": "A Belgian-French opera singer turned seeker, Alexandra David-Néel traveled widely in Asia and in 1924 reached Lhasa, then closed to foreigners, disguised and exhausted, after years of study of Tibetan language. Her books brought a serious, if sometimes romantic, account of those worlds to European readers. She lived to be one hundred, still writing from a small house in Digne.",
     "sourceURL": "https://en.wikipedia.org/wiki/Alexandra_David-N%C3%A9el"
   },
   {
@@ -817,40 +809,15 @@
     "name": "Ibn Rushd",
     "years": "1126–1198",
     "who": "Philosopher and judge",
-    "story": "Ibn Rushd, known in Europe as Averroes, wrote extensive commentaries on Aristotle and argued that philosophy and revealed law need not be enemies. Exiled for a time, he kept faith with the idea that the world is intelligible. Latin scholasticism would be different without the way his pages traveled north.",
+    "story": "Ibn Rushd, known in Europe as Averroes, wrote extensive commentaries on Aristotle and argued that philosophy and law need not be enemies. Exiled for a time, he kept faith with the idea that the world is intelligible. Latin scholasticism would be different without the way his pages traveled north.",
     "sourceURL": "https://en.wikipedia.org/wiki/Averroes"
-  },
-  {
-    "id": "ibn-arabi",
-    "name": "Ibn Arabi",
-    "years": "1165–1240",
-    "who": "Mystic and philosopher",
-    "story": "Muhyiddin Ibn Arabi wandered from Murcia through the Islamic world writing a vast, difficult body of work on the unity of being and the imagination as a real organ of knowing. He claimed that the heart can take the shape of what it loves. Later readers have found in him either a map or a sea; both kinds keep reading.",
-    "sourceURL": "https://en.wikipedia.org/wiki/Ibn_Arabi",
-    "quote": "I follow the religion of Love: whatever way Love's camels take, that is my religion and my faith."
-  },
-  {
-    "id": "rabia-al-adawiyya",
-    "name": "Rabi'a al-Adawiyya",
-    "years": "c. 717–801",
-    "who": "Early Sufi mystic",
-    "story": "Born in Basra and said to have lived a life of poverty, Rabi'a al-Adawiyya became one of the first great voices of love-mysticism in Islam, insisting that the divine should be loved for itself, not from fear of punishment or hope of reward. Many stories about her are later and legendary; the core teaching is stubbornly consistent. She helped turn piety from a bargain into a devotion.",
-    "sourceURL": "https://en.wikipedia.org/wiki/Rabia_Basri"
-  },
-  {
-    "id": "jalal-al-din-rumi",
-    "name": "Jalal al-Din Rumi",
-    "years": "1207–1273",
-    "who": "Poet and mystic",
-    "story": "A scholar in Konya until the wandering dervish Shams of Tabriz overturned his life, Jalal al-Din Rumi became one of the world’s most widely read poets of longing, loss and union. The Masnavi and the lyric poems were born from teaching, music and grief, not from slogan. He wrote as if the human heart were a reed flute, painful and full of air.",
-    "sourceURL": "https://en.wikipedia.org/wiki/Rumi"
   },
   {
     "id": "hafez",
     "name": "Hafez",
     "years": "c. 1315–1390",
     "who": "Poet",
-    "story": "Hafez of Shiraz wrote ghazals in which wine, the beloved, hypocrisy and the divine trade places until the reader cannot take piety or pleasure for granted. Iranians still open his Divan as one might consult a friend. He made ambiguity itself into a kind of honesty.",
+    "story": "Hafez of Shiraz wrote ghazals in which wine, the beloved and hypocrisy trade places until the reader cannot take pleasure for granted. Iranians still open his Divan as one might consult a friend. He made ambiguity itself into a kind of honesty.",
     "sourceURL": "https://en.wikipedia.org/wiki/Hafez"
   },
   {
@@ -858,31 +825,15 @@
     "name": "Ferdowsi",
     "years": "c. 940–1020",
     "who": "Poet of the Shahnameh",
-    "story": "Over decades, Ferdowsi composed the Shahnameh, a vast epic that kept Persian language and memory alive after conquest had changed the language of power. He wove older stories into a single river of kings, heroes and terrible choices. A poem became a nation’s long memory.",
+    "story": "Over decades, Ferdowsi composed the Shahnameh, a vast epic that kept Persian language and memory alive after conquest had changed the language of power. He wove older stories into a single river of kings, heroes and terrible choices. A poem became a long memory of language and story.",
     "sourceURL": "https://en.wikipedia.org/wiki/Ferdowsi"
-  },
-  {
-    "id": "al-ghazali",
-    "name": "Al-Ghazali",
-    "years": "1058–1111",
-    "who": "Theologian and philosopher",
-    "story": "At the height of a legal and philosophical career, Al-Ghazali left his post, passed through a crisis of doubt, and wrote works that reordered the relationship between reason, law and inner sincerity in Islamic thought. The Incoherence of the Philosophers and his later Revival are still argued with, not merely archived. He took his own soul as seriously as he took argument.",
-    "sourceURL": "https://en.wikipedia.org/wiki/Al-Ghazali"
-  },
-  {
-    "id": "maimonides",
-    "name": "Maimonides",
-    "years": "1138–1204",
-    "who": "Philosopher, jurist and physician",
-    "story": "Forced to flee al-Andalus, Moses Maimonides became the leading Jewish legal authority of his age and also wrote The Guide for the Perplexed for readers torn between philosophy and faith. He spent his days in medical service in Egypt and his nights in study. He believed that a trained mind and a loyal heart could inhabit one life.",
-    "sourceURL": "https://en.wikipedia.org/wiki/Maimonides"
   },
   {
     "id": "zera-yacob",
     "name": "Zera Yacob",
     "years": "c. 1599–1692",
     "who": "Ethiopian philosopher",
-    "story": "During a religious war, Zera Yacob withdrew to a cave and wrote the Hatata, a treatise that puts reason, the created order and a just God above sectarian command, and argues against slavery and easy cruelty. A later work by his student Walda Heywat continued the inquiry. He is a reminder that the Enlightenment was not only a European event.",
+    "story": "During a war, Zera Yacob withdrew to a cave and wrote the Hatata, a treatise that puts reason above inherited command, and argues against slavery and easy cruelty. A later work by his student Walda Heywat continued the inquiry. He is a reminder that the Enlightenment was not only a European event.",
     "sourceURL": "https://en.wikipedia.org/wiki/Zara_Yaqob"
   },
   {
@@ -928,101 +879,11 @@
     "quote": "Once I, Zhuang Zhou, dreamed that I was a butterfly... Now I do not know whether I was then a man dreaming I was a butterfly, or whether I am now a butterfly dreaming I am a man."
   },
   {
-    "id": "nagarjuna",
-    "name": "Nagarjuna",
-    "years": "c. 150–c. 250",
-    "who": "Buddhist philosopher",
-    "story": "Nagarjuna used careful, almost surgical argument to show that things do not stand on their own, and that this ‘emptiness’ is not nihilism but the condition of change, compassion and freedom. His verses still structure Mahayana Buddhist philosophy. He made a deep kind of not-knowing into a discipline, not a shrug.",
-    "sourceURL": "https://en.wikipedia.org/wiki/Nagarjuna"
-  },
-  {
-    "id": "dogen",
-    "name": "Dogen",
-    "years": "1200–1253",
-    "who": "Zen teacher and writer",
-    "story": "After studying in China, Dogen founded the Soto school’s Japanese root and wrote the Shobogenzo, a work of startling prose about time, practice and the way the ordinary world already is the way. He insisted that sitting itself is not a means to an end. Few religious writers have thought so hard about a single present moment.",
-    "sourceURL": "https://en.wikipedia.org/wiki/D%C5%8Dgen"
-  },
-  {
-    "id": "adi-shankara",
-    "name": "Adi Shankara",
-    "years": "c. 8th century",
-    "who": "Philosopher and teacher",
-    "story": "Adi Shankara traveled the Indian subcontinent debating, founding monasteries and writing commentaries that gave Advaita Vedanta its classic form, arguing that the innermost self and ultimate reality are not two. Historical details are debated; the intellectual force of the commentaries is not. He made a difficult unity thinkable, and walkable, for later generations.",
-    "sourceURL": "https://en.wikipedia.org/wiki/Adi_Shankara"
-  },
-  {
-    "id": "kabir",
-    "name": "Kabir",
-    "years": "c. 1440–1518",
-    "who": "Poet-saint",
-    "story": "A weaver of Varanasi, Kabir sang short, rough, unforgettable verses that mocked hollow ritual on every side and pointed toward a God nearer than the next breath. Hindus and Muslims have both claimed and argued over him. His couplets still sound like a person telling the truth at a loom.",
-    "sourceURL": "https://en.wikipedia.org/wiki/Kabir"
-  },
-  {
-    "id": "mirabai",
-    "name": "Mirabai",
-    "years": "c. 1498–c. 1546",
-    "who": "Poet-saint and devotee",
-    "story": "A Rajput princess who would not live the life arranged for her, Mirabai composed songs of stubborn love for Krishna and wandered as a devotee, to the scandal of her in-laws’ world. The voice in the songs is at once intimate and defiant. She made devotion look like freedom, not like obedience to a household.",
-    "sourceURL": "https://en.wikipedia.org/wiki/Mirabai"
-  },
-  {
-    "id": "guru-nanak",
-    "name": "Guru Nanak",
-    "years": "1469–1539",
-    "who": "Founder of Sikhism",
-    "story": "Guru Nanak traveled widely, taught that there is one Reality beyond sect, and founded a community organized around honest work, shared food and remembrance of the divine Name. His hymns stand at the opening of the Guru Granth Sahib. He offered a path in which inner life and social equality were not separate projects.",
-    "sourceURL": "https://en.wikipedia.org/wiki/Guru_Nanak",
-    "quote": "There is no Hindu, there is no Muslim."
-  },
-  {
-    "id": "lalleshwari",
-    "name": "Lalleshwari",
-    "years": "14th century",
-    "who": "Kashmiri mystic poet",
-    "story": "Lalleshwari, or Lal Ded, left a conventional household and composed vakhs, short Kashmiri verses of such clarity that both Shaiva and Sufi listeners took them in. She wrote of the body as a restless house and of a seeing that strips pretense. Her lines are still spoken in Kashmir as living speech, not only as literature.",
-    "sourceURL": "https://en.wikipedia.org/wiki/Lalleshwari"
-  },
-  {
-    "id": "hildegard-of-bingen",
-    "name": "Hildegard of Bingen",
-    "years": "1098–1179",
-    "who": "Abbess, composer and writer",
-    "story": "Hildegard of Bingen composed music unlike almost anything else in the twelfth century, wrote visionary theology, and corresponded with emperors and popes from her Rhineland abbey. She also wrote about plants and the body as a medieval observer, which later readers should not treat as modern medical advice. She called herself a feather on the breath of God, and she ran a monastery.",
-    "sourceURL": "https://en.wikipedia.org/wiki/Hildegard_of_Bingen"
-  },
-  {
-    "id": "julian-of-norwich",
-    "name": "Julian of Norwich",
-    "years": "1342–after 1416",
-    "who": "Anchorite and visionary writer",
-    "story": "After a near-fatal illness, Julian of Norwich received visions of a divine love so radical she spent decades thinking them through, then wrote the first known book in English by a woman. She lived sealed in a cell attached to a church, advising visitors, and still asked the hardest questions about sin, meaning and joy. Her most famous assurance is not naive; it is a verdict reached in a plague century.",
-    "sourceURL": "https://en.wikipedia.org/wiki/Julian_of_Norwich",
-    "quote": "All shall be well, and all shall be well, and all manner of thing shall be well."
-  },
-  {
-    "id": "teresa-of-avila",
-    "name": "Teresa of Ávila",
-    "years": "1515–1582",
-    "who": "Mystic, reformer and writer",
-    "story": "Teresa of Ávila reformed her Carmelite order, wrote with startling psychological honesty about prayer, and built convents across Spain while fighting illness and official suspicion. The Interior Castle maps the soul as a place one can inhabit more and more deeply. She combined administrative steel with a humor that still startles on the page.",
-    "sourceURL": "https://en.wikipedia.org/wiki/Teresa_of_%C3%81vila"
-  },
-  {
-    "id": "meister-eckhart",
-    "name": "Meister Eckhart",
-    "years": "c. 1260–c. 1328",
-    "who": "Mystic and preacher",
-    "story": "Meister Eckhart preached in German to ordinary listeners about a Godhead beyond images and about a birth of the divine in the soul, language so bold that some of it was condemned near the end of his life. Philosophers and contemplatives still argue over his sentences. He asked people not to clutch even their holy thoughts too tightly.",
-    "sourceURL": "https://en.wikipedia.org/wiki/Meister_Eckhart"
-  },
-  {
     "id": "baruch-spinoza",
     "name": "Baruch Spinoza",
     "years": "1632–1677",
     "who": "Philosopher",
-    "story": "Excommunicated by his Amsterdam community and watched by civil powers, Baruch Spinoza ground lenses for a living and wrote a philosophy in which God and Nature are one, freedom is understanding, and the mind can learn a quiet, intellectual love of what is. His Ethics is severe in form and strangely consoling in effect. He lived simply, and he would not recant.",
+    "story": "Watched by civil powers, Baruch Spinoza ground lenses for a living and wrote a philosophy in which Nature is a single substance, freedom is understanding, and the mind can learn a quiet love of what is. His Ethics is severe in form and strangely consoling in effect. He lived simply, and he would not recant.",
     "sourceURL": "https://en.wikipedia.org/wiki/Baruch_Spinoza"
   },
   {
@@ -1030,7 +891,7 @@
     "name": "Socrates",
     "years": "c. 470–399 BCE",
     "who": "Philosopher of Athens",
-    "story": "Socrates wrote nothing, but by walking the agora and asking uncomfortable questions he helped invent a way of thinking that tests a life in conversation. The city condemned him for impiety and for corrupting the young; he accepted the cup rather than abandon his practice. His students’ pages still feel like a man refusing to let a slogan pass for a thought.",
+    "story": "Socrates wrote nothing, but by walking the agora and asking uncomfortable questions he helped invent a way of thinking that tests a life in conversation. The city condemned him for corrupting the young; he accepted the cup rather than abandon his practice. His students’ pages still feel like a man refusing to let a slogan pass for a thought.",
     "sourceURL": "https://en.wikipedia.org/wiki/Socrates",
     "quote": "The unexamined life is not worth living."
   },
@@ -1078,29 +939,12 @@
     "quote": "We suffer more often in imagination than in reality."
   },
   {
-    "id": "augustine-of-hippo",
-    "name": "Augustine of Hippo",
-    "years": "354–430",
-    "who": "Theologian and autobiographer",
-    "story": "A teacher of rhetoric in the late Roman world, Augustine wrote the Confessions, an uncommonly honest account of desire, delay, memory and conversion, and then spent a bishop’s life thinking about time, will and community. He is a founder of a whole climate of inwardness in the West. Even readers who quarrel with him still work in rooms he built.",
-    "sourceURL": "https://en.wikipedia.org/wiki/Augustine_of_Hippo",
-    "quote": "You have made us for yourself, and our heart is restless until it rests in you."
-  },
-  {
     "id": "boethius",
     "name": "Boethius",
     "years": "c. 477–524",
     "who": "Philosopher",
     "story": "Awaiting execution, Boethius wrote The Consolation of Philosophy, in which a personified Philosophy visits a fallen official and talks him back toward what fortune cannot take. The book was one of the most copied works of the Middle Ages. He made a prison, briefly, into a school of the soul.",
     "sourceURL": "https://en.wikipedia.org/wiki/Boethius"
-  },
-  {
-    "id": "thomas-aquinas",
-    "name": "Thomas Aquinas",
-    "years": "1225–1274",
-    "who": "Philosopher and theologian",
-    "story": "Thomas Aquinas took the newly recovered Aristotle and tried to think Christianity and natural reason all the way through, in a summa of almost architectural patience. Late in life he left the work unfinished, saying it seemed like straw beside something he had seen. The unfinished quality may be part of the honesty.",
-    "sourceURL": "https://en.wikipedia.org/wiki/Thomas_Aquinas"
   },
   {
     "id": "michel-de-montaigne",
@@ -1129,15 +973,6 @@
     "sourceURL": "https://en.wikipedia.org/wiki/Immanuel_Kant"
   },
   {
-    "id": "soren-kierkegaard",
-    "name": "Søren Kierkegaard",
-    "years": "1813–1855",
-    "who": "Philosopher and writer",
-    "story": "Walking Copenhagen with a pointed hat and a sharper pen, Søren Kierkegaard wrote under many names about anxiety, faith, despair and the problem of becoming a self. He attacked a comfortable church and a comfortable Hegelianism with irony and with prayer. He made inwardness feel like an urgent task, not a mood.",
-    "sourceURL": "https://en.wikipedia.org/wiki/S%C3%B8ren_Kierkegaard",
-    "quote": "Life can only be understood backwards; but it must be lived forwards."
-  },
-  {
     "id": "friedrich-nietzsche",
     "name": "Friedrich Nietzsche",
     "years": "1844–1900",
@@ -1150,17 +985,8 @@
     "name": "William James",
     "years": "1842–1910",
     "who": "Psychologist and philosopher",
-    "story": "William James helped invent psychology as a modern field and then wrote about habit, attention, religious experience and the will to believe with a brother’s tenderness for ordinary minds in trouble. He took seriously both laboratory evidence and the varieties of inner life. He made philosophy feel like a help, not a tribunal.",
+    "story": "William James helped invent psychology as a modern field and then wrote about habit, attention and the will to believe with a brother’s tenderness for ordinary minds in trouble. He took seriously both laboratory evidence and the varieties of inner life. He made philosophy feel like a help, not a tribunal.",
     "sourceURL": "https://en.wikipedia.org/wiki/William_James"
-  },
-  {
-    "id": "simone-weil",
-    "name": "Simone Weil",
-    "years": "1909–1943",
-    "who": "Philosopher and mystic",
-    "story": "A brilliant student who went to work in factories, Simone Weil wrote on attention, affliction, justice and a God one might love without consolation. She lived as if ideas owed something to the people who suffer them. She died young, in exile, having asked more of herself than most systems ask of anyone.",
-    "sourceURL": "https://en.wikipedia.org/wiki/Simone_Weil",
-    "quote": "Attention is the rarest and purest form of generosity."
   },
   {
     "id": "simone-de-beauvoir",
@@ -1180,19 +1006,11 @@
     "sourceURL": "https://en.wikipedia.org/wiki/Hannah_Arendt"
   },
   {
-    "id": "edith-stein",
-    "name": "Edith Stein",
-    "years": "1891–1942",
-    "who": "Philosopher and Carmelite",
-    "story": "Edith Stein, a student of Husserl, wrote on empathy and the structure of the person, then converted, entered a Carmelite monastery, and was murdered at Auschwitz because of her Jewish birth. Her philosophical work and her later spiritual writing are of one intelligence. She took other people’s inner lives as a serious object of thought, and she paid, unjustly, with her own.",
-    "sourceURL": "https://en.wikipedia.org/wiki/Edith_Stein"
-  },
-  {
     "id": "martin-buber",
     "name": "Martin Buber",
     "years": "1878–1965",
     "who": "Philosopher",
-    "story": "Martin Buber taught that the world can be met as an It or as a Thou, and that a real life happens in the second kind of meeting — with people, and with the divine. I and Thou is a short book with a long afterlife in theology, education and psychotherapy. He spent his later years in Jerusalem, still arguing for dialogue when dialogue was hard.",
+    "story": "Martin Buber taught that the world can be met as an It or as a Thou, and that a real life happens in the second kind of meeting — with people. I and Thou is a short book with a long afterlife in education and psychotherapy. He spent his later years in Jerusalem, still arguing for dialogue when dialogue was hard.",
     "sourceURL": "https://en.wikipedia.org/wiki/Martin_Buber",
     "quote": "All real living is meeting."
   },
@@ -1227,7 +1045,7 @@
     "name": "Sophie Oluwole",
     "years": "1935–2018",
     "who": "Philosopher",
-    "story": "Sophie Oluwole, sometimes called the mother of Nigerian philosophy, argued that Yoruba oral thought — including the Ifá tradition — deserves the same analytical respect as written European systems, and she spent a career making that argument teachable. She liked a public fight about ideas, and she liked students. She left a path for thinking that does not begin by apology.",
+    "story": "Sophie Oluwole, sometimes called the mother of Nigerian philosophy, argued that Yoruba oral thought deserves the same analytical respect as written European systems, and she spent a career making that argument teachable. She liked a public fight about ideas, and she liked students. She left a path for thinking that does not begin by apology.",
     "sourceURL": "https://en.wikipedia.org/wiki/Sophie_Oluwole"
   },
   {
@@ -1313,7 +1131,7 @@
     "name": "Sojourner Truth",
     "years": "c. 1797–1883",
     "who": "Orator and reformer",
-    "story": "Born Isabella Baumfree and enslaved in New York, Sojourner Truth took a new name, preached, and spoke for abolition and for women’s rights in a voice audiences found unforgettable. The famous ‘Ain’t I a woman?’ speech exists in competing versions; the force of her public life does not depend on a single later transcription. She treated testimony as a deed.",
+    "story": "Born Isabella Baumfree and enslaved in New York, Sojourner Truth took a new name and spoke for abolition and for women’s rights in a voice audiences found unforgettable. The famous ‘Ain’t I a woman?’ speech exists in competing versions; the force of her public life does not depend on a single later transcription. She treated testimony as a deed.",
     "sourceURL": "https://en.wikipedia.org/wiki/Sojourner_Truth"
   },
   {
@@ -1410,7 +1228,7 @@
     "name": "Sor Juana Inés de la Cruz",
     "years": "1648–1695",
     "who": "Poet, playwright and scholar",
-    "story": "A child prodigy who entered a convent in New Spain in order to keep a library, Sor Juana wrote poems, sacred plays and a famous defense of a woman’s right to study. Pressured late in life to give up her books, she left work that still feels like a mind refusing to be smaller than it is. She made the convent grille a window as well as a bar.",
+    "story": "A child prodigy in New Spain, Sor Juana wrote poems, plays and a famous defense of a woman’s right to study. Pressured late in life to give up her books, she left work that still feels like a mind refusing to be smaller than it is.",
     "sourceURL": "https://en.wikipedia.org/wiki/Juana_In%C3%A9s_de_la_Cruz"
   },
   {
@@ -1480,14 +1298,6 @@
     "sourceURL": "https://en.wikipedia.org/wiki/Rub%C3%A9n_Dar%C3%ADo"
   },
   {
-    "id": "enheduanna",
-    "name": "Enheduanna",
-    "years": "23rd century BCE",
-    "who": "High priestess and poet of Ur",
-    "story": "Enheduanna, daughter of Sargon of Akkad and high priestess of the moon god at Ur, composed temple hymns and the Exaltation of Inanna, and is the earliest named author whose work we can still read. In one poem she writes from exile and asks to be restored. A person, not only a court, begins there, on a clay tablet, to sign her mind.",
-    "sourceURL": "https://en.wikipedia.org/wiki/Enheduanna"
-  },
-  {
     "id": "sappho",
     "name": "Sappho",
     "years": "c. 630–c. 570 BCE",
@@ -1516,7 +1326,7 @@
     "name": "Matsuo Bashō",
     "years": "1644–1694",
     "who": "Haiku poet and traveler",
-    "story": "Matsuo Bashō turned the haiku into a vessel for a whole life of seeing, then walked the roads of Japan and wrote Narrow Road to the Deep North, a travel record that is also a spiritual exercise. He advised poets to learn from the pine by going to the pine. A frog, a crow, a summer grass — in his hands they are enough.",
+    "story": "Matsuo Bashō turned the haiku into a vessel for a whole life of seeing, then walked the roads of Japan and wrote Narrow Road to the Deep North, a travel record of walking and looking. He advised poets to learn from the pine by going to the pine. A frog, a crow, a summer grass — in his hands they are enough.",
     "sourceURL": "https://en.wikipedia.org/wiki/Matsuo_Bash%C5%8D",
     "quote": "The journey itself is home."
   },
@@ -1541,7 +1351,7 @@
     "name": "Wang Wei",
     "years": "699–759",
     "who": "Poet and painter",
-    "story": "A court official, a Buddhist layman and a master of the quiet landscape, Wang Wei wrote poems in which a mountain, a stream and a mind seem to occupy one silence. Later tradition says that there is painting in his poetry and poetry in his painting. He made withdrawal into an art, not only an escape.",
+    "story": "A court official and a master of the quiet landscape, Wang Wei wrote poems in which a mountain, a stream and a mind seem to occupy one silence. Later tradition says that there is painting in his poetry and poetry in his painting. He made withdrawal into an art, not only an escape.",
     "sourceURL": "https://en.wikipedia.org/wiki/Wang_Wei"
   },
   {
@@ -1549,7 +1359,7 @@
     "name": "Qu Yuan",
     "years": "c. 340–278 BCE",
     "who": "Poet and minister of Chu",
-    "story": "Qu Yuan, a loyal official sent into exile, is credited with the Lisao and with a tradition of too-honest counsel that Chinese literature never forgot. The Dragon Boat Festival remembers, in story, his death in a river. Whether every line attributed to him is his, a figure of integrity-in-verse begins there.",
+    "story": "Qu Yuan, a loyal official sent into exile, is credited with the Lisao and with a tradition of too-honest counsel that Chinese literature never forgot. Whether every line attributed to him is his, a figure of integrity-in-verse begins there.",
     "sourceURL": "https://en.wikipedia.org/wiki/Qu_Yuan"
   },
   {
@@ -1581,7 +1391,7 @@
     "name": "Rabindranath Tagore",
     "years": "1861–1941",
     "who": "Poet, composer and educator",
-    "story": "Rabindranath Tagore wrote poems, songs, plays and a national anthem, founded a school at Santiniketan that tried to make education a living thing, and in 1913 became the first non-European to win the Nobel Prize in Literature. He argued with nationalism even as he opposed empire. He wanted the mind, as he said, to be without fear.",
+    "story": "Rabindranath Tagore wrote poems, songs and plays, founded a school at Santiniketan that tried to make education a living thing, and in 1913 became the first non-European to win the Nobel Prize in Literature. He argued with nationalism even as he opposed empire. He wanted the mind, as he said, to be without fear.",
     "sourceURL": "https://en.wikipedia.org/wiki/Rabindranath_Tagore"
   },
   {
@@ -1589,7 +1399,7 @@
     "name": "Mirza Ghalib",
     "years": "1797–1869",
     "who": "Poet",
-    "story": "In a Delhi being ruined by history, Mirza Ghalib wrote Urdu and Persian ghazals of unmatched wit, sorrow and self-regard, letters that still feel modern, and a mind’s running commentary on wine, God and debt. He watched the old Mughal world end. The couplets remain, sharper than the empire that failed to keep him comfortable.",
+    "story": "In a Delhi being ruined by history, Mirza Ghalib wrote Urdu and Persian ghazals of unmatched wit, sorrow and self-regard, letters that still feel modern, and a mind’s running commentary on wine and debt. He watched the old Mughal world end. The couplets remain, sharper than the empire that failed to keep him comfortable.",
     "sourceURL": "https://en.wikipedia.org/wiki/Ghalib"
   },
   {
@@ -1606,7 +1416,7 @@
     "name": "Mahmoud Darwish",
     "years": "1941–2008",
     "who": "Poet",
-    "story": "Mahmoud Darwish made the experience of Palestinian exile and remaining into a poetry that is also about bread, mothers, horses and the stubborn fact of a name. He became, sometimes unwillingly, a national voice, and he kept being a lyric poet anyway. He asked how a person belongs to a place that is being taken, and how a language can hold that belonging.",
+    "story": "Mahmoud Darwish made the experience of Palestinian exile and remaining into a poetry that is also about bread, mothers, horses and the stubborn fact of a name. He became, sometimes unwillingly, a public voice, and he kept being a lyric poet anyway. He asked how a person belongs to a place that is being taken, and how a language can hold that belonging.",
     "sourceURL": "https://en.wikipedia.org/wiki/Mahmoud_Darwish",
     "quote": "On this earth there is that which deserves life."
   },
@@ -1631,7 +1441,7 @@
     "name": "Umm Kulthum",
     "years": "1904–1975",
     "who": "Singer",
-    "story": "Umm Kulthum, trained first in religious recitation, became the defining Arab voice of the twentieth century, holding audiences for hours in a single song, in Cairo and across a region that stopped to listen on Thursday nights. Her phrasing could turn a line of poetry into a public event. She made a tradition modern without making it thin.",
+    "story": "Umm Kulthum became the defining Arab voice of the twentieth century, holding audiences for hours in a single song, in Cairo and across a region that stopped to listen on Thursday nights. Her phrasing could turn a line of poetry into a public event. She made a tradition modern without making it thin.",
     "sourceURL": "https://en.wikipedia.org/wiki/Umm_Kulthum"
   },
   {
@@ -1643,19 +1453,11 @@
     "sourceURL": "https://en.wikipedia.org/wiki/Fairuz"
   },
   {
-    "id": "nusrat-fateh-ali-khan",
-    "name": "Nusrat Fateh Ali Khan",
-    "years": "1948–1997",
-    "who": "Qawwali singer",
-    "story": "Nusrat Fateh Ali Khan took the Sufi devotional form of qawwali to a worldwide audience without emptying it of its repetitive, climbing intensity, a music meant to wear down the usual self. He improvised with a virtuosity that could feel like weather. In his performances, praise is not an idea; it is a stamina.",
-    "sourceURL": "https://en.wikipedia.org/wiki/Nusrat_Fateh_Ali_Khan"
-  },
-  {
     "id": "m-s-subbulakshmi",
     "name": "M. S. Subbulakshmi",
     "years": "1916–2004",
     "who": "Carnatic vocalist",
-    "story": "M. S. Subbulakshmi, who began performing as a child in a traditional musical family, became one of the twentieth century’s great voices of Carnatic music and a carrier of devotional song across languages. She sang at the United Nations and in temples, with the same seriousness. She made virtuosity sound like offering.",
+    "story": "M. S. Subbulakshmi, who began performing as a child in a traditional musical family, became one of the twentieth century’s great voices of Carnatic music, and a carrier of that song across languages. She sang at the United Nations with the same seriousness. She made virtuosity sound like care.",
     "sourceURL": "https://en.wikipedia.org/wiki/M._S._Subbulakshmi"
   },
   {
@@ -1678,8 +1480,8 @@
     "id": "sesshu-toyo",
     "name": "Sesshū Tōyō",
     "years": "1420–1506",
-    "who": "Ink painter and Zen monk",
-    "story": "Sesshū brought a tough, spatters-and-all landscape language back from Ming China and made Japanese ink painting a place of weather, cliffs and sudden emptiness. His long landscape scroll and his splashed-ink work still feel like a mind deciding in public. He was a monk who let the brush do some of the thinking.",
+    "who": "Ink painter",
+    "story": "Sesshū brought a tough, spatters-and-all landscape language back from Ming China and made Japanese ink painting a place of weather, cliffs and sudden emptiness. His long landscape scroll and his splashed-ink work still feel like a mind deciding in public. He let the brush do some of the thinking.",
     "sourceURL": "https://en.wikipedia.org/wiki/Sessh%C5%AB_T%C5%8Dy%C5%8D"
   },
   {
@@ -1687,7 +1489,7 @@
     "name": "Ito Jakuchu",
     "years": "1716–1800",
     "who": "Painter",
-    "story": "A grocer’s son in Kyoto, Itō Jakuchū painted chickens, birds and plants with a precision so intense it becomes visionary, then later turned to monochrome and to work for a local temple. He called his studio the ‘Painting Studio of the Pure Spirit of the Lotus Pond.’ He looked at ordinary creatures until they became almost ceremonial.",
+    "story": "A grocer’s son in Kyoto, Itō Jakuchū painted chickens, birds and plants with a precision so intense it becomes visionary, then later turned to monochrome. He looked at ordinary creatures until they became almost ceremonial.",
     "sourceURL": "https://en.wikipedia.org/wiki/It%C5%8D_Jakuch%C5%AB"
   },
   {
@@ -1711,7 +1513,7 @@
     "name": "Artemisia Gentileschi",
     "years": "1593–c. 1656",
     "who": "Painter",
-    "story": "Artemisia Gentileschi survived a public trial for the rape committed against her and then built a career as a painter of biblical and historical women who act — Judith, Susanna, herself as an allegory of painting. She worked in Florence, Rome, Naples and briefly London. The canvases do not ask for pity; they ask to be looked at as work.",
+    "story": "Artemisia Gentileschi survived a public trial for the rape committed against her and then built a career as a painter of historical women who act — Judith, Susanna, herself as an allegory of painting. She worked in Florence, Rome, Naples and briefly London. The canvases do not ask for pity; they ask to be looked at as work.",
     "sourceURL": "https://en.wikipedia.org/wiki/Artemisia_Gentileschi"
   },
   {
@@ -1735,7 +1537,7 @@
     "name": "Hilma af Klint",
     "years": "1862–1944",
     "who": "Painter",
-    "story": "A trained portraitist in Stockholm, Hilma af Klint began, earlier than the famous male pioneers of abstraction, a vast cycle of abstract, symbolic paintings she believed she was asked to make, and she stipulated that they not be shown until twenty years after her death. The work, when it finally appeared widely, changed the story of modern art. She had been painting a future no museum had yet asked for.",
+    "story": "A trained portraitist in Stockholm, Hilma af Klint began, earlier than the famous male pioneers of abstraction, a vast cycle of abstract, symbolic paintings, and she stipulated that they not be shown until twenty years after her death. The work, when it finally appeared widely, changed the story of modern art. She had been painting a future no museum had yet asked for.",
     "sourceURL": "https://en.wikipedia.org/wiki/Hilma_af_Klint"
   },
   {
@@ -1825,7 +1627,7 @@
     "name": "Emily Kame Kngwarreye",
     "years": "c. 1910–1996",
     "who": "Painter",
-    "story": "Emily Kame Kngwarreye began painting on canvas late in life, after a long education in Anmatyerre ceremonial knowledge and in batik, and in a few years produced a huge, continually changing body of work about her Country, Alhalkere. The paintings can look abstract to an untrained eye and are, for those who know, a kind of map and a kind of hymn. She compressed a lifetime of seeing into a late, blazing studio.",
+    "story": "Emily Kame Kngwarreye began painting on canvas late in life, after a long education in Anmatyerre knowledge and in batik, and in a few years produced a huge, continually changing body of work about her Country, Alhalkere. The paintings can look abstract to an untrained eye and are, for those who know, a kind of map. She compressed a lifetime of seeing into a late, blazing studio.",
     "sourceURL": "https://en.wikipedia.org/wiki/Emily_Kame_Kngwarreye"
   },
   {
@@ -1865,7 +1667,7 @@
     "name": "Norval Morrisseau",
     "years": "1932–2007",
     "who": "Painter",
-    "story": "Norval Morrisseau, an Anishinaabe artist, painted x-ray visions of animals, spirits and family in bold color, founding what became called the Woodland school and writing a visual language for stories that had not been invited onto gallery walls. His life was turbulent; the work is unusually generous. He made the unseen a public fact in paint.",
+    "story": "Norval Morrisseau, an Anishinaabe artist, painted x-ray visions of animals and family in bold color, founding what became called the Woodland school and writing a visual language for stories that had not been invited onto gallery walls. His life was turbulent; the work is unusually generous. He made the unseen a public fact in paint.",
     "sourceURL": "https://en.wikipedia.org/wiki/Norval_Morrisseau"
   },
   {
@@ -2012,7 +1814,7 @@
     "name": "Mary Lou Williams",
     "years": "1910–1981",
     "who": "Pianist and composer",
-    "story": "Mary Lou Williams arranged for swing bands, mentored bebop players, and later wrote sacred works, moving through almost every room of jazz history without ever being only an accompanist. She also ran a thrift shop and helped musicians in trouble. Her career is a map of the music, written from the piano bench.",
+    "story": "Mary Lou Williams arranged for swing bands and mentored bebop players, moving through almost every room of jazz history without ever being only an accompanist. She also ran a thrift shop and helped musicians in trouble. Her career is a map of the music, written from the piano bench.",
     "sourceURL": "https://en.wikipedia.org/wiki/Mary_Lou_Williams"
   },
   {
@@ -2028,7 +1830,7 @@
     "name": "John Coltrane",
     "years": "1926–1967",
     "who": "Saxophonist and composer",
-    "story": "John Coltrane practiced as if time itself could be worn down, then recorded A Love Supreme as a work of thanks and of seeking, after earlier years of addiction and a hard-won change of life. He took harmony and duration farther than most listeners thought a quartet could go. He treated the horn as a way to pray in public.",
+    "story": "John Coltrane practiced as if time itself could be worn down, then recorded A Love Supreme after earlier years of addiction and a hard-won change of life. He took harmony and duration farther than most listeners thought a quartet could go.",
     "sourceURL": "https://en.wikipedia.org/wiki/John_Coltrane"
   },
   {
@@ -2036,7 +1838,7 @@
     "name": "Alice Coltrane",
     "years": "1937–2007",
     "who": "Musician and composer",
-    "story": "A virtuoso pianist and harpist, Alice Coltrane first played in her husband’s last groups, then made albums in which jazz, blues, organ, strings and Indian devotional music become a single search. She later founded an ashram and recorded under a spiritual name without abandoning craft. She showed that a widow’s grief could also be a door, not only an ending.",
+    "story": "A virtuoso pianist and harpist, Alice Coltrane first played in her husband’s last groups, then made albums in which jazz, blues, organ, strings and Indian music become a single search. She later recorded under a new name without abandoning craft. She showed that a widow’s grief could also be a door, not only an ending.",
     "sourceURL": "https://en.wikipedia.org/wiki/Alice_Coltrane"
   },
   {
@@ -2044,7 +1846,7 @@
     "name": "Sister Rosetta Tharpe",
     "years": "1915–1973",
     "who": "Singer and guitarist",
-    "story": "Sister Rosetta Tharpe took gospel into theaters and nightclubs with an electric guitar that later rock players treated as a founding sound, and she sang sacred repertory with a showmanship some churches found difficult and many audiences found irresistible. She made the line between worship and popular music look thinner than it is usually drawn. A lot of later loudness starts in her right hand.",
+    "story": "Sister Rosetta Tharpe took an electric guitar into theaters and nightclubs, a sound later rock players treated as founding, and she sang with a showmanship many audiences found irresistible. A lot of later loudness starts in her right hand.",
     "sourceURL": "https://en.wikipedia.org/wiki/Sister_Rosetta_Tharpe"
   },
   {
@@ -2141,7 +1943,7 @@
     "name": "Johann Sebastian Bach",
     "years": "1685–1750",
     "who": "Composer and organist",
-    "story": "Johann Sebastian Bach wrote weekly, practically, for churches, courts and students, and in doing so built a body of music that later centuries have treated as a kind of grammar and a kind of scripture. The Well-Tempered Clavier, the passions, the cello suites — work that was also a job. He was not a romantic hero; he was a master who kept showing up.",
+    "story": "Johann Sebastian Bach wrote weekly, practically, for courts, students and public occasions, and in doing so built a body of music that later centuries have treated as a kind of grammar. The Well-Tempered Clavier, the cello suites and the large choral works — work that was also a job. He was not a romantic hero; he was a master who kept showing up.",
     "sourceURL": "https://en.wikipedia.org/wiki/Johann_Sebastian_Bach"
   },
   {
@@ -2197,7 +1999,7 @@
     "name": "Aretha Franklin",
     "years": "1942–2018",
     "who": "Singer and pianist",
-    "story": "Raised in a famous gospel household, Aretha Franklin took a church voice into popular music and, with ‘Respect’ and a run of recordings, became a measure of American singing itself. She sat at the piano and arranged her own authority. She could make a cover feel like a first telling.",
+    "story": "Aretha Franklin took a powerful voice into popular music and, with ‘Respect’ and a run of recordings, became a measure of American singing itself. She sat at the piano and arranged her own authority. She could make a cover feel like a first telling.",
     "sourceURL": "https://en.wikipedia.org/wiki/Aretha_Franklin"
   },
   {
@@ -2205,7 +2007,7 @@
     "name": "Bob Marley",
     "years": "1945–1981",
     "who": "Singer, songwriter and guitarist",
-    "story": "Bob Marley took reggae and Rastafari-inflected songs of exile, love and political hope from Jamaica to a worldwide audience, without sanding off the grain of the music. ‘Redemption Song’ and the earlier Wailers work remain a common language of endurance. He died young, already a kind of almost inconvenient international conscience.",
+    "story": "Bob Marley took reggae songs of exile, love and political hope from Jamaica to a worldwide audience, without sanding off the grain of the music. ‘Redemption Song’ and the earlier Wailers work remain a common language of endurance. He died young, already a kind of almost inconvenient international conscience.",
     "sourceURL": "https://en.wikipedia.org/wiki/Bob_Marley"
   },
   {
@@ -2405,7 +2207,7 @@
     "name": "Abdus Salam",
     "years": "1926–1996",
     "who": "Physicist",
-    "story": "Abdus Salam, from a village in what is now Pakistan, shared a Nobel Prize for work unifying two of the fundamental forces, and he spent as much energy building a place in Trieste where scientists from developing countries could work at the front of physics. He was a devout Ahmadi in a country that later officially rejected his community. He treated excellence as something that should travel in both directions.",
+    "story": "Abdus Salam, from a village in what is now Pakistan, shared a Nobel Prize for work unifying two of the fundamental forces, and he spent as much energy building a place in Trieste where scientists from developing countries could work at the front of physics. He treated excellence as something that should travel in both directions.",
     "sourceURL": "https://en.wikipedia.org/wiki/Abdus_Salam"
   },
   {
@@ -2485,7 +2287,7 @@
     "name": "Dante Alighieri",
     "years": "c. 1265–1321",
     "who": "Poet",
-    "story": "Exiled from Florence, Dante wrote the Divine Comedy, a journey through hell, purgatory and paradise that is also a judgment on politics, love and the uses of a vernacular tongue. He made Tuscan a language a cosmos could be written in. Few acts of memory have been so architecturally exact, or so personal.",
+    "story": "Exiled from Florence, Dante wrote the Divine Comedy, a long journey in verse that is also a judgment on politics, love and the uses of a vernacular tongue. He made Tuscan a language a cosmos could be written in. Few acts of memory have been so architecturally exact, or so personal.",
     "sourceURL": "https://en.wikipedia.org/wiki/Dante_Alighieri"
   },
   {
@@ -2551,7 +2353,7 @@
     "name": "Leo Tolstoy",
     "years": "1828–1910",
     "who": "Novelist and moral thinker",
-    "story": "Leo Tolstoy wrote War and Peace and Anna Karenina, books in which a person’s smallest decision and a nation’s war can be seen in one weather, then spent later years in a radical Christian anarchism that unsettled his family and his church. The fiction remains unmatched in its fairness to almost everyone. He wanted, not always kindly, to live as truly as he saw.",
+    "story": "Leo Tolstoy wrote War and Peace and Anna Karenina, books in which a person’s smallest decision and a nation’s war can be seen in one weather, then spent later years in a radical moral and social teaching that unsettled his family. The fiction remains unmatched in its fairness to almost everyone. He wanted, not always kindly, to live as truly as he saw.",
     "sourceURL": "https://en.wikipedia.org/wiki/Leo_Tolstoy"
   },
   {
@@ -2559,7 +2361,7 @@
     "name": "Fyodor Dostoevsky",
     "years": "1821–1881",
     "who": "Novelist",
-    "story": "After a mock execution and years in a prison camp, Fyodor Dostoevsky wrote novels — Crime and Punishment, The Brothers Karamazov, Notes from Underground — in which guilt, faith, freedom and humiliation are argued at a pitch few writers have dared. He gambled, polemicized and saw too much. He made the inner abyss a public stage.",
+    "story": "After a mock execution and years in a prison camp, Fyodor Dostoevsky wrote novels — Crime and Punishment, The Brothers Karamazov, Notes from Underground — in which guilt, freedom and humiliation are argued at a pitch few writers have dared. He gambled, polemicized and saw too much. He made the inner abyss a public stage.",
     "sourceURL": "https://en.wikipedia.org/wiki/Fyodor_Dostoevsky"
   },
   {
@@ -2609,15 +2411,15 @@
     "name": "Etty Hillesum",
     "years": "1914–1943",
     "who": "Diarist",
-    "story": "In her diaries and letters, written in Amsterdam and later in Westerbork before she was murdered at Auschwitz, Etty Hillesum recorded an inner life of startling freedom, tenderness and spiritual growth under persecution. She refused, in the pages, to let hatred have the last word in herself. The notebooks were saved; the person was not.",
+    "story": "In her diaries and letters, written in Amsterdam and later in Westerbork before she was murdered at Auschwitz, Etty Hillesum recorded an inner life of startling freedom and tenderness under persecution. She refused, in the pages, to let hatred have the last word in herself. The notebooks were saved; the person was not.",
     "sourceURL": "https://en.wikipedia.org/wiki/Etty_Hillesum"
   },
   {
     "id": "pauli-murray",
     "name": "Pauli Murray",
     "years": "1910–1985",
-    "who": "Lawyer, writer and priest",
-    "story": "Pauli Murray wrote legal arguments that later underpinned civil-rights and sex-discrimination cases, published poetry and a family memoir, and late in life was ordained an Episcopal priest, one of the first women in that role. Murray also lived a long, complicated journey of gender and belonging that later readers have learned to see more clearly. The through-line is a mind that would not accept a false fence.",
+    "who": "Lawyer and writer",
+    "story": "Pauli Murray wrote legal arguments that later underpinned civil-rights and sex-discrimination cases, and published poetry and a family memoir. Murray also lived a long, complicated journey of gender and belonging that later readers have learned to see more clearly. The through-line is a mind that would not accept a false fence.",
     "sourceURL": "https://en.wikipedia.org/wiki/Pauli_Murray"
   },
   {
@@ -2642,7 +2444,7 @@
     "name": "Fatema Mernissi",
     "years": "1940–2015",
     "who": "Sociologist and writer",
-    "story": "Fatema Mernissi, from Fez, wrote about women, Islam, memory and the harem as both a historical institution and a metaphor, in books that reached readers well beyond the academy. She was funny, learned and difficult to pigeonhole. She wanted a past that could be studied without being used as a cage.",
+    "story": "Fatema Mernissi, from Fez, wrote about women, memory and the harem as both a historical institution and a metaphor, in books that reached readers well beyond the academy. She was funny, learned and difficult to pigeonhole. She wanted a past that could be studied without being used as a cage.",
     "sourceURL": "https://en.wikipedia.org/wiki/Fatema_Mernissi"
   },
   {
@@ -2722,7 +2524,7 @@
     "name": "Maya Deren",
     "years": "1917–1961",
     "who": "Filmmaker and theorist",
-    "story": "Maya Deren made short, inexpensive films such as Meshes of the Afternoon that helped invent an American avant-garde cinema, and she wrote and lectured as if film were a serious art of time, not a lesser theatre. She also studied Haitian ritual with a documentarian’s and a poet’s eye. She showed what a person, a camera and a group of friends could do without permission from an industry.",
+    "story": "Maya Deren made short, inexpensive films such as Meshes of the Afternoon that helped invent an American avant-garde cinema, and she wrote and lectured as if film were a serious art of time, not a lesser theatre. She showed what a person, a camera and a group of friends could do without permission from an industry.",
     "sourceURL": "https://en.wikipedia.org/wiki/Maya_Deren"
   },
   {
@@ -2811,7 +2613,7 @@
     "name": "Alvin Ailey",
     "years": "1931–1989",
     "who": "Dancer and choreographer",
-    "story": "Alvin Ailey founded a company to house a uniquely American modern dance, rooted in Black experience and open to a wide public, and he made Revelations, a work so widely seen that it has become a kind of secular liturgy. He wanted the company to be a school of belonging. The movement still looks like a people remembering and going on.",
+    "story": "Alvin Ailey founded a company to house a uniquely American modern dance, rooted in Black experience and open to a wide public, and he made Revelations, a work so widely seen that it has become a signature of the company. He wanted the company to be a school of belonging. The movement still looks like a people remembering and going on.",
     "sourceURL": "https://en.wikipedia.org/wiki/Alvin_Ailey"
   },
   {
@@ -2828,7 +2630,7 @@
     "name": "Rukmini Devi Arundale",
     "years": "1904–1986",
     "who": "Dancer and educator",
-    "story": "Rukmini Devi Arundale helped bring Bharatanatyam from a threatened, stigmatized temple and court tradition into a modern institution, founding Kalakshetra and shaping a style and a pedagogy that later dancers have both inherited and argued with. She was also a theosophist and an animal-welfare advocate. She treated revival as a form of design.",
+    "story": "Rukmini Devi Arundale helped bring Bharatanatyam from a threatened, stigmatized court tradition into a modern institution, founding Kalakshetra and shaping a style and a pedagogy that later dancers have both inherited and argued with. She was also an animal-welfare advocate. She treated revival as a form of design.",
     "sourceURL": "https://en.wikipedia.org/wiki/Rukmini_Devi_Arundale"
   },
   {
@@ -2856,19 +2658,11 @@
     "sourceURL": "https://en.wikipedia.org/wiki/Sen_no_Riky%C5%AB"
   },
   {
-    "id": "hakuin-ekaku",
-    "name": "Hakuin Ekaku",
-    "years": "1686–1769",
-    "who": "Zen monk, painter and teacher",
-    "story": "Hakuin revitalized Rinzai Zen in Japan, trained students with a fierce kindness, painted and wrote in a rough, living hand, and taught that practice belonged in an ordinary, working life, not only in a retreat. The koan ‘What is the sound of one hand?’ is associated with his teaching. He made a demanding path oddly hospitable.",
-    "sourceURL": "https://en.wikipedia.org/wiki/Hakuin_Ekaku"
-  },
-  {
     "id": "kenji-miyazawa",
     "name": "Kenji Miyazawa",
     "years": "1896–1933",
     "who": "Poet and story writer",
-    "story": "A pious, scientifically trained agronomist in Iwate, Kenji Miyazawa wrote poems and children’s stories — Night on the Galactic Railroad, ‘Ame ni mo makezu’ — of a strange, generous cosmos, and he tried, not always successfully, to improve farmers’ lives. He died young, little published. Later Japan found in him a kind of secular saint of kindness and of weather.",
+    "story": "A scientifically trained agronomist in Iwate, Kenji Miyazawa wrote poems and children’s stories — Night on the Galactic Railroad, ‘Ame ni mo makezu’ — of a strange, generous cosmos, and he tried, not always successfully, to improve farmers’ lives. He died young, little published. Later Japan found in him a figure of kindness and of weather.",
     "sourceURL": "https://en.wikipedia.org/wiki/Kenji_Miyazawa"
   },
   {
@@ -2975,5 +2769,205 @@
     "who": "Engineer and inventor",
     "story": "A NASA and Air Force engineer, Lonnie Johnson invented the Super Soaker after a heat-pump experiment at home went sideways, then used that unlikely success to fund further work on energy and to encourage students in science. He holds scores of patents. He is a reminder that a playful accident and a trained mind can belong together.",
     "sourceURL": "https://en.wikipedia.org/wiki/Lonnie_Johnson_(inventor)"
+  },
+  {
+    "id": "virginia-woolf",
+    "name": "Virginia Woolf",
+    "years": "1882–1941",
+    "who": "Novelist and essayist",
+    "story": "In essays and in novels such as Mrs Dalloway, To the Lighthouse and The Waves, Virginia Woolf made a mind’s ordinary hours the whole event of a book, and she helped run a small press that put new work into the world. She wrote with a precision that can feel like thought happening on the page. She made interior time as dramatic as any public plot.",
+    "sourceURL": "https://en.wikipedia.org/wiki/Virginia_Woolf"
+  },
+  {
+    "id": "octavia-e-butler",
+    "name": "Octavia E. Butler",
+    "years": "1947–2006",
+    "who": "Novelist",
+    "story": "Octavia E. Butler wrote science fiction — Kindred, the Parable novels, the Patternist books — in which power, survival and the future of human communities are treated as serious earthly problems. She kept a working habit of notes and early mornings, and she became the first science-fiction writer to receive a MacArthur fellowship. She made speculation a form of moral attention.",
+    "sourceURL": "https://en.wikipedia.org/wiki/Octavia_E._Butler"
+  },
+  {
+    "id": "ursula-k-le-guin",
+    "name": "Ursula K. Le Guin",
+    "years": "1929–2018",
+    "who": "Writer",
+    "story": "Ursula K. Le Guin wrote the Earthsea books, The Left Hand of Darkness and a long run of essays in which imagined worlds are used to think about gender, power, language and a livable home. She lived and worked in Oregon, steadily, and she treated children’s stories and so-called genre work as literature without apology. She made thoughtfulness feel like an adventure.",
+    "sourceURL": "https://en.wikipedia.org/wiki/Ursula_K._Le_Guin"
+  },
+  {
+    "id": "italo-calvino",
+    "name": "Italo Calvino",
+    "years": "1923–1985",
+    "who": "Writer",
+    "story": "Italo Calvino wrote Invisible Cities, If on a winter’s night a traveler and other books in which lightness, exactness and a love of pattern never quite hide a serious interest in how people live. He moved between realism, fable and the essay without losing a clear Italian ear. He made invention feel like a way of telling the truth sideways.",
+    "sourceURL": "https://en.wikipedia.org/wiki/Italo_Calvino"
+  },
+  {
+    "id": "yasujiro-ozu",
+    "name": "Yasujiro Ozu",
+    "years": "1903–1963",
+    "who": "Filmmaker",
+    "story": "Yasujiro Ozu made films — Late Spring, Tokyo Story and many others — in which family life, quiet rooms and the passage of time are given a still, exact attention. He often placed the camera low, as if sitting on a tatami, and he trusted faces and corridors more than plot machinery. He made ordinary days feel inexhaustibly watchable.",
+    "sourceURL": "https://en.wikipedia.org/wiki/Yasujiro_Ozu"
+  },
+  {
+    "id": "chantal-akerman",
+    "name": "Chantal Akerman",
+    "years": "1950–2015",
+    "who": "Filmmaker",
+    "story": "Chantal Akerman made Jeanne Dielman, 23 quai du Commerce, 1080 Bruxelles, a film of domestic time so carefully watched that housework, waiting and a life’s pressure become almost unbearable to look away from. She also made documentaries and later features in a restless, personal key. She showed how long a camera can stay, and what it finds when it does.",
+    "sourceURL": "https://en.wikipedia.org/wiki/Chantal_Akerman"
+  },
+  {
+    "id": "alice-guy-blache",
+    "name": "Alice Guy-Blaché",
+    "years": "1873–1968",
+    "who": "Filmmaker",
+    "story": "Alice Guy-Blaché directed narrative films in the earliest years of cinema at Gaumont in Paris, then ran the Solax studio in the United States, at a time when the medium itself was still being invented. For decades her part in that invention was under-credited. Later histories have had to put a founding director back into a story that had quietly left her out.",
+    "sourceURL": "https://en.wikipedia.org/wiki/Alice_Guy-Blach%C3%A9"
+  },
+  {
+    "id": "miles-davis",
+    "name": "Miles Davis",
+    "years": "1926–1991",
+    "who": "Trumpeter and bandleader",
+    "story": "Miles Davis changed the sound of jazz more than once, from the cool and hard-bop years through Kind of Blue to later electric groups, always gathering strong players and then moving on. He played with a spare, vocal trumpet and a taste for space. He treated restlessness as a working method, not only as a mood.",
+    "sourceURL": "https://en.wikipedia.org/wiki/Miles_Davis"
+  },
+  {
+    "id": "celia-cruz",
+    "name": "Celia Cruz",
+    "years": "1925–2003",
+    "who": "Singer",
+    "story": "Celia Cruz, who began in Havana and later made her career from the United States, became one of the defining voices of salsa, carrying Cuban song onto stages around the world with a bright, unmistakable attack. Her shout of “¡Azúcar!” became a signature, but the musicianship under it was exact. She made a tradition travel without thinning it.",
+    "sourceURL": "https://en.wikipedia.org/wiki/Celia_Cruz"
+  },
+  {
+    "id": "edith-piaf",
+    "name": "Édith Piaf",
+    "years": "1915–1963",
+    "who": "Singer",
+    "story": "Édith Piaf, who came up through the streets and the music halls of Paris, sang “La Vie en rose” and a run of songs in which a small, fierce voice seems to hold a whole city’s feeling. Her life was marked by hard luck and a public that claimed her early. The records remain a lesson in how much a song can carry without raising its volume.",
+    "sourceURL": "https://en.wikipedia.org/wiki/%C3%89dith_Piaf"
+  },
+  {
+    "id": "stephanie-kwolek",
+    "name": "Stephanie Kwolek",
+    "years": "1923–2014",
+    "who": "Chemist",
+    "story": "At DuPont, Stephanie Kwolek discovered the liquid-crystalline polymer solution that led to Kevlar, a fiber later used in tires, cables and protective gear. She had come to industrial chemistry when a medical career was out of reach, and she stayed for a long working life of careful experiment. A cloudy, unusual solution, which others might have set aside, became a new material.",
+    "sourceURL": "https://en.wikipedia.org/wiki/Stephanie_Kwolek"
+  },
+  {
+    "id": "dorothy-hodgkin",
+    "name": "Dorothy Hodgkin",
+    "years": "1910–1994",
+    "who": "Chemist",
+    "story": "Dorothy Hodgkin used X-ray crystallography to work out the structures of penicillin, vitamin B12 and, later, insulin, a patience of measurement that was recognized with a Nobel Prize in 1964. She was also a public advocate for scientific exchange across political lines. She made the hidden architecture of molecules a thing one could, at last, see.",
+    "sourceURL": "https://en.wikipedia.org/wiki/Dorothy_Hodgkin"
+  },
+  {
+    "id": "virginia-apgar",
+    "name": "Virginia Apgar",
+    "years": "1909–1974",
+    "who": "Physician and anesthesiologist",
+    "story": "Virginia Apgar devised, in the early 1950s, a quick score for a newborn’s condition in the first minutes of life, a checklist so simple and so useful that it became standard practice in delivery rooms. She had already built a career in anesthesiology when many programs would not train a woman as a surgeon. She treated a hurried moment as one that still deserved a method.",
+    "sourceURL": "https://en.wikipedia.org/wiki/Virginia_Apgar"
+  },
+  {
+    "id": "mary-leakey",
+    "name": "Mary Leakey",
+    "years": "1913–1996",
+    "who": "Paleoanthropologist",
+    "story": "Mary Leakey spent decades in East African fieldwork, and among her finds were the Zinjanthropus skull at Olduvai in 1959 and, later, the Laetoli footprints, a trail of bipedal steps preserved in volcanic ash. She had a draftsperson’s eye and a fieldworker’s patience. She made deep time feel like a path one could still walk along.",
+    "sourceURL": "https://en.wikipedia.org/wiki/Mary_Leakey"
+  },
+  {
+    "id": "sophie-scholl",
+    "name": "Sophie Scholl",
+    "years": "1921–1943",
+    "who": "Student and resistance organizer",
+    "story": "Sophie Scholl, with her brother Hans and other members of the White Rose, wrote and distributed leaflets in Nazi Germany calling on people to resist. She was arrested after a leaflet drop at the University of Munich and executed in 1943, at twenty-one. A short public life became a lasting measure of civic courage.",
+    "sourceURL": "https://en.wikipedia.org/wiki/Sophie_Scholl"
+  },
+  {
+    "id": "rosa-parks",
+    "name": "Rosa Parks",
+    "years": "1913–2005",
+    "who": "Civil rights organizer",
+    "story": "On 1 December 1955, Rosa Parks refused to give up her seat on a Montgomery bus, an act prepared by years of NAACP work, and the boycott that followed helped change the country’s public life. She later continued organizing in Detroit, with less fame and no less seriousness. She made a private refusal into a civic fact.",
+    "sourceURL": "https://en.wikipedia.org/wiki/Rosa_Parks"
+  },
+  {
+    "id": "lee-miller",
+    "name": "Lee Miller",
+    "years": "1907–1977",
+    "who": "Photographer",
+    "story": "Lee Miller, first a model, became a photographer in the surrealist circle in Paris and later a war correspondent, making some of the most exacting pictures of the Second World War’s end, including the camps. She also photographed fashion, friends and a later life in an English farmhouse kitchen. She treated looking as a craft that could move between beauty and evidence.",
+    "sourceURL": "https://en.wikipedia.org/wiki/Lee_Miller"
+  },
+  {
+    "id": "vivian-maier",
+    "name": "Vivian Maier",
+    "years": "1926–2009",
+    "who": "Photographer",
+    "story": "Vivian Maier worked for years as a nanny and, in the same years, made tens of thousands of photographs of streets, children, shop windows and her own face in mirrors and reflections, work that became widely known only after her death. The pictures have a tight, unsentimental curiosity. She showed how much of a city’s life can be seen by a person who is not officially an artist.",
+    "sourceURL": "https://en.wikipedia.org/wiki/Vivian_Maier"
+  },
+  {
+    "id": "anni-albers",
+    "name": "Anni Albers",
+    "years": "1899–1994",
+    "who": "Textile artist and designer",
+    "story": "Anni Albers, trained at the Bauhaus and later a teacher at Black Mountain College, made weaving a modern art of structure, color and touch, and she also designed useful textiles and wrote clearly about the craft. She treated thread as a material as serious as paint. She made the loom a place of thinking.",
+    "sourceURL": "https://en.wikipedia.org/wiki/Anni_Albers"
+  },
+  {
+    "id": "eileen-gray",
+    "name": "Eileen Gray",
+    "years": "1878–1976",
+    "who": "Designer and architect",
+    "story": "Eileen Gray, an Irish designer working in Paris, made furniture, lacquer work and the house E-1027 on the Côte d’Azur, a modern interior thought out to the last lamp and shutter. For years the house and her name were overshadowed by better-advertised men. Later accounts have had to restore a designer who had already solved problems others later claimed.",
+    "sourceURL": "https://en.wikipedia.org/wiki/Eileen_Gray"
+  },
+  {
+    "id": "alvar-aalto",
+    "name": "Alvar Aalto",
+    "years": "1898–1976",
+    "who": "Architect and designer",
+    "story": "Alvar Aalto designed buildings, furniture and glass — the Paimio Sanatorium, Villa Mairea, the famous bent-wood chairs — in which modern form stays close to wood, light and the way a body actually sits. He worked in Finland and abroad, with a feeling for landscape that never became a slogan. He made modernism feel touchable.",
+    "sourceURL": "https://en.wikipedia.org/wiki/Alvar_Aalto"
+  },
+  {
+    "id": "seamus-heaney",
+    "name": "Seamus Heaney",
+    "years": "1939–2013",
+    "who": "Poet",
+    "story": "Seamus Heaney wrote poems in which farm work, language, memory and the hard public history of Northern Ireland are given a craftsman’s clarity, from Death of a Naturalist onward, and he received the Nobel Prize in 1995. He also translated and taught, treating the older literature as a living toolbox. He made a spade, a pen and a conscience feel like related instruments.",
+    "sourceURL": "https://en.wikipedia.org/wiki/Seamus_Heaney"
+  },
+  {
+    "id": "derek-walcott",
+    "name": "Derek Walcott",
+    "years": "1930–2017",
+    "who": "Poet and playwright",
+    "story": "Derek Walcott, from Saint Lucia, wrote Omeros and a long body of poems and plays in which the Caribbean Sea, a colonial education and a painter’s eye for light are made into a single, ample English. He received the Nobel Prize in 1992. He treated a small island as a sufficient cosmos for an epic.",
+    "sourceURL": "https://en.wikipedia.org/wiki/Derek_Walcott"
+  },
+  {
+    "id": "gwendolyn-brooks",
+    "name": "Gwendolyn Brooks",
+    "years": "1917–2000",
+    "who": "Poet",
+    "story": "Gwendolyn Brooks wrote, from Chicago, poems of such exact street-level intelligence — A Street in Bronzeville, Annie Allen — that she became, in 1950, the first Black author to receive a Pulitzer Prize. She later turned toward a more public, community-minded practice of the art, without losing the tight line. She made ordinary South Side lives sound as if they had always belonged at the center of American poetry.",
+    "sourceURL": "https://en.wikipedia.org/wiki/Gwendolyn_Brooks"
+  },
+  {
+    "id": "charles-babbage",
+    "name": "Charles Babbage",
+    "years": "1791–1871",
+    "who": "Mathematician and inventor",
+    "story": "Charles Babbage designed the Difference Engine and the more ambitious Analytical Engine, machines for automatic calculation that were only partly built in his lifetime and later recognized as ancestors of the programmable computer. He was also a restless reformer of scientific institutions and a man of many unfinished projects. He designed a general machine for calculation, in outline, before the workshops of his century could quite build it.",
+    "sourceURL": "https://en.wikipedia.org/wiki/Charles_Babbage"
   }
 ]

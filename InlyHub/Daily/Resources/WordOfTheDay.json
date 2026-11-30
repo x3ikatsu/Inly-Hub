@@ -140,7 +140,7 @@
     "pronunciation": "NOOSE",
     "partOfSpeech": "noun",
     "definition": "The mind’s deep seeing: intellect not as cleverness, but as a capacity to grasp what is real.",
-    "origin": "Ancient Greek noûs, “mind, intellect,” central to Plato, Aristotle, and later mystics.",
+    "origin": "Ancient Greek noûs, “mind, intellect,” central to Plato and Aristotle.",
     "prompt": "When did you last understand something not by arguing it, but by seeing it clearly?"
   },
   {
@@ -149,7 +149,7 @@
     "pronunciation": "NEW-muh",
     "partOfSpeech": "noun",
     "definition": "Breath as life and spirit: the living air that moves through a body and a world.",
-    "origin": "Ancient Greek pneûma, “wind, breath, spirit,” also used in Stoic and early Christian thought.",
+    "origin": "Ancient Greek pneûma, “wind, breath, spirit,” also used in Stoic thought.",
     "prompt": "Take one unhurried breath. What does it feel like to be here, just now?"
   },
   {
@@ -160,15 +160,6 @@
     "definition": "The spirited part of the soul: honor, courage, anger, and the hunger to be recognized.",
     "origin": "Ancient Greek thymós, “spiritedness,” one of the three parts of the soul in Plato’s Republic.",
     "prompt": "What in you wants to be seen, and how can you honor that without letting it rule you?"
-  },
-  {
-    "id": "agape",
-    "word": "agape",
-    "pronunciation": "ah-GAH-pay",
-    "partOfSpeech": "noun",
-    "definition": "A steadfast love that seeks the good of the other, not possession or reward.",
-    "origin": "Ancient Greek agápē, “love,” later used for self-giving love in Christian writing.",
-    "prompt": "Whom could you love a little more freely today, without keeping score?"
   },
   {
     "id": "philia",
@@ -207,15 +198,6 @@
     "prompt": "What small act of staying would love look like today?"
   },
   {
-    "id": "numinous",
-    "word": "numinous",
-    "pronunciation": "NOO-muh-nuhs",
-    "partOfSpeech": "adjective",
-    "definition": "Charged with a presence that feels sacred, awesome, and beyond ordinary explanation.",
-    "origin": "From Latin numen, “divine presence, nod of a god”; given its modern sense by Rudolf Otto.",
-    "prompt": "When did a place or a silence last feel larger than your thoughts about it?"
-  },
-  {
     "id": "sublime",
     "word": "sublime",
     "pronunciation": "suh-BLIME",
@@ -223,15 +205,6 @@
     "definition": "So vast or intense that it lifts the mind past beauty into awe, even a tremor of fear.",
     "origin": "From Latin sublimis, “uplifted”; developed as an aesthetic idea in Longinus and later Burke and Kant.",
     "prompt": "What has recently made you feel small, and somehow more alive for it?"
-  },
-  {
-    "id": "kenosis",
-    "word": "kenosis",
-    "pronunciation": "keh-NOH-sis",
-    "partOfSpeech": "noun",
-    "definition": "A self-emptying: setting down pride or grasping so that something truer can fill the space.",
-    "origin": "Ancient Greek kénōsis, “an emptying,” used in Christian theology for self-giving.",
-    "prompt": "What could you release, just for today, that you have been clutching out of fear?"
   },
   {
     "id": "anamnesis",
@@ -277,15 +250,6 @@
     "definition": "A turning of the mind: not mere regret, but a change in how one sees and lives.",
     "origin": "Ancient Greek metánoia, “a change of mind,” from meta, “after, beyond,” and noûs, “mind.”",
     "prompt": "What way of seeing have you outgrown, and what might be trying to replace it?"
-  },
-  {
-    "id": "acedia",
-    "word": "acedia",
-    "pronunciation": "uh-SEE-dee-uh",
-    "partOfSpeech": "noun",
-    "definition": "A spiritual listlessness: not simple tiredness, but a refusal of meaning and care.",
-    "origin": "Late Latin acedia, from Greek akēdía, “indifference,” discussed by early desert monastics.",
-    "prompt": "If a heaviness in you is not laziness, what care might it be asking you to return to?"
   },
   {
     "id": "sehnsucht",
@@ -356,7 +320,7 @@
     "pronunciation": "geh-LASS-en-hite",
     "partOfSpeech": "noun",
     "definition": "A released composure: letting things be, without numbness and without a clenched will.",
-    "origin": "German Gelassenheit, “letting-be, serenity,” used by Meister Eckhart and later Heidegger.",
+    "origin": "German Gelassenheit, “letting-be, serenity,” later used by Heidegger.",
     "prompt": "What would it feel like to unclench, not to give up, but to stop forcing?"
   },
   {
@@ -376,24 +340,6 @@
     "definition": "The wisdom of going back to fetch what is valuable, so the future can be walked with memory.",
     "origin": "Akan sankofa, “go back and get it,” symbolized by a bird looking backward.",
     "prompt": "What from your past is worth carrying forward, and what is worth leaving behind?"
-  },
-  {
-    "id": "ashe",
-    "word": "ashe",
-    "pronunciation": "ah-SHAY",
-    "partOfSpeech": "noun",
-    "definition": "The vital power to make things happen: life-force, utterance, and the right to become.",
-    "origin": "Yoruba àṣẹ, “power, command, the force that makes it so.”",
-    "prompt": "Where is your word or your presence already quietly making a world?"
-  },
-  {
-    "id": "maat",
-    "word": "maat",
-    "pronunciation": "MAH-aht",
-    "partOfSpeech": "noun",
-    "definition": "Rightness in the soul and in the world: truth, balance, justice, and the order that holds life.",
-    "origin": "Ancient Egyptian Ma'at, both a goddess and the principle of cosmic and moral order.",
-    "prompt": "What small act of fairness or balance could you restore today?"
   },
   {
     "id": "kapwa",
@@ -455,7 +401,7 @@
     "pronunciation": "IN-yun",
     "partOfSpeech": "noun",
     "definition": "A fateful human tie: the sense that this meeting was woven long before it happened.",
-    "origin": "Korean inyeon (인연), from a Buddhist idea of karmic connection, now also everyday fate-between-people.",
+    "origin": "Korean inyeon (인연), everyday language for a fateful tie between people.",
     "prompt": "Who entered your life as if they had already been on their way to you?"
   },
   {
@@ -508,18 +454,9 @@
     "word": "ishq",
     "pronunciation": "ISHK",
     "partOfSpeech": "noun",
-    "definition": "A consuming, refining love: desire so complete it becomes a path, not only a feeling.",
-    "origin": "Arabic and Persian ʿishq, “passionate love,” central to Sufi poetry.",
+    "definition": "A consuming, refining love: desire so complete it changes a life, not only a feeling.",
+    "origin": "Arabic and Persian ʿishq, “passionate love,” a central term in classical love poetry.",
     "prompt": "What do you love enough that it is changing how you live, not only how you feel?"
-  },
-  {
-    "id": "ihsan",
-    "word": "ihsan",
-    "pronunciation": "ih-SAHN",
-    "partOfSpeech": "noun",
-    "definition": "Excellence in doing good: to act as if the unseen is present, with beauty and sincerity.",
-    "origin": "Arabic iḥsān, “doing what is beautiful,” a key term in Islamic ethics.",
-    "prompt": "How would this next act change if you did it as if it were fully seen?"
   },
   {
     "id": "sabr",
@@ -527,17 +464,8 @@
     "pronunciation": "SAH-bur",
     "partOfSpeech": "noun",
     "definition": "A patient steadfastness: remaining true under delay, difficulty, or unanswered hope.",
-    "origin": "Arabic ṣabr, “patience, endurance,” a central virtue in Islamic thought.",
+    "origin": "Arabic ṣabr, “patience, endurance.”",
     "prompt": "What are you being asked to stay with, not because it is easy, but because it is yours?"
-  },
-  {
-    "id": "sakina",
-    "word": "sakina",
-    "pronunciation": "sa-KEE-nah",
-    "partOfSpeech": "noun",
-    "definition": "A descending peace: tranquility that settles on a person or a place like a presence.",
-    "origin": "Arabic sakīna, “stillness, peace,” related to a divine reassuring presence in scripture.",
-    "prompt": "When has peace arrived not as an achievement, but as something that came over you?"
   },
   {
     "id": "hikma",
@@ -545,17 +473,8 @@
     "pronunciation": "HIK-mah",
     "partOfSpeech": "noun",
     "definition": "Wisdom as a living skill: knowing the right thing, in the right way, at the right time.",
-    "origin": "Arabic ḥikma, “wisdom,” a term shared across philosophy and spiritual teaching.",
+    "origin": "Arabic ḥikma, “wisdom,” a term in classical philosophy.",
     "prompt": "What would wisdom, not just cleverness, do with the choice in front of you?"
-  },
-  {
-    "id": "uns",
-    "word": "uns",
-    "pronunciation": "OONS",
-    "partOfSpeech": "noun",
-    "definition": "An intimate companionship with the near and the unseen: familiarity that feels like home.",
-    "origin": "Arabic uns, “intimacy, affectionate companionship,” used in Sufi writing for closeness to the divine.",
-    "prompt": "Where do you feel most accompanied, even in silence?"
   },
   {
     "id": "shawq",
@@ -563,71 +482,8 @@
     "pronunciation": "SHOWK",
     "partOfSpeech": "noun",
     "definition": "A burning, hopeful longing of the heart toward what it loves and has not yet fully reached.",
-    "origin": "Arabic shawq, “yearning, ardent desire,” a key mood in classical love and Sufi poetry.",
+    "origin": "Arabic shawq, “yearning, ardent desire,” a key mood in classical love poetry.",
     "prompt": "What are you moving toward that still feels blessedly unfinished?"
-  },
-  {
-    "id": "fitra",
-    "word": "fitra",
-    "pronunciation": "FIT-rah",
-    "partOfSpeech": "noun",
-    "definition": "The original, innate disposition toward truth, goodness, and recognition of the sacred.",
-    "origin": "Arabic fiṭra, “innate nature,” an Islamic term for the soul’s first orientation.",
-    "prompt": "If you stripped away noise and performance, what orientation is still underneath?"
-  },
-  {
-    "id": "tikkun",
-    "word": "tikkun",
-    "pronunciation": "tee-KOON",
-    "partOfSpeech": "noun",
-    "definition": "Repair: the work of mending a wounded world, and the soul, piece by careful piece.",
-    "origin": "Hebrew tikkun, “repair, restoration,” as in tikkun olam, “repair of the world.”",
-    "prompt": "What small repair is in your hands today, in yourself or in the life around you?"
-  },
-  {
-    "id": "chesed",
-    "word": "chesed",
-    "pronunciation": "KHEH-sed",
-    "partOfSpeech": "noun",
-    "definition": "Loving-kindness: a loyal, generous mercy that stays and does not bargain.",
-    "origin": "Hebrew chesed, “loving-kindness, covenant loyalty,” a core word in Jewish ethics.",
-    "prompt": "To whom could you offer kindness that does not keep a receipt?"
-  },
-  {
-    "id": "hineni",
-    "word": "hineni",
-    "pronunciation": "hee-NAY-nee",
-    "partOfSpeech": "interjection",
-    "definition": "“Here I am”: a wholehearted presence offered when one is called.",
-    "origin": "Hebrew hineni, “behold, I am here,” the answer of Abraham and others in the Hebrew Bible.",
-    "prompt": "If this moment called your name, could you answer with your full attention?"
-  },
-  {
-    "id": "devekut",
-    "word": "devekut",
-    "pronunciation": "deh-vay-KOOT",
-    "partOfSpeech": "noun",
-    "definition": "A cleaving closeness: the soul’s clinging to the divine in prayer, work, or quiet.",
-    "origin": "Hebrew devekut, “cleaving, attachment,” a central idea in Jewish mysticism.",
-    "prompt": "What practice or presence helps you stay close to what you hold sacred?"
-  },
-  {
-    "id": "ruach",
-    "word": "ruach",
-    "pronunciation": "ROO-akh",
-    "partOfSpeech": "noun",
-    "definition": "Wind, breath, and spirit: the living movement that animates a person and a world.",
-    "origin": "Hebrew ruach, “wind, breath, spirit,” a biblical word for both weather and the soul’s life.",
-    "prompt": "Where is the spirit of your life moving, and where has it felt still?"
-  },
-  {
-    "id": "selah",
-    "word": "selah",
-    "pronunciation": "SEE-lah",
-    "partOfSpeech": "interjection",
-    "definition": "A pause in the sacred text: a rest that says, stop here, and let this settle.",
-    "origin": "Hebrew selah, a liturgical mark in the Psalms, likely a pause or a cue for reflection.",
-    "prompt": "What line from your day deserves a pause instead of a rush to the next thing?"
   },
   {
     "id": "shalom",
@@ -637,15 +493,6 @@
     "definition": "Peace as wholeness: not only the end of conflict, but the presence of completeness.",
     "origin": "Hebrew shalom, “peace, wholeness, well-being.”",
     "prompt": "Where is peace already beginning in you, even if the world is not finished?"
-  },
-  {
-    "id": "teshuvah",
-    "word": "teshuvah",
-    "pronunciation": "teh-SHOO-vah",
-    "partOfSpeech": "noun",
-    "definition": "A turning back: return, repentance, and the chance to come home to what is right.",
-    "origin": "Hebrew teshuvah, “return,” the Jewish practice and idea of turning toward repair.",
-    "prompt": "What would returning look like for you, if it were more than apology?"
   },
   {
     "id": "wu-wei",
@@ -747,24 +594,6 @@
     "prompt": "What is your kokoro leaning toward, beneath what you have decided to want?"
   },
   {
-    "id": "mushin",
-    "word": "mushin",
-    "pronunciation": "MOO-sheen",
-    "partOfSpeech": "noun",
-    "definition": "A mind uncluttered by grasping or fear, free to respond with full presence.",
-    "origin": "Japanese mushin (無心), “no-mind,” used in Zen and in the martial arts.",
-    "prompt": "In what moment today could you meet what is happening without a speech prepared?"
-  },
-  {
-    "id": "shoshin",
-    "word": "shoshin",
-    "pronunciation": "SHOH-sheen",
-    "partOfSpeech": "noun",
-    "definition": "Beginner’s mind: meeting even the familiar with openness, curiosity, and lack of pretense.",
-    "origin": "Japanese shoshin (初心), “original mind,” a Zen term made widely known by Shunryu Suzuki.",
-    "prompt": "What do you think you already know that might deserve a second, fresher look?"
-  },
-  {
     "id": "kintsugi",
     "word": "kintsugi",
     "pronunciation": "kin-TSOO-gee",
@@ -779,7 +608,7 @@
     "pronunciation": "MAH",
     "partOfSpeech": "noun",
     "definition": "The living interval: the meaningful space between sounds, objects, or moments.",
-    "origin": "Japanese ma (間), “interval, space, pause,” an aesthetic and spiritual idea of in-betweenness.",
+    "origin": "Japanese ma (間), “interval, space, pause,” an aesthetic idea of in-betweenness.",
     "prompt": "What pause in your day is not empty, but doing work of its own?"
   },
   {
@@ -815,7 +644,7 @@
     "pronunciation": "oo-KEE-yoh",
     "partOfSpeech": "noun",
     "definition": "The floating world: life’s fleeting, shimmering surface, both beautiful and passing.",
-    "origin": "Japanese ukiyo (浮世), “floating world,” once a Buddhist image of transience, later the world of Edo pleasure and prints.",
+    "origin": "Japanese ukiyo (浮世), “floating world,” later the world of Edo pleasure and prints.",
     "prompt": "How would you hold today if you knew it was already floating away?"
   },
   {
@@ -844,33 +673,6 @@
     "definition": "A regret at waste: the feeling that something valuable is not being honored.",
     "origin": "Japanese mottainai (もったいない), “what a waste,” used for objects, time, and life itself.",
     "prompt": "What gift in your life is being left unused, including a talent or a tenderness?"
-  },
-  {
-    "id": "enso",
-    "word": "enso",
-    "pronunciation": "EN-soh",
-    "partOfSpeech": "noun",
-    "definition": "A hand-drawn circle: an image of wholeness, emptiness, and a moment of unrepeatable presence.",
-    "origin": "Japanese ensō (円相), “circle form,” a familiar motif in Zen ink painting.",
-    "prompt": "What would your life look like if it could be complete without being finished?"
-  },
-  {
-    "id": "satori",
-    "word": "satori",
-    "pronunciation": "sah-TOR-ee",
-    "partOfSpeech": "noun",
-    "definition": "A sudden seeing-through: an insight that rearranges the mind’s usual furniture.",
-    "origin": "Japanese satori (悟り), “understanding, awakening,” a term in Zen for insight.",
-    "prompt": "When did something in you suddenly become clear, as if a window had been opened?"
-  },
-  {
-    "id": "sisu",
-    "word": "sisu",
-    "pronunciation": "SEE-soo",
-    "partOfSpeech": "noun",
-    "definition": "A grim, quiet courage that continues after willpower should have run out.",
-    "origin": "Finnish sisu, “guts, inner strength,” a national word for perseverance against the odds.",
-    "prompt": "What in you keeps going when the glamorous part of courage has already left?"
   },
   {
     "id": "friluftsliv",
@@ -1012,7 +814,7 @@
     "word": "recueillement",
     "pronunciation": "ruh-koy-MAHN",
     "partOfSpeech": "noun",
-    "definition": "A gathered inwardness: collecting oneself into quiet attention, as before prayer or work.",
+    "definition": "A gathered inwardness: collecting oneself into quiet attention, as before work.",
     "origin": "French recueillement, “recollection, collectedness,” from recueillir, “to gather.”",
     "prompt": "Before the next task, can you gather yourself for one full breath?"
   },
@@ -1219,8 +1021,8 @@
     "word": "sanctuary",
     "pronunciation": "SANK-choo-air-ee",
     "partOfSpeech": "noun",
-    "definition": "A sacred or protected place: somewhere a life can be safe enough to breathe.",
-    "origin": "From Latin sānctuārium, “a holy place.”",
+    "definition": "A protected place: somewhere a life can be safe enough to breathe.",
+    "origin": "From Latin sānctuārium, a protected or reserved place.",
     "prompt": "What is your sanctuary, and do you visit it as if it mattered?"
   },
   {
@@ -1231,51 +1033,6 @@
     "definition": "A keeping watch, often through the night: attention offered as a form of care.",
     "origin": "From Latin vigilia, “a watch, wakefulness.”",
     "prompt": "What in your life is worth watching over, even when it is quiet?"
-  },
-  {
-    "id": "vespers",
-    "word": "vespers",
-    "pronunciation": "VESS-perz",
-    "partOfSpeech": "noun",
-    "definition": "Evening prayer, and the hour itself: the day’s turning toward night with a gathered mind.",
-    "origin": "From Latin vespera, “evening,” the name of the evening office in the Western church.",
-    "prompt": "How do you mark the end of day, if you mark it at all?"
-  },
-  {
-    "id": "evensong",
-    "word": "evensong",
-    "pronunciation": "EE-ven-song",
-    "partOfSpeech": "noun",
-    "definition": "An evening liturgy of music and word, or any dusk-song that closes the day.",
-    "origin": "Old English ǣfensang, “evening song.”",
-    "prompt": "What would a true ending-song for this day sound like?"
-  },
-  {
-    "id": "benediction",
-    "word": "benediction",
-    "pronunciation": "ben-uh-DIK-shun",
-    "partOfSpeech": "noun",
-    "definition": "A speaking of blessing: words that send someone onward under a kindly light.",
-    "origin": "From Latin benedictiō, “a speaking well, a blessing.”",
-    "prompt": "Whom could you send into the rest of their day with a real blessing, however quiet?"
-  },
-  {
-    "id": "beatitude",
-    "word": "beatitude",
-    "pronunciation": "bee-AT-ih-tood",
-    "partOfSpeech": "noun",
-    "definition": "A blessed happiness deeper than mood: the soul’s well-being in a right relation to life.",
-    "origin": "From Latin beātitūdō, “blessedness, happiness.”",
-    "prompt": "When have you been happy in a way that did not depend on getting what you wanted?"
-  },
-  {
-    "id": "hallow",
-    "word": "hallow",
-    "pronunciation": "HAL-oh",
-    "partOfSpeech": "verb",
-    "definition": "To make or regard as holy: to set something apart with reverence.",
-    "origin": "Old English hālgian, “to make holy,” from hālig, “holy.”",
-    "prompt": "What ordinary part of your life deserves to be treated as set apart?"
   },
   {
     "id": "hearth",
@@ -1427,7 +1184,7 @@
     "pronunciation": "KLAH-rih-tahs",
     "partOfSpeech": "noun",
     "definition": "A radiant clarity: the shining intelligibility of a thing when it is fully itself.",
-    "origin": "Latin clāritās, “brightness, clearness,” used by Aquinas as a mark of beauty.",
+    "origin": "Latin clāritās, “brightness, clearness.”",
     "prompt": "When has something in you become clearer not by analysis, but by beginning to shine?"
   },
   {
@@ -1444,8 +1201,8 @@
     "word": "pietas",
     "pronunciation": "PEE-eh-tahs",
     "partOfSpeech": "noun",
-    "definition": "A loyal devotion to family, community, and the sacred: duty as love, not as cold debt.",
-    "origin": "Latin pietās, “dutifulness, devotion,” the Roman virtue often translated as piety.",
+    "definition": "A loyal devotion to family and community: duty as love, not as cold debt.",
+    "origin": "Latin pietās, “dutifulness, devotion,” the Roman virtue of loyal duty.",
     "prompt": "To whom or what are you bound by love that looks like duty from the outside?"
   },
   {
@@ -1526,17 +1283,8 @@
     "pronunciation": "con-tem-PLAH-tee-oh",
     "partOfSpeech": "noun",
     "definition": "A long, loving look: seeing that rests with what it beholds, rather than seizing it.",
-    "origin": "Latin contemplātiō, “a viewing, meditation,” from a word once tied to marked-out sacred space.",
+    "origin": "Latin contemplātiō, “a viewing, meditation.”",
     "prompt": "What could you look at slowly enough that it stops being useful and starts being itself?"
-  },
-  {
-    "id": "numen",
-    "word": "numen",
-    "pronunciation": "NOO-men",
-    "partOfSpeech": "noun",
-    "definition": "A divine presence or nod: the felt will of something sacred in a place or a moment.",
-    "origin": "Latin nūmen, “a nod, divine command, divine presence.”",
-    "prompt": "Where have you felt a presence that was not only your own mood?"
   },
   {
     "id": "lumen",
@@ -1555,24 +1303,6 @@
     "definition": "Truth as a virtue and a reality: that which is, and the courage to stand with it.",
     "origin": "Latin vēritās, “truth.”",
     "prompt": "What truth is already quietly obvious, waiting for you to stop bargaining with it?"
-  },
-  {
-    "id": "caritas",
-    "word": "caritas",
-    "pronunciation": "KAR-ih-tahs",
-    "partOfSpeech": "noun",
-    "definition": "Dearness as love: a generous care for the other that is both affection and duty.",
-    "origin": "Latin cāritās, “dearness, affection, charity.”",
-    "prompt": "Whom do you hold dear in practice, not only in feeling?"
-  },
-  {
-    "id": "beatitudo",
-    "word": "beatitudo",
-    "pronunciation": "beh-ah-tih-TOO-doh",
-    "partOfSpeech": "noun",
-    "definition": "Blessedness: a happiness that is a condition of the soul, not a passing high.",
-    "origin": "Latin beātitūdō, “blessedness,” a key word in ancient and medieval ethics.",
-    "prompt": "What conditions of your life actually make you blessed, even when you are not thrilled?"
   },
   {
     "id": "gaudium",
@@ -1642,7 +1372,7 @@
     "word": "xenia",
     "pronunciation": "ZEN-ee-uh",
     "partOfSpeech": "noun",
-    "definition": "The sacred duty and grace of hospitality: kindness to the stranger as a moral art.",
+    "definition": "The duty and grace of hospitality: kindness to the stranger as a moral art.",
     "origin": "Ancient Greek xeníā, “guest-friendship, hospitality.”",
     "prompt": "How do you treat the stranger in others, and the stranger in yourself?"
   },
@@ -1710,15 +1440,6 @@
     "prompt": "Where are you seeking information when what you need is wisdom?"
   },
   {
-    "id": "gnosis",
-    "word": "gnosis",
-    "pronunciation": "NOH-sis",
-    "partOfSpeech": "noun",
-    "definition": "A lived, inner knowing, closer to recognition than to collected facts.",
-    "origin": "Ancient Greek gnôsis, “knowledge,” later used for intimate spiritual knowing.",
-    "prompt": "What do you know in your bones that no one had to teach you?"
-  },
-  {
     "id": "pistis",
     "word": "pistis",
     "pronunciation": "PIS-tis",
@@ -1762,15 +1483,6 @@
     "definition": "Freedom from being dragged by passion: not coldness, but a mind no longer enslaved.",
     "origin": "Ancient Greek apátheia, “without passion,” a Stoic ideal of inner liberty.",
     "prompt": "Which feeling is currently driving, and what would it be to let it ride along instead?"
-  },
-  {
-    "id": "hesychia",
-    "word": "hesychia",
-    "pronunciation": "heh-SEE-khee-uh",
-    "partOfSpeech": "noun",
-    "definition": "An inner quiet: stillness of heart, sought as a way of being rather than a mood.",
-    "origin": "Ancient Greek hēsychía, “stillness, quiet,” a word for contemplative silence.",
-    "prompt": "What would inner quiet require you to stop feeding?"
   },
   {
     "id": "poiesis",
@@ -1890,105 +1602,6 @@
     "prompt": "What do you still consider beneath you, in the best sense of having a conscience?"
   },
   {
-    "id": "dharma",
-    "word": "dharma",
-    "pronunciation": "DAR-muh",
-    "partOfSpeech": "noun",
-    "definition": "The way that holds: a truth, a teaching, or a right path according to one’s nature and the order of things.",
-    "origin": "Sanskrit dharma, “law, duty, what upholds,” a central word in Indian thought.",
-    "prompt": "What way of living feels like yours, not only like one you were handed?"
-  },
-  {
-    "id": "ahimsa",
-    "word": "ahimsa",
-    "pronunciation": "uh-HIM-sah",
-    "partOfSpeech": "noun",
-    "definition": "A refusal to harm: nonviolence as a discipline of thought, word, and act.",
-    "origin": "Sanskrit ahiṃsā, “non-injury,” a central vow in Jain, Buddhist, and Hindu ethics.",
-    "prompt": "Where could you cause a little less harm today, including in the way you speak to yourself?"
-  },
-  {
-    "id": "metta",
-    "word": "metta",
-    "pronunciation": "MET-tah",
-    "partOfSpeech": "noun",
-    "definition": "A boundless friendliness: wishing well to oneself and to others without exception.",
-    "origin": "Pali mettā, “loving-kindness,” from a root meaning friend; a central Buddhist quality of heart.",
-    "prompt": "Can you wish yourself well without conditions, and then widen the circle by one person?"
-  },
-  {
-    "id": "karuna",
-    "word": "karuna",
-    "pronunciation": "kah-ROO-nah",
-    "partOfSpeech": "noun",
-    "definition": "Compassion as a trembling with the other: the heart’s response to suffering, with the wish to help.",
-    "origin": "Sanskrit and Pali karuṇā, “compassion,” one of the brahmavihāras, the “divine abodes.”",
-    "prompt": "Whose suffering can you be near without rushing to fix or to flee?"
-  },
-  {
-    "id": "mudita",
-    "word": "mudita",
-    "pronunciation": "moo-DEE-tah",
-    "partOfSpeech": "noun",
-    "definition": "Sympathetic joy: taking delight in someone else’s good, without comparison or shortage.",
-    "origin": "Pali and Sanskrit muditā, “joy, gladness,” especially joy in another’s happiness.",
-    "prompt": "Whose good news could you celebrate today as if it did not take anything from you?"
-  },
-  {
-    "id": "upekkha",
-    "word": "upekkha",
-    "pronunciation": "oo-PEK-kah",
-    "partOfSpeech": "noun",
-    "definition": "An even, caring balance of mind: not indifference, but a steady seeing that is not thrown.",
-    "origin": "Pali upekkhā, “equanimity,” from a root meaning to look on, to see evenly.",
-    "prompt": "What would it mean to care about an outcome without being owned by it?"
-  },
-  {
-    "id": "smriti",
-    "word": "smriti",
-    "pronunciation": "SMRI-tee",
-    "partOfSpeech": "noun",
-    "definition": "A remembering that is also presence: holding what matters in mind, moment by moment.",
-    "origin": "Sanskrit smṛti, “remembrance, mindfulness,” related to Pali sati.",
-    "prompt": "What do you need to remember, not as a fact, but as a way of being here?"
-  },
-  {
-    "id": "prajna",
-    "word": "prajna",
-    "pronunciation": "PRUG-nyah",
-    "partOfSpeech": "noun",
-    "definition": "A clear, penetrating wisdom: seeing into the nature of things, not only around them.",
-    "origin": "Sanskrit prajñā, “wisdom, insight,” a central term in Buddhist and Hindu thought.",
-    "prompt": "What would look different if you saw through a story you have been circling?"
-  },
-  {
-    "id": "shunyata",
-    "word": "shunyata",
-    "pronunciation": "SHOON-yah-tah",
-    "partOfSpeech": "noun",
-    "definition": "Emptiness as openness: the lack of a fixed, separate essence, which makes change and connection possible.",
-    "origin": "Sanskrit śūnyatā, “emptiness,” a key idea in Mahayana Buddhist philosophy.",
-    "prompt": "What in you is less solid than you thought, and perhaps more free because of that?"
-  },
-  {
-    "id": "ananda",
-    "word": "ananda",
-    "pronunciation": "AH-nun-dah",
-    "partOfSpeech": "noun",
-    "definition": "A deep, unforced bliss: joy as a quality of being, not a prize at the end of effort.",
-    "origin": "Sanskrit ānanda, “bliss, delight,” used of spiritual joy and of ordinary rapture.",
-    "prompt": "When have you been happy in a way that did not need an audience or a reason?"
-  },
-  {
-    "id": "shanti",
-    "word": "shanti",
-    "pronunciation": "SHAHN-tee",
-    "partOfSpeech": "noun",
-    "definition": "Peace as a blessing and a state: the quieting of disturbance in the self and the world.",
-    "origin": "Sanskrit śānti, “peace, tranquility,” often invoked as a threefold blessing.",
-    "prompt": "Where does peace need to be invited first — in speech, in the body, or in a relationship?"
-  },
-  {
     "id": "rasa",
     "word": "rasa",
     "pronunciation": "RUH-suh",
@@ -1998,15 +1611,6 @@
     "prompt": "What is the flavor of this season of your life, if you taste it honestly?"
   },
   {
-    "id": "lila",
-    "word": "lila",
-    "pronunciation": "LEE-lah",
-    "partOfSpeech": "noun",
-    "definition": "Divine or cosmic play: the world as a dance, not only a problem to be solved.",
-    "origin": "Sanskrit līlā, “play, sport,” used in Hindu thought for the playful unfolding of the world.",
-    "prompt": "Where have you been treating your life only as a task, when some of it might be play?"
-  },
-  {
     "id": "viveka",
     "word": "viveka",
     "pronunciation": "vi-VAY-kah",
@@ -2014,24 +1618,6 @@
     "definition": "A discerning wisdom: the power to tell the lasting from the passing, the real from the merely urgent.",
     "origin": "Sanskrit viveka, “discrimination, discernment.”",
     "prompt": "What is lasting in your trouble, and what is only loud?"
-  },
-  {
-    "id": "santosha",
-    "word": "santosha",
-    "pronunciation": "sahn-TOH-shah",
-    "partOfSpeech": "noun",
-    "definition": "A contentment that is practiced: enoughness as a discipline, not a mood that arrives on its own.",
-    "origin": "Sanskrit saṃtoṣa, “contentment,” one of the niyamas in Yoga philosophy.",
-    "prompt": "What would “enough for today” look like, said without bitterness?"
-  },
-  {
-    "id": "seva",
-    "word": "seva",
-    "pronunciation": "SAY-vah",
-    "partOfSpeech": "noun",
-    "definition": "Service as offering: work done for others without making a banner of the self.",
-    "origin": "Sanskrit sevā, “service, attendance, worship-as-care.”",
-    "prompt": "What help could you give today that does not need to have your name on it?"
   },
   {
     "id": "citta",
@@ -2061,15 +1647,6 @@
     "prompt": "Where is there already some ease in your life that you have been too busy to notice?"
   },
   {
-    "id": "duhkha",
-    "word": "duhkha",
-    "pronunciation": "DOO-kuh",
-    "partOfSpeech": "noun",
-    "definition": "The unsatisfactoriness woven into clinging: a wheel off-center, not merely a synonym for pain.",
-    "origin": "Sanskrit duḥkha, “suffering, unease,” literally “bad axle”; a central Buddhist diagnosis of condition.",
-    "prompt": "Where is your life a little off-center because it is clinging to what will not stay?"
-  },
-  {
     "id": "satya",
     "word": "satya",
     "pronunciation": "SUT-yah",
@@ -2079,33 +1656,6 @@
     "prompt": "What would one more honest sentence, spoken kindly, change in your life?"
   },
   {
-    "id": "bhakti",
-    "word": "bhakti",
-    "pronunciation": "BUK-tee",
-    "partOfSpeech": "noun",
-    "definition": "Devotion as a path: love offered to the divine, to a calling, or to a beloved with the whole heart.",
-    "origin": "Sanskrit bhakti, “devotion, sharing, attachment of love.”",
-    "prompt": "What do you already love in a way that looks like devotion?"
-  },
-  {
-    "id": "darshana",
-    "word": "darshana",
-    "pronunciation": "DAR-shuh-nuh",
-    "partOfSpeech": "noun",
-    "definition": "A blessed seeing: philosophy as a view, and the grace of being in the presence of what one reveres.",
-    "origin": "Sanskrit darśana, “seeing, view, a philosophical system, a sacred audience.”",
-    "prompt": "What would you want to stand in the presence of, just to see and be seen?"
-  },
-  {
-    "id": "bodhi",
-    "word": "bodhi",
-    "pronunciation": "BOH-dee",
-    "partOfSpeech": "noun",
-    "definition": "Awakening: the mind’s clear waking from confusion into understanding.",
-    "origin": "Sanskrit and Pali bodhi, “awakening, enlightenment.”",
-    "prompt": "What confusion in you is perhaps already beginning to wake?"
-  },
-  {
     "id": "prana",
     "word": "prana",
     "pronunciation": "PRAH-nah",
@@ -2113,33 +1663,6 @@
     "definition": "The living breath: vitality as a current that moves through the body and the world.",
     "origin": "Sanskrit prāṇa, “breath, life-force.”",
     "prompt": "Can you follow one full breath in and out, as if it were a visitor you had been ignoring?"
-  },
-  {
-    "id": "dhyana",
-    "word": "dhyana",
-    "pronunciation": "DHYAH-nah",
-    "partOfSpeech": "noun",
-    "definition": "A gathered, sustained attention: meditation as a steady holding, not a blanking-out.",
-    "origin": "Sanskrit dhyāna, “meditation, contemplative attention,” the source of Chinese chan and Japanese zen.",
-    "prompt": "What is worth your unbroken attention for even three minutes?"
-  },
-  {
-    "id": "atman",
-    "word": "atman",
-    "pronunciation": "AHT-mun",
-    "partOfSpeech": "noun",
-    "definition": "The innermost self: the living core that some traditions take to be continuous with the real.",
-    "origin": "Sanskrit ātman, “self, soul, breath.”",
-    "prompt": "Beneath roles and noise, what in you still feels like a core?"
-  },
-  {
-    "id": "maya",
-    "word": "maya",
-    "pronunciation": "MAH-yah",
-    "partOfSpeech": "noun",
-    "definition": "The world’s dazzling display: appearance that is real as experience, and yet not the last word.",
-    "origin": "Sanskrit māyā, “illusion, magic, the measuring-out of appearance.”",
-    "prompt": "What appearance has been very convincing in your life, and may not be the whole truth?"
   },
   {
     "id": "botho",
@@ -2158,24 +1681,6 @@
     "definition": "The moral substance of a person: character as it is lived in community, not only privately claimed.",
     "origin": "Shona hunhu, a Zimbabwean expression of the ubuntu philosophy of shared personhood.",
     "prompt": "What does your character look like from the point of view of the people who live with it?"
-  },
-  {
-    "id": "ori",
-    "word": "ori",
-    "pronunciation": "oh-REE",
-    "partOfSpeech": "noun",
-    "definition": "The inner head: one’s spiritual seat of destiny, intuition, and chosen path.",
-    "origin": "Yoruba orí, “head,” understood also as the inner self that chooses a destiny before birth.",
-    "prompt": "If your inner head has been trying to steer, where has your hurry been ignoring it?"
-  },
-  {
-    "id": "nommo",
-    "word": "nommo",
-    "pronunciation": "NOM-oh",
-    "partOfSpeech": "noun",
-    "definition": "The creative power of the word: speech that does not only describe the world, but helps to make it.",
-    "origin": "From Dogon thought, nommo, the generative word or name; later taken up in African and diasporic theory.",
-    "prompt": "What words of yours are already shaping a world, for better or for worse?"
   },
   {
     "id": "teranga",
@@ -2254,8 +1759,8 @@
     "word": "gönül",
     "pronunciation": "geu-NUUL",
     "partOfSpeech": "noun",
-    "definition": "The heart as a seat of love, intuition, and spiritual feeling, deeper than mere emotion.",
-    "origin": "Turkish gönül, “heart, soul’s affection,” a key word in folk and mystical poetry.",
+    "definition": "The heart as a seat of love and intuition, deeper than mere emotion.",
+    "origin": "Turkish gönül, “heart, soul’s affection,” a key word in folk poetry.",
     "prompt": "What does your gönül know that your plans have not consulted?"
   },
   {
@@ -2263,7 +1768,7 @@
     "word": "huzur",
     "pronunciation": "hu-ZOOR",
     "partOfSpeech": "noun",
-    "definition": "A composed presence of peace: being at rest in oneself, and in a larger presence.",
+    "definition": "A composed presence of peace: being at rest in oneself.",
     "origin": "Turkish huzur, from Arabic ḥuḍūr, “presence,” used for inner peace and composed attendance.",
     "prompt": "When do you feel most present, not merely accounted for?"
   },
@@ -2291,7 +1796,7 @@
     "pronunciation": "oo-mee-LYEN-yeh",
     "partOfSpeech": "noun",
     "definition": "A tender, almost tearful softening of the heart: being moved into gentleness.",
-    "origin": "Russian umilénie, “tender emotion, being touched,” also used of certain sacred images.",
+    "origin": "Russian umilénie, “tender emotion, being touched.”",
     "prompt": "What last moved you into softness, and did you let it?"
   },
   {
@@ -2331,15 +1836,6 @@
     "prompt": "Which of your choices this week would look different if wisdom, not speed, were in charge?"
   },
   {
-    "id": "suhbat",
-    "word": "suhbat",
-    "pronunciation": "sooh-BUT",
-    "partOfSpeech": "noun",
-    "definition": "Companionship as a path: the conversation and company through which a soul is refined.",
-    "origin": "Persian and Urdu ṣuḥbat, “companionship, sitting together,” important in Sufi training.",
-    "prompt": "Whose company makes you more yourself, and whose makes you smaller?"
-  },
-  {
     "id": "khalvat",
     "word": "khalvat",
     "pronunciation": "KHAL-vat",
@@ -2356,15 +1852,6 @@
     "definition": "A sorrow of the heart: grief carried inwardly, with dignity and memory.",
     "origin": "Persian andūh, “grief, sorrow.”",
     "prompt": "What grief in you is asking to be carried with more dignity and less hurry?"
-  },
-  {
-    "id": "mana",
-    "word": "mana",
-    "pronunciation": "MAH-nah",
-    "partOfSpeech": "noun",
-    "definition": "A sacred efficacy: the spiritual power present in a person, a place, a word, or a deed.",
-    "origin": "A Polynesian word (Maori, Hawaiian, and others) for spiritual power and standing.",
-    "prompt": "Where do you feel a power that is not force, and how do you treat it?"
   },
   {
     "id": "aroha",
@@ -2412,24 +1899,6 @@
     "prompt": "Where are your feet sure, and where are you still looking for a place to stand?"
   },
   {
-    "id": "wairua",
-    "word": "wairua",
-    "pronunciation": "wye-ROO-ah",
-    "partOfSpeech": "noun",
-    "definition": "The spirit of a person or a place: the unseen life that moves through and around the visible.",
-    "origin": "Māori wairua, “spirit, soul.”",
-    "prompt": "What places or people feel spiritually alive to you, and what do they ask of you?"
-  },
-  {
-    "id": "mauri",
-    "word": "mauri",
-    "pronunciation": "MOW-ree",
-    "partOfSpeech": "noun",
-    "definition": "A life principle: the vital essence that makes a person, a river, or a forest a living being.",
-    "origin": "Māori mauri, “life force, vital essence.”",
-    "prompt": "Where do you sense a living essence that deserves more careful treatment?"
-  },
-  {
     "id": "aloha",
     "word": "aloha",
     "pronunciation": "ah-LOH-hah",
@@ -2462,35 +1931,8 @@
     "pronunciation": "PAX",
     "partOfSpeech": "noun",
     "definition": "Peace as a compact and a blessing: a settled order in which life can go on.",
-    "origin": "Latin pax, “peace,” used of treaties, civic calm, and spiritual blessing.",
+    "origin": "Latin pax, “peace,” used of treaties and civic calm.",
     "prompt": "What peace are you keeping, and what peace are you still postponing?"
-  },
-  {
-    "id": "votum",
-    "word": "votum",
-    "pronunciation": "VOH-tum",
-    "partOfSpeech": "noun",
-    "definition": "A vow, a prayer, a wished-for thing offered with the whole will.",
-    "origin": "Latin vōtum, “a vow, a wish, a prayer.”",
-    "prompt": "What have you vowed, even quietly, and are you still living toward it?"
-  },
-  {
-    "id": "temenos",
-    "word": "temenos",
-    "pronunciation": "TEM-eh-noss",
-    "partOfSpeech": "noun",
-    "definition": "A piece of land cut out as sacred: a precinct in which the ordinary rules are altered by reverence.",
-    "origin": "Ancient Greek témenos, “a sacred precinct,” from a verb meaning to cut off.",
-    "prompt": "What space in your life needs to be set apart, so that it can be more than leftover time?"
-  },
-  {
-    "id": "axis-mundi",
-    "word": "axis mundi",
-    "pronunciation": "AK-sis MUN-dee",
-    "partOfSpeech": "noun",
-    "definition": "The world’s axis: a center that joins earth and sky, and around which a life or a cosmos turns.",
-    "origin": "Latin axis mundi, “axis of the world,” a term from the history of religions.",
-    "prompt": "What is the center around which your days actually turn, and is it the one you would choose?"
   },
   {
     "id": "imago",
@@ -2533,18 +1975,9 @@
     "word": "palingenesis",
     "pronunciation": "pal-in-JEN-uh-sis",
     "partOfSpeech": "noun",
-    "definition": "A being-born-again: renewal after an ending, whether of a soul, a world, or a life’s chapter.",
+    "definition": "Renewal after an ending, whether of a world or a life’s chapter.",
     "origin": "From Greek palingenesía, “rebirth, regeneration.”",
     "prompt": "What in you is trying to be born again, after something else has ended?"
-  },
-  {
-    "id": "apotheosis",
-    "word": "apotheosis",
-    "pronunciation": "uh-poth-ee-OH-sis",
-    "partOfSpeech": "noun",
-    "definition": "A raising to the highest condition: the moment a life, a work, or a love is seen in its fullness.",
-    "origin": "From Greek apothéōsis, “deification, a making-divine.”",
-    "prompt": "When has some ordinary effort of yours felt, briefly, raised to its full height?"
   },
   {
     "id": "epiphany",
@@ -2554,42 +1987,6 @@
     "definition": "A showing-forth: a sudden manifestation of meaning, as if a hidden thing had stepped into view.",
     "origin": "From Greek epipháneia, “appearance, manifestation.”",
     "prompt": "What has recently shown itself to you that you cannot honestly ignore?"
-  },
-  {
-    "id": "hierophany",
-    "word": "hierophany",
-    "pronunciation": "HY-er-oh-fan-ee",
-    "partOfSpeech": "noun",
-    "definition": "A showing of the sacred in the midst of the ordinary: the holy appearing in a thing, a place, a moment.",
-    "origin": "From Greek hierós, “sacred,” and phaínein, “to show”; a term used by Mircea Eliade.",
-    "prompt": "Where has the ordinary recently felt briefly sacred, and what did you do with that moment?"
-  },
-  {
-    "id": "theophany",
-    "word": "theophany",
-    "pronunciation": "thee-OFF-uh-nee",
-    "partOfSpeech": "noun",
-    "definition": "An appearance of the divine: a moment when what is ultimate seems to show a face.",
-    "origin": "From Greek theopháneia, “an appearance of a god.”",
-    "prompt": "If the divine were to show itself in your actual life, where would you even think to look?"
-  },
-  {
-    "id": "mysterion",
-    "word": "mysterion",
-    "pronunciation": "mis-TAIR-ee-on",
-    "partOfSpeech": "noun",
-    "definition": "A mystery in the old sense: not a puzzle to solve, but a depth to enter and be changed by.",
-    "origin": "Ancient Greek mystḗrion, “a secret rite, a revealed mystery.”",
-    "prompt": "What in your life is a mystery to be lived, not a problem to be fixed?"
-  },
-  {
-    "id": "pleroma",
-    "word": "pleroma",
-    "pronunciation": "pluh-ROH-muh",
-    "partOfSpeech": "noun",
-    "definition": "Fullness: the complete abundance of a presence, a world, or the divine itself.",
-    "origin": "Ancient Greek plḗrōma, “fullness,” used in later religious writing for divine completeness.",
-    "prompt": "Where are you living as if you were empty, when some fullness may already be near?"
   },
   {
     "id": "lethe",
@@ -2731,7 +2128,7 @@
     "word": "devotion",
     "pronunciation": "dih-VOH-shun",
     "partOfSpeech": "noun",
-    "definition": "A consecrated attachment: love organized into a practice, a vow, a way of spending oneself.",
+    "definition": "A committed attachment: love organized into a practice, a way of spending oneself.",
     "origin": "From Latin dēvōtiō, “a dedicating, a consecration.”",
     "prompt": "What are you actually devoted to, if we look at your days and not your statements?"
   },
@@ -2743,15 +2140,6 @@
     "definition": "A deep, respectful regard: the feeling that some things should be approached with care.",
     "origin": "From Latin reverentia, “awe, respect.”",
     "prompt": "What in your world is still worthy of reverence, and how would that change your posture?"
-  },
-  {
-    "id": "veneration",
-    "word": "veneration",
-    "pronunciation": "ven-uh-RAY-shun",
-    "partOfSpeech": "noun",
-    "definition": "An honoring that borders on worship: the love we give to what we take to be above us or before us.",
-    "origin": "From Latin venerātiō, “reverence, a showing of honor.”",
-    "prompt": "Whom do you venerate, and is that veneration making you larger or smaller?"
   },
   {
     "id": "humility",
@@ -2857,7 +2245,7 @@
     "word": "communion",
     "pronunciation": "kuh-MYOON-yun",
     "partOfSpeech": "noun",
-    "definition": "A shared life: the intimacy of being in something together, with others or with the sacred.",
+    "definition": "A shared life: the intimacy of being in something together with others.",
     "origin": "From Latin commūniō, “a sharing, a mutual participation.”",
     "prompt": "With whom, or with what, do you actually share a life, not only a calendar?"
   },
@@ -2916,15 +2304,6 @@
     "prompt": "What passage are you in the middle of, even if you would rather already be on the other side?"
   },
   {
-    "id": "pilgrimage",
-    "word": "pilgrimage",
-    "pronunciation": "PIL-grim-ij",
-    "partOfSpeech": "noun",
-    "definition": "A journey undertaken for the sake of a holy or deeply meaningful end, inward or outward.",
-    "origin": "From Old French peligrinage, “a pilgrim’s journey.”",
-    "prompt": "If this year were a pilgrimage, what would be the shrine, and what would be the road?"
-  },
-  {
     "id": "sojourn",
     "word": "sojourn",
     "pronunciation": "SO-jurn",
@@ -2943,69 +2322,6 @@
     "prompt": "Whom or what are you responsible for remembering?"
   },
   {
-    "id": "consecration",
-    "word": "consecration",
-    "pronunciation": "kon-suh-KRAY-shun",
-    "partOfSpeech": "noun",
-    "definition": "A setting-apart as sacred: giving a thing, a day, or a life to a higher use.",
-    "origin": "From Latin consecrātiō, “a making-sacred.”",
-    "prompt": "What ordinary hours could you consecrate, simply by the way you keep them?"
-  },
-  {
-    "id": "neshamah",
-    "word": "neshamah",
-    "pronunciation": "neh-shah-MAH",
-    "partOfSpeech": "noun",
-    "definition": "The soul as a living breath from beyond oneself: the self in its most inward, luminous aspect.",
-    "origin": "Hebrew neshamah, “breath, soul,” one of the biblical and later mystical words for the inner life.",
-    "prompt": "When do you feel most like a soul, and not only like a role?"
-  },
-  {
-    "id": "shekhinah",
-    "word": "shekhinah",
-    "pronunciation": "sheh-KHEE-nah",
-    "partOfSpeech": "noun",
-    "definition": "The indwelling presence: the divine as it makes itself at home in the world and among a people.",
-    "origin": "Hebrew shekhinah, “dwelling,” a later Jewish name for God’s immanent presence.",
-    "prompt": "Where in your ordinary rooms have you felt, even faintly, a presence at home?"
-  },
-  {
-    "id": "tzedek",
-    "word": "tzedek",
-    "pronunciation": "TSEH-dek",
-    "partOfSpeech": "noun",
-    "definition": "Righteousness as a right-relation: justice that is also a straightness of the heart.",
-    "origin": "Hebrew tzedek, “justice, righteousness.”",
-    "prompt": "What small injustice near you could you help set a little more right?"
-  },
-  {
-    "id": "emet",
-    "word": "emet",
-    "pronunciation": "EH-met",
-    "partOfSpeech": "noun",
-    "definition": "Truth as something one stands in: reliability, honesty, and what proves steadfast.",
-    "origin": "Hebrew emet, “truth,” a word also associated with firmness and faithfulness.",
-    "prompt": "What truth in your life is trying to become a way of standing, not only a sentence?"
-  },
-  {
-    "id": "tikvah",
-    "word": "tikvah",
-    "pronunciation": "teek-VAH",
-    "partOfSpeech": "noun",
-    "definition": "Hope as a cord: a line thrown forward, by which a life still holds on to what may come.",
-    "origin": "Hebrew tikvah, “hope,” also “a cord,” as in the scarlet line of Rahab.",
-    "prompt": "What hope are you still holding like a cord, and is it holding you too?"
-  },
-  {
-    "id": "barakah",
-    "word": "barakah",
-    "pronunciation": "ba-RAH-kah",
-    "partOfSpeech": "noun",
-    "definition": "A blessing that increases: a grace felt as abundance, protection, or unexpected sufficiency.",
-    "origin": "Arabic baraka, “blessing, increase,” a widely used idea of beneficial spiritual presence.",
-    "prompt": "Where has a little seemed to become enough in your life, as if something were quietly adding itself?"
-  },
-  {
     "id": "shukr",
     "word": "shukr",
     "pronunciation": "SHOOKR",
@@ -3015,30 +2331,12 @@
     "prompt": "What gift have you been treating as background, and could name with thanks today?"
   },
   {
-    "id": "tawakkul",
-    "word": "tawakkul",
-    "pronunciation": "tuh-WAH-kul",
-    "partOfSpeech": "noun",
-    "definition": "A trust that does the work and then rests the outcome: reliance without passivity.",
-    "origin": "Arabic tawakkul, “trustful reliance,” a key term in Islamic ethics and spirituality.",
-    "prompt": "Where could you do what is yours to do, and then unclench the result?"
-  },
-  {
-    "id": "qalb",
-    "word": "qalb",
-    "pronunciation": "KAHLB",
-    "partOfSpeech": "noun",
-    "definition": "The heart as a turning organ of knowing: capable of brightness, rust, and return.",
-    "origin": "Arabic qalb, “heart,” from a root meaning to turn; a central word in Islamic spiritual psychology.",
-    "prompt": "Which way is your heart turning now, and is that the way you mean?"
-  },
-  {
     "id": "nur",
     "word": "nur",
     "pronunciation": "NOOR",
     "partOfSpeech": "noun",
-    "definition": "A living light: illumination of the heart and of the world, more than mere brightness.",
-    "origin": "Arabic nūr, “light,” used of both physical light and spiritual illumination.",
+    "definition": "A living light: illumination as more than mere brightness.",
+    "origin": "Arabic nūr, “light.”",
     "prompt": "What is lighting you from the inside these days, even if the wattage is low?"
   },
   {
@@ -3047,7 +2345,7 @@
     "pronunciation": "vi-RUH-hah",
     "partOfSpeech": "noun",
     "definition": "The ache of separation from the beloved: a longing that itself becomes a form of love.",
-    "origin": "Sanskrit and later Indian languages viraha, “separation,” a central mood in bhakti poetry.",
+    "origin": "Sanskrit and later Indian languages viraha, “separation,” a central mood in classical love poetry.",
     "prompt": "What separation in your life is still a way of loving, not only of lacking?"
   },
   {
@@ -3204,40 +2502,13 @@
     "prompt": "Where is first light showing in a part of your life that has been dark for a while?"
   },
   {
-    "id": "orison",
-    "word": "orison",
-    "pronunciation": "OR-ih-zun",
-    "partOfSpeech": "noun",
-    "definition": "A prayer, especially a quiet one: speech or silence offered upward, or inward, with care.",
-    "origin": "From Old French orison and Latin ōrātiō, “speech, prayer.”",
-    "prompt": "If you had only one honest orison today, what would it be?"
-  },
-  {
-    "id": "litany",
-    "word": "litany",
-    "pronunciation": "LIT-uh-nee",
-    "partOfSpeech": "noun",
-    "definition": "A repeated, answering prayer, and any recitation that steadies the heart by returning again.",
-    "origin": "From Greek litaneía, “entreaty,” a form of responsive prayer.",
-    "prompt": "What words or names do you need to repeat, not because you forgot, but because they steady you?"
-  },
-  {
     "id": "invocation",
     "word": "invocation",
     "pronunciation": "in-voh-KAY-shun",
     "partOfSpeech": "noun",
     "definition": "A calling-in: asking a presence, a quality, or a help to come near and be with what follows.",
     "origin": "From Latin invocātiō, “a calling upon.”",
-    "prompt": "What quality would you invoke at the start of this next hard or holy thing?"
-  },
-  {
-    "id": "cloister",
-    "word": "cloister",
-    "pronunciation": "CLOY-ster",
-    "partOfSpeech": "noun",
-    "definition": "A covered walk around a quiet court, and any life-space reserved for inward work.",
-    "origin": "From Latin claustrum, “a bar, a closed place,” later the enclosed walk of a monastery.",
-    "prompt": "Where is the cloister in your life, if you have one, and what is it for?"
+    "prompt": "What quality would you invoke at the start of this next hard thing?"
   },
   {
     "id": "palinode",
@@ -3267,15 +2538,6 @@
     "prompt": "Where do you feel in exile, and what would a first step toward home even look like?"
   },
   {
-    "id": "transfiguration",
-    "word": "transfiguration",
-    "pronunciation": "trans-fig-yuh-RAY-shun",
-    "partOfSpeech": "noun",
-    "definition": "A change of appearance that reveals a deeper nature: the same life, suddenly seen as luminous.",
-    "origin": "From Latin transfigūrātiō, “a change of form.”",
-    "prompt": "When has something familiar in you, or in someone you love, suddenly shown another face?"
-  },
-  {
     "id": "elan",
     "word": "elan",
     "pronunciation": "ay-LAHN",
@@ -3283,5 +2545,743 @@
     "definition": "A vivid ardor of motion: spirit as it leaps, starts, and goes forward with style.",
     "origin": "French élan, “a dash, a surge, enthusiasm.”",
     "prompt": "Where is there élan in you that you have been politely keeping in a chair?"
+  },
+  {
+    "id": "tsundoku",
+    "word": "tsundoku",
+    "pronunciation": "TSOON-doh-koo",
+    "partOfSpeech": "noun",
+    "definition": "The habit of acquiring books and letting them pile up, unread, as if the stack itself were a kind of reading still to come.",
+    "origin": "Japanese tsundoku (積ん読), from tsun, “to pile,” and doku, “reading.”",
+    "prompt": "What unread pile in your life is less a failure than a future, and what would it take to open one?"
+  },
+  {
+    "id": "sillage",
+    "word": "sillage",
+    "pronunciation": "see-YAHZH",
+    "partOfSpeech": "noun",
+    "definition": "The trail of scent a person or a perfume leaves in the air after passing.",
+    "origin": "French sillage, “wake,” the track a ship leaves on water, later used of fragrance.",
+    "prompt": "What presence of yours lingers in a room after you have already gone?"
+  },
+  {
+    "id": "mangata",
+    "word": "mångata",
+    "pronunciation": "MOHN-gah-tah",
+    "partOfSpeech": "noun",
+    "definition": "The road-like path of moonlight on water, as if the moon had laid a way across the surface.",
+    "origin": "Swedish mångata, from måne, “moon,” and gata, “street.”",
+    "prompt": "When did ordinary light last seem to make a path you could almost walk?"
+  },
+  {
+    "id": "treppenwitz",
+    "word": "Treppenwitz",
+    "pronunciation": "TREP-en-vits",
+    "partOfSpeech": "noun",
+    "definition": "The witty reply that occurs to you on the stairs, too late to use in the room you have just left.",
+    "origin": "German Treppenwitz, “staircase joke,” the retort that arrives after the moment.",
+    "prompt": "What would you have said, if the stairs had not been where the sentence finally arrived?"
+  },
+  {
+    "id": "schadenfreude",
+    "word": "Schadenfreude",
+    "pronunciation": "SHAH-den-froy-duh",
+    "partOfSpeech": "noun",
+    "definition": "Pleasure taken in another person’s misfortune, even when one did not cause it.",
+    "origin": "German Schadenfreude, from Schaden, “harm,” and Freude, “joy.”",
+    "prompt": "When has someone else’s stumble given you a feeling you would rather not name?"
+  },
+  {
+    "id": "zeitgeist",
+    "word": "zeitgeist",
+    "pronunciation": "TSYTE-guyst",
+    "partOfSpeech": "noun",
+    "definition": "The characteristic mood of an era: the ideas and feelings that seem to be in the air.",
+    "origin": "German Zeitgeist, “time-spirit,” the prevailing climate of a period.",
+    "prompt": "What in your present moment feels less like your private mood and more like the weather of the age?"
+  },
+  {
+    "id": "torschlusspanik",
+    "word": "Torschlusspanik",
+    "pronunciation": "TOR-shluss-pah-nik",
+    "partOfSpeech": "noun",
+    "definition": "The anxious sense that a gate is closing, and that a chance will not come again.",
+    "origin": "German Torschlusspanik, “gate-closing panic.”",
+    "prompt": "What door in your life feels as if it is closing, and is the hurry helping you or only crowding you?"
+  },
+  {
+    "id": "verschlimmbesserung",
+    "word": "Verschlimmbesserung",
+    "pronunciation": "fer-SHLIM-besser-oong",
+    "partOfSpeech": "noun",
+    "definition": "An attempted improvement that leaves the thing worse than it was.",
+    "origin": "German Verschlimmbesserung, from verschlimmern, “to worsen,” and Besserung, “improvement.”",
+    "prompt": "Where have you been “fixing” something that might have been better left nearly as it was?"
+  },
+  {
+    "id": "fremdschamen",
+    "word": "fremdschämen",
+    "pronunciation": "FREMD-shay-men",
+    "partOfSpeech": "verb",
+    "definition": "To feel embarrassed on someone else’s behalf, as if their awkwardness had brushed onto you.",
+    "origin": "German fremdschämen, from fremd, “another’s,” and schämen, “to be ashamed.”",
+    "prompt": "Whose discomfort did you feel as if it were slightly your own, and what did you do with that feeling?"
+  },
+  {
+    "id": "sitzfleisch",
+    "word": "Sitzfleisch",
+    "pronunciation": "ZITS-flysh",
+    "partOfSpeech": "noun",
+    "definition": "The stamina to sit and see a long task through: patience as a kind of physical staying-power.",
+    "origin": "German Sitzfleisch, literally “sitting flesh,” the ability to remain at the work.",
+    "prompt": "What in your life needs less inspiration right now, and more of the will to stay seated?"
+  },
+  {
+    "id": "fingerspitzengefuhl",
+    "word": "Fingerspitzengefühl",
+    "pronunciation": "FING-er-shpit-sen-ge-fuel",
+    "partOfSpeech": "noun",
+    "definition": "An intuitive, fingertip sense of a situation: tact and timing that cannot quite be reduced to a rule.",
+    "origin": "German Fingerspitzengefühl, “fingertip feeling.”",
+    "prompt": "Where did a fine instinct serve you better this week than a plan would have?"
+  },
+  {
+    "id": "feierabend",
+    "word": "Feierabend",
+    "pronunciation": "FY-er-ah-bent",
+    "partOfSpeech": "noun",
+    "definition": "The evening that begins when the work is done: the first hours that belong again to a life, not to a task.",
+    "origin": "German Feierabend, “celebration evening,” the close of the working day.",
+    "prompt": "When the work stops tonight, what would it mean to actually arrive in the evening?"
+  },
+  {
+    "id": "poshlost",
+    "word": "poshlost",
+    "pronunciation": "POSH-lost",
+    "partOfSpeech": "noun",
+    "definition": "A self-satisfied vulgarity or sham profundity: the cheap thing that presents itself as taste, feeling, or depth.",
+    "origin": "Russian póshlost’, given a famous English account by Vladimir Nabokov.",
+    "prompt": "What in the culture around you pretends to depth, and how can you tell?"
+  },
+  {
+    "id": "ostranenie",
+    "word": "ostranenie",
+    "pronunciation": "oh-strah-NYEN-ye",
+    "partOfSpeech": "noun",
+    "definition": "Defamiliarization: the art of making a familiar thing strange enough that it can be seen again.",
+    "origin": "Russian ostranénie, “making strange,” a term introduced by Viktor Shklovsky in 1917.",
+    "prompt": "What ordinary object or habit would change if you looked at it as if for the first time?"
+  },
+  {
+    "id": "zal",
+    "word": "żal",
+    "pronunciation": "ZHAHL",
+    "partOfSpeech": "noun",
+    "definition": "A sorrow mixed with regret: grief that still argues with what cannot be changed.",
+    "origin": "Polish żal, “sorrow, regret, a lingering ache.”",
+    "prompt": "What grief in you is still partly an argument, and what would it mean to let the argument rest?"
+  },
+  {
+    "id": "tesknota",
+    "word": "tęsknota",
+    "pronunciation": "tench-KNAW-tah",
+    "partOfSpeech": "noun",
+    "definition": "A homesick, aching longing for a person, a place, or a life that is not at hand.",
+    "origin": "Polish tęsknota, “longing, yearning.”",
+    "prompt": "What are you aching for that is not only a place, but a way of being there?"
+  },
+  {
+    "id": "dor",
+    "word": "dor",
+    "pronunciation": "dor",
+    "partOfSpeech": "noun",
+    "definition": "A longing for what is absent, tender and persistent, often compared to Portuguese saudade.",
+    "origin": "Romanian dor, “longing, yearning.”",
+    "prompt": "If you gave this longing its simplest name, what would it be?"
+  },
+  {
+    "id": "passeggiata",
+    "word": "passeggiata",
+    "pronunciation": "pah-sed-JAH-tah",
+    "partOfSpeech": "noun",
+    "definition": "A leisurely public stroll, especially in the evening, taken as much for company and looking as for destination.",
+    "origin": "Italian passeggiata, “a walk, a stroll,” from passeggiare, “to walk.”",
+    "prompt": "When can you next walk somewhere with no errand except to be among other people in the air?"
+  },
+  {
+    "id": "pentimento",
+    "word": "pentimento",
+    "pronunciation": "pen-tee-MEN-toh",
+    "partOfSpeech": "noun",
+    "definition": "A visible trace of an earlier painting beneath a later one, where a first decision still shows through.",
+    "origin": "Italian pentimento, “repentance, a change of mind,” used of such traces in a picture.",
+    "prompt": "What earlier version of a choice is still showing through the life you are living now?"
+  },
+  {
+    "id": "sfumato",
+    "word": "sfumato",
+    "pronunciation": "sfoo-MAH-toh",
+    "partOfSpeech": "noun",
+    "definition": "A smoky softening of edges in painting, so that forms seem to melt into one another rather than stop at a line.",
+    "origin": "Italian sfumato, “smoked, faded out,” associated especially with Leonardo da Vinci.",
+    "prompt": "Where in your thinking would a softer edge be truer than a hard line?"
+  },
+  {
+    "id": "chiaroscuro",
+    "word": "chiaroscuro",
+    "pronunciation": "kyar-oh-SKOOR-oh",
+    "partOfSpeech": "noun",
+    "definition": "The modeling of form by strong light and deep shade, in a picture or, by extension, in a life.",
+    "origin": "Italian chiaroscuro, “light-dark.”",
+    "prompt": "What in your days needs both a brighter light and an honest shadow, not a flat, even gray?"
+  },
+  {
+    "id": "caesura",
+    "word": "caesura",
+    "pronunciation": "sez-YOOR-ah",
+    "partOfSpeech": "noun",
+    "definition": "A pause or break in a line of verse, and any halt in a rhythm that lets the next phrase be heard.",
+    "origin": "Latin caesūra, “a cutting, a pause,” from caedere, “to cut.”",
+    "prompt": "Where does your day need a cut, a pause, so that what follows can actually arrive?"
+  },
+  {
+    "id": "peripeteia",
+    "word": "peripeteia",
+    "pronunciation": "peh-ri-puh-TAY-ah",
+    "partOfSpeech": "noun",
+    "definition": "A sudden reversal of fortune in a drama, when the action turns and the situation is no longer what it seemed.",
+    "origin": "Ancient Greek peripéteia, “a turning about,” Aristotle’s word for a reversal in a plot.",
+    "prompt": "What turn in your life still deserves to be recognized as a reversal, not only as a surprise?"
+  },
+  {
+    "id": "elenchus",
+    "word": "elenchus",
+    "pronunciation": "ih-LENG-kus",
+    "partOfSpeech": "noun",
+    "definition": "A testing of a claim by close questioning, until what cannot be defended falls away.",
+    "origin": "Ancient Greek élenchos, “a test, a refutation,” the method associated with Socrates.",
+    "prompt": "What belief of yours would you be willing to put to a few honest questions today?"
+  },
+  {
+    "id": "metis",
+    "word": "mêtis",
+    "pronunciation": "MAY-tis",
+    "partOfSpeech": "noun",
+    "definition": "A cunning, practical intelligence: the sly, situational knowing that finds a way through.",
+    "origin": "Ancient Greek mêtis, “cunning, craft, practical wisdom.”",
+    "prompt": "Where is clever flexibility needed in your life, more than force or a single plan?"
+  },
+  {
+    "id": "festina-lente",
+    "word": "festina lente",
+    "pronunciation": "feh-STEE-nah LEN-tay",
+    "partOfSpeech": "phrase",
+    "definition": "Make haste slowly: move with purpose, but not so fast that the work is spoiled.",
+    "origin": "Latin festina lente, a classical motto, “hurry slowly.”",
+    "prompt": "Where have you been rushing in a way that actually delays the thing you want to finish well?"
+  },
+  {
+    "id": "rus-in-urbe",
+    "word": "rus in urbe",
+    "pronunciation": "ROOS in UR-beh",
+    "partOfSpeech": "phrase",
+    "definition": "The country in the city: a pocket of rural calm or green inside an urban life.",
+    "origin": "Latin rūs in urbe, “the country in the city,” used by Martial and later of urban gardens and retreats.",
+    "prompt": "Where, in the middle of your built life, is there already a little of the country, and do you use it?"
+  },
+  {
+    "id": "aubade",
+    "word": "aubade",
+    "pronunciation": "oh-BAHD",
+    "partOfSpeech": "noun",
+    "definition": "A poem or song of dawn, often of parting at morning, when night’s company must become day.",
+    "origin": "French aubade, from aube, “dawn.”",
+    "prompt": "What does morning ask you to leave, and what does it ask you to begin?"
+  },
+  {
+    "id": "nocturne",
+    "word": "nocturne",
+    "pronunciation": "NOK-turn",
+    "partOfSpeech": "noun",
+    "definition": "A night piece: a reflective composition, in music or in mood, that belongs to the hours after dark.",
+    "origin": "French nocturne, “nocturnal,” used especially of a lyrical piano piece.",
+    "prompt": "What thought or feeling only becomes itself after the day has gone quiet?"
+  },
+  {
+    "id": "leitmotif",
+    "word": "leitmotif",
+    "pronunciation": "LITE-moh-teef",
+    "partOfSpeech": "noun",
+    "definition": "A recurring theme, in music or in a life, that returns whenever a person, an idea, or a feeling comes back onstage.",
+    "origin": "German Leitmotiv, “leading motif,” associated with Wagner’s use of recurring musical themes.",
+    "prompt": "What theme keeps returning in your days, and have you learned to recognize it when it enters?"
+  },
+  {
+    "id": "lacuna",
+    "word": "lacuna",
+    "pronunciation": "luh-KYOO-nuh",
+    "partOfSpeech": "noun",
+    "definition": "A gap or missing portion in a text, a record, or a memory: the place where something has dropped out.",
+    "origin": "Latin lacūna, “a hole, a gap, a pool.”",
+    "prompt": "What missing piece in a story you tell yourself might be doing more work than the parts you still have?"
+  },
+  {
+    "id": "cacoethes",
+    "word": "cacoethes",
+    "pronunciation": "kak-oh-EE-theez",
+    "partOfSpeech": "noun",
+    "definition": "An itch or irresistible urge to do a particular thing, as in cacoethes scribendi, the itch to write.",
+    "origin": "Greek kakoêthes, “a bad habit or disposition,” used in Latin of a chronic itch to act.",
+    "prompt": "What itch to make or to speak is in you, and is it a nuisance or a direction?"
+  },
+  {
+    "id": "periplus",
+    "word": "periplus",
+    "pronunciation": "PER-ih-plus",
+    "partOfSpeech": "noun",
+    "definition": "A coastal voyage, or the written account of one: a journey that keeps the shore in sight and names what it passes.",
+    "origin": "Ancient Greek períplous, “a sailing-around.”",
+    "prompt": "If you described your present life as a voyage along a coast, what landmarks would you have to name?"
+  },
+  {
+    "id": "brontide",
+    "word": "brontide",
+    "pronunciation": "BRON-tide",
+    "partOfSpeech": "noun",
+    "definition": "A low rumbling like distant thunder, heard when the sky itself may still look clear.",
+    "origin": "From Greek brontḗ, “thunder,” with an English ending used of that particular sound.",
+    "prompt": "What low rumble in your life have you been treating as weather you need not yet look at?"
+  },
+  {
+    "id": "tenebrous",
+    "word": "tenebrous",
+    "pronunciation": "TEN-uh-brus",
+    "partOfSpeech": "adjective",
+    "definition": "Dark, shadowy, and hard to see into: a gloom that is not only the absence of light, but a quality of it.",
+    "origin": "From Latin tenebrōsus, “full of darkness,” from tenebrae, “shadows.”",
+    "prompt": "What part of your present is tenebrous, and what would a little more looking cost you?"
+  },
+  {
+    "id": "serein",
+    "word": "serein",
+    "pronunciation": "suh-RAN",
+    "partOfSpeech": "noun",
+    "definition": "A fine rain falling from an apparently clear sky, especially after sunset.",
+    "origin": "French serein, used in English of this particular, almost invisible rain.",
+    "prompt": "When has something reached you quietly, from a sky you thought was empty?"
+  },
+  {
+    "id": "virga",
+    "word": "virga",
+    "pronunciation": "VUR-guh",
+    "partOfSpeech": "noun",
+    "definition": "Streaks of rain that fall from a cloud and evaporate before they reach the ground.",
+    "origin": "Latin virga, “a rod, a streak,” used in meteorology of rain that never arrives as rain.",
+    "prompt": "What effort of yours is falling and vanishing before it lands, and what would help it reach the ground?"
+  },
+  {
+    "id": "parhelion",
+    "word": "parhelion",
+    "pronunciation": "par-HEE-lee-un",
+    "partOfSpeech": "noun",
+    "definition": "A bright spot on a solar halo, a sun dog, as if a second sun were standing off to the side.",
+    "origin": "From Greek parḗlion, “beside the sun.”",
+    "prompt": "What secondary brightness in your life have you been treating as a mere reflection, and might look at more directly?"
+  },
+  {
+    "id": "gegenschein",
+    "word": "gegenschein",
+    "pronunciation": "GAY-gen-shine",
+    "partOfSpeech": "noun",
+    "definition": "A faint, oval glow in the night sky, opposite the sun, caused by sunlight reflecting from dust in the solar system.",
+    "origin": "German Gegenschein, “counter-shine, a glow opposite.”",
+    "prompt": "What faint light in your dark is real, even if it is easy to miss?"
+  },
+  {
+    "id": "alpenglow",
+    "word": "alpenglow",
+    "pronunciation": "AL-pen-gloh",
+    "partOfSpeech": "noun",
+    "definition": "The rosy light on mountains just after sunset or just before sunrise, when the peaks hold day a little longer than the valleys.",
+    "origin": "From German Alpenglühen, “Alps-glow,” used in English of that high, late color.",
+    "prompt": "Where is there still a little color in a part of your life that already feels like evening?"
+  },
+  {
+    "id": "haar",
+    "word": "haar",
+    "pronunciation": "hahr",
+    "partOfSpeech": "noun",
+    "definition": "A cold sea fog, especially along the North Sea coasts, that comes inland and erases the usual distances.",
+    "origin": "Scots and northern English haar, a coastal fog, probably from a word related to a cold, biting wind.",
+    "prompt": "When has a weather, or a mood, come in off the water and made the familiar hard to see?"
+  },
+  {
+    "id": "smirr",
+    "word": "smirr",
+    "pronunciation": "smur",
+    "partOfSpeech": "noun",
+    "definition": "A fine, almost imperceptible drizzle, more a wetting of the air than a proper rain.",
+    "origin": "Scots smirr, “a fine rain, a drizzle.”",
+    "prompt": "What small, persistent weather in your days have you stopped noticing because it never quite becomes a storm?"
+  },
+  {
+    "id": "dreich",
+    "word": "dreich",
+    "pronunciation": "dreekh",
+    "partOfSpeech": "adjective",
+    "definition": "Dreary, overcast, and persistently wet: weather that wears on the mind by not changing.",
+    "origin": "Scots dreich, “tedious, bleak, of dull wet weather.”",
+    "prompt": "What gray stretch in your life is asking not for drama, but for a way to be borne with a little more kindness?"
+  },
+  {
+    "id": "nesh",
+    "word": "nesh",
+    "pronunciation": "nesh",
+    "partOfSpeech": "adjective",
+    "definition": "Uncomfortably sensitive to cold: a body, or a mood, that feels the chill more keenly than most.",
+    "origin": "Northern English dialect nesh, from Old English hnesce, “soft, tender.”",
+    "prompt": "Where are you more sensitive than you like to admit, and what would a little more warmth change?"
+  },
+  {
+    "id": "thrawn",
+    "word": "thrawn",
+    "pronunciation": "thrawn",
+    "partOfSpeech": "adjective",
+    "definition": "Stubborn, obstinate, twisted against the easy way: a will that will not be set straight by advice.",
+    "origin": "Scots thrawn, “twisted, stubborn,” from a verb meaning to twist or turn.",
+    "prompt": "Where is your stubbornness a strength, and where is it only a knot?"
+  },
+  {
+    "id": "ullage",
+    "word": "ullage",
+    "pronunciation": "UL-ij",
+    "partOfSpeech": "noun",
+    "definition": "The empty space above a liquid in a cask or a bottle: the measure of what is not filled.",
+    "origin": "From Old French ouillage, the filling-up of a cask, later the name of the unfilled space itself.",
+    "prompt": "What empty space in a container of your life is actually information, not only a lack?"
+  },
+  {
+    "id": "shakkei",
+    "word": "shakkei",
+    "pronunciation": "SHAH-kay",
+    "partOfSpeech": "noun",
+    "definition": "Borrowed scenery: the garden art of composing a view so that a distant hill, tree, or roof becomes part of the design.",
+    "origin": "Japanese shakkei (借景), “borrowed view, borrowed landscape.”",
+    "prompt": "What already in the distance could be composed into your present, instead of shut out by a fence?"
+  },
+  {
+    "id": "iki",
+    "word": "iki",
+    "pronunciation": "EE-kee",
+    "partOfSpeech": "noun",
+    "definition": "An urban, unforced stylishness: chic that is light, direct, and a little dry, rather than showy.",
+    "origin": "Japanese iki (いき), an Edo aesthetic of stylish, restrained urban chic.",
+    "prompt": "Where would a little more ease and a little less display make your manner more itself?"
+  },
+  {
+    "id": "miyabi",
+    "word": "miyabi",
+    "pronunciation": "mee-YAH-bee",
+    "partOfSpeech": "noun",
+    "definition": "A courtly elegance and refinement: beauty as polish, tact, and the refusal of the coarse.",
+    "origin": "Japanese miyabi (雅), “elegance, courtliness,” a central Heian aesthetic.",
+    "prompt": "What in your life is asking to be done more finely, not more loudly?"
+  },
+  {
+    "id": "koi-no-yokan",
+    "word": "koi no yokan",
+    "pronunciation": "koy noh YOH-kahn",
+    "partOfSpeech": "noun",
+    "definition": "The sense, on first meeting someone, that one will fall in love, as if the feeling had already begun to arrive.",
+    "origin": "Japanese koi no yokan (恋の予感), “a premonition of love.”",
+    "prompt": "When has a first meeting felt less like a beginning and more like a recognition?"
+  },
+  {
+    "id": "desenrascanco",
+    "word": "desenrascanço",
+    "pronunciation": "de-zeh-rash-KAHN-soo",
+    "partOfSpeech": "noun",
+    "definition": "The knack of improvising a way out of a tight place, with whatever is at hand.",
+    "origin": "Portuguese desenrascanço, from desenrascar, “to disentangle, to get out of a scrape.”",
+    "prompt": "What problem in front of you might yield to invention, not to the missing perfect tool?"
+  },
+  {
+    "id": "cafune",
+    "word": "cafuné",
+    "pronunciation": "kah-foo-NEH",
+    "partOfSpeech": "noun",
+    "definition": "The tender running of fingers through someone’s hair, as a small, wordless care.",
+    "origin": "Brazilian Portuguese cafuné, a caress of the hair.",
+    "prompt": "What small, wordless care could you offer, or accept, without making a speech of it?"
+  },
+  {
+    "id": "hwyl",
+    "word": "hwyl",
+    "pronunciation": "hoil",
+    "partOfSpeech": "noun",
+    "definition": "A surge of emotional fervor, especially in speech or performance, that carries a room with it.",
+    "origin": "Welsh hwyl, “fervor, gusto, a stirring mood in speaking.”",
+    "prompt": "When did a feeling last come through your voice strongly enough that it changed the temperature of a room?"
+  },
+  {
+    "id": "talkoot",
+    "word": "talkoot",
+    "pronunciation": "TAHL-koht",
+    "partOfSpeech": "noun",
+    "definition": "A communal work gathering in which neighbors come together to finish a job none would easily do alone.",
+    "origin": "Finnish talkoot, a traditional work party of mutual aid.",
+    "prompt": "What job near you is waiting for more than one pair of hands, and who might come if you asked?"
+  },
+  {
+    "id": "voorpret",
+    "word": "voorpret",
+    "pronunciation": "FOR-pret",
+    "partOfSpeech": "noun",
+    "definition": "The pleasure of looking forward: enjoyment that begins before the event itself arrives.",
+    "origin": "Dutch voorpret, “pre-fun, enjoyment in advance.”",
+    "prompt": "What coming thing are you already tasting, and can you let the waiting be part of the pleasure?"
+  },
+  {
+    "id": "anemoia",
+    "word": "anemoia",
+    "pronunciation": "an-em-OY-ah",
+    "partOfSpeech": "noun",
+    "definition": "Nostalgia for a time one never lived: a homesickness for a past that is not, strictly, one’s own.",
+    "origin": "Coined by John Koenig in The Dictionary of Obscure Sorrows, from Greek ánemos, “wind,” and nóos, “mind.”",
+    "prompt": "What era not your own still feels like a home you somehow missed, and what in the present is it naming?"
+  },
+  {
+    "id": "vellichor",
+    "word": "vellichor",
+    "pronunciation": "VEL-ih-kor",
+    "partOfSpeech": "noun",
+    "definition": "The strange wistfulness of used bookshops: a sense of other lives and other afternoons stacked on the shelves.",
+    "origin": "Coined by John Koenig in The Dictionary of Obscure Sorrows, after vellum and the texture of old pages.",
+    "prompt": "When did a shelf of worn books last make you feel briefly accompanied by people you will never meet?"
+  },
+  {
+    "id": "bildungsroman",
+    "word": "bildungsroman",
+    "pronunciation": "BIL-doongz-ro-mahn",
+    "partOfSpeech": "noun",
+    "definition": "A novel of a person’s formation: a story whose real plot is the slow making of a self.",
+    "origin": "German Bildungsroman, “formation-novel,” a genre of the novel of growing-up and education.",
+    "prompt": "If this chapter of your life were a formation story, what is it currently teaching you to become?"
+  },
+  {
+    "id": "ekphrasis",
+    "word": "ekphrasis",
+    "pronunciation": "EK-fruh-sis",
+    "partOfSpeech": "noun",
+    "definition": "A vivid description of a work of visual art, so that the picture is made again in words.",
+    "origin": "Ancient Greek ékphrasis, “a speaking-out, a description.”",
+    "prompt": "What image in your life would you be willing to describe slowly enough that someone else could almost see it?"
+  },
+  {
+    "id": "kenning",
+    "word": "kenning",
+    "pronunciation": "KEN-ing",
+    "partOfSpeech": "noun",
+    "definition": "A compound metaphor in poetry, such as “whale-road” for the sea: a naming that proceeds by a sideways seeing.",
+    "origin": "Old Norse kenning, “a naming, a poetic periphrasis,” used of such compounds in skaldic and Old English verse.",
+    "prompt": "What ordinary thing in your life might be truer if you named it by a figure, not only by its usual word?"
+  },
+  {
+    "id": "fermata",
+    "word": "fermata",
+    "pronunciation": "fer-MAH-tah",
+    "partOfSpeech": "noun",
+    "definition": "A held pause in music: a note or a rest prolonged beyond its usual time, at the performer’s discretion.",
+    "origin": "Italian fermata, “a stop, a hold.”",
+    "prompt": "What in your day deserves to be held a little longer than the measure first allowed?"
+  },
+  {
+    "id": "ostinato",
+    "word": "ostinato",
+    "pronunciation": "os-tee-NAH-toh",
+    "partOfSpeech": "noun",
+    "definition": "A persistently repeated musical phrase, a pattern that keeps returning under whatever changes above it.",
+    "origin": "Italian ostinato, “obstinate, persistent.”",
+    "prompt": "What pattern keeps repeating under your days, and is it a ground you can use or only a loop you are caught in?"
+  },
+  {
+    "id": "rubato",
+    "word": "rubato",
+    "pronunciation": "roo-BAH-toh",
+    "partOfSpeech": "noun",
+    "definition": "A flexible stretching of musical time: “stolen time,” in which a phrase is hurried or lingered without losing the pulse.",
+    "origin": "Italian (tempo) rubato, “stolen time.”",
+    "prompt": "Where could you steal a little time — linger, or hurry — without losing the underlying beat of your life?"
+  },
+  {
+    "id": "tessitura",
+    "word": "tessitura",
+    "pronunciation": "tes-si-TOO-rah",
+    "partOfSpeech": "noun",
+    "definition": "The range in which a voice or a part most comfortably sits, where it can work without strain.",
+    "origin": "Italian tessitura, “texture, a weaving,” used of a vocal or instrumental range.",
+    "prompt": "Where is your life currently sitting outside its tessitura, and what would a more comfortable range even be?"
+  },
+  {
+    "id": "contrapposto",
+    "word": "contrapposto",
+    "pronunciation": "con-trah-POS-toh",
+    "partOfSpeech": "noun",
+    "definition": "A standing pose with the weight on one leg and the body gently turned, so that rest and motion seem to inhabit the same figure.",
+    "origin": "Italian contrapposto, “counterpose,” a term of sculpture and painting.",
+    "prompt": "Where in your posture, or in your days, could a slight shift of weight make you look more at ease, and more awake?"
+  },
+  {
+    "id": "objet-trouve",
+    "word": "objet trouvé",
+    "pronunciation": "ob-ZHAY troo-VAY",
+    "partOfSpeech": "noun",
+    "definition": "A found object taken up as art: something already in the world, noticed and set in a new relation.",
+    "origin": "French objet trouvé, “found object.”",
+    "prompt": "What already at hand could become more than debris, if you were willing to look at it as chosen?"
+  },
+  {
+    "id": "eclogue",
+    "word": "eclogue",
+    "pronunciation": "EC-log",
+    "partOfSpeech": "noun",
+    "definition": "A short pastoral poem, a conversation or a song set in a simplified countryside of work, shade, and talk.",
+    "origin": "From Latin ecloga and Greek eklogḗ, “a selection,” later the name of Virgil’s pastoral poems.",
+    "prompt": "If you wrote a short poem of your present landscape, what ordinary work and shade would have to be in it?"
+  },
+  {
+    "id": "elegy",
+    "word": "elegy",
+    "pronunciation": "EL-uh-jee",
+    "partOfSpeech": "noun",
+    "definition": "A poem of lament or sober reflection, especially for a person, a place, or a way of life that has been lost.",
+    "origin": "From Greek elegeía, a form of verse later associated in English with poems of mourning and remembrance.",
+    "prompt": "What loss in your life still deserves a careful, formal looking-at, not only a turning away?"
+  },
+  {
+    "id": "georgic",
+    "word": "georgic",
+    "pronunciation": "JOR-jik",
+    "partOfSpeech": "noun",
+    "definition": "A poem of rural work and husbandry: verse that takes planting, weather, and labor as its proper subject.",
+    "origin": "From Virgil’s Georgics, and Greek geōrgiká, “things of the farmer.”",
+    "prompt": "What ordinary labor of yours would look different if you treated it as worthy of close description?"
+  },
+  {
+    "id": "transhumance",
+    "word": "transhumance",
+    "pronunciation": "trans-HYOO-muns",
+    "partOfSpeech": "noun",
+    "definition": "The seasonal moving of livestock between pastures, a year’s rhythm of going up and coming down with the grass.",
+    "origin": "French transhumance, from transhumer, “to move livestock seasonally.”",
+    "prompt": "What in your year already has a seasonal migration, and do you honor that rhythm or fight it?"
+  },
+  {
+    "id": "bivouac",
+    "word": "bivouac",
+    "pronunciation": "BIV-oo-ack",
+    "partOfSpeech": "noun",
+    "definition": "A temporary, often unsheltered camp: a night spent with little between you and the weather.",
+    "origin": "From Swiss German and French bivouac, a watch or a temporary encampment.",
+    "prompt": "Where in your life are you only camping, and what would it mean to admit that the stay is temporary?"
+  },
+  {
+    "id": "polder",
+    "word": "polder",
+    "pronunciation": "POHL-der",
+    "partOfSpeech": "noun",
+    "definition": "Low land reclaimed from water and kept dry by dikes: ground that exists because it is continually looked after.",
+    "origin": "Dutch polder, land reclaimed from the sea or a lake.",
+    "prompt": "What part of your life is reclaimed ground, still depending on the care that keeps the water out?"
+  },
+  {
+    "id": "williwaw",
+    "word": "williwaw",
+    "pronunciation": "WIL-ee-waw",
+    "partOfSpeech": "noun",
+    "definition": "A sudden, violent squall of cold wind, especially off a mountainous coast, dropping onto water or a deck without much warning.",
+    "origin": "A sailors’ word, recorded in English in the nineteenth century, of uncertain origin, used of such squalls.",
+    "prompt": "What sudden weather in you, or around you, still arrives faster than your plans can stand up?"
+  },
+  {
+    "id": "brocken-spectre",
+    "word": "Brocken spectre",
+    "pronunciation": "BROK-en SPEK-ter",
+    "partOfSpeech": "noun",
+    "definition": "The huge shadow of an observer, cast onto mist below, often ringed with a colored glory, as if a giant figure were standing in the cloud.",
+    "origin": "Named from the Brocken, a peak in the Harz, where the phenomenon was often reported.",
+    "prompt": "When has your own shadow, thrown large, looked like someone else, and what did that magnification reveal?"
+  },
+  {
+    "id": "sastrugi",
+    "word": "sastrugi",
+    "pronunciation": "sas-TROO-gee",
+    "partOfSpeech": "plural noun",
+    "definition": "Wind-carved ridges in snow, a hard, wave-like surface left by drifting and erosion.",
+    "origin": "From Russian zastrúgi, ridges formed in snow by the wind.",
+    "prompt": "What hard pattern in your present was carved by weather, not by a plan, and how do you walk it?"
+  },
+  {
+    "id": "nunatak",
+    "word": "nunatak",
+    "pronunciation": "NUN-uh-tak",
+    "partOfSpeech": "noun",
+    "definition": "A peak of rock standing up through an ice sheet, an island of stone in a sea of ice.",
+    "origin": "From a Greenlandic Inuit word, nunataq, used in English of such a peak.",
+    "prompt": "What stubborn outcrop in you has not been covered, even in a long season of ice?"
+  },
+  {
+    "id": "polynya",
+    "word": "polynya",
+    "pronunciation": "puh-LIN-yah",
+    "partOfSpeech": "noun",
+    "definition": "An area of open water in sea ice, a dark gap that remains unfrozen, or opens, in a frozen field.",
+    "origin": "From Russian polyn’yá, a stretch of open water in ice, itself from a word for a hollow or gap.",
+    "prompt": "Where, in a frozen stretch of your life, is there already a gap of open water, if you would use it?"
+  },
+  {
+    "id": "graupel",
+    "word": "graupel",
+    "pronunciation": "GROW-pul",
+    "partOfSpeech": "noun",
+    "definition": "Soft hail: small, opaque pellets of snow, rimed by cloud droplets, that bounce and break more than they sting.",
+    "origin": "German Graupel, “graupel, soft hail.”",
+    "prompt": "What falling thing in your days looks like a storm and is, on closer look, something softer, and still worth noticing?"
+  },
+  {
+    "id": "firn",
+    "word": "firn",
+    "pronunciation": "feern",
+    "partOfSpeech": "noun",
+    "definition": "Old, compacted snow on a glacier, already denser than fresh fall and not yet ice: a stage between the two.",
+    "origin": "German Firn, “last year’s snow, firn.”",
+    "prompt": "What in your life is no longer new and not yet fixed, and how do you treat a thing that is still becoming?"
+  },
+  {
+    "id": "wind-fetch",
+    "word": "wind fetch",
+    "pronunciation": "wind fetch",
+    "partOfSpeech": "noun",
+    "definition": "The distance of open water over which a wind can blow, gathering the wave it will finally deliver to a shore.",
+    "origin": "English fetch, used in coastal and nautical speech of that unobstructed distance.",
+    "prompt": "Over what distance has a force in your life been gathering, and what shore is it now approaching?"
+  },
+  {
+    "id": "hoarfrost",
+    "word": "hoarfrost",
+    "pronunciation": "HOR-frost",
+    "partOfSpeech": "noun",
+    "definition": "A white, feathery deposit of ice crystals on the ground or on branches, formed by freezing dew or vapor.",
+    "origin": "Old English hār, “gray, hoary,” and frost; the pale, aged look of a frozen morning.",
+    "prompt": "What quiet covering arrived in the night of your life, and is it damage, or only a change of weather?"
+  },
+  {
+    "id": "col",
+    "word": "col",
+    "pronunciation": "kol",
+    "partOfSpeech": "noun",
+    "definition": "A high, saddle-shaped pass between two peaks: the lowest point of a ridge, and a way from one valley to another.",
+    "origin": "French col, “pass, neck,” used in mountaineering of such a saddle.",
+    "prompt": "What high, narrow crossing are you on, and which valley are you actually trying to reach?"
   }
 ]
