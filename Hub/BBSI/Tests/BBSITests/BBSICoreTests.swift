@@ -283,6 +283,44 @@ struct StayTests {
         #expect(!c.resumed)
     }
 
+    /// Ry's TestFlight report: Stay, then Enough, and Bloodbook can't be played. The Enough used to end in
+    /// `.closed` for good (black fade over the sky, no controls, touches ignored). Now a fresh sky plays on.
+    @Test func stayThenEnoughPlaysOn() {
+        let store = ReverseTests.tempStore()
+        let e = BBSIFeedEngine(store: store, seed: 4242, audio: false)
+        var closedCount = 0
+        e.onClosed = { closedCount += 1 }
+        var now = ReverseTests.run(e, seconds: 10)
+        e.stay()
+        #expect(store.hasStay)
+        e.enough()
+        e.demoSpeed = 50
+        while e.mode == .unraveling { now += 0.1; _ = e.frame(now: now) }
+        #expect(e.mode == .resting)
+        // Rest hold (4 s) + fade (3 s), with room to spare.
+        now = ReverseTests.run(e, seconds: BBSIFeedEngine.restHold + BBSIFeedEngine.fadeOut + 1, from: now, dt: 0.1)
+        #expect(closedCount == 1)
+        #expect(e.mode == .forward)
+        #expect(e.closeFade == 0)
+        #expect(!e.stayed && !e.resumed)
+        #expect(!store.hasStay)
+        #expect(e.depth == 0)
+        #expect(e.params.seed != 4242)
+
+        // The new sky plays: time moves, touches log, Deeper, Stay and Enough all work again.
+        now = ReverseTests.run(e, seconds: 2, from: now)
+        #expect(e.seconds > 1)
+        let events = e.timeline.events.count
+        e.touch(u: 0.5, v: 0.5, aspect: 0.46)
+        #expect(e.timeline.events.count == events + 1)
+        #expect(e.deeper())
+        #expect(e.depth == 1)
+        e.stay()
+        #expect(e.stayed && store.hasStay)
+        e.enough()
+        #expect(e.mode == .unraveling)
+    }
+
     @Test func freshSessionsAreNew() {
         let store = ReverseTests.tempStore()
         let a = BBSIFeedEngine(store: store, audio: false)

@@ -37,7 +37,10 @@ public final class BBSIFeedEngine {
     @ObservationIgnored private var cache: BBSIRewindCache?
     @ObservationIgnored private var currentStep: Int = 0
     @ObservationIgnored private let store: BBSIStore
-    @ObservationIgnored public let sound: BBSISoundscape?
+    /// Replaced when Bloodbook plays on after an Enough (a new sky has its own soundscape).
+    @ObservationIgnored public private(set) var sound: BBSISoundscape?
+    @ObservationIgnored private let bias: BBSIBias?
+    @ObservationIgnored private let audioOn: Bool
     @ObservationIgnored public var reduceMotion = false
     /// User "reduce flashing" toggle or the system's Dim Flashing Lights.
     @ObservationIgnored public var reduceFlashing = false
@@ -66,6 +69,15 @@ public final class BBSIFeedEngine {
     @ObservationIgnored private var lastBassStep = -1_000_000
     @ObservationIgnored private var lastMoodStep = -1_000_000
 
+    /// Bloodbook Stay: after an Enough lands and fades out, a fresh sky starts in place so play carries on
+    /// (touches, Stay, Deeper, Enough). Before this, `.closed` was terminal: the black fade stayed over the
+    /// sky, every control was gone and touches were ignored until the H3r tab was rebuilt.
+    #if INLY_ADMIN
+    @ObservationIgnored public var playsOnAfterEnough = false
+    #else
+    @ObservationIgnored public var playsOnAfterEnough = true
+    #endif
+
     public static let restHold: Double = 4
     public static let fadeOut: Double = 3
 
@@ -74,6 +86,8 @@ public final class BBSIFeedEngine {
 
     public init(store: BBSIStore = .standard, bias: BBSIBias? = nil, seed: UInt64? = nil, audio: Bool = true) {
         self.store = store
+        self.bias = bias
+        self.audioOn = audio
         if seed == nil, let saved = store.load() {
             timeline = saved.timeline
             acc = saved.accumulator
@@ -178,6 +192,7 @@ public final class BBSIFeedEngine {
                     mode = .closed
                     sound?.stop()
                     onClosed?()
+                    if playsOnAfterEnough { beginFreshSession() }
                 }
             }
             var fr = BBSIFrame(state: timeline.first, time: 0, params: params, enhanced: true, unravel: 1, reduceMotion: reduceMotion, reduceFlashing: reduceFlashing)
@@ -331,6 +346,41 @@ public final class BBSIFeedEngine {
         let saved = BBSISaved(version: BBSISaved.currentVersion, timeline: tl, accumulator: mode == .forward ? acc : 0,
                               audio: sound?.snapshot ?? BBSIAudioState(), savedAt: Date())
         do { try store.save(saved) } catch { print("BBSI stay save failed: \(error)") }
+    }
+
+    /// A new sky in place after an Enough has closed (the Stay file was already cleared when it landed).
+    func beginFreshSession(seed: UInt64? = nil) {
+        guard mode == .closed else { return }
+        sound?.stop()
+        let s = seed ?? UInt64.random(in: 1...UInt64.max)
+        timeline = BBSITimeline(params: .make(seed: s, bias: bias))
+        acc = 0
+        prev = timeline.head
+        currentStep = timeline.head.step
+        lastBoltStep = timeline.head.boltStep
+        lastBassStep = -1_000_000
+        lastMoodStep = -1_000_000
+        cache = nil
+        unravelFrom = 0
+        unravelElapsed = 0
+        unravelDuration = 0
+        remaining = 0
+        restElapsed = 0
+        depth = 0
+        living = LivingArtLook.State()
+        #if !INLY_ADMIN
+        lastDeeperJumped = false
+        #endif
+        stayed = false
+        resumed = false
+        weather = .clear
+        lastNow = nil
+        closeFade = 0
+        mode = .forward
+        if audioOn {
+            sound = BBSISoundscape(params: timeline.params, restore: nil)
+            sound?.start()
+        }
     }
 
     public func pauseClock() { lastNow = nil }
