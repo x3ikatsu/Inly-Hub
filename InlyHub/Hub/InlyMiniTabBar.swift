@@ -323,8 +323,7 @@ struct InlyMiniTabBar: View {
         let c = selected ? Self.red : Color.white.opacity(0.88)
         Group {
             switch t {
-            // whole-hub: the minimized circle used a system house; Home is always the master mark, as-is.
-            case .home: InlyAppLogo().blendMode(.plusLighter).opacity(selected ? 1 : NavGlass.unselectedOpacity)
+            case .home: Image(systemName: "house.fill").font(.inly(21, weight: .semibold))
             case .luv: Image("LuvTab").renderingMode(.template).resizable().scaledToFit()
             #if INLY_ADMIN
             case .her: Image("HerTab").renderingMode(.template).resizable().scaledToFit()
