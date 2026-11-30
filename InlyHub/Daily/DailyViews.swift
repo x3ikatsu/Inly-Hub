@@ -558,7 +558,8 @@ struct DailyFeedCard: View {
             }
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .hubGlass(.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous), interactive: true)
+            // home-black: #000000 card, separated only by the 0.5 pt hairline below (no grey glass).
+            .background(Inly.Color.pfpBlack, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .stroke(Color.white.opacity(0.10), lineWidth: 0.5)

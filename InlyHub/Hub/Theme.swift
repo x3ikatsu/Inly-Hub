@@ -63,7 +63,8 @@ nonisolated enum InlyCrimson {
 }
 
 enum HubTheme {
-    static let bg = Color.black
+    /// home-black: the @InlySI X profile picture's #000000 (InlyColorTokens.swift).
+    static let bg = Inly.Color.pfpBlack
     static let fg = Color(red: 0.953, green: 0.953, blue: 0.953)
     /// Secondary text. Light enough to clear 4.5:1 on black.
     static let muted = Color(white: 0.78)

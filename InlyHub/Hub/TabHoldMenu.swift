@@ -243,19 +243,17 @@ struct TabHoldMenuOverlay: View {
     }
 }
 
-/// Same glass as the profile popover (ProfilePopover.swift's PopoverGlass, which is file-private there).
+/// home-black (Ry, 29 Nov 2026): the hold menus are #000000 like Home and the nav pill, with no glass tint (it read as
+/// grey). A 0.5 pt white hairline is the only edge. Same in Reduce Transparency, so there's one look.
 private extension View {
     func holdMenuGlass(in shape: RoundedRectangle) -> some View { modifier(HoldMenuGlass(shape: shape)) }
 }
 
 private struct HoldMenuGlass: ViewModifier {
     var shape: RoundedRectangle
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    @ViewBuilder func body(content: Content) -> some View {
-        if reduceTransparency {
-            content.background(ProfilePopoverLayout.cardColor, in: shape)
-        } else {
-            content.glassEffect(Glass.regular.tint(InlySurface.nearSolidDark), in: shape)
-        }
+    func body(content: Content) -> some View {
+        content
+            .background(Inly.Color.pfpBlack, in: shape)
+            .overlay { shape.strokeBorder(Inly.Color.hairline, lineWidth: Inly.Color.hairlineWidth) }
     }
 }

@@ -106,7 +106,12 @@ struct ForYouCardView: View {
                 }
                 .padding(18)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                #if INLY_ADMIN
                 .hubGlass(.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous), interactive: true)
+                #else
+                // home-black: #000000 card, separated only by the 0.5 pt hairline below (no grey glass). Admin unchanged.
+                .background(Inly.Color.pfpBlack, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                #endif
                 .overlay(
                     RoundedRectangle(cornerRadius: 18, style: .continuous)
                         .stroke(Color.white.opacity(0.10), lineWidth: 0.5)

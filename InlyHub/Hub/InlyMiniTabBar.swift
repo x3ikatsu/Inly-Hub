@@ -117,7 +117,7 @@ struct InlyMiniTabBar: View {
     }
 
     #if !INLY_ADMIN
-    /// nav-A (Ry picked "A", 29 Nov 2026 9:32 PM ET): the tightest bar. One small black frosted-glass pill that hugs
+    /// nav-A (Ry picked "A", 29 Nov 2026 9:32 PM ET): the tightest bar. One small #000000 pill that hugs
     /// its three icons, centred like X's bar (Ry: "the icons need to be closer"). Icons only. A solid black bubble sits
     /// behind the active section and slides between tabs on HubTheme.navSnappy (2x quicker nav: response 0.14,
     /// damping 0.90). Active icon is full white (Home: the official InlyLogo master as-is, plus-lighter on black);
@@ -128,17 +128,17 @@ struct InlyMiniTabBar: View {
         let h = NavGlass.height
         let pitch = NavGlass.pitch
         return ZStack(alignment: .leading) {
+            // home-black (Ry, 29 Nov 2026): the pill is the X pfp's exact #000000, no glass or material tint (those
+            // read as #0D0D0D-#101010 grey). Only a 0.5 pt white hairline separates it from the page.
             Capsule()
-                .fill(.ultraThinMaterial)
-                .environment(\.colorScheme, .dark)
-                .glassEffect(.regular.tint(Color.black.opacity(0.55)), in: Capsule())
+                .fill(Inly.Color.pfpBlack)
                 .overlay {
-                    Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 0.5)
+                    Capsule().strokeBorder(Inly.Color.hairline, lineWidth: Inly.Color.hairlineWidth)
                 }
-            // A: the solid black bubble behind the active section.
+            // A: the solid #000000 bubble behind the active section; its brighter hairline is what reads on the pill.
             Capsule()
-                .fill(Color.black)
-                .overlay { Capsule().strokeBorder(Color.white.opacity(0.10), lineWidth: 0.5) }
+                .fill(Inly.Color.pfpBlack)
+                .overlay { Capsule().strokeBorder(Inly.Color.bubbleHairline, lineWidth: Inly.Color.hairlineWidth) }
                 .frame(width: NavGlass.bubbleWidth, height: NavGlass.bubbleHeight)
                 .scaleEffect(pressed != nil && pressed == shown ? 0.96 : 1)
                 .offset(x: Self.sidePad + CGFloat(Self.tabs.firstIndex(of: shown) ?? 1) * pitch + (pitch - NavGlass.bubbleWidth) / 2)
