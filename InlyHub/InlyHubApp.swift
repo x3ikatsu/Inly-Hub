@@ -23,6 +23,8 @@ struct InlyHubApp: App {
         HangProbe.install()
         InlyFileProtection.protectStores()
         #if !INLY_ADMIN
+        // home-fix: Inter Tight before the first frame (Font.inly draws it).
+        InlyTypeface.registerOnce()
         InlyComsecRuntime.installOnLaunch()
         // Before anything reads Settings › Access or opens a connection: Photos' new default (existing users keep
         // theirs) and the privacy relay for new users (GB-48).

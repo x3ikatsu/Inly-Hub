@@ -57,7 +57,9 @@ enum InlyLogoTrace {
     /// How much of the official image shows (1 = only the real asset).
     static func restMix(_ e: CGFloat) -> CGFloat { 1 - smooth((e - 0.02) / 0.10) }
 
-    static let restSize: CGFloat = 56
+    /// home-fix (Ry's 9:32 PM screenshot: "thin, dim red scratch"): the master shows at 80 pt (240 px from the 768 px
+    /// master at 3x, so always downsampled, never upscaled), blended plus-lighter on black. Was 56 pt.
+    static let restSize: CGFloat = 80
     /// Grown size and drop while lifted into the pull gap.
     static let liftedScale: CGFloat = 0.9
     static let liftedDrop: CGFloat = 30
@@ -97,6 +99,7 @@ struct InlyLogoMorphStage: View, Animatable {
             }
             if rest > 0.001 {
                 InlyAppLogo()                       // the official asset, untouched
+                    .blendMode(.plusLighter)            // its own light on black; no glow added, nothing redrawn
                     .frame(width: size, height: size)
                     .opacity(rest)
             }

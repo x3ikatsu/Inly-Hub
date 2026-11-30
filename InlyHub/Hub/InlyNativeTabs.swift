@@ -68,6 +68,15 @@ struct InlyTabShell<Content: View>: View {
             Image(name)
         }
     }
+    /// home-fix: Home's tab is Inly's own mark (the InlyLogo master, drawn down to 28 pt, original colours), never
+    /// the system house. Only the DEBUG system-bar rollback uses this; the shipping bar is InlyMiniTabBar.
+    static let homeLogoIcon: UIImage = {
+        guard let logo = UIImage(named: InlyAppLogo.assetName) else { return UIImage() }
+        let side: CGFloat = 28
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { _ in
+            logo.draw(in: CGRect(x: 0, y: 0, width: side, height: side))
+        }.withRenderingMode(.alwaysOriginal)
+    }()
     static func brandIcon(_ name: String, system: Bool) -> UIImage? {
         let base = system ? UIImage(systemName: name) : UIImage(named: name)
         return base?.withTintColor(UIColor(InlyCrimson.brand), renderingMode: .alwaysOriginal)
@@ -146,7 +155,7 @@ struct InlyTabShell<Content: View>: View {
             // tint sweep from #300000 to #8B0D16 never got within ΔE2000 10 of #690008). So the SELECTED tab's icon is
             // drawn as an original-colour #690008 image, which the lens leaves alone; unselected icons stay template.
             Tab(value: HubTab.luv) { page(.luv) } label: { Label { Text("LUV") } icon: { tabIcon(.luv, "LuvTab", system: false) } }
-            Tab(value: HubTab.home) { page(.home) } label: { Label { Text("Home") } icon: { tabIcon(.home, "house.fill", system: true) } }
+            Tab(value: HubTab.home) { page(.home) } label: { Label { Text("Home") } icon: { Image(uiImage: Self.homeLogoIcon) } }
                 .badge(model.badge ? Text("") : nil)
             Tab(value: HubTab.her) { page(.her) } label: { Label { Text("H3r") } icon: { tabIcon(.her, "HerTab", system: false) } }
             #endif

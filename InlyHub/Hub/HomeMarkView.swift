@@ -51,7 +51,7 @@ struct HomeMarkView: View {
         let e: CGFloat = reduceMotion ? 0 : min(max(flat, 0), 1)
         let l: CGFloat = reduceMotion ? 0 : min(max(lift, 0), 1)
         heavyStage(e: e, lift: l)
-            .frame(height: 56)
+            .frame(height: InlyLogoTrace.restSize)
             .frame(maxWidth: .infinity)
             .opacity(hidden ? 0 : (reduceMotion && pulse ? 0.55 : 1))
             .offset(y: hidden ? -36 : 0)
@@ -80,14 +80,15 @@ struct HomeMarkView: View {
     private func heavyStage(e: CGFloat, lift: CGFloat) -> some View {
         if reduceMotion {
             InlyAppLogo()
-                .frame(width: 56, height: 56)
+                .blendMode(.plusLighter)
+                .frame(width: InlyLogoTrace.restSize, height: InlyLogoTrace.restSize)
                 .opacity(pulse ? 0.7 : 1)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             TimelineView(.animation(paused: !pulse)) { timeline in
                 InlyLogoMorphStage(e: e, lift: lift, breath: pulse ? Self.breathe(timeline.date) : 1, pulsing: pulse)
             }
-            .frame(height: 56)
+            .frame(height: InlyLogoTrace.restSize)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }

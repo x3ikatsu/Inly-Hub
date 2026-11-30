@@ -11,8 +11,10 @@ extension Font {
         // Sizes that match an Apple text style use that style itself. It is identical at the default
         // size and fully Dynamic Type, which the audit accepts. Custom-name system fonts were still
         // flagged "partially unsupported" on Home (run 20261118-061422). Other sizes scale relative to `style`.
+        // home-fix (Ry, 29 Nov 2026): Inter Tight, Inly's one typeface outside H3r (InlyTypeface.swift). Still
+        // Dynamic Type: Font.custom(_:size:relativeTo:) scales with the same text style the system font used.
         let resolved = nativeStyle(for: size) ?? nearestStyle(for: size, fallback: style)
-        return Font.system(resolved).weight(weight)
+        return Font.custom(InlyTypeface.family, size: size, relativeTo: resolved).weight(weight)
     }
 
     /// Nearest public text style, so in-between sizes still scale with Dynamic Type.

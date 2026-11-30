@@ -252,7 +252,7 @@ struct WordOfTheDayView: View {
                         .accessibilityHidden(true)
                 }
                 Text(entry.word)
-                    .font(.system(size: wordSize, weight: .regular, design: .serif))
+                    .font(.inly(wordSize, weight: .regular))
                     .foregroundStyle(HubTheme.fg)
                     .lineLimit(3)
                     .minimumScaleFactor(0.6)
@@ -389,7 +389,7 @@ struct PersonOfTheDayView: View {
                         .accessibilityHidden(true)
                 }
                 Text(entry.name)
-                    .font(.system(size: nameSize, weight: .regular, design: .serif))
+                    .font(.inly(nameSize, weight: .regular))
                     .foregroundStyle(HubTheme.fg)
                     .lineLimit(4)
                     .minimumScaleFactor(0.6)
@@ -415,7 +415,7 @@ struct PersonOfTheDayView: View {
                 .frame(width: 2)
                 .padding(.vertical, 2)
             Text("“\(quote)”")
-                .font(.system(size: 17, weight: .regular, design: .serif).italic())
+                .font(.inly(17, weight: .regular).italic())
                 .foregroundStyle(HubTheme.fg)
                 .lineSpacing(4)
                 .fixedSize(horizontal: false, vertical: true)
@@ -542,7 +542,7 @@ struct DailyFeedCard: View {
                         .foregroundStyle(HubTheme.fg)
                 } else {
                     Text(title)
-                        .font(serif ? .system(size: 26, weight: .regular, design: .serif) : .inly(22, weight: .medium))
+                        .font(serif ? .inly(26, weight: .regular) : .inly(22, weight: .medium))
                         .foregroundStyle(HubTheme.fg)
                         .lineLimit(2)
                         .minimumScaleFactor(0.8)
@@ -578,7 +578,7 @@ struct DailyUnavailableView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(kind.title)
-                .font(.system(size: 32, weight: .regular, design: .serif))
+                .font(.inly(32, weight: .regular))
                 .foregroundStyle(HubTheme.fg)
             Text("The catalog isn’t on this iPhone yet. Nothing was requested from the network.")
                 .font(.inly(16))

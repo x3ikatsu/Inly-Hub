@@ -891,7 +891,7 @@ private struct HomeLogoOverlay: View {
             .overlay {
                 if model.tab == .home, !pull.active, !(model.logoHidden && !logoEntering), chat.progress <= 0.02 {
                     Color.clear
-                        .frame(width: 88, height: 56)
+                        .frame(width: 88, height: InlyLogoTrace.restSize)
                         .contentShape(Rectangle())
                         .onTapGesture { pull.tapRefresh() }
                         .accessibilityElement()

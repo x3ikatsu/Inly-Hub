@@ -42,8 +42,6 @@ struct InlyMiniTabBar: View {
     @State private var moved = false
     /// pub-nav-glass (Ry t923u/t927u/t928u): the tab under the finger right now, for immediate press feedback.
     @State private var pressed: HubTab?
-    /// Public: the pill's measured width (screen minus horizontal insets). Admin uses the fixed size.
-    @State private var measuredWidth: CGFloat = 0
     // Haptics go through HubHaptics (HubHaptics.swift): .select on a tab change, .holdRecognized the moment a hold is
     // recognised. UIKit generators follow the iPhone's own haptics setting.
     @Namespace private var glassSpace
@@ -119,89 +117,99 @@ struct InlyMiniTabBar: View {
     }
 
     #if !INLY_ADMIN
-    /// X-like public bar (Ry, 29 Nov 2026): a single floating dark-glass pill, icons only,
-    /// inset ~18 pt from the sides and 16 pt above the home indicator. No selection pill,
-    /// underline, red tint or glow. Selected marks are solid white; unselected are the same
-    /// marks, dimmed — logo marks are never redrawn. The bar does not shrink or hide on scroll.
-    /// X's refresh "Undo" morph is not shipped: Hub has no working Undo action to attach it to.
+    /// nav-A (Ry picked "A", 29 Nov 2026 9:32 PM ET): the tightest bar. One small black frosted-glass pill that hugs
+    /// its three icons, centred like X's bar (Ry: "the icons need to be closer"). Icons only. A solid black bubble sits
+    /// behind the active section and slides between tabs on HubTheme.navSnappy (2x quicker nav: response 0.14,
+    /// damping 0.90). Active icon is full white (Home: the official InlyLogo master as-is, plus-lighter on black);
+    /// inactive icons are dimmed. No system symbols, no red fills. Each tab's touch area is NavGlass.pitch (56 pt)
+    /// wide and 70 pt tall, all over 44 pt. Hold-to-switch (LUV rooms, H3r worlds) and its haptics are unchanged.
     private var bar: some View {
-        GeometryReader { g in
-            let w = g.size.width
-            let h = NavGlass.height
-            let pitch = (w - 2 * Self.sidePad) / 3
-            ZStack {
-                Capsule()
-                    .fill(.ultraThinMaterial)
-                    .environment(\.colorScheme, .dark)
-                    .glassEffect(.regular, in: Capsule())
-                    .overlay {
-                        Capsule().strokeBorder(Color.white.opacity(0.14), lineWidth: 0.5)
-                    }
-                HStack(spacing: 0) {
-                    ForEach(Self.tabs, id: \.self) { t in
-                        item(t, selected: shown == t)
-                            .scaleEffect(pressed == t ? 1.06 : 1)
-                            .animation(.spring(response: 0.1, dampingFraction: 0.7), value: pressed)
-                            .frame(width: pitch, height: h)
-                            .contentShape(Rectangle())
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityLabel(Self.name(t))
-                            // VoiceOver hears which world the H3r slot is in (the mark carries no visible name).
-                            .accessibilityValue(t == .her && model.world != .h3r ? model.world.spokenName : "")
-                            .accessibilityAddTraits(model.tab == t ? [.isButton, .isSelected] : .isButton)
-                            .accessibilityIdentifier("tab-\(Self.name(t))")
-                            .accessibilityAction { choose(t) }
-                            .modifier(LuvHoldAccess(enabled: t == .luv) {
-                                HubHaptics.play(.holdRecognized)
-                                openHold(.luv)
-                            })
-                            // hub-restore-nav-luv: VoiceOver's hold on H3r opens the world switch (names it reads).
-                            .modifier(HerHoldAccess(enabled: t == .her, name: holdActionName(.her)) {
-                                HubHaptics.play(.holdRecognized)
-                                openHold(.her)
-                            })
-                    }
+        let w = NavGlass.width
+        let h = NavGlass.height
+        let pitch = NavGlass.pitch
+        return ZStack(alignment: .leading) {
+            Capsule()
+                .fill(.ultraThinMaterial)
+                .environment(\.colorScheme, .dark)
+                .glassEffect(.regular.tint(Color.black.opacity(0.55)), in: Capsule())
+                .overlay {
+                    Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 0.5)
                 }
-                .padding(.horizontal, Self.sidePad)
+            // A: the solid black bubble behind the active section.
+            Capsule()
+                .fill(Color.black)
+                .overlay { Capsule().strokeBorder(Color.white.opacity(0.10), lineWidth: 0.5) }
+                .frame(width: NavGlass.bubbleWidth, height: NavGlass.bubbleHeight)
+                .scaleEffect(pressed != nil && pressed == shown ? 0.96 : 1)
+                .offset(x: Self.sidePad + CGFloat(Self.tabs.firstIndex(of: shown) ?? 1) * pitch + (pitch - NavGlass.bubbleWidth) / 2)
+                .animation(reduceMotion ? nil : HubTheme.navSnappy, value: shown)
+                .animation(.spring(response: 0.1, dampingFraction: 0.7), value: pressed)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            HStack(spacing: 0) {
+                ForEach(Self.tabs, id: \.self) { t in
+                    item(t, selected: shown == t)
+                        .scaleEffect(pressed == t ? 0.92 : 1)
+                        .animation(.spring(response: 0.1, dampingFraction: 0.7), value: pressed)
+                        .animation(reduceMotion ? nil : HubTheme.navSnappy, value: shown)
+                        .frame(width: pitch, height: h)
+                        .contentShape(Rectangle())
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(Self.name(t))
+                        // VoiceOver hears which world the H3r slot is in (the mark carries no visible name).
+                        .accessibilityValue(t == .her && model.world != .h3r ? model.world.spokenName : "")
+                        .accessibilityAddTraits(model.tab == t ? [.isButton, .isSelected] : .isButton)
+                        .accessibilityIdentifier("tab-\(Self.name(t))")
+                        .accessibilityAction { choose(t) }
+                        .modifier(LuvHoldAccess(enabled: t == .luv) {
+                            HubHaptics.play(.holdRecognized)
+                            openHold(.luv)
+                        })
+                        // hub-restore-nav-luv: VoiceOver's hold on H3r opens the world switch (names it reads).
+                        .modifier(HerHoldAccess(enabled: t == .her, name: holdActionName(.her)) {
+                            HubHaptics.play(.holdRecognized)
+                            openHold(.her)
+                        })
+                }
             }
-            .frame(width: w, height: h)
-            .padding(.vertical, Self.touchExtra)
-            .contentShape(Capsule())
-            .highPriorityGesture(touch)
-            .padding(.vertical, -Self.touchExtra)
-            .onAppear { measuredWidth = w }
-            .onChange(of: w) { _, v in measuredWidth = v }
+            .padding(.horizontal, Self.sidePad)
         }
+        .frame(width: w, height: h)
+        .padding(.vertical, Self.touchExtra)
+        .contentShape(Capsule())
+        .highPriorityGesture(touch)
+        .padding(.vertical, -Self.touchExtra)
+        .frame(maxWidth: .infinity)
         .frame(height: NavGlass.height)
         .onDisappear { Self.navLog("bar disappear"); holdTask?.cancel() }
-        .onAppear { Self.navLog("bar appear pressStart=\(pressStart != nil) holdFired=\(holdFired)") }
     }
 
-    /// A tab item: medium-weight marks, icons only. Home uses the system house (filled when selected,
-    /// outline when not). LUV and H3r use the official marks as-is, never redrawn.
+    /// A tab item, icons only. Home is the official InlyLogo master, untouched, blended plus-lighter so its own light
+    /// reads on the black bubble (never a system house). LUV and H3r are the official template marks, never redrawn.
     @ViewBuilder
     private func item(_ t: HubTab, selected: Bool) -> some View {
         let c = selected ? Color.white : Color.white.opacity(NavGlass.unselectedOpacity)
         Group {
             switch t {
             case .home:
-                Image(systemName: selected ? "house.fill" : "house")
-                    .font(.system(size: NavGlass.symbolSize, weight: .medium))
+                InlyAppLogo()
+                    .blendMode(.plusLighter)
+                    .opacity(selected ? 1 : NavGlass.unselectedOpacity)
+                    .frame(width: NavGlass.homeMarkSize, height: NavGlass.homeMarkSize)
             case .luv:
                 if let pick = model.luvSplit {
                     LuvGlyph(kind: pick, heavy: true)
                 } else {
-                    Image("LuvTab").renderingMode(.template).resizable().scaledToFit()
+                    Image("LuvTab").renderingMode(.template).resizable().interpolation(.high).scaledToFit()
                 }
             // h3r-tab-redo: the slot shows the current world's mark (H3r is the shipping HerTab, unchanged).
             case .her: WorldMark(world: model.world)
             }
         }
-        .frame(width: NavGlass.iconHeight, height: NavGlass.iconHeight)
-        .clipped()
+        .frame(width: NavGlass.iconBox, height: NavGlass.iconHeight)
         .overlay(alignment: .topTrailing) {
             if t == .home, model.badge {
-                Circle().fill(Self.red).frame(width: 7, height: 7).offset(x: 3, y: -2)
+                Circle().fill(Self.red).frame(width: 6, height: 6).offset(x: 2, y: -1)
             }
         }
         .foregroundStyle(c)
@@ -297,7 +305,7 @@ struct InlyMiniTabBar: View {
         #if INLY_ADMIN
         Self.size.width
         #else
-        measuredWidth > 0 ? measuredWidth : max(200, UIScreen.main.bounds.width - 2 * NavGlass.horizontalInset)
+        NavGlass.width
         #endif
     }
     private var itemPitch: CGFloat { (currentWidth - 2 * Self.sidePad) / 3 }
@@ -445,11 +453,10 @@ struct InlyMiniTabBar: View {
         #else
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
         let safeBottom = scene?.windows.first(where: \.isKeyWindow)?.safeAreaInsets.bottom ?? 34
-        let inset = NavGlass.horizontalInset
         let w = currentWidth
         let h = NavGlass.height
         let pitch = itemPitch
-        let cx = inset + Self.sidePad + CGFloat(Self.tabs.firstIndex(of: t) ?? 1) * pitch + pitch / 2
+        let cx = b.midX - w / 2 + Self.sidePad + CGFloat(Self.tabs.firstIndex(of: t) ?? 1) * pitch + pitch / 2
         let cy = b.maxY - safeBottom - NavGlass.bottomInset - h / 2
         return CGRect(x: cx - pitch / 2, y: cy - h / 2, width: pitch, height: h)
         #endif
@@ -534,12 +541,18 @@ enum NavGlass {
     static let horizontalInset: CGFloat = 18
     static let bottomInset: CGFloat = 16
     static let height: CGFloat = 54
-    static let sidePad: CGFloat = 8
-    static let symbolSize: CGFloat = 22
-    static let iconHeight: CGFloat = 26
+    /// nav-A: the pill hugs its icons. 56 pt per tab (touch area over 44 pt), 5 pt end padding: 178 pt wide.
+    static let pitch: CGFloat = 56
+    static let sidePad: CGFloat = 5
+    static let width: CGFloat = 3 * pitch + 2 * sidePad
+    /// nav-A: the solid black bubble behind the active section.
+    static let bubbleWidth: CGFloat = 50
+    static let bubbleHeight: CGFloat = 44
+    static let iconBox: CGFloat = 30
+    static let iconHeight: CGFloat = 24
+    /// The InlyLogo master is a square with its light reaching the edges; 30 pt shows the cross at icon weight.
+    static let homeMarkSize: CGFloat = 30
     static let unselectedOpacity: Double = 0.45
-    // Kept so a DEBUG `-inlySystemTabBar YES` rollback and any leftover references still compile.
-    static let width: CGFloat = 273
     static let pillWidth: CGFloat = 93
     static let centreFromBottom: CGFloat = 52
     static let pillInset: CGFloat = 4
@@ -592,6 +605,27 @@ private struct LuvHoldAccess: ViewModifier {
             content
         }
     }
+}
+
+/// nav-A previews on an iPhone 17 Pro canvas (402 x 874 pt). Real HubModel, real assets.
+#Preview("Nav A · Home", traits: .fixedLayout(width: 402, height: 874)) {
+    ZStack(alignment: .bottom) {
+        Color.black.ignoresSafeArea()
+        InlyMiniTabBar(model: HubModel(), minimized: false) { }
+            .padding(.bottom, NavGlass.bottomInset)
+    }
+    .preferredColorScheme(.dark)
+}
+
+#Preview("Nav A · LUV", traits: .fixedLayout(width: 402, height: 874)) {
+    let model = HubModel()
+    model.tab = .luv
+    return ZStack(alignment: .bottom) {
+        Color.black.ignoresSafeArea()
+        InlyMiniTabBar(model: model, minimized: false) { }
+            .padding(.bottom, NavGlass.bottomInset)
+    }
+    .preferredColorScheme(.dark)
 }
 
 #endif
