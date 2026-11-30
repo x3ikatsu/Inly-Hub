@@ -592,7 +592,7 @@ struct InlySessionsView: View {
                     }
                     Spacer()
                     Button { selected = nil } label: {
-                        Image(systemName: "xmark").font(.system(size: 13, weight: .semibold)).foregroundStyle(HubTheme.muted)
+                        Image(systemName: "xmark").font(.inlyText(13, weight: .semibold, admin: .system(size: 13, weight: .semibold))).foregroundStyle(HubTheme.muted)
                             .frame(width: 32, height: 32)
                     }
                     .buttonStyle(.plain)

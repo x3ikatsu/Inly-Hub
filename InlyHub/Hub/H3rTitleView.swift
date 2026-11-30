@@ -335,7 +335,7 @@ struct H3rTitleScreen: View {
                 .foregroundStyle(InlyCrimson.brand)
         } else {
             Text(title.name)
-                .font(.system(size: 34, weight: .semibold))
+                .font(.inlyText(34, weight: .semibold, admin: .system(size: 34, weight: .semibold)))
                 .tracking(-0.6)
                 .foregroundStyle(InlyCrimson.brand)
         }
@@ -437,7 +437,7 @@ struct H3rTitleScreen: View {
     private func actionLabel(_ text: String, _ symbol: String) -> some View {
         VStack(spacing: 6) {
             Image(systemName: symbol)
-                .font(.system(size: 17, weight: .regular))
+                .font(.inlyText(17, weight: .regular, admin: .system(size: 17, weight: .regular)))
                 .frame(width: 44, height: 44)
                 .inlyBlackSurface(in: Circle()) { $0.glassEffect(.regular, in: Circle()) }
             Text(text).font(.inly(11))
@@ -552,7 +552,7 @@ struct H3rLandscapePlayer: View {
                 .ignoresSafeArea()
             Button(action: onClose) {
                 Image(systemName: "xmark")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.inlyText(15, weight: .semibold, admin: .system(size: 15, weight: .semibold)))
                     .foregroundStyle(HubTheme.fg)
                     .frame(width: 44, height: 44)
                     .inlyBlackSurface(in: Circle()) { $0.glassEffect(.regular, in: Circle()) }
@@ -638,7 +638,7 @@ struct H3rBookReader: View {
             .tabViewStyle(.page(indexDisplayMode: .never))
             Button(action: onClose) {
                 Image(systemName: "xmark")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.inlyText(15, weight: .semibold, admin: .system(size: 15, weight: .semibold)))
                     .foregroundStyle(HubTheme.fg)
                     .frame(width: 44, height: 44)
                     .inlyBlackSurface(in: Circle()) { $0.glassEffect(.regular, in: Circle()) }

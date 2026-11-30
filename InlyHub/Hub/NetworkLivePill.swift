@@ -113,7 +113,7 @@ struct NetworkLivePillView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 Image(systemName: "arrow.up.right")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.inlyText(11, weight: .semibold, admin: .system(size: 11, weight: .semibold)))
                     .foregroundStyle(HubTheme.mark)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {

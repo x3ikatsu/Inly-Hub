@@ -94,7 +94,7 @@ struct CalmBreathingView: View {
         .overlay(alignment: .topTrailing) {
             Button { showSound = true } label: {
                 Image(systemName: CalmAudioPrefs.silence ? "speaker.slash" : "speaker.wave.2")
-                    .font(.system(size: 17, weight: .medium))
+                    .font(.inlyText(17, weight: .medium, admin: .system(size: 17, weight: .medium)))
                     .foregroundStyle(HubTheme.fg)
                     .frame(width: 44, height: 44)
                     .hubGlass(.regular, in: Circle())

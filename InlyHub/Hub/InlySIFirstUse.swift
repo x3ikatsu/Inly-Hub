@@ -169,7 +169,7 @@ struct InlySIAboutSheet: View {
                 Spacer(minLength: 8)
                 Button { withAnimation(HubTheme.ease) { showNotCrisis.toggle() } } label: {
                     Image(systemName: "info.circle")
-                        .font(.system(size: 17))
+                        .font(.inlyText(17, weight: .regular, admin: .system(size: 17)))
                         .foregroundStyle(HubTheme.fg.opacity(0.75))
                         .frame(width: 44, height: 32)
                 }
@@ -294,7 +294,7 @@ struct InlySISuggestionList: View {
                         } label: {
                             HStack(spacing: 8) {
                                 Image(systemName: chip.symbol)
-                                    .font(.system(size: 14, weight: .medium))
+                                    .font(.inlyText(14, weight: .medium, admin: .system(size: 14, weight: .medium)))
                                     .foregroundStyle(HubTheme.caret)
                                 Text(chip.title)
                                     .font(.inly(15, weight: .medium))

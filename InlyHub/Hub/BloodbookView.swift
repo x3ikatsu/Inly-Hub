@@ -103,7 +103,7 @@ struct BloodbookLegacyView: View {
     private func stanceButton(_ label: String, _ act: BBAct, action: @escaping () -> Void) -> some View {
         Button(action: { HubHaptics.press(); action() }) {
             Text(label)
-                .font(.system(size: 12.8, weight: .medium))
+                .font(.inlyText(12.8, weight: .medium, admin: .system(size: 12.8, weight: .medium)))
                 .tracking(0.08 * 12.8)
                 .foregroundStyle(Color.white.opacity(phase == .stance && lean == act ? 1 : 0.62))
                 .frame(minWidth: 44, minHeight: 44)

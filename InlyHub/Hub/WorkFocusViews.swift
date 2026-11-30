@@ -20,7 +20,7 @@ struct WorkFocusAfterHoursView: View {
         VStack(spacing: 20) {
             Spacer()
             Image(systemName: "moon.haze")
-                .font(.system(size: 36, weight: .light))
+                .font(.inlyText(36, weight: .light, admin: .system(size: 36, weight: .light)))
                 .foregroundStyle(HubTheme.mark)
                 .accessibilityHidden(true)
             Text(WorkFocusCopy.afterHoursTitle)

@@ -33,7 +33,7 @@ struct InlyIntroScreen: View {
             InlyIntroMark()
                 .frame(width: 56, height: 56)
             Text(InlyMotto.text)
-                .font(.system(size: 11, weight: .medium))
+                .font(.inlyText(11, weight: .medium, admin: .system(size: 11, weight: .medium)))
                 .tracking(1.76)
                 #if INLY_ADMIN
                 .foregroundStyle(Color.white.opacity(0.9))
@@ -53,7 +53,7 @@ struct InlyIntroScreen: View {
         // (HubTheme.descriptionGrey); type matches the motto; it fades with the same `opacity` as the screen.
         .overlay(alignment: .bottom) {
             Text(InlyMotto.credit)
-                .font(.system(size: 11, weight: .medium))
+                .font(.inlyText(11, weight: .medium, admin: .system(size: 11, weight: .medium)))
                 .tracking(1.76)
                 .foregroundStyle(HubTheme.descriptionGrey)
                 .multilineTextAlignment(.center)

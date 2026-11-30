@@ -637,7 +637,7 @@ private struct SettingsDisclosureChevron: View {
     var body: some View {
         Image(systemName: "chevron.right")
             .flipsForRightToLeftLayoutDirection(true)
-            .font(.footnote.weight(.semibold))
+            .font(.inly(13, weight: .semibold, relativeTo: .footnote))
             .foregroundStyle(.tertiary)
             .accessibilityHidden(true)
     }

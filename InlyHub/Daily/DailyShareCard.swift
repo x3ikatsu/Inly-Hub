@@ -149,20 +149,20 @@ struct DailyShareCard: View {
                         .frame(width: 28, height: 28)
                     Spacer()
                     Text(dateText)
-                        .font(.system(size: 10, weight: .medium, design: .default))
+                        .font(.inlyText(10, weight: .medium, admin: .system(size: 10, weight: .medium, design: .default)))
                         .tracking(1.8)
                         .textCase(.uppercase)
                         .foregroundStyle(HubTheme.muted)
                 }
                 Text(kicker)
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.inlyText(11, weight: .semibold, admin: .system(size: 11, weight: .semibold)))
                     .tracking(2)
                     .textCase(.uppercase)
                     .foregroundStyle(DailyInk.accent)
                     .padding(.top, 36)
                 Text(title)
                     #if INLY_ADMIN
-                    .font(.system(size: titleSize, weight: .regular, design: .serif))
+                    .font(.inlyText(titleSize, weight: .regular, admin: .system(size: titleSize, weight: .regular, design: .serif)))
                     #else
                     .font(.inly(titleSize, weight: .regular))  // whole-hub: Inter Tight, not the system serif
                     #endif
@@ -183,14 +183,14 @@ struct DailyShareCard: View {
                     .padding(.top, 22)
                     .padding(.bottom, 18)
                 Text(bodyText)
-                    .font(.system(size: 15, weight: .regular))
+                    .font(.inlyText(15, weight: .regular, admin: .system(size: 15, weight: .regular)))
                     .foregroundStyle(HubTheme.fg)
                     .lineSpacing(4)
                     .lineLimit(8)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 16)
                 Text("INLY")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.inlyText(11, weight: .semibold, admin: .system(size: 11, weight: .semibold)))
                     .tracking(3)
                     .foregroundStyle(HubTheme.muted)
             }

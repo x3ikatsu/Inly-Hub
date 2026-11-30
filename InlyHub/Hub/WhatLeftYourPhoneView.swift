@@ -34,7 +34,7 @@ struct WhatLeftYourPhoneView: View {
                 Section {
                     VStack(spacing: 10) {
                         Image(systemName: "lock.iphone")
-                            .font(.system(size: 28, weight: .light))
+                            .font(.inlyText(28, weight: .light, admin: .system(size: 28, weight: .light)))
                             .foregroundStyle(HubTheme.mark)
                             .accessibilityHidden(true)
                         Text("Nothing has left your phone.")
@@ -73,7 +73,7 @@ struct WhatLeftYourPhoneView: View {
                 Section {
                     VStack(spacing: 10) {
                         Image(systemName: "lock.iphone")
-                            .font(.system(size: 28, weight: .light))
+                            .font(.inlyText(28, weight: .light, admin: .system(size: 28, weight: .light)))
                             .foregroundStyle(HubTheme.mark)
                             .accessibilityHidden(true)
                         Text(InlyOutboundLog.nothing)

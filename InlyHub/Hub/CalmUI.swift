@@ -254,7 +254,7 @@ struct CalmAccessRing: View {
                         Circle().stroke(HubTheme.fg.opacity(0.18), lineWidth: 1)
                     }
                     Image(systemName: capability.symbol)
-                        .font(.system(size: 18, weight: .regular))
+                        .font(.inlyText(18, weight: .regular, admin: .system(size: 18, weight: .regular)))
                         .foregroundStyle(HubTheme.fg.opacity(choice == .off ? 0.35 : 0.95))
                 }
                 .frame(width: 50, height: 50)
@@ -266,7 +266,7 @@ struct CalmAccessRing: View {
                         case .off: EmptyView()
                         }
                     }
-                    .font(.system(size: 15))
+                    .font(.inlyText(15, weight: .regular, admin: .system(size: 15)))
                     .offset(x: 3, y: 3)
                 }
                 Text(Self.short(capability))
@@ -317,7 +317,7 @@ struct CalmConsentCard<More: View>: View {
                         .foregroundStyle(HubTheme.fg)
                     if leavesPhone {
                         Image(systemName: "arrow.up.right")
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(.inlyText(13, weight: .semibold, admin: .system(size: 13, weight: .semibold)))
                             .foregroundStyle(HubTheme.fg.opacity(0.8))
                             .accessibilityLabel("Leaves this iPhone")
                     }
@@ -453,7 +453,7 @@ struct CalmDayArc: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Image(systemName: "sun.max").font(.system(size: 13)).foregroundStyle(HubTheme.muted)
+            Image(systemName: "sun.max").font(.inlyText(13, weight: .regular, admin: .system(size: 13))).foregroundStyle(HubTheme.muted)
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule().fill(HubTheme.fg.opacity(0.18)).frame(height: 1)
@@ -471,7 +471,7 @@ struct CalmDayArc: View {
                 .frame(height: geo.size.height)
             }
             .frame(height: 12)
-            Image(systemName: "moon").font(.system(size: 13)).foregroundStyle(HubTheme.muted)
+            Image(systemName: "moon").font(.inlyText(13, weight: .regular, admin: .system(size: 13))).foregroundStyle(HubTheme.muted)
         }
         .padding(.bottom, 14)
         .accessibilityElement(children: .ignore)
@@ -563,7 +563,7 @@ struct CalmBreathScreen: View {
         .overlay(alignment: .topTrailing) {
             Button { showSound = true } label: {
                 Image(systemName: CalmAudioPrefs.silence ? "speaker.slash" : "speaker.wave.2")
-                    .font(.system(size: 17, weight: .medium))
+                    .font(.inlyText(17, weight: .medium, admin: .system(size: 17, weight: .medium)))
                     .foregroundStyle(HubTheme.fg.opacity(0.7))
                     .frame(width: 44, height: 44)
                     .hubGlass(.regular, in: Circle())
@@ -619,7 +619,7 @@ struct CalmBreathScreen: View {
                         .stroke(InlyCrimson.brand, style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                     Image(systemName: "xmark")
-                        .font(.system(size: 17, weight: .medium))
+                        .font(.inlyText(17, weight: .medium, admin: .system(size: 17, weight: .medium)))
                         .foregroundStyle(HubTheme.fg.opacity(0.8))
                 }
                 .frame(width: 56, height: 56)

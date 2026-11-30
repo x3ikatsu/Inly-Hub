@@ -57,7 +57,7 @@ struct HubRootView: View {
                             // (status bar / Dynamic Island) on every iPhone, instead of a fixed 69.5 pt from the
                             // screen edge that ignored the safe area. The content's 52 pt top padding clears it.
                             Text(title)
-                                .font(.system(size: 17, weight: .semibold))
+                                .font(.inly(17, weight: .semibold))
                                 .foregroundStyle(HubTheme.fg)
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 44)
@@ -856,7 +856,7 @@ struct InlyPrivacyShieldCover: View {
             Color.black.opacity(0.55)
             VStack(spacing: 14) {
                 Image(systemName: "lock.fill")
-                    .font(.system(size: 28, weight: .semibold))
+                    .font(.inly(28, weight: .semibold))
                     .foregroundStyle(Color.white.opacity(0.7))
                 Text("Inly")
                     .font(.inly(15, weight: .medium))

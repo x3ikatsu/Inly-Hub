@@ -148,7 +148,7 @@ struct CalmAfterHours: View {
             CalmHouseMark(kind: .her, size: 70, glow: 0.38)
             VStack(spacing: 10) {
                 Image(systemName: "moon")
-                    .font(.system(size: 17, weight: .light))
+                    .font(.inlyText(17, weight: .light, admin: .system(size: 17, weight: .light)))
                     .foregroundStyle(HubTheme.fg.opacity(0.6))
                 Text(WorkFocusCopy.afterHoursTitle)
                     .font(.inly(11, weight: .semibold))
@@ -168,7 +168,7 @@ struct CalmAfterHours: View {
                     HStack(spacing: 10) {
                         InlyAppLogo().frame(width: 20, height: 20)
                         Image(systemName: "bubble.left")
-                            .font(.system(size: 15))
+                            .font(.inlyText(15, weight: .regular, admin: .system(size: 15)))
                             .foregroundStyle(HubTheme.fg)
                     }
                     .padding(.horizontal, 20)

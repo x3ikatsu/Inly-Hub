@@ -831,7 +831,7 @@ struct CompanionView: View {
                 withAnimation(.spring(response: 0.28, dampingFraction: 0.9)) { replyTo = nil }
             } label: {
                 Image(systemName: "xmark")
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.inly(12, weight: .semibold))
                     .foregroundStyle(HubTheme.muted)
                     .frame(width: 28, height: 28)
                     .contentShape(Rectangle())
@@ -861,7 +861,7 @@ struct CompanionView: View {
                 toggleTray()
             } label: {
                 Image(systemName: "plus")
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(.inly(18, weight: .semibold))
                     .foregroundStyle(canAttach || trayOpen ? Color.white : Color.white.opacity(0.4))
                     .rotationEffect(.degrees(trayOpen ? 45 : 0))
                     .frame(width: 40, height: 40)
@@ -893,7 +893,7 @@ struct CompanionView: View {
                 if canSend {
                     Button(action: send) {
                         Image(systemName: "arrow.up")
-                            .font(.system(size: 14, weight: .bold))
+                            .font(.inly(14, weight: .bold))
                             .foregroundStyle(.white)
                             .frame(width: 32, height: 32)
                             .background(HubTheme.caret, in: Circle())
@@ -907,7 +907,7 @@ struct CompanionView: View {
                             showCamera = true
                         } label: {
                             Image(systemName: "camera")
-                                .font(.system(size: 16, weight: .medium))
+                                .font(.inly(16, weight: .medium))
                                 .foregroundStyle(Color.white.opacity(0.85))
                                 .frame(width: 28, height: 28)
                                 .contentShape(Rectangle())
@@ -920,7 +920,7 @@ struct CompanionView: View {
                         Task { await toggleDictation() }
                     } label: {
                         Image(systemName: dictation.isListening ? "mic.fill" : "mic")
-                            .font(.system(size: 16, weight: .medium))
+                            .font(.inly(16, weight: .medium))
                             .foregroundStyle(dictation.isListening ? HubTheme.caret : Color.white.opacity(0.85))
                             .frame(width: 28, height: 28)
                             .contentShape(Rectangle())
@@ -979,7 +979,7 @@ struct CompanionView: View {
         Button(action: action) {
             VStack(spacing: 8) {
                 Image(systemName: system)
-                    .font(.system(size: 20, weight: .medium))
+                    .font(.inly(20, weight: .medium))
                     .foregroundStyle(HubTheme.fg)
                     .frame(width: 56, height: 56)
                     .hubGlass(.regular, in: Circle())
@@ -1122,11 +1122,11 @@ struct CompanionView: View {
         Button(action: action) {
             HStack(spacing: 12) {
                 Text(title)
-                    .font(.system(size: 17))
+                    .font(.inly(17, weight: .regular))
                     .foregroundStyle(.white)
                 Spacer()
                 Image(systemName: system)
-                    .font(.system(size: 15, weight: .medium))
+                    .font(.inly(15, weight: .medium))
                     .foregroundStyle(Color.white.opacity(0.85))
                     .frame(width: 22)
             }
@@ -1318,7 +1318,7 @@ struct CompanionTitlePill: View {
                         .fixedSize()
                     if !isFull {
                         Image(systemName: "info.circle")
-                            .font(.system(size: 10, weight: .regular))
+                            .font(.inly(10, weight: .regular))
                             .accessibilityHidden(true)
                     }
                 }
@@ -1518,7 +1518,7 @@ struct CompanionProfileView: View {
         Button(action: action) {
             HStack(spacing: 14) {
                 Image(systemName: system)
-                    .font(.system(size: 16, weight: .medium))
+                    .font(.inly(16, weight: .medium))
                     .foregroundStyle(Color.white.opacity(0.8))
                     .frame(width: 28)
                 Text(title)
@@ -1526,7 +1526,7 @@ struct CompanionProfileView: View {
                     .foregroundStyle(.white)
                 Spacer()
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.inly(13, weight: .semibold))
                     .foregroundStyle(Color.white.opacity(0.28))
             }
             .padding(.horizontal, 16)
@@ -1675,7 +1675,7 @@ private struct MediaLightbox: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             Button(action: onClose) {
                 Image(systemName: "xmark")
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.inly(14, weight: .bold))
                     .foregroundStyle(.white)
                     .frame(width: 36, height: 36)
                     .hubGlass(.regular, in: Circle())

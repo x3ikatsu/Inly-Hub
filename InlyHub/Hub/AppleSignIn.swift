@@ -118,7 +118,7 @@ struct InlyAppleSignInNotice: View {
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: outcome == .unavailable ? "apple.logo" : "exclamationmark.circle")
-                .font(.system(size: 13, weight: .semibold))
+                .font(.inlyText(13, weight: .semibold, admin: .system(size: 13, weight: .semibold)))
                 .foregroundStyle(Color.white.opacity(0.8))
                 .padding(.top, 1)
             VStack(alignment: .leading, spacing: 3) {

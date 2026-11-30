@@ -114,7 +114,7 @@ struct HistoryView: View {
                         .foregroundStyle(InlySettingsView.value)
                 }
                 Image(systemName: "chevron.forward")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.inlyText(13, weight: .semibold, admin: .system(size: 13, weight: .semibold)))
                     .foregroundStyle(InlySettingsView.chevron)
             }
             .padding(.vertical, 4)

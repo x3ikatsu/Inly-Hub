@@ -638,7 +638,7 @@ struct WeeklyCheckInView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     Text(WeeklyCheckInCopy.headline)
-                        .font(.system(size: 28, weight: .regular, design: .serif))
+                        .font(.inlyText(28, weight: .regular, admin: .system(size: 28, weight: .regular, design: .serif)))
                         .foregroundStyle(HubTheme.fg)
                     Text(WeeklyCheckInCopy.invitation)
                         .font(.inly(17))
@@ -816,7 +816,7 @@ extension WeeklyCheckInView {
                         .padding(.vertical, 8)
                     VStack(alignment: .leading, spacing: 6) {
                         Text(Self.calmHeadline)
-                            .font(.system(size: 30, weight: .regular, design: .serif))
+                            .font(.inlyText(30, weight: .regular, admin: .system(size: 30, weight: .regular, design: .serif)))
                             .foregroundStyle(HubTheme.fg)
                             .accessibilityAddTraits(.isHeader)
                         Text(Self.calmInvitation)
@@ -864,7 +864,7 @@ extension WeeklyCheckInView {
                                 dismiss()
                             } label: {
                                 Image(systemName: "cloud.moon")
-                                    .font(.system(size: 19, weight: .regular))
+                                    .font(.inlyText(19, weight: .regular, admin: .system(size: 19, weight: .regular)))
                                     .foregroundStyle(HubTheme.fg)
                                     .frame(width: 48, height: 48)
                                     .overlay(Circle().stroke(HubTheme.fg.opacity(0.25), lineWidth: 1))

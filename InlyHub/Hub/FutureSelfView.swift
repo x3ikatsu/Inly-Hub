@@ -78,7 +78,7 @@ struct FutureSelfView: View {
             Section {
                 Button(action: save) {
                     Text(saved ? "Saved on this iPhone" : "Save")
-                        .font(.body.weight(.semibold))
+                        .font(.inly(17, weight: .semibold, relativeTo: .body))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)
@@ -148,7 +148,7 @@ struct FutureSelfView: View {
                 HStack(spacing: 12) {
                     Button(action: save) {
                         Text(saved ? "Saved on this iPhone" : "Save")
-                            .font(.body.weight(.semibold))
+                            .font(.inly(17, weight: .semibold, relativeTo: .body))
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 13)
@@ -159,7 +159,7 @@ struct FutureSelfView: View {
                     .accessibilityIdentifier("futureSelf.save")
                     Button(action: onWindDown) {
                         Image(systemName: "moon.stars")
-                            .font(.system(size: 19))
+                            .font(.inly(19, weight: .regular))
                             .foregroundStyle(HubTheme.fg)
                             .frame(width: 50, height: 50)
                             .overlay(Circle().stroke(HubTheme.fg.opacity(0.25), lineWidth: 1))
@@ -233,14 +233,14 @@ struct WindDownView: View {
                     .frame(width: 200, height: 200)
                 if let becoming = entry?.text, !becoming.isEmpty {
                     Text(becoming)
-                        .font(.system(size: 20, weight: .semibold))
+                        .font(.inly(20, weight: .semibold))
                         .foregroundStyle(.white)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let step = entry?.step, !step.isEmpty {
                     Text("Tomorrow: \(step)")
-                        .font(.system(size: 16, weight: .regular))
+                        .font(.inly(16, weight: .regular))
                         .foregroundStyle(.white.opacity(0.75))
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
@@ -252,7 +252,7 @@ struct WindDownView: View {
                     .foregroundStyle(HubTheme.muted)
                 Text(timerInterval: session.sessionRange, countsDown: true)
                     .monospacedDigit()
-                    .font(.system(size: 15, weight: .medium))
+                    .font(.inly(15, weight: .medium))
                     .foregroundStyle(.white.opacity(0.7))
                 Button {
                     session.end()

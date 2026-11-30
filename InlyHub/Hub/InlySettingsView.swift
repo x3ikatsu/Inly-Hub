@@ -389,7 +389,7 @@ struct InlySettingsView: View {
                         SettingsValueRow(title: "Inly SI", symbol: "cpu", tint: Self.tintRed, value: companionBackend.label)
                         if case .unavailable(let reason) = companionReadiness {
                             Text(reason.settingsLine)
-                                .font(.subheadline)
+                                .font(.inly(15, relativeTo: .subheadline))
                                 .foregroundStyle(Self.value)
                         }
                     }
@@ -635,7 +635,7 @@ struct InlySettingsView: View {
                 .accessibilityHidden(true)
                 Text("Left this iPhone").foregroundStyle(Color(uiColor: .label))
                 Spacer(minLength: 8)
-                Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(Self.chevron)
+                Image(systemName: "chevron.right").font(.inly(14, weight: .semibold)).foregroundStyle(Self.chevron)
             }
         }
         .accessibilityLabel("What left your phone")
@@ -704,7 +704,7 @@ struct InlySettingsView: View {
                         Text("More").foregroundStyle(Color(uiColor: .label))
                         Spacer(minLength: 8)
                         Image(systemName: privacyMore ? "chevron.up" : "chevron.down")
-                            .font(.system(size: 14, weight: .semibold)).foregroundStyle(Self.chevron)
+                            .font(.inly(14, weight: .semibold)).foregroundStyle(Self.chevron)
                     }
                 }
                 .accessibilityValue(privacyMore ? "Shown" : "Hidden")
@@ -948,7 +948,7 @@ struct SettingsIcon: View {
             .frame(width: 29, height: 29)
             .overlay(
                 Image(systemName: symbol)
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(.inly(16, weight: .semibold))
                     .foregroundStyle(.white)
             )
             .accessibilityHidden(true)
@@ -984,7 +984,7 @@ struct SettingsNavRow: View {
                     Text(value).foregroundStyle(Color(uiColor: .secondaryLabel)).lineLimit(1)
                 }
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.inly(14, weight: .semibold))
                     .foregroundStyle(Color(uiColor: .tertiaryLabel))
             }
             .contentShape(Rectangle())
@@ -1028,7 +1028,7 @@ struct SettingsProfileCard: View {
                     ZStack {
                         Inly.Color.pfpBlack  // whole-hub: was systemGray2 (#636366); the initial sits on #000000 with the ring below
                         Text(String(name.prefix(1)).uppercased())
-                            .font(.system(size: 26, weight: .semibold))
+                            .font(.inly(26, weight: .semibold))
                             .foregroundStyle(.white)
                     }
                 }
@@ -1038,15 +1038,15 @@ struct SettingsProfileCard: View {
             .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(name)
-                    .font(.system(size: 20, weight: .semibold))
+                    .font(.inly(20, weight: .semibold))
                     .foregroundStyle(Color(uiColor: .label))
                 Text("Inly profile, privacy, and more")
-                    .font(.system(size: 13))
+                    .font(.inly(13, weight: .regular))
                     .foregroundStyle(Color(uiColor: .secondaryLabel))
             }
             Spacer(minLength: 8)
             Image(systemName: "chevron.right")
-                .font(.system(size: 14, weight: .semibold))
+                .font(.inly(14, weight: .semibold))
                 .foregroundStyle(Color(uiColor: .tertiaryLabel))
         }
         .padding(.vertical, 4)

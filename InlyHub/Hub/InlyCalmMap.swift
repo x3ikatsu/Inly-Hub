@@ -159,7 +159,7 @@ struct CalmMapCard: View {
                     .foregroundStyle(HubTheme.muted)
                 Spacer()
                 Button(action: onDismiss) {
-                    Image(systemName: "xmark").font(.system(size: 12, weight: .semibold)).foregroundStyle(HubTheme.muted)
+                    Image(systemName: "xmark").font(.inlyText(12, weight: .semibold, admin: .system(size: 12, weight: .semibold))).foregroundStyle(HubTheme.muted)
                         .frame(width: 30, height: 30)
                 }
                 .buttonStyle(.plain)
@@ -221,7 +221,7 @@ struct CalmMapCard: View {
         } label: {
             HStack(alignment: .top, spacing: 10) {
                 Image(systemName: p.kind.symbol)
-                    .font(.system(size: 14))
+                    .font(.inlyText(14, weight: .regular, admin: .system(size: 14)))
                     .foregroundStyle(p.kind.isCare ? CalmMapLook.care : HubTheme.muted)
                     .frame(width: 26, height: 22)
                 VStack(alignment: .leading, spacing: 2) {
@@ -230,7 +230,7 @@ struct CalmMapCard: View {
                     Text(p.kind.reason).font(.inly(12)).foregroundStyle(HubTheme.muted).lineLimit(2)
                 }
                 Spacer(minLength: 0)
-                Image(systemName: "arrow.up.right").font(.system(size: 11)).foregroundStyle(HubTheme.dim).padding(.top, 4)
+                Image(systemName: "arrow.up.right").font(.inlyText(11, weight: .regular, admin: .system(size: 11))).foregroundStyle(HubTheme.dim).padding(.top, 4)
             }
             .padding(.vertical, 7)
             .contentShape(Rectangle())

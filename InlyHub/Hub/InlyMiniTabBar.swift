@@ -323,7 +323,7 @@ struct InlyMiniTabBar: View {
         let c = selected ? Self.red : Color.white.opacity(0.88)
         Group {
             switch t {
-            case .home: Image(systemName: "house.fill").font(.system(size: 21, weight: .semibold))
+            case .home: Image(systemName: "house.fill").font(.inly(21, weight: .semibold))
             case .luv: Image("LuvTab").renderingMode(.template).resizable().scaledToFit()
             #if INLY_ADMIN
             case .her: Image("HerTab").renderingMode(.template).resizable().scaledToFit()

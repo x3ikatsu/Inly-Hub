@@ -99,7 +99,7 @@ public struct BBSIFeedView: View {
                             .accessibilityLabel("Bloodbook")
                             .accessibilityAddTraits(.isHeader)
                         Image(systemName: "cloud")
-                            .font(.system(size: 11, weight: .regular))
+                            .font(.inlyText(11, weight: .regular, admin: .system(size: 11, weight: .regular)))
                             .foregroundStyle(BBSIPalette.core.opacity(0.32))
                             .id(engine.weather.label)
                             .transition(.opacity)
@@ -438,7 +438,7 @@ public struct BBSIFeedView: View {
             .transition(.opacity)
         case .resting, .closed:
             Image(systemName: "arrow.counterclockwise")
-                .font(.system(size: 14))
+                .font(.inlyText(14, weight: .regular, admin: .system(size: 14)))
                 .foregroundStyle(BBSIPalette.core.opacity(0.45))
                 .accessibilityLabel("Back to the beginning")
                 .transition(.opacity)
@@ -448,7 +448,7 @@ public struct BBSIFeedView: View {
     private func iconButton(_ title: String, icon: String, lit: Bool, hint: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(.system(size: 18, weight: .semibold))
+                .font(.inlyText(18, weight: .semibold, admin: .system(size: 18, weight: .semibold)))
                 .foregroundStyle(BBSIPalette.core)
                 .frame(width: 54, height: 54)
                 .background(Circle().fill(BBSIPalette.mark.opacity(lit ? 0.85 : 0)))
@@ -468,7 +468,7 @@ public struct BBSIFeedView: View {
             VStack(spacing: 12) {
                 if stayNote {
                     Text("Kept. It'll be right here next time.")
-                        .font(.footnote)
+                        .font(.inlyText(13, admin: .footnote))
                         .foregroundStyle(BBSIPalette.core.opacity(0.7))
                         .transition(.opacity)
                 }
@@ -504,7 +504,7 @@ public struct BBSIFeedView: View {
             HStack(spacing: 14) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("unraveling")
-                        .font(.footnote)
+                        .font(.inlyText(13, admin: .footnote))
                         .foregroundStyle(BBSIPalette.core.opacity(0.55))
                     Text("\(clock(engine.remaining)) left")
                         .font(.system(.subheadline, design: .rounded).monospacedDigit())
@@ -527,7 +527,7 @@ public struct BBSIFeedView: View {
             .transition(.opacity)
         case .resting, .closed:
             Text("back to the beginning")
-                .font(.footnote)
+                .font(.inlyText(13, admin: .footnote))
                 .foregroundStyle(BBSIPalette.core.opacity(0.5))
                 .transition(.opacity)
         }

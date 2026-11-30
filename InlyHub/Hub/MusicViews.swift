@@ -271,7 +271,7 @@ struct MusicAskSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Image(systemName: kind == .music ? "music.note" : (kind == .mic ? "waveform" : "shazam.logo"))
-                .font(.system(size: 26, weight: .regular))
+                .font(.inlyText(26, weight: .regular, admin: .system(size: 26, weight: .regular)))
                 .foregroundStyle(HubTheme.caret)
                 .frame(width: 52, height: 52)
                 .hubGlass(.card, in: Circle())
@@ -327,7 +327,7 @@ struct MusicNowPlayingRow: View {
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
                     .fill(LinearGradient(colors: [InlyPalette.deep, Color.black], startPoint: .topLeading, endPoint: .bottomTrailing))
                 Image(systemName: song == nil ? "music.note" : (song?.source == .shazam ? "shazam.logo" : "music.note"))
-                    .font(.system(size: 18))
+                    .font(.inlyText(18, weight: .regular, admin: .system(size: 18)))
                     .foregroundStyle(HubTheme.caret)
             }
             .frame(width: 46, height: 46)
@@ -487,7 +487,7 @@ struct MusicSkyTag: View {
         if music.consent.bloodbookReacts, let song = music.song {
             HStack(spacing: 7) {
                 Image(systemName: song.source == .shazam ? "shazam.logo" : "music.note")
-                    .font(.system(size: 11, weight: .medium))
+                    .font(.inlyText(11, weight: .medium, admin: .system(size: 11, weight: .medium)))
                 Text("\(song.title) · \(music.mood.title)")
                     .lineLimit(1)
             }

@@ -196,7 +196,7 @@ struct CompanionPublicComposer: View {
             }
         } label: {
             Image(systemName: "plus")
-                .font(.system(size: 18, weight: .semibold))
+                .font(.inlyText(18, weight: .semibold, admin: .system(size: 18, weight: .semibold)))
                 .foregroundStyle(.white)
                 .rotationEffect(.degrees(!reduceMotion && menuOpen ? 45 : 0))
                 .frame(width: control, height: control)
@@ -224,7 +224,7 @@ struct CompanionPublicComposer: View {
     private func roundControl(system: String, label: String, id: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: system)
-                .font(.system(size: 16, weight: .semibold))
+                .font(.inlyText(16, weight: .semibold, admin: .system(size: 16, weight: .semibold)))
                 .foregroundStyle(.white)
                 .frame(width: control, height: control)
                 .background(Circle().fill(CompanionChatChrome.micFill))
@@ -272,7 +272,7 @@ struct CompanionPublicComposer: View {
         } label: {
             HStack(spacing: 12) {
                 Image(systemName: system)
-                    .font(.system(size: 16, weight: .medium))
+                    .font(.inlyText(16, weight: .medium, admin: .system(size: 16, weight: .medium)))
                     .foregroundStyle(.white)
                     .frame(width: 22)
                     .accessibilityHidden(true)
