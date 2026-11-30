@@ -308,7 +308,7 @@ struct InlyTabAccessory: View {
         .padding(.horizontal, inline ? 10 : 16)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .foregroundStyle(Color.white)
-        .animation(HubTheme.ease, value: model.tab)
+        .animation(HubTheme.navEase, value: model.tab)
         .onAppear { model.refreshProfile() }
         .onChange(of: model.sheet == nil) { _, closed in if closed { model.refreshProfile() } }
     }
@@ -339,7 +339,7 @@ struct InlyTabAccessory: View {
                     .font(.inly(13, weight: .semibold))
                     .foregroundStyle(model.profileMenu ? InlyTabShell<EmptyView>.selectedTint : Color.white.opacity(0.7))
                     .rotationEffect(.degrees(model.profileMenu ? 180 : 0))
-                    .animation(HubTheme.snappy, value: model.profileMenu)
+                    .animation(HubTheme.navSnappy, value: model.profileMenu)
                     .accessibilityHidden(true)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)

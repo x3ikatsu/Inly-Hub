@@ -47,8 +47,8 @@ struct InlyMiniTabBar: View {
     // Haptics go through HubHaptics (HubHaptics.swift): .select on a tab change, .holdRecognized the moment a hold is
     // recognised. UIKit generators follow the iPhone's own haptics setting.
     @Namespace private var glassSpace
-    /// 0.3 s hold everywhere. hub-restore-nav-luv: public was 0.45 s on the 12:59 branch, which made LUV's menu feel
-    /// late in Ry's video; the LUV and H3r look-specs both say 0.30 s (HubNavPolicy.publicHoldDelay).
+    /// Hold delay comes from HubNavPolicy.publicHoldDelay (0.15 s after Ry's 29 Nov 2026 2x-quicker nav request; was 0.30 s).
+    /// hub-restore-nav-luv: public was 0.45 s on the 12:59 branch, which made LUV's menu feel late in Ry's video.
     #if INLY_ADMIN
     static let holdDelay: Double = 0.3
     #else
@@ -76,7 +76,7 @@ struct InlyMiniTabBar: View {
         bar
             .opacity(publicBarVisible ? 1 : 0)
             .offset(y: publicBarVisible ? 0 : NavGlass.height + NavGlass.bottomInset + 8)
-            .animation(reduceMotion ? .easeOut(duration: 0.18) : HubTheme.spring, value: publicBarVisible)
+            .animation(reduceMotion ? .easeOut(duration: 0.09) : HubTheme.navSpring, value: publicBarVisible)
             .allowsHitTesting(publicBarVisible)
             .accessibilityHidden(!publicBarVisible)
         #else
@@ -89,7 +89,7 @@ struct InlyMiniTabBar: View {
                     .frame(width: 48, height: 48)
                     .glassEffect(.regular.interactive(), in: Circle())
                     .scaleEffect(pressed != nil ? 1.08 : 1)
-                    .animation(.spring(response: 0.22, dampingFraction: 0.7), value: pressed)
+                    .animation(.spring(response: 0.11, dampingFraction: 0.7), value: pressed)
                     .frame(width: 64, height: 64)
                     .contentShape(Rectangle())
                     .onTapGesture { HubHaptics.select(); onExpand() }
@@ -111,7 +111,7 @@ struct InlyMiniTabBar: View {
                 bar.transition(.scale.combined(with: .opacity))
             }
         }
-        .animation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.86), value: minimized)
+        .animation(reduceMotion ? nil : .spring(response: 0.17, dampingFraction: 0.86), value: minimized)
         // pub-nav-glass haptics (Ry t927u/t928u): light selection on a tab change, a clearly heavier tap the moment a
         // hold is recognised (the menu opens on the same frame). Menu picks are light (TabHoldMenu.swift). All of them
         // play through HubHaptics at the moment itself.
@@ -141,7 +141,7 @@ struct InlyMiniTabBar: View {
                     ForEach(Self.tabs, id: \.self) { t in
                         item(t, selected: shown == t)
                             .scaleEffect(pressed == t ? 1.06 : 1)
-                            .animation(.spring(response: 0.2, dampingFraction: 0.7), value: pressed)
+                            .animation(.spring(response: 0.1, dampingFraction: 0.7), value: pressed)
                             .frame(width: pitch, height: h)
                             .contentShape(Rectangle())
                             .accessibilityElement(children: .ignore)
@@ -231,8 +231,8 @@ struct InlyMiniTabBar: View {
                     .glassEffectID("lens", in: glassSpace)
                     .scaleEffect(pressed != nil ? 1.06 : 1)
                     .offset(x: highlightX - lensWidth / 2)
-                    .animation(dragX == nil && !reduceMotion ? .spring(response: 0.32, dampingFraction: 0.78) : .interactiveSpring(response: 0.18, dampingFraction: 0.86), value: highlightX)
-                    .animation(.spring(response: 0.22, dampingFraction: 0.7), value: pressed)
+                    .animation(dragX == nil && !reduceMotion ? .spring(response: 0.16, dampingFraction: 0.78) : .interactiveSpring(response: 0.09, dampingFraction: 0.86), value: highlightX)
+                    .animation(.spring(response: 0.11, dampingFraction: 0.7), value: pressed)
                     .allowsHitTesting(false)
             }
             .frame(width: w, height: h)
@@ -244,7 +244,7 @@ struct InlyMiniTabBar: View {
                     ForEach(Self.tabs, id: \.self) { t in
                         glyph(t, selected: shown == t)
                             .scaleEffect(pressed == t ? 0.9 : 1)
-                            .animation(.spring(response: 0.2, dampingFraction: 0.7), value: pressed)
+                            .animation(.spring(response: 0.1, dampingFraction: 0.7), value: pressed)
                             .frame(width: Self.pitch, height: h)
                             .contentShape(Rectangle())
                             .accessibilityElement(children: .ignore)

@@ -276,9 +276,9 @@ struct HubRootView: View {
                 logoEntering = false
             }
         }
-        .animation(HubTheme.snappy, value: model.tab)
-        .animation(HubTheme.stateIn, value: model.herSplit)
-        .animation(HubTheme.spring, value: model.menu)
+        .animation(HubTheme.navSnappy, value: model.tab)
+        .animation(HubTheme.navStateIn, value: model.herSplit)
+        .animation(HubTheme.navSpring, value: model.menu)
         .animation(HubTheme.snappy, value: model.figure)
         .overlay {
             if let figure = model.figure {
@@ -541,7 +541,7 @@ struct HubRootView: View {
                 HubTheme.bg.ignoresSafeArea()
             }
         }
-        .animation(HubTheme.stateIn, value: model.herSplit)
+        .animation(HubTheme.navStateIn, value: model.herSplit)
         }
     }
 
@@ -575,7 +575,7 @@ struct HubRootView: View {
                         .transition(.opacity)
                 }
             }
-            .animation(HubTheme.ease, value: model.luvSplit)
+            .animation(HubTheme.navEase, value: model.luvSplit)
         case .her:
             // H3r content is drawn in herPage (the H3r title screen, Bloodbook and REDROOM).
             EmptyView()

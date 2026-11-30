@@ -88,7 +88,7 @@ final class HubModel {
         // concept piece (never the old blank page); everywhere else it closes overlays and scrolls to the top.
         switch HubNavPolicy.publicRetap(tab: tab, luvRoomOpen: luvSplit != nil) {
         case .backToLuvPage:
-            withAnimation(HubTheme.ease) { apply(.none) }
+            withAnimation(HubTheme.navEase) { apply(.none) }
         case .scrollToTop:
             apply(.none)
         }
@@ -212,7 +212,7 @@ final class HubModel {
         apply(.luv(pick))
         #else
         // hub-restore-nav-luv: LUV's pages cross-fade into each other instead of cutting.
-        withAnimation(HubTheme.ease) { apply(.luv(pick)) }
+        withAnimation(HubTheme.navEase) { apply(.luv(pick)) }
         #endif
     }
 

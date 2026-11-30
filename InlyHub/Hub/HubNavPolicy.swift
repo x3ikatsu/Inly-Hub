@@ -12,8 +12,8 @@ enum HubNavPolicy {
         tab == .luv || tab == .her
     }
 
-    /// Hold time before the menu opens (H3r and LUV look-specs: 0.30 s). The menu itself appears on that frame.
-    nonisolated static let publicHoldDelay: Double = 0.3
+    /// Hold time before the menu opens. Was 0.30 s (LUV and H3r look-specs); Ry, 29 Nov 2026, asked for 2x quicker nav, so 0.15 s. The menu itself appears on that frame.
+    nonisolated static let publicHoldDelay: Double = 0.15
 
     enum Retap: Equatable {
         /// Close any sheet or menu and scroll the page to the top. The page itself stays.

@@ -6,8 +6,8 @@
 // h3r-tab-redo (Ry, 29 Nov 2026): holding H3r shows only the two worlds you're not in (H3r, Bloodbook, REDROOM), each
 // as its mark alone (logos only, no names on screen; look-spec "Hold card, logos-only layout"): the 220x104 card is
 // two 110x104 halves split by a thin divider, one 40 pt mark centred in each, white by default and #690008 on a light
-// #690008 fill when picked. A pick lights its half for 0.15 s, then commits: one light tap, the slot's icon swaps,
-// the 1.00 s splash starts, and the card dismisses in 0.15 s (look-spec §6-§8). Names are VoiceOver labels only.
+// #690008 fill when picked. A pick lights its half for 0.075 s, then commits: one light tap, the slot's icon swaps,
+// the 1.00 s splash starts, and the card dismisses in 0.075 s (look-spec §6-§8, 2x quicker nav). Names are VoiceOver labels only.
 
 import SwiftUI
 
@@ -15,9 +15,9 @@ struct TabHoldMenuOverlay: View {
     @Bindable var model: HubModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = false
-    /// h3r-tab-redo: the H3r row that is lit for 0.15 s before its pick commits.
+    /// h3r-tab-redo: the H3r row that is lit for 0.075 s before its pick commits (was 0.15 s).
     @State private var picking: String?
-    /// The card's dismiss on a world pick: 0.15 s to scale 0.92 and opacity 0 (look-spec §6).
+    /// The card's dismiss on a world pick: 0.075 s to scale 0.92 and opacity 0 (was 0.15 s; 2x quicker nav).
     @State private var committing = false
 
     static let width: CGFloat = 220
@@ -211,21 +211,21 @@ struct TabHoldMenuOverlay: View {
             close(then: item.choose)
             return
         }
-        // H3r worlds: the row lights #690008 at 22% for 0.15 s, then the pick commits (look-spec §6).
+        // H3r worlds: the row lights #690008 at 22% for 0.075 s, then the pick commits (look-spec §6, 2x quicker).
         picking = item.id
         HubHaptics.prepare(.pickCommit)
         Task { @MainActor in
-            try? await Task.sleep(for: .seconds(0.15))
+            try? await Task.sleep(for: .seconds(0.075))
             commit(item)
         }
     }
 
     /// t = 0 of the switch: one light tap, the world (and the slot's icon) changes with the splash, and the card
-    /// dismisses over 0.15 s (scale 0.92, opacity 0, dim 0) at the same time.
+    /// dismisses over 0.075 s (scale 0.92, opacity 0, dim 0) at the same time (was 0.15 s).
     private func commit(_ item: Item) {
         HubHaptics.play(.pickCommit)
         item.choose()
-        withAnimation(.easeOut(duration: 0.15)) {
+        withAnimation(.easeOut(duration: 0.075)) {
             committing = true
             shown = false
         } completion: {

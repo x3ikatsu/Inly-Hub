@@ -89,6 +89,12 @@ enum HubTheme {
     static let spring = Animation.spring(response: 0.46, dampingFraction: 0.86)
     /// Quick interruptible spring for tab changes and light transitions.
     static let snappy = Animation.spring(response: 0.28, dampingFraction: 0.9)
+    /// Nav-only, 2x quicker (Ry, 29 Nov 2026). Same curves as `ease` / `spring` / `snappy` / `stateIn`:
+    /// half the duration or spring `response`, damping unchanged. Not used for Settings, Music, notes, or Bloodbook play.
+    static let navEase = Animation.timingCurve(0.16, 1, 0.3, 1, duration: 0.22)
+    static let navSpring = Animation.spring(response: 0.23, dampingFraction: 0.86)
+    static let navSnappy = Animation.spring(response: 0.14, dampingFraction: 0.9)
+    static let navStateIn = Animation.timingCurve(0.22, 1, 0.36, 1, duration: 0.32)
     /// web `state-in` on Bloodbook / Redroom: 640ms cubic-bezier(0.22, 1, 0.36, 1)
     static let stateIn = Animation.timingCurve(0.22, 1, 0.36, 1, duration: 0.64)
     /// stance fade 520ms, cubic-bezier(0.22, 1, 0.36, 1)
@@ -298,9 +304,10 @@ enum HubMotion {
     static let quick = HubTheme.snappy
     /// Calm content fades (cards, captions).
     static let ease = HubTheme.ease
-    /// Popovers and menus growing out of their anchor: about 0.25 s with a subtle bounce.
-    static let popIn = Animation.spring(response: 0.25, dampingFraction: 0.74)
-    static let popOut = Animation.spring(response: 0.22, dampingFraction: 0.95)
+    /// Popovers and menus growing out of their anchor. 2x quicker (Ry, 29 Nov 2026):
+    /// response halved, damping unchanged so the curve (including the slight bounce on pop-in) is the same.
+    static let popIn = Animation.spring(response: 0.125, dampingFraction: 0.74)
+    static let popOut = Animation.spring(response: 0.11, dampingFraction: 0.95)
     /// Bloodbook's web-matched curves.
     static let stateIn = HubTheme.stateIn
     static let stance = HubTheme.stateIn520
@@ -308,7 +315,8 @@ enum HubMotion {
     static let bbPunch = HubTheme.bbPunch
     /// Reduce Motion: every move becomes a plain fade of this length.
     static let fade = Animation.easeOut(duration: 0.2)
-    static let fadeOut = Animation.easeOut(duration: 0.16)
+    /// Hold-menu and profile-popover close under Reduce Motion (2x quicker: was 0.16 s).
+    static let fadeOut = Animation.easeOut(duration: 0.08)
 
     /// The token, or the Reduce Motion fade.
     static func resolve(_ a: Animation, reduceMotion: Bool) -> Animation { reduceMotion ? fade : a }

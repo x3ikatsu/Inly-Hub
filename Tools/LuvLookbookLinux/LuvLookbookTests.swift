@@ -89,8 +89,8 @@ nonisolated final class LuvLookbookTests: XCTestCase {
         XCTAssertFalse(HubNavPolicy.publicHoldOpensMenu(.home))
     }
 
-    @MainActor func testHoldIsThreeTenths() async {
-        XCTAssertEqual(HubNavPolicy.publicHoldDelay, 0.3, accuracy: 0.0001)
+    @MainActor func testHoldIsFifteenHundredths() async {
+        XCTAssertEqual(HubNavPolicy.publicHoldDelay, 0.15, accuracy: 0.0001)
     }
 
     @MainActor func testRetapInALuvRoomGoesBackToLuvsPageElsewhereScrollsToTop() async {
