@@ -47,7 +47,11 @@ struct CalmLuvRoomGlyph: View {
     var body: some View {
         TimelineView(.animation(minimumInterval: 1 / 15, paused: reduceMotion)) { t in
             let pulse = reduceMotion ? 0.7 : 0.55 + 0.45 * (0.5 + 0.5 * sin(t.date.timeIntervalSinceReferenceDate * 2 * .pi / 4))
-            Canvas { ctx, sz in
+            // hub-restore-nav-luv: the canvas is drawn `bleed` larger on every side and the glyph is laid out in the
+            // inner box, so the pulsing ember's glow never reaches the canvas edge and clips (Ry's video, Lookbook).
+            Canvas { ctx, full in
+                ctx.translateBy(x: Self.bleed, y: Self.bleed)
+                let sz = CGSize(width: full.width - 2 * Self.bleed, height: full.height - 2 * Self.bleed)
                 let s = sz.width / 22
                 let dash = StrokeStyle(lineWidth: 1.2, lineCap: .round, dash: [1.5, 4])
                 var ember = CGPoint(x: sz.width / 2, y: sz.height / 2)
@@ -75,10 +79,15 @@ struct CalmLuvRoomGlyph: View {
                 ctx.fill(Path(ellipseIn: CGRect(x: ember.x - er, y: ember.y - er, width: er * 2, height: er * 2)),
                          with: .color(InlyCrimson.brand.opacity(0.5 + 0.5 * pulse)))
             }
-            .frame(width: size, height: size)
+            .frame(width: size + 2 * Self.bleed, height: size + 2 * Self.bleed)
+            .padding(-Self.bleed)
         }
+        .frame(width: size, height: size)
         .accessibilityHidden(true)
     }
+
+    /// Room for the ember's glow (3 × its 3.2 pt radius) and the dashes' round caps outside the glyph box.
+    static let bleed: CGFloat = 12
 }
 
 /// A LUV room before anything is out: the LUV mark, the unlit glyph, the room name. VoiceOver reads the sentence.

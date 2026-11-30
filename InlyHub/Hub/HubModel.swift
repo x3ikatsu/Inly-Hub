@@ -66,12 +66,13 @@ final class HubModel {
         holdMenuAnchor = anchor
         holdMenu = t
         #else
-        guard t == .luv else { return }
+        // hub-restore-nav-luv: LUV opens its rooms and H3r opens the world switch (Ry's spec). Home has no hold.
+        guard HubNavPolicy.publicHoldOpensMenu(t) else { return }
         revealBar()
-        if tab != .luv { select(.luv) }
+        if tab != t { select(t) }
         apply(.none)
         holdMenuAnchor = anchor
-        holdMenu = .luv
+        holdMenu = t
         #endif
     }
 
@@ -83,7 +84,14 @@ final class HubModel {
 
     /// Re-tap the current tab: dismiss overlays / LUV rooms / sheets, and scroll to the top. Never a popup.
     func retapCurrentTab() {
-        apply(.none)
+        // hub-restore-nav-luv: in a LUV room the re-tap cross-fades back to LUV's own page, which always shows a
+        // concept piece (never the old blank page); everywhere else it closes overlays and scrolls to the top.
+        switch HubNavPolicy.publicRetap(tab: tab, luvRoomOpen: luvSplit != nil) {
+        case .backToLuvPage:
+            withAnimation(HubTheme.ease) { apply(.none) }
+        case .scrollToTop:
+            apply(.none)
+        }
         scrollToTopToken += 1
         revealBar()
     }
@@ -147,7 +155,12 @@ final class HubModel {
     }
 
     func closeOverlays() {
+        #if INLY_ADMIN
         if menu || luvSplit != nil { apply(.none) }
+        #else
+        // Public: a tap on the page never drops a LUV room (HubNavPolicy.publicDismissLayerShown).
+        if menu { apply(.none) }
+        #endif
     }
 
     func dismissPane() {
@@ -195,7 +208,12 @@ final class HubModel {
     #endif
 
     func pickLuv(_ pick: LuvPick) {
+        #if INLY_ADMIN
         apply(.luv(pick))
+        #else
+        // hub-restore-nav-luv: LUV's pages cross-fade into each other instead of cutting.
+        withAnimation(HubTheme.ease) { apply(.luv(pick)) }
+        #endif
     }
 
     func holdHome() {
@@ -270,7 +288,12 @@ final class HubModel {
 
     func handleScroll(offset: CGFloat, delta: CGFloat) {
         lastScrollAt = .now
+        #if INLY_ADMIN
         if menu || luvSplit != nil { return }
+        #else
+        // Public: the bar hides and returns on LUV's rooms too (Lookbook scrolls).
+        if !HubNavPolicy.publicScrollMovesBar(menu: menu, luvRoomOpen: luvSplit != nil) { return }
+        #endif
         if offset < 12 {
             setLogoHidden(false)
             #if INLY_ADMIN

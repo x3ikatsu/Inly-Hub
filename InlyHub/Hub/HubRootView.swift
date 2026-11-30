@@ -53,12 +53,16 @@ struct HubRootView: View {
                     .toolbar(.hidden, for: .navigationBar)
                     .overlay(alignment: .top) {
                         if model.tab == .luv {
+                            // hub-restore-nav-luv: the title sits in the 44 pt title line just under the top safe area
+                            // (status bar / Dynamic Island) on every iPhone, instead of a fixed 69.5 pt from the
+                            // screen edge that ignored the safe area. The content's 52 pt top padding clears it.
                             Text(title)
                                 .font(.system(size: 17, weight: .semibold))
                                 .foregroundStyle(HubTheme.fg)
+                                .frame(maxWidth: .infinity)
                                 .frame(height: 44)
-                                .offset(y: 69.5 - 22)
-                                .ignoresSafeArea()
+                                // Content scrolls under the title line, so it gets the page black behind it.
+                                .background(HubTheme.bg.opacity(0.92).ignoresSafeArea(edges: .top))
                                 .allowsHitTesting(false)
                                 .accessibilityAddTraits(.isHeader)
                         }
@@ -128,7 +132,9 @@ struct HubRootView: View {
         }
         .background(HubTheme.bg.ignoresSafeArea())
         .overlay {
-            if model.menu || model.luvSplit != nil {
+            // hub-restore-nav-luv: public LUV rooms have no tap-to-dismiss layer (it swallowed the first tap on the bar
+            // and the page, and dropped the room to a blank page). Only the Home menu dims and dismisses.
+            if dismissLayerShown {
                 Color.black.opacity(model.menu ? 0.38 : 0.01)
                     .ignoresSafeArea()
                     .contentShape(Rectangle())
@@ -214,7 +220,7 @@ struct HubRootView: View {
             // every hub screen (Settings rows, About, etc.).
             .simultaneousGesture(
                 TapGesture().onEnded { model.closeOverlays() },
-                including: (model.luvSplit != nil || model.menu) ? .gesture : .none
+                including: dismissLayerShown ? .gesture : .none
             )
             .gesture(
                 InlyPan(
@@ -539,6 +545,15 @@ struct HubRootView: View {
         }
     }
 
+    /// The full-screen tap-to-dismiss layer. Admin keeps it for LUV rooms too; public only for the Home menu.
+    private var dismissLayerShown: Bool {
+        #if INLY_ADMIN
+        model.menu || model.luvSplit != nil
+        #else
+        HubNavPolicy.publicDismissLayerShown(menu: model.menu, luvRoomOpen: model.luvSplit != nil)
+        #endif
+    }
+
     @ViewBuilder
     private var pane: some View {
         switch model.tab {
@@ -549,11 +564,18 @@ struct HubRootView: View {
                 HomeFeed(date: date, onOpen: { model.figure = $0 }, onOpenDaily: { dailyKind = $0 }, onForYou: openForYou)
             }
         case .luv:
-            if let split = model.luvSplit {
-                LuvSlotView(kind: split)
-            } else {
-                LuvView()
+            // hub-restore-nav-luv: LUV's pages cross-fade (pickLuv / retap animate the change); no cut, no blank frame.
+            ZStack {
+                if let split = model.luvSplit {
+                    LuvSlotView(kind: split)
+                        .id(split)
+                        .transition(.opacity)
+                } else {
+                    LuvView()
+                        .transition(.opacity)
+                }
             }
+            .animation(HubTheme.ease, value: model.luvSplit)
         case .her:
             // H3r content is drawn in herPage (the H3r title screen, Bloodbook and REDROOM).
             EmptyView()

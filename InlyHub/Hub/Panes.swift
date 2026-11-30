@@ -112,9 +112,15 @@ struct HomeFeed: View {
 
 struct LuvView: View {
     var body: some View {
+        #if INLY_ADMIN
         Color.clear
             .frame(maxWidth: .infinity, minHeight: 1)
             .accessibilityHidden(true)
+        #else
+        // hub-restore-nav-luv: LUV's own page shows the stair train concept, so it is never a blank page (re-tap,
+        // first open, or back from a room).
+        LuvHeroPage()
+        #endif
     }
 }
 
@@ -124,8 +130,13 @@ struct LuvSlotView: View {
         #if INLY_ADMIN
         legacy
         #else
-        // 271074 calm LUV room (houses mockup 04): LUV mark, unlit glyph, the room name. VoiceOver reads `copy`.
-        CalmLuvRoom(kind: kind, sentence: copy)
+        // hub-restore-nav-luv: Lookbook and Drops show Marketing's concept images (LuvLookbookCatalog.swift).
+        // Collections keeps the 271074 calm room (LUV mark, unlit glyph, the room name): no collection is out.
+        switch kind {
+        case .a: CalmLuvRoom(kind: kind, sentence: copy)
+        case .b: LuvLookbookPage()
+        case .c: LuvDropsPage()
+        }
         #endif
     }
 

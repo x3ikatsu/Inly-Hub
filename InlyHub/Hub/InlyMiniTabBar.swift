@@ -47,16 +47,17 @@ struct InlyMiniTabBar: View {
     // Haptics go through HubHaptics (HubHaptics.swift): .select on a tab change, .holdRecognized the moment a hold is
     // recognised. UIKit generators follow the iPhone's own haptics setting.
     @Namespace private var glassSpace
-    /// Admin keeps the old 0.3 s hold. Public LUV only: 0.45 s, so a normal tap is not read as a hold.
+    /// 0.3 s hold everywhere. hub-restore-nav-luv: public was 0.45 s on the 12:59 branch, which made LUV's menu feel
+    /// late in Ry's video; the LUV and H3r look-specs both say 0.30 s (HubNavPolicy.publicHoldDelay).
     #if INLY_ADMIN
     static let holdDelay: Double = 0.3
     #else
-    static let holdDelay: Double = 0.45
+    static let holdDelay: Double = HubNavPolicy.publicHoldDelay
     #endif
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     #if !INLY_ADMIN
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
-    /// Hidden only after a downward scroll. VoiceOver and the LUV hold menu keep it visible.
+    /// Hidden only after a downward scroll. VoiceOver and an open hold menu (LUV or H3r) keep it visible.
     private var publicBarVisible: Bool {
         !model.barHidden || voiceOverEnabled || model.holdMenu != nil
     }
@@ -153,6 +154,11 @@ struct InlyMiniTabBar: View {
                             .modifier(LuvHoldAccess(enabled: t == .luv) {
                                 HubHaptics.play(.holdRecognized)
                                 openHold(.luv)
+                            })
+                            // hub-restore-nav-luv: VoiceOver's hold on H3r opens the world switch (names it reads).
+                            .modifier(HerHoldAccess(enabled: t == .her, name: holdActionName(.her)) {
+                                HubHaptics.play(.holdRecognized)
+                                openHold(.her)
                             })
                     }
                 }
@@ -342,8 +348,9 @@ struct InlyMiniTabBar: View {
                         try? await Task.sleep(for: .seconds(Self.holdDelay))
                         guard !Task.isCancelled, !moved else { return }
                         #if !INLY_ADMIN
-                        // Public: only LUV has a long-press. Home and H3r must not fire a hold haptic or menu.
-                        guard start == .luv else { return }
+                        // Public: LUV (rooms) and H3r (world switch) have a long-press. Home must not fire a hold
+                        // haptic or menu (its profile is the in-screen button).
+                        guard HubNavPolicy.publicHoldOpensMenu(start) else { return }
                         #endif
                         Self.navLog("hold fired \(start)")
                         holdFired = true
@@ -423,8 +430,8 @@ struct InlyMiniTabBar: View {
         #if INLY_ADMIN
         model.openHoldMenu(t, anchor: frameGlobal(t))
         #else
-        guard t == .luv else { return }
-        model.openHoldMenu(.luv, anchor: frameGlobal(.luv))
+        guard HubNavPolicy.publicHoldOpensMenu(t) else { return }
+        model.openHoldMenu(t, anchor: frameGlobal(t))
         #endif
     }
 
@@ -557,7 +564,23 @@ enum NavGlass {
     }
 }
 
-/// VoiceOver hold action on the LUV tab only (public). Home and H3r have no hold menu.
+/// hub-restore-nav-luv: VoiceOver hold action on the H3r tab (public): the world switch, named by the two worlds
+/// it offers (the marks carry no visible names).
+private struct HerHoldAccess: ViewModifier {
+    var enabled: Bool
+    var name: String
+    var action: () -> Void
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if enabled {
+            content.accessibilityAction(named: Text(name), action)
+        } else {
+            content
+        }
+    }
+}
+
+/// VoiceOver hold action on the LUV tab (public). Home has no hold menu; H3r's is HerHoldAccess.
 private struct LuvHoldAccess: ViewModifier {
     var enabled: Bool
     var action: () -> Void
