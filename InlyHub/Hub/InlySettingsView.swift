@@ -233,6 +233,34 @@ struct InlySettingsView: View {
     }
 
     #if !INLY_ADMIN
+    // whole-hub (Security, 29 Nov 2026): no confirm dialog. The erase runs at once with a 5 s undo toast and the data
+    // is only deleted when the toast expires (InlyUndo). The old confirmationDialogs above are no longer presented.
+    private func clearChatWithUndo() {
+        InlyUndo.shared.run("Chat cleared. It moves to History.") {
+            onClearChat()
+            withAnimation(HubTheme.snappy) { cleared = true }
+            refreshStorage(after: 0.4)
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(1600))
+                withAnimation(HubTheme.ease) { cleared = false }
+            }
+        }
+    }
+
+    private func clearNotesWithUndo() {
+        InlyUndo.shared.run("Learning notes cleared") {
+            let removed = NoteKeeper.clearAll(in: context)
+            notesLeft = removed ? nil : InlyDataErase.notesStill
+            refreshStorage(after: 0.4)
+        }
+    }
+
+    private func deleteAllWithUndo() {
+        InlyUndo.shared.run("Erasing all your data on this iPhone") {
+            Task { await finishErase() }
+        }
+    }
+
     private func finishErase() async {
         let failures = await onErase()
         eraseNote = InlyDataErase.message(for: failures)
@@ -523,14 +551,14 @@ struct InlySettingsView: View {
             }
 
             Section("Erase") {
-                Button("Clear chat", role: .destructive) { confirmClearChat = true }
+                Button("Clear chat") { clearChatWithUndo() }
                     .foregroundStyle(HubTheme.mark)
                 if cleared {
                     Text("Saved to History")
                         .font(.inly(13))
                         .foregroundStyle(HubTheme.muted)
                 }
-                Button("Clear learning notes", role: .destructive) { confirmClearNotes = true }
+                Button("Clear learning notes") { clearNotesWithUndo() }
                     .foregroundStyle(HubTheme.mark)
                 #if !INLY_ADMIN
                 if let notesLeft {
@@ -539,7 +567,7 @@ struct InlySettingsView: View {
                         .foregroundStyle(HubTheme.muted)
                 }
                 #endif
-                Button("Delete all my data", role: .destructive) { confirmDeleteAll = true }
+                Button("Delete all my data") { deleteAllWithUndo() }
                     .foregroundStyle(HubTheme.mark)
                 #if INLY_ADMIN
                 if deletedAll {
@@ -719,14 +747,14 @@ struct InlySettingsView: View {
                 .listRowBackground(Self.card)
 
                 Section {
-                    Button("Clear chat", role: .destructive) { confirmClearChat = true }
+                    Button("Clear chat") { clearChatWithUndo() }
                         .foregroundStyle(HubTheme.mark)
                     if cleared {
                         Text("Saved to History")
                             .font(.inly(13))
                             .foregroundStyle(HubTheme.muted)
                     }
-                    Button("Clear learning notes", role: .destructive) { confirmClearNotes = true }
+                    Button("Clear learning notes") { clearNotesWithUndo() }
                         .foregroundStyle(HubTheme.mark)
                     #if !INLY_ADMIN
                     if let notesLeft {
@@ -740,7 +768,7 @@ struct InlySettingsView: View {
             }
 
             Section {
-                Button(role: .destructive) { confirmDeleteAll = true } label: {
+                Button { deleteAllWithUndo() } label: {
                     Label("Erase everything", systemImage: "trash")
                         .font(.inly(16, weight: .medium))
                         .foregroundStyle(HubTheme.fg)

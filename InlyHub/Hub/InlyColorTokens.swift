@@ -58,3 +58,38 @@ extension View {
         #endif
     }
 }
+
+// whole-hub: helpers for screens the Admin target also compiles (ProfileView and friends), so the public app gets
+// Inter Tight and #000000 rows while Admin keeps its frozen look.
+extension Font {
+    /// Public: Inter Tight (Font.inly). Admin: `admin`, unchanged.
+    static func inlyText(_ size: CGFloat, weight: Font.Weight = .regular, admin: Font) -> Font {
+        #if INLY_ADMIN
+        admin
+        #else
+        .inly(size, weight: weight)
+        #endif
+    }
+}
+
+extension View {
+    /// Public: List/Form rows on #000000 (the system grouped row is #1C1C1E). Admin: untouched.
+    @ViewBuilder
+    func inlyBlackRows() -> some View {
+        #if INLY_ADMIN
+        self
+        #else
+        self.listRowBackground(Inly.Color.pfpBlack)
+        #endif
+    }
+
+    /// Public: Inter Tight as the default text face below this view (Texts with no font of their own). Admin: untouched.
+    @ViewBuilder
+    func inlyDefaultFont(_ size: CGFloat = 17) -> some View {
+        #if INLY_ADMIN
+        self
+        #else
+        self.font(.inly(size))
+        #endif
+    }
+}

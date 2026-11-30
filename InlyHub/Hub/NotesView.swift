@@ -56,7 +56,13 @@ struct NotesView: View {
                         ForEach(notes) { note in
                             row(note)
                                 .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                    Button(role: .destructive) { delete(note) } label: {
+                                    Button(role: .destructive) {
+                                        #if INLY_ADMIN
+                                        delete(note)
+                                        #else
+                                        InlyUndo.shared.run("Note deleted") { delete(note) }
+                                        #endif
+                                    } label: {
                                         Label("Delete", systemImage: "trash")
                                     }
                                     .tint(HubTheme.mark)
@@ -65,7 +71,14 @@ struct NotesView: View {
                     }
                     Section {
                         Button {
+                            #if INLY_ADMIN
                             confirmClear = true
+                            #else
+                            // whole-hub (Security): no confirm; 5 s undo toast, cleared only when it expires.
+                            InlyUndo.shared.run("Everything Inly remembers is cleared") {
+                                withAnimation(HubTheme.ease) { NoteKeeper.clearAll(in: context) }
+                            }
+                            #endif
                         } label: {
                             Text("Clear all")
                                 .font(.inly(16))

@@ -86,7 +86,16 @@ nonisolated final class LuvLookbookTests: XCTestCase {
     @MainActor func testHoldingH3rAndLuvOpensTheirMenusHomeHasNone() async {
         XCTAssertTrue(HubNavPolicy.publicHoldOpensMenu(.her), "H3r world switch (Ry's spec)")
         XCTAssertTrue(HubNavPolicy.publicHoldOpensMenu(.luv))
-        XCTAssertFalse(HubNavPolicy.publicHoldOpensMenu(.home))
+        XCTAssertTrue(HubNavPolicy.publicHoldOpensMenu(.home), "Home's hold menu holds Profile (Ry, whole-hub)")
+        // Game quick-select: release on a row picks it, slide off cancels, release in place stays open.
+        XCTAssertEqual(HubNavPolicy.holdRelease(hovered: 2, slid: true), .pick(2))
+        XCTAssertEqual(HubNavPolicy.holdRelease(hovered: nil, slid: true), .cancel)
+        XCTAssertEqual(HubNavPolicy.holdRelease(hovered: nil, slid: false), .stayOpen)
+        XCTAssertEqual(HubNavPolicy.holdSlot(along: 0, length: 208, cross: 10, crossLength: 220, count: 4), 0)
+        XCTAssertEqual(HubNavPolicy.holdSlot(along: 207.9, length: 208, cross: 10, crossLength: 220, count: 4), 3)
+        XCTAssertEqual(HubNavPolicy.holdSlot(along: 60, length: 208, cross: 10, crossLength: 220, count: 4), 1)
+        XCTAssertNil(HubNavPolicy.holdSlot(along: -1, length: 208, cross: 10, crossLength: 220, count: 4))
+        XCTAssertNil(HubNavPolicy.holdSlot(along: 20, length: 208, cross: 221, crossLength: 220, count: 4))
     }
 
     @MainActor func testHoldIsFifteenHundredths() async {

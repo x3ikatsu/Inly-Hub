@@ -152,7 +152,7 @@ struct ProfileView: View {
     private var avatar: some View {
         ZStack {
             Circle()
-                .fill(Color.white.opacity(0.06))
+                .fill(Inly.Color.surface(admin: Color.white.opacity(0.06)))
                 .overlay(Circle().stroke(Color.white.opacity(0.22), lineWidth: 1))
             if let photo {
                 Image(uiImage: photo)
@@ -161,7 +161,7 @@ struct ProfileView: View {
                     .clipShape(Circle())
             } else if empty {
                 Image(systemName: "person")
-                    .font(.system(size: 28, weight: .light))
+                    .font(.inlyText(28, weight: .light, admin: .system(size: 28, weight: .light)))
                     .foregroundStyle(HubTheme.muted)
             } else {
                 Text(IntroMemory.initials(from: displayName))
@@ -209,7 +209,7 @@ struct ProfileView: View {
                 }
                 .padding(16)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .background(Inly.Color.surface(admin: Color.white.opacity(0.04)), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             } else {
                 LazyVStack(alignment: .leading, spacing: 10) {
                     ForEach(entries) { entry in
@@ -240,7 +240,7 @@ struct ProfileView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14)
-            .background(Color.white.opacity(0.04), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(Inly.Color.surface(admin: Color.white.opacity(0.04)), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .buttonStyle(.plain)
@@ -281,10 +281,10 @@ struct ProfileView: View {
                     if entries.isEmpty {
                         VStack(alignment: .leading, spacing: 4) {
                             Text("No journal entries yet")
-                                .font(.body.weight(.medium))
+                                .font(.inlyText(17, weight: .medium, admin: .body.weight(.medium)))
                                 .foregroundStyle(Color(uiColor: .label))
                             Text("Start a new entry.")
-                                .font(.subheadline)
+                                .font(.inlyText(15, admin: .subheadline))
                                 .foregroundStyle(Color(uiColor: .secondaryLabel))
                                 .fixedSize(horizontal: false, vertical: true)
                         }
@@ -313,6 +313,7 @@ struct ProfileView: View {
                 .listRowSeparatorTint(InlySettingsView.divider)
             }
             .listStyle(.insetGrouped)
+            .inlyDefaultFont()
             .environment(\.defaultMinListRowHeight, 52)
             .scrollContentBackground(.hidden)
             .background(InlySettingsView.page.ignoresSafeArea())
@@ -365,12 +366,12 @@ struct ProfileView: View {
             nativeAvatar
             VStack(spacing: 3) {
                 Text(empty ? "Add your name" : displayName)
-                    .font(.system(size: 24, weight: .semibold))
+                    .font(.inlyText(24, weight: .semibold, admin: .system(size: 24, weight: .semibold)))
                     .foregroundStyle(Color(uiColor: .label))
                     .multilineTextAlignment(.center)
                 if !bio.isEmpty {
                     Text(bio)
-                        .font(.subheadline)
+                        .font(.inlyText(15, admin: .subheadline))
                         .foregroundStyle(Color(uiColor: .secondaryLabel))
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
@@ -392,11 +393,11 @@ struct ProfileView: View {
                     Color(uiColor: .systemGray2)
                     if empty {
                         Image(systemName: "person.fill")
-                            .font(.system(size: 40, weight: .regular))
+                            .font(.inlyText(40, weight: .regular, admin: .system(size: 40, weight: .regular)))
                             .foregroundStyle(.white)
                     } else {
                         Text(IntroMemory.initials(from: displayName))
-                            .font(.system(size: 36, weight: .semibold))
+                            .font(.inlyText(36, weight: .semibold, admin: .system(size: 36, weight: .semibold)))
                             .foregroundStyle(.white)
                     }
                 }
@@ -420,12 +421,12 @@ struct ProfileView: View {
                         Text("·")
                         Text(entry.source == .chat ? "Kept from chat" : "Written")
                     }
-                    .font(.footnote)
+                    .font(.inlyText(13, admin: .footnote))
                     .foregroundStyle(Color(uiColor: .secondaryLabel))
                 }
                 Spacer(minLength: 8)
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 14, weight: .semibold))
+                    .font(.inlyText(14, weight: .semibold, admin: .system(size: 14, weight: .semibold)))
                     .foregroundStyle(Color(uiColor: .tertiaryLabel))
             }
             .padding(.vertical, 4)
@@ -488,6 +489,7 @@ struct ProfileEditSheet: View {
                     TextField("Bio, optional", text: $bio, axis: .vertical)
                         .tint(HubTheme.caret)
                 }
+                .inlyBlackRows()  // whole-hub: #000000 rows (was the system grouped #1C1C1E)
                 Section {
                     InlySignInWithAppleButton { signed in
                         if name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !signed.isEmpty {
@@ -501,6 +503,7 @@ struct ProfileEditSheet: View {
             }
             .scrollContentBackground(.hidden)
             .background(HubTheme.bg)
+            .inlyDefaultFont()  // whole-hub: Inter Tight for the form's labels and fields
             .navigationTitle("Edit profile")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

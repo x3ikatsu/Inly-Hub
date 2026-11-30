@@ -19,6 +19,8 @@ struct TabHoldMenuOverlay: View {
     @State private var picking: String?
     /// The card's dismiss on a world pick: 0.075 s to scale 0.92 and opacity 0 (was 0.15 s; 2x quicker nav).
     @State private var committing = false
+    /// whole-hub game quick-select: the row (or H3r half) under the finger while it is still down after the hold.
+    @State private var hover: String?
 
     static let width: CGFloat = 220
     static let row: CGFloat = 52
@@ -56,6 +58,23 @@ struct TabHoldMenuOverlay: View {
                      world: w,
                      choose: { [model] in model.switchWorld(w) })
             }
+        case .home:
+            // whole-hub (Ry: "profile stays when you click profile in the home holding menu in the nav"): Home's
+            // actions live here, not on the screen. Same rows, labels and glyphs as the old profile card.
+            return [
+                Item(id: "home.profile", title: "Profile", on: false,
+                     glyph: AnyView(PopoverAvatar(initials: IntroMemory.initials(from: model.username), photo: model.profilePhoto, size: 22)),
+                     choose: { [model] in model.showProfile() }),
+                Item(id: "home.memories", title: MemoryName.pick("What Inly SI remembers"), on: false,
+                     glyph: AnyView(Image(systemName: "text.book.closed").font(.inly(16))),
+                     choose: { [model] in model.memoriesToken += 1 }),
+                Item(id: "home.about", title: "About", on: false,
+                     glyph: AnyView(Image(systemName: "info.circle").font(.inly(16))),
+                     choose: { [model] in model.showAbout() }),
+                Item(id: "home.settings", title: "Settings", on: false,
+                     glyph: AnyView(Image(systemName: "gearshape").font(.inly(16))),
+                     choose: { [model] in model.showSettings() })
+            ]
         default:
             return []
         }
@@ -132,6 +151,31 @@ struct TabHoldMenuOverlay: View {
                 .accessibilityAddTraits(.isModal)
                 .accessibilityAction(.escape) { close() }
             }
+            // whole-hub game quick-select: the finger is still down after the hold. Light the row under it (a crisp
+            // tick on each new row) and pick it on release; slid off and released = cancel; never moved = stay open.
+            .onChange(of: model.holdFinger) { _, finger in
+                guard let finger, picking == nil else { return }
+                let local = CGPoint(x: finger.x - origin0.x - origin.x, y: finger.y - origin0.y - origin.y)
+                let slot = model.holdMenu == .her
+                    ? HubNavPolicy.holdSlot(along: local.x, length: card.width, cross: local.y, crossLength: card.height, count: items.count)
+                    : HubNavPolicy.holdSlot(along: local.y, length: card.height, cross: local.x, crossLength: card.width, count: items.count)
+                let next = slot.map { items[$0].id }
+                if next != hover {
+                    hover = next
+                    if next != nil { HubHaptics.play(.select) }
+                }
+            }
+            .onChange(of: model.holdReleaseToken) { _, _ in
+                let index = hover.flatMap { id in items.firstIndex { $0.id == id } }
+                switch HubNavPolicy.holdRelease(hovered: index, slid: model.holdSlid) {
+                case .pick(let i): pick(items[i])
+                case .cancel: close()
+                case .stayOpen: break
+                }
+                hover = nil
+                model.holdFinger = nil
+                model.holdSlid = false
+            }
         }
         .ignoresSafeArea()
         .onAppear { withAnimation(HubMotion.resolve(HubMotion.popIn, reduceMotion: reduceMotion)) { shown = true } }
@@ -161,7 +205,7 @@ struct TabHoldMenuOverlay: View {
                     }
                     .padding(.horizontal, 16)
                     .frame(height: Self.row)
-                    .background(item.on ? InlyCrimson.brand.opacity(0.22) : Color.clear)
+                    .background(item.on || hover == item.id ? InlyCrimson.brand.opacity(0.22) : Color.clear)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -193,7 +237,7 @@ struct TabHoldMenuOverlay: View {
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .background(picking == item.id ? InlyCrimson.brand.opacity(0.22) : Color.clear)
+                    .background(picking == item.id || hover == item.id ? InlyCrimson.brand.opacity(0.22) : Color.clear)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

@@ -67,7 +67,7 @@ struct HubRootView: View {
                                 .accessibilityAddTraits(.isHeader)
                         }
                     }
-                    .modifier(HomeProfileButtonOverlay(model: model, chatProgress: p))
+                    // whole-hub: the Home profile dot is gone; Profile is a row in Home's hold menu in the nav.
                     .toolbar(.hidden, for: .bottomBar)
                 }
                 }
@@ -352,6 +352,10 @@ struct HubRootView: View {
                 .hubSheetChrome()
         }
         .modifier(PublicProfileMenuHost(model: model, onMemories: { companion.memoriesShown = true }))
+        // whole-hub: the 5 s undo toast for deletes (InlyUndo), above the page.
+        .modifier(InlyUndoToastHost())
+        // whole-hub: Home's hold menu "Memory" row.
+        .onChange(of: model.memoriesToken) { _, _ in companion.memoriesShown = true }
         .sheet(item: $dailyKind) { kind in
             DailyHubView(initial: kind, onClose: { dailyKind = nil })
                 .hubSheetChrome()

@@ -36,6 +36,13 @@ final class HubModel {
     /// nav-hold-menus: LUV's or H3r's hold menu (Home's hold menu is the profile card), and the tab it grows from.
     var holdMenu: HubTab? = nil
     var holdMenuAnchor: CGRect = .zero
+    /// whole-hub game quick-select: the finger (window coordinates) while it is still down after a hold opened a
+    /// menu, whether it has slid more than 10 pt, and a token bumped when it lifts (the menu then picks or cancels).
+    var holdFinger: CGPoint? = nil
+    var holdSlid = false
+    var holdReleaseToken = 0
+    /// whole-hub: Home's hold menu "Memory" row. HubRootView owns the companion, so it watches this token.
+    var memoriesToken = 0
     /// Public: increment to scroll the current tab to the top and pop overlays (re-tap the selected tab).
     var scrollToTopToken = 0
     /// Public: the X-like pill is slid off and faded after a downward scroll. Admin uses `barMini` instead.
@@ -50,7 +57,7 @@ final class HubModel {
     }
 
     /// Hold a tab. Admin: Home opens the profile card; LUV and H3r open their own menu, after switching to that tab.
-    /// Public: only LUV has a hold menu (Collections / Lookbook / Drops). Home and H3r never open a hold menu.
+    /// Public: every tab has a hold menu (HubNavPolicy.publicHoldOpensMenu).
     func openHoldMenu(_ t: HubTab, anchor: CGRect) {
         // pub-nav-glass (Ry t928u): the hold's heavier haptic fires in the tab bar the instant the hold is recognised,
         // so nothing here plays a second one.
@@ -66,7 +73,8 @@ final class HubModel {
         holdMenuAnchor = anchor
         holdMenu = t
         #else
-        // hub-restore-nav-luv: LUV opens its rooms and H3r opens the world switch (Ry's spec). Home has no hold.
+        // hub-restore-nav-luv: LUV opens its rooms and H3r opens the world switch (Ry's spec). whole-hub: Home opens
+        // Profile, Memory, About and Settings (the Home profile dot is gone).
         guard HubNavPolicy.publicHoldOpensMenu(t) else { return }
         revealBar()
         if tab != t { select(t) }

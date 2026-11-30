@@ -241,6 +241,7 @@ extension View {
             .presentationDragIndicator(.visible)
             .preferredColorScheme(.dark)
             .modifier(InlySheetBackdropRegistration())
+            .modifier(InlyUndoToastHost())  // whole-hub: undo toasts show above every sheet
         #endif
     }
 }

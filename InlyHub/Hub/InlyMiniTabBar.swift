@@ -170,6 +170,11 @@ struct InlyMiniTabBar: View {
                             HubHaptics.play(.holdRecognized)
                             openHold(.her)
                         })
+                        // whole-hub: VoiceOver's hold on Home opens Profile, Memory, About and Settings.
+                        .modifier(HerHoldAccess(enabled: t == .home, name: "Profile menu") {
+                            HubHaptics.play(.holdRecognized)
+                            openHold(.home)
+                        })
                 }
             }
             .padding(.horizontal, Self.sidePad)
@@ -356,9 +361,9 @@ struct InlyMiniTabBar: View {
                         try? await Task.sleep(for: .seconds(Self.holdDelay))
                         guard !Task.isCancelled, !moved else { return }
                         #if !INLY_ADMIN
-                        // Public: LUV (rooms) and H3r (world switch) have a long-press. Home must not fire a hold
-                        // haptic or menu (its profile is the in-screen button).
+                        // Public: every tab's hold opens its menu (Home: Profile, Memory, About, Settings).
                         guard HubNavPolicy.publicHoldOpensMenu(start) else { return }
+                        model.holdSlid = false
                         #endif
                         Self.navLog("hold fired \(start)")
                         holdFired = true
@@ -369,12 +374,27 @@ struct InlyMiniTabBar: View {
                 }
                 if abs(v.translation.width) > 10 || abs(v.translation.height) > 10 { moved = true; holdTask?.cancel(); pressed = nil }
                 if moved, !holdFired { dragX = v.location.x }
+                #if !INLY_ADMIN
+                // whole-hub game quick-select: after the hold opens a menu the same finger keeps driving it. Its
+                // window position goes to the menu (lights the row under it); release picks, slide-off cancels.
+                if holdFired {
+                    model.holdFinger = globalPoint(v.location)
+                    if moved, !model.holdSlid { model.holdSlid = true }
+                }
+                #endif
             }
             .onEnded { v in
                 holdTask?.cancel()
                 defer { pressStart = nil; dragX = nil; moved = false; pressed = nil }
                 Self.navLog("up x=\(Int(v.location.x)) holdFired=\(holdFired) moved=\(moved) model=\(model.tab)")
-                if holdFired { holdFired = false; return }
+                if holdFired {
+                    holdFired = false
+                    #if !INLY_ADMIN
+                    model.holdFinger = globalPoint(v.location)
+                    model.holdReleaseToken += 1
+                    #endif
+                    return
+                }
                 #if INLY_ADMIN
                 // Admin only: if the app was busy, the touch-down can reach us late and the 0.3 s timer never gets to run.
                 // Judge the hold by the touches' own timestamps too, so a long press is never turned into a tap.
@@ -442,6 +462,15 @@ struct InlyMiniTabBar: View {
         model.openHoldMenu(t, anchor: frameGlobal(t))
         #endif
     }
+
+    #if !INLY_ADMIN
+    /// The bar's local touch point (the touch gesture's .local space: the pill plus `touchExtra` above and below) in
+    /// window coordinates, from the same geometry as `frameGlobal`.
+    private func globalPoint(_ p: CGPoint) -> CGPoint {
+        let home = frameGlobal(.home)
+        return CGPoint(x: home.minX - Self.sidePad + p.x, y: home.minY - Self.touchExtra + p.y)
+    }
+    #endif
 
     /// A tab's window frame (its hold menu grows out of it).
     private func frameGlobal(_ t: HubTab) -> CGRect {
