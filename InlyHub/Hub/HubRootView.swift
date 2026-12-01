@@ -607,7 +607,7 @@ struct HubRootView: View {
     }
 
     #if DEBUG
-    /// Simulator hooks: `-inlyOpen chat|settings|storage|about|bb|rr|menu|luv|her|home|hideBar|memories|futureself|bbcheckin|weeklycheckin|workfocus`, `-inlySkipLaunch YES`, `-inlyWorkFocus YES`, `-inlyWeeklyCheckInNow YES`.
+    /// Simulator hooks: `-inlyOpen chat|settings|security|storage|about|bb|rr|menu|luv|her|home|holdHome|holdLUV|holdH3r|hideBar|memories|futureself|sessions|bbcheckin|weeklycheckin|workfocus`, `-inlySkipLaunch YES`, `-inlyWorkFocus YES`, `-inlyWeeklyCheckInNow YES`.
     /// Card hooks: `-inlyShowCrisis YES`, `-inlyShowBBOffer YES`, `-inlyShowHealthWait YES`, `-inlyShowMindConfirm YES`.
     /// Feature hooks: `-inlyShowWalk YES`, `-inlyShowRemember YES`, `-inlyShowStaleMemory YES`, `-inlyMorningFollowUp YES`, `-inlyShowWindDown YES`.
     /// RuleCompanion demo: `-inlyDemoRule YES` seeds a short conversation for screenshots.
@@ -711,7 +711,7 @@ struct HubRootView: View {
             } else if d.bool(forKey: InlySettingsKey.morningFollowUp.rawValue) {
                 companion.debugPresentMorningFollowUp(in: context)
             }
-        case "settings", "storage", "music", "foryou", "voice", "whatleft", "network", "settingsMemories", "settingsFutureSelf":
+        case "settings", "security", "storage", "music", "foryou", "voice", "whatleft", "network", "settingsMemories", "settingsFutureSelf":
             model.showSettings()
         #if !INLY_ADMIN
         case "privacy", "privacyMore", "policy":   // 271074 calm-pass screenshot hooks

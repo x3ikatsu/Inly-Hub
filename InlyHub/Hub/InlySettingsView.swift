@@ -167,6 +167,7 @@ struct InlySettingsView: View {
             case "voice": path.append(Dest.voice)
             case "settingsMemories": path.append(Dest.memories)
             case "settingsFutureSelf": path.append(Dest.futureSelf)
+            case "security": path.append(Dest.security)
             #if !INLY_ADMIN
             case "privacy": go(.privacy)
             case "privacyMore": privacyMore = true; go(.privacy)
