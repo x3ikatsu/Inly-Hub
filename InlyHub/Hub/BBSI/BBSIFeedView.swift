@@ -137,7 +137,10 @@ public struct BBSIFeedView: View {
                 .padding(.horizontal, 24)
 
                 #if !INLY_ADMIN
-                if engine.look360?.motionAvailable == true {
+                // The look control: always there by default. Ry's wording may mean it appears only when super close
+                // to a pin; that is the single flag BBSIHuntRules.lookControlOnlyWhenSuperClose.
+                if engine.look360?.motionAvailable == true,
+                   !BBSIHuntRules.lookControlOnlyWhenSuperClose || engine.huntSuperClose {
                     VStack {
                         HStack {
                             Spacer()
@@ -223,8 +226,13 @@ public struct BBSIFeedView: View {
                 }
             }
             #if !INLY_ADMIN
+            // Bloodbook pins (DEBUG): `-inlyBBHuntReset YES` forgets the hunt (body, count, Stay save) at launch;
+            // `-inlyBBFirstPinAt N` makes the first pin come at lifetime Deeper N instead of the seeded 67...186.
+            Self.applyHuntDebug(engine)
             // Simulator check (Bloodbook Stay crash): `-inlyBBScript "wait:4,deeper*5,stay,enough"` presses the
             // controls in order and logs each step with the engine mode ("BBSCRIPT ..."). Debug builds only.
+            // Pins: `face` turns the view onto the nearest pin, `look:YAW:PITCH` holds a view (degrees),
+            // `huntreset` forgets the hunt mid-run. Every line also logs the hunt ("hunt p ... tier ... body ...").
             if let script = UserDefaults.standard.string(forKey: InlySettingsKey.bbScript.rawValue) {
                 Task { @MainActor in
                     for raw in script.split(separator: ",") {
@@ -238,14 +246,21 @@ public struct BBSIFeedView: View {
                             else if step == "deeper" { if engine.deeper() { playCut() } }
                             else if step == "enough" { engine.enough() }
                             else if step == "touch" { engine.touch(u: 0.5, v: 0.4, aspect: 0.46) }
-                            print("BBSCRIPT \(step) mode \(engine.mode) depth \(engine.depth) seed \(engine.params.seed) t \(String(format: "%.1f", engine.seconds))")
+                            else if step == "face" { Self.faceNearestPin(engine) }
+                            else if step == "unface" { engine.look360?.scripted = nil }
+                            else if step == "huntreset" { engine.hunt.store.reset(); Self.applyHuntDebug(engine) }
+                            else if step.hasPrefix("look:") {
+                                let v = step.dropFirst(5).split(separator: ":").compactMap { Float($0) }
+                                if v.count == 2, let look = engine.look360 { look.recenter(); look.turn(by: v[0]); look.tilt(by: v[1]) }
+                            }
+                            print("BBSCRIPT \(step) mode \(engine.mode) depth \(engine.depth) seed \(engine.params.seed) t \(String(format: "%.1f", engine.seconds)) \(Self.huntLog(engine))")
                             try? await Task.sleep(for: .milliseconds(600))
                         }
                     }
                     // Watch the unravel through to the new world.
                     for _ in 0..<120 {
                         try? await Task.sleep(for: .seconds(1))
-                        print("BBSCRIPT tick mode \(engine.mode) seed \(engine.params.seed) t \(String(format: "%.1f", engine.seconds)) fade \(String(format: "%.2f", engine.closeFade)) fps \(String(format: "%.0f", engine.stats.fps))")
+                        print("BBSCRIPT tick mode \(engine.mode) seed \(engine.params.seed) t \(String(format: "%.1f", engine.seconds)) fade \(String(format: "%.2f", engine.closeFade)) fps \(String(format: "%.0f", engine.stats.fps)) \(Self.huntLog(engine))")
                     }
                 }
             }
@@ -325,6 +340,33 @@ public struct BBSIFeedView: View {
         "A living sky all around you. Turn or tilt your phone, or drag, to look around. Double tap to look ahead again. Tap to send a gust of wind."
         #endif
     }
+
+    #if !INLY_ADMIN && DEBUG
+    static func applyHuntDebug(_ engine: BBSIFeedEngine) {
+        let d = UserDefaults.standard
+        if d.bool(forKey: "inlyBBHuntReset") { engine.hunt.store.reset() }
+        engine.hunt.store.thresholdOverride = d.string(forKey: "inlyBBFirstPinAt").flatMap(Int.init)
+    }
+
+    /// `face`: the view follows whichever pin is nearest, as it drifts (the scripted way to show a find after the
+    /// first pin). `unface` hands the look back.
+    static func faceNearestPin(_ engine: BBSIFeedEngine) {
+        guard let look = engine.look360 else { return }
+        weak var e = engine
+        look.scripted = { _ in
+            guard let h = e?.hunt else { return SIMD2(0, BBSILook360.basePitch) }
+            let a = h.angles(of: h.nearest)
+            return SIMD2(Float(a.x), Float(a.y))
+        }
+    }
+
+    static func huntLog(_ engine: BBSIFeedEngine) -> String {
+        let h = engine.hunt, st = h.store
+        return String(format: "hunt p %.2f live %.2f carry %.2f tier %d deepers %d first %d body %d book %d save %d found %d",
+                      h.proximity, h.live, h.carry, h.zoey.rawValue, st.lifetimeDeepers, st.firstPinThreshold,
+                      st.bodyUnlocked ? 1 : 0, h.bookOpen ? 1 : 0, st.staySave == nil ? 0 : 1, st.pinsFound)
+    }
+    #endif
 
     #if !INLY_ADMIN && DEBUG
     /// Simulator checks (no gyro there). `-inlyLookSweep S`: a full 360 turn then up 60 and down 60, every S seconds.
@@ -424,8 +466,14 @@ public struct BBSIFeedView: View {
                                hint: "Keeps this exact moment, picture and sound, for the next time you open Bloodbook.") {
                         haptic()
                         engine.stay()
-                        CalmHaptics.orb(1)
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) { CalmHaptics.orb(2) }
+                        // Stay is also the hunt's hidden save. Saved: the usual soft double pulse. Resumed: two
+                        // quick rigid taps. Nothing on screen says either.
+                        if engine.lastStay == .resumed {
+                            BloodbookHuntHaptics.resumed()
+                        } else {
+                            CalmHaptics.orb(1)
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) { CalmHaptics.orb(2) }
+                        }
                         UIAccessibility.post(notification: .announcement, argument: "Kept. It'll be right here next time.")
                         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.9)) { stayNote = true }
                         Task {

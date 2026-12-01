@@ -260,7 +260,21 @@ public final class BBSISoundscape {
         let src = Self.makeSource(voice, format: fmt)
         source = src
         engine.attach(src)
+        #if !INLY_ADMIN
+        // Bloodbook pins: the sky's own synth (never Zoey's voice, which plays elsewhere) runs through a tension
+        // stage: a slight rise in pitch, a closing filter with a low-mid push, and a slow throb at the flash rate.
+        engine.attach(tensionRate)
+        engine.attach(tensionEQ)
+        let lp = tensionEQ.bands[0]
+        lp.filterType = .lowPass; lp.frequency = 18_000; lp.bypass = false
+        let body = tensionEQ.bands[1]
+        body.filterType = .parametric; body.frequency = 220; body.bandwidth = 1.2; body.gain = 0; body.bypass = false
+        engine.connect(src, to: tensionRate, format: fmt)
+        engine.connect(tensionRate, to: tensionEQ, format: fmt)
+        engine.connect(tensionEQ, to: engine.mainMixerNode, format: fmt)
+        #else
         engine.connect(src, to: engine.mainMixerNode, format: fmt)
+        #endif
         engine.attach(cuePlayer)
         engine.connect(cuePlayer, to: engine.mainMixerNode, format: fmt)
         let manifest = BBSIStemManifest.load(from: stemBundle ?? .main)
@@ -330,6 +344,22 @@ public final class BBSISoundscape {
         cuePlayer.scheduleBuffer(b, at: nil, options: .interrupts)
         if !cuePlayer.isPlaying { cuePlayer.play() }
     }
+
+    #if !INLY_ADMIN
+    private let tensionRate = AVAudioUnitVarispeed()
+    private let tensionEQ = AVAudioUnitEQ(numberOfBands: 2)
+
+    /// 0 = relaxed, 1 = right on a pin. Pitch up to about +85 cents, the filter closes from 18 kHz to 3.5 kHz,
+    /// a +4 dB low-mid push, and a throb of up to -6 dB at `pulseHz` (the same safe rate as the world flash).
+    func setTension(_ t: Float, pulseHz: Double, time: Double) {
+        let k = min(max(t, 0), 1)
+        tensionRate.rate = 1 + 0.05 * k
+        tensionEQ.bands[0].frequency = 18_000 - 14_500 * k
+        tensionEQ.bands[1].gain = 4 * k
+        let throb = 0.5 - 0.5 * cos(2 * Double.pi * pulseHz * time)
+        tensionEQ.globalGain = -6 * k * Float(throb)
+    }
+    #endif
 
     func beginReverse() { stems.forEach { $0.crossfadeToReverse(duration: 4) } }
 

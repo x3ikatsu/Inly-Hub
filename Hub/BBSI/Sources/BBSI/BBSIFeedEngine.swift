@@ -62,6 +62,16 @@ public final class BBSIFeedEngine {
     public private(set) var pinWorld = BBSIPinWorld(seed: 0, pins: [], framing: SIMD2<Float>.zero, skySeed: 1)
     public private(set) var foundPins: Set<String> = []
     public private(set) var pinBeliefs: [String: Int] = [:]
+    #if !INLY_ADMIN
+    /// Bloodbook's invisible pins (BBSIHunt.swift): proximity, the book, the body, Stay's hidden save, Zoey's
+    /// distance. Nothing about it is drawn as a HUD; the host reads it every frame.
+    @ObservationIgnored public private(set) var hunt = BBSIHunt(store: .standard, sessionSeed: 1)
+    /// What the last Stay did to the hunt (saved or resumed). The host plays a haptic, never text.
+    @ObservationIgnored public private(set) var lastStay: BBSIStayResult?
+    /// True while a pin is super close (observed, flips rarely): drives the look control when
+    /// BBSIHuntRules.lookControlOnlyWhenSuperClose is on.
+    public private(set) var huntSuperClose = false
+    #endif
     /// Living artwork camera + ink. Eased toward Stay / Deeper / Enough.
     @ObservationIgnored public var living = LivingArtLook.State()
     /// True when the sky is offscreen or Low Power Mode is on: the ink clock holds.
@@ -86,6 +96,14 @@ public final class BBSIFeedEngine {
     public var params: BBSIParams { timeline.params }
     public var seconds: Double { timeline.seconds }
 
+    #if !INLY_ADMIN
+    /// Tests and previews: the same engine with its own hunt store.
+    public convenience init(store: BBSIStore = .standard, huntStore: BBSIHuntStore, bias: BBSIBias? = nil, seed: UInt64? = nil, audio: Bool = true) {
+        self.init(store: store, bias: bias, seed: seed, audio: audio)
+        hunt = BBSIHunt(store: huntStore, sessionSeed: timeline.params.seed)
+    }
+    #endif
+
     public init(store: BBSIStore = .standard, bias: BBSIBias? = nil, seed: UInt64? = nil, audio: Bool = true) {
         self.store = store
         self.bias = bias
@@ -104,6 +122,9 @@ public final class BBSIFeedEngine {
             resumed = false
             sound = audio ? BBSISoundscape(params: timeline.params, restore: nil) : nil
         }
+        #if !INLY_ADMIN
+        hunt = BBSIHunt(store: .standard, sessionSeed: timeline.params.seed)
+        #endif
         prev = timeline.state(atStep: max(timeline.head.step - 1, 0))
         currentStep = timeline.head.step
         // A resumed Stay doesn't replay its last bolt's sound.
@@ -154,6 +175,13 @@ public final class BBSIFeedEngine {
             var fr = BBSIFrame(state: st, time: timeline.head.step == 0 ? 0 : t, params: params, reduceMotion: reduceMotion, reduceFlashing: reduceFlashing)
             fr.living = living.uniforms(paused: livingPaused)
             sound?.update(frame: fr, rate: reduceMotion ? 0.6 : 1, unravel: 0, active: true, dt: dt)
+            #if !INLY_ADMIN
+            hunt.tick(dt: dt, forward: huntForward, depth: depth)
+            let near = hunt.zoey >= .superClose
+            if near != huntSuperClose { huntSuperClose = near }
+            sound?.setTension(Float(hunt.tension), pulseHz: BBSIHuntRules.flashHz(proximity: hunt.proximity, reduce: reduceMotion || reduceFlashing),
+                              time: hunt.time)
+            #endif
             noteWeather(fr.state)
             noteBolt(timeline.head)
             return fr
@@ -220,6 +248,10 @@ public final class BBSIFeedEngine {
         sound?.cue(.stay)
         living.choose(depth: depth, act: .stay, reduceMotion: reduceMotion)
         onChoice?(depth, .stay)
+        #if !INLY_ADMIN
+        // Hidden save: first press keeps how close you are to a pin, the next resumes from it.
+        lastStay = hunt.stayPress()
+        #endif
         persistIfStayed()
     }
 
@@ -235,6 +267,9 @@ public final class BBSIFeedEngine {
         depth = next
         sound?.cue(.deeper)
         living.choose(depth: next, act: .deeper, reduceMotion: reduceMotion)
+        #if !INLY_ADMIN
+        hunt.noteDeeper(depth: next)
+        #endif
         onChoice?(from, .deeper)
         return next > from
     }
@@ -243,6 +278,9 @@ public final class BBSIFeedEngine {
     public func enough() {
         guard mode == .forward else { return }
         onChoice?(depth, .enough)
+        #if !INLY_ADMIN
+        hunt.closeBook()
+        #endif
         living.choose(depth: 0, act: .enough, reduceMotion: reduceMotion)
         unravelFrom = timeline.seconds
         unravelDuration = BBSIStretch.duration(forSpent: unravelFrom)
@@ -321,6 +359,9 @@ public final class BBSIFeedEngine {
         timeline = BBSITimeline(params: .make(seed: s, bias: bias))
         acc = 0
         prev = timeline.head
+        #if !INLY_ADMIN
+        hunt.newSession(seed: s)
+        #endif
         currentStep = timeline.head.step
         lastBoltStep = timeline.head.boltStep
         lastBassStep = -1_000_000
@@ -372,6 +413,11 @@ public final class BBSIFeedEngine {
     }
 
     public func belief(of pin: BBSIPin) -> Int { pinBeliefs[pin.id] ?? 0 }
+
+    #if !INLY_ADMIN
+    /// Where the camera looks, in the sky's world frame (the hunt measures pins against it).
+    public var huntForward: SIMD3<Float> { SIMD3<Float>(0, 0, 1) }
+    #endif
 
     public func pauseClock() { lastNow = nil }
 

@@ -71,9 +71,8 @@ struct BloodbookSkyView: View {
     @State private var sessionStart = Date()
     @State private var rsi = BBRsiSession()
     #if !INLY_ADMIN
-    /// Public pin hunt: the report sheet for a pin just found. Pins themselves live on the engine
-    /// and reshuffle when Enough rises into a new session.
-    @State private var openPin: BBSIPin?
+    /// Zoey's voice at her four distances (spatial, on the phone). Pins are invisible: no marks, count or menu.
+    @State private var zoeyVoice = BloodbookZoeyVoice()
     #endif
     #if INLY_ADMIN
     /// pub-her-look-around: look-around (Drag or Motion), the Deeper pin hunt, a freshly generated
@@ -100,21 +99,21 @@ struct BloodbookSkyView: View {
                 BBSIFeedView(engine: engine, showStats: Self.showStats,
                              controlsBottom: Self.insets.bottom + 124, titleTop: Self.insets.top + 4 + titleTopExtra, isActive: isActive, onClose: onClose)
                     .transition(.opacity)
-                    .modifier(BloodbookPinGestures(engine: engine, enabled: isActive, openPin: $openPin))
-                BloodbookPinLayer(engine: engine, openPin: $openPin)
+                // In the world, not a HUD: the flash, Zoey, the book and the body. Never takes a touch.
+                BloodbookHuntLayer(engine: engine, isActive: isActive)
                 #endif
             }
             MusicSkyTag(top: Self.insets.top + 50 + titleTopExtra)
                 .animation(HubTheme.ease, value: music.song?.title)
             #if !INLY_ADMIN
-            if let engine {
+            // Online (PLANNED, off in every public build): the Inly Red line floating just above the Hub nav.
+            if BloodbookOnline.enabled, isActive {
                 VStack {
-                    BloodbookPinCount(engine: engine)
-                        .padding(.top, Self.insets.top + 84 + titleTopExtra)
                     Spacer()
+                    BloodbookPostLine()
+                        .padding(.bottom, Self.insets.bottom + 96)
                 }
-                .opacity(isActive ? 1 : 0)
-                .allowsHitTesting(false)
+                .ignoresSafeArea()
             }
             #endif
             #if INLY_ADMIN
@@ -154,6 +153,23 @@ struct BloodbookSkyView: View {
             guard music.consent.bloodbookReacts, music.consent.canListen else { return }
             engine?.musicHit(strength: music.lastHit)
         }
+        #if !INLY_ADMIN
+        .task(id: engine.map { ObjectIdentifier($0) }) {
+            // Zoey's voice follows her distance, a few times a second; a step closer is a small tap.
+            var last: BBSIZoeyTier = .none
+            while !Task.isCancelled {
+                if let engine {
+                    let h = engine.hunt
+                    let b = engine.look360?.basis ?? (right: SIMD3<Float>(1, 0, 0), up: SIMD3<Float>(0, 1, 0), forward: SIMD3<Float>(0, 0, 1))
+                    let live = isActive && engine.mode == .forward
+                    zoeyVoice.update(tier: live ? h.zoey : .none, at: h.zoeyDirection, forward: b.forward, up: b.up, active: live)
+                    if live, h.zoey > last, h.zoey != .none { BloodbookHuntHaptics.nearer(h.zoey) }
+                    last = live ? h.zoey : .none
+                }
+                try? await Task.sleep(for: .milliseconds(200))
+            }
+        }
+        #endif
         .task(id: engine == nil) {
             // Song mood, at most every 2 s, only while the sky follows the song.
             while !Task.isCancelled {
@@ -198,6 +214,7 @@ struct BloodbookSkyView: View {
             explore.attach(e)
             #else
             e.onChoice = { depth, act in rsi.note(depth: depth, act: act) }
+            e.hunt.onFind = { first in BloodbookHuntHaptics.found(first: first) }
             #endif
             withAnimation(HubTheme.stateIn) { engine = e }
         }
@@ -250,6 +267,8 @@ struct BloodbookSkyView: View {
     private func close() {
         #if INLY_ADMIN
         explore.pause()
+        #else
+        zoeyVoice.stop()
         #endif
         music.stopListening()
         CalmSession.shared.end()
