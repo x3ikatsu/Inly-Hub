@@ -54,3 +54,10 @@ confirm at the edge). Nothing per user is stored: no account, no history, no lis
   power. Your call on whether that leaks more than it is worth.
 - Clock offset: measured from the strike channel's own timestamps; no extra request.
 - Abuse rate limits per session ID without storing anything longer than the wipe window.
+
+## Security review answers (Dec 1 2026, 7:24 AM ET) — approved to build behind the flag
+- Reach claims: two signatures. Each phone makes a throwaway per-session signing key; both sign {both session IDs, square, server nonce (~60 s expiry)}. Server accepts once, then forgets. Two-phone faking is accepted risk (only buys farther anonymous Post reach). Cap: one reach upgrade per session every few minutes. No App Attest / device ID unless real abuse appears.
+- Square edges: fire to the 8 neighbouring squares at lower power.
+- Rate limits: in memory for the wipe window only, never on disk.
+- Before live: confirm IPs dropped at the edge; consent screen must mention Nearby Interaction (iOS shows its own prompt).
+- Send Security the online code when written for end-to-end test.
