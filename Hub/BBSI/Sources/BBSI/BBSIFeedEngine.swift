@@ -75,6 +75,8 @@ public final class BBSIFeedEngine {
 
     public static let restHold: Double = 4
     public static let fadeOut: Double = 3
+    /// How long the new world takes to rise out of the black after an Enough.
+    public static let arriveFade: Double = 0.6
 
     public var params: BBSIParams { timeline.params }
     public var seconds: Double { timeline.seconds }
@@ -129,6 +131,7 @@ public final class BBSIFeedEngine {
         let stepDt = 1.0 / Double(BBSISim.stepRate)
         switch mode {
         case .forward:
+            if closeFade > 0 { closeFade = max(0, closeFade - dt / Self.arriveFade) }
             acc += dt * (reduceMotion ? 0.6 : 1)
             var n = 0
             while acc >= stepDt, n < 6 {
@@ -328,7 +331,7 @@ public final class BBSIFeedEngine {
         resumed = false
         weather = .clear
         lastNow = nil
-        closeFade = 0
+        closeFade = 1
         mode = .forward
         if audioOn {
             sound = BBSISoundscape(params: timeline.params, restore: nil)

@@ -3,8 +3,14 @@ import Foundation
 /// Time-stretch math for Enough. Short sessions unravel over about 6 minutes,
 /// long ones ease up to a 10-minute cap.
 public nonisolated enum BBSIStretch {
+    #if INLY_ADMIN
     public static let minDuration: Double = 360
     public static let maxDuration: Double = 600
+    #else
+    // Public (Ry, Nov 29): 10x faster, about 36-60 s.
+    public static let minDuration: Double = 36
+    public static let maxDuration: Double = 60
+    #endif
     /// At or under this much spent time, the unravel is the 6-minute floor.
     public static let shortSession: Double = 120
     /// At or over this, the 10-minute cap.

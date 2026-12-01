@@ -223,6 +223,32 @@ public struct BBSIFeedView: View {
                 }
             }
             #if !INLY_ADMIN
+            // Simulator check (Bloodbook Stay crash): `-inlyBBScript "wait:4,deeper*5,stay,enough"` presses the
+            // controls in order and logs each step with the engine mode ("BBSCRIPT ..."). Debug builds only.
+            if let script = UserDefaults.standard.string(forKey: InlySettingsKey.bbScript.rawValue) {
+                Task { @MainActor in
+                    for raw in script.split(separator: ",") {
+                        let parts = raw.split(separator: "*")
+                        let step = String(parts[0])
+                        let times = parts.count > 1 ? Int(parts[1]) ?? 1 : 1
+                        for _ in 0..<times {
+                            if step.hasPrefix("wait:") {
+                                try? await Task.sleep(for: .seconds(Double(step.dropFirst(5)) ?? 1))
+                            } else if step == "stay" { engine.stay() }
+                            else if step == "deeper" { if engine.deeper() { playCut() } }
+                            else if step == "enough" { engine.enough() }
+                            else if step == "touch" { engine.touch(u: 0.5, v: 0.4, aspect: 0.46) }
+                            print("BBSCRIPT \(step) mode \(engine.mode) depth \(engine.depth) seed \(engine.params.seed) t \(String(format: "%.1f", engine.seconds))")
+                            try? await Task.sleep(for: .milliseconds(600))
+                        }
+                    }
+                    // Watch the unravel through to the new world.
+                    for _ in 0..<120 {
+                        try? await Task.sleep(for: .seconds(1))
+                        print("BBSCRIPT tick mode \(engine.mode) seed \(engine.params.seed) t \(String(format: "%.1f", engine.seconds)) fade \(String(format: "%.2f", engine.closeFade)) fps \(String(format: "%.0f", engine.stats.fps))")
+                    }
+                }
+            }
             // GB-33 simulator check: `-inlyDeeperAuto N` presses Deeper N times, every `-inlyDeeperEvery` seconds
             // (default 2.5), after `-inlyDeeperDelay` seconds (default 4), and logs each press with the live fps.
             let autoN = UserDefaults.standard.integer(forKey: InlySettingsKey.deeperAuto.rawValue)
@@ -413,7 +439,7 @@ public struct BBSIFeedView: View {
                         if rose { playCut() }
                     }
                     iconButton("Enough", icon: "hourglass.bottomhalf.filled", lit: false,
-                               hint: "Slowly unwinds this session's weather back to its first sky over about \(Int(BBSIStretch.duration(forSpent: engine.seconds) / 60)) minutes. The camera eases back out and the ink settles.") {
+                               hint: "Unwinds this session's weather back to its first sky in about \(Int(BBSIStretch.duration(forSpent: engine.seconds).rounded())) seconds. The camera eases back out and the ink settles.") {
                         haptic()
                         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.6)) { engine.enough() }
                     }

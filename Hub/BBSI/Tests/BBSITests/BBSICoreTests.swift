@@ -301,7 +301,10 @@ struct StayTests {
         now = ReverseTests.run(e, seconds: BBSIFeedEngine.restHold + BBSIFeedEngine.fadeOut + 1, from: now, dt: 0.1)
         #expect(closedCount == 1)
         #expect(e.mode == .forward)
-        #expect(e.closeFade == 0)
+        // A new session, like a fresh visit: camera and ink back at the start.
+        #expect(e.living.zoomTarget == 1 && e.living.intensityTarget == LivingArtLook.baseIntensity)
+        // The new world rises out of the black instead of cutting in.
+        #expect(e.closeFade < 1)
         #expect(!e.stayed && !e.resumed)
         #expect(!store.hasStay)
         #expect(e.depth == 0)
@@ -309,6 +312,7 @@ struct StayTests {
 
         // The new sky plays: time moves, touches log, Deeper, Stay and Enough all work again.
         now = ReverseTests.run(e, seconds: 2, from: now)
+        #expect(e.closeFade == 0)
         #expect(e.seconds > 1)
         let events = e.timeline.events.count
         e.touch(u: 0.5, v: 0.5, aspect: 0.46)

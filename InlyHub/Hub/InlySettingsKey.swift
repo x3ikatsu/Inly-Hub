@@ -58,6 +58,7 @@ nonisolated enum InlySettingsKey: String, CaseIterable, Sendable {
     case bbHour = "inlyBBHour"
     case bbLegacy = "inlyBBLegacy"
     case bbNoPrewarm = "inlyBBNoPrewarm"
+    case bbScript = "inlyBBScript"
     case bbSeed = "inlyBBSeed"
     case calmMapDismissed = "inlyCalmMapDismissed"
     case calmNoRoom = "inlyCalmNoRoom"

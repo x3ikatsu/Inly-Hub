@@ -57,7 +57,11 @@ enum BBRsi {
         InlyProtectedPrefs.setData(data, forKey: key)
     }
 
-    static func finish(_ book: BBBook, turns: [BBTurn], verified: Bool) -> BBBook {
+    static func finish(_ book: BBBook, turns raw: [BBTurn], verified: Bool) -> BBBook {
+        // The book has three depth rows (0...2). Public Deeper has no cap (GB-33), so a session can log depth 3+.
+        // Those turns used to reach policyRefine unfiltered and index critic/logits out of range on Enough (crash).
+        // Deeper layers past 2 count as the deepest row.
+        let turns = raw.map { BBTurn(depth: min(max($0.depth, 0), 2), action: $0.action) }
         guard !turns.isEmpty else { return book }
         let clean = rewrite(turns)
         let ok = verified && !clean.isEmpty && clean.last?.action == .enough

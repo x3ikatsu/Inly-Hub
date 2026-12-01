@@ -78,8 +78,16 @@ public final class BBSIFeedEngine {
     @ObservationIgnored public var playsOnAfterEnough = true
     #endif
 
+    #if INLY_ADMIN
     public static let restHold: Double = 4
     public static let fadeOut: Double = 3
+    #else
+    // Public (Ry, Nov 29): the whole Enough runs 10x faster, rest and fade with it, so the transport stays one breath.
+    public static let restHold: Double = 0.4
+    public static let fadeOut: Double = 0.3
+    #endif
+    /// How long the new world takes to rise out of the black after an Enough (public transport).
+    public static let arriveFade: Double = 0.6
 
     public var params: BBSIParams { timeline.params }
     public var seconds: Double { timeline.seconds }
@@ -148,6 +156,8 @@ public final class BBSIFeedEngine {
         let stepDt = 1.0 / Double(BBSISim.stepRate)
         switch mode {
         case .forward:
+            // Arriving in a new world after an Enough: the black lifts off it.
+            if closeFade > 0 { closeFade = max(0, closeFade - dt / Self.arriveFade) }
             acc += dt * (reduceMotion ? 0.6 : 1)
             var n = 0
             while acc >= stepDt, n < 6 {
@@ -370,12 +380,15 @@ public final class BBSIFeedEngine {
         living = LivingArtLook.State()
         #if !INLY_ADMIN
         lastDeeperJumped = false
+        // A new session frames like a fresh visit: looking ahead again.
+        look360?.recenter()
         #endif
         stayed = false
         resumed = false
         weather = .clear
         lastNow = nil
-        closeFade = 0
+        // Stays black for the first frame and lifts over `arriveFade`, so the cut into the new world is hidden.
+        closeFade = 1
         mode = .forward
         if audioOn {
             sound = BBSISoundscape(params: timeline.params, restore: nil)
