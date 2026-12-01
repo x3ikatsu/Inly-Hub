@@ -119,7 +119,7 @@ struct HubRootView: View {
                 }
 
                 // Admin: the floating profile card over a dimmed Home (opened by holding Home).
-                // Public: the same card is a sheet, opened from the in-screen profile button on Home.
+                // Public: the profile row lives only in the Inly logo hold bubble (TabHoldMenuOverlay).
                 #if INLY_ADMIN
                 if model.profileMenu, model.tab == .home, p < 0.02 {
                     ProfilePopoverOverlay(model: model, onMemories: { companion.memoriesShown = true })
@@ -353,6 +353,7 @@ struct HubRootView: View {
             homeSheet(sheet)
                 .hubSheetChrome()
         }
+        // Public profile sheet / in-screen button are off: profile only appears in the Inly hold bubble.
         .modifier(PublicProfileMenuHost(model: model, onMemories: { companion.memoriesShown = true }))
         // whole-hub: the 5 s undo toast for deletes (InlyUndo), above the page.
         .modifier(InlyUndoToastHost())

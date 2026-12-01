@@ -324,51 +324,24 @@ struct ProfileMenuSheet: View {
 #endif
 
 
-/// Public: presents the profile menu sheet. Admin: a no-op, so HubRootView can attach one modifier without `#if`.
+/// No-op. The profile row and Your Sessions appear only in the Inly (Home) hold bubble (TabHoldMenu.swift).
+/// Kept so HubRootView can attach one modifier without `#if`.
 struct PublicProfileMenuHost: ViewModifier {
     @Bindable var model: HubModel
     var onMemories: () -> Void
 
     func body(content: Content) -> some View {
-        #if INLY_ADMIN
         content
-        #else
-        content
-            .sheet(isPresented: Binding(
-                get: { model.profileMenu && model.tab == .home },
-                set: { if !$0 { model.closeProfileMenu() } }
-            )) {
-                ProfileMenuSheet(model: model, onMemories: onMemories)
-                    .hubSheetChrome()
-            }
-        #endif
     }
 }
 
 
-/// Public: the in-screen Home profile button. Admin: a no-op, so HubRootView needs no `#if` in the stack.
+/// No-op. There is no in-screen Home profile button; the profile row is only in the Inly hold bubble.
 struct HomeProfileButtonOverlay: ViewModifier {
     @Bindable var model: HubModel
     var chatProgress: CGFloat
 
     func body(content: Content) -> some View {
-        #if INLY_ADMIN
         content
-        #else
-        content
-            .overlay(alignment: .topTrailing) {
-                if model.tab == .home, model.sheet == nil, chatProgress < 0.02 {
-                    Button {
-                        model.openProfileMenu()
-                    } label: {
-                        PopoverAvatar(initials: IntroMemory.initials(from: model.username), photo: model.profilePhoto, size: 32)
-                    }
-                    .accessibilityIdentifier("home.profile")
-                    .accessibilityLabel("Profile")
-                    .padding(.trailing, 16)
-                    .offset(y: 69.5 - 22)
-                }
-            }
-        #endif
     }
 }

@@ -43,7 +43,7 @@ final class HubModel {
     var holdReleaseToken = 0
     /// whole-hub: Home's hold menu "Memory" row. HubRootView owns the companion, so it watches this token.
     var memoriesToken = 0
-    /// Your Sessions from the hold bubble, any tab. HubRootView watches this token.
+    /// Your Sessions from the Inly (Home) hold bubble. HubRootView watches this token.
     var sessionsToken = 0
     /// Public: increment to scroll the current tab to the top and pop overlays (re-tap the selected tab).
     var scrollToTopToken = 0
@@ -75,8 +75,8 @@ final class HubModel {
         holdMenuAnchor = anchor
         holdMenu = t
         #else
-        // hub-restore-nav-luv: LUV opens its rooms and H3r opens the world switch (Ry's spec). whole-hub: every
-        // public hold menu opens the profile bubble; Your Sessions is the first row under the header.
+        // hub-restore-nav-luv: LUV opens its rooms and H3r opens the world switch (Ry's spec).
+        // Profile and Your Sessions appear only when holding the Inly mark (Ry, 1 Dec 2026).
         guard HubNavPolicy.publicHoldOpensMenu(t) else { return }
         revealBar()
         if tab != t { select(t) }
@@ -86,7 +86,7 @@ final class HubModel {
         #endif
     }
 
-    /// Public Home: open the in-screen profile menu (Memory, About, Settings) as a sheet.
+    /// Legacy hook. Public Hub no longer surfaces a profile sheet or in-screen button; the profile row lives only in the Inly hold bubble.
     func openProfileMenu() {
         if tab != .home { select(.home) }
         if !profileMenu { apply(.none); profileMenu = true }

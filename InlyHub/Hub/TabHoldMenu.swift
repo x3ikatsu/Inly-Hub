@@ -8,8 +8,10 @@
 // two 110x104 halves split by a thin divider, one 40 pt mark centred in each, white by default and #690008 on a light
 // #690008 fill when picked. A pick lights its half for 0.075 s, then commits: one light tap, the slot's icon swaps,
 // the 1.00 s splash starts, and the card dismisses in 0.075 s (look-spec §6-§8, 2x quicker nav). Names are VoiceOver labels only.
-// Hold bubble (Ry, 30 Nov 2026): a Liquid Glass card with a centered horizontal profile row at the top. Your Sessions
-// is the first row under that header. About moved into Settings. No Add account or Sign Out.
+// Hold bubble (Ry, 30 Nov 2026; 1 Dec 2026: "the profile should only show up when you long tap the Inly logo",
+// "same goes with Your Sessions"): the profile row and Your Sessions appear only in the Inly (Home) hold bubble.
+// LUV and H3r keep their own style and items, with no profile row and no Your Sessions. About lives in Settings.
+// No Add account or Sign Out.
 
 import SwiftUI
 
@@ -43,26 +45,17 @@ struct TabHoldMenuOverlay: View {
     }
 
     #if !INLY_ADMIN
-    private var showsProfileHeader: Bool { true }
-    private var cardWidth: CGFloat { CGFloat(HubNavPolicy.holdCardWidth) }
+    private var showsProfileHeader: Bool { HubNavPolicy.publicHoldShowsProfile(model.holdMenu) }
+    private var cardWidth: CGFloat { CGFloat(HubNavPolicy.publicHoldCardWidth(model.holdMenu)) }
     #else
     private var showsProfileHeader: Bool { false }
     private var cardWidth: CGFloat { Self.width }
     #endif
 
     private var actionItems: [Item] {
-        #if !INLY_ADMIN
-        let lead: [Item] = [
-            Item(id: "home.sessions", title: "Your Sessions", on: false,
-                 glyph: AnyView(Image(systemName: "point.3.connected.trianglepath.dotted").font(.inly(16))),
-                 choose: { [model] in model.showSessions() })
-        ]
-        #else
-        let lead: [Item] = []
-        #endif
         switch model.holdMenu {
         case .luv:
-            let rooms = LuvPick.allCases.map { p in
+            return LuvPick.allCases.map { p in
                 Item(id: "luv.\(p.rawValue)", title: Self.luvName(p), on: model.luvSplit == p, subtitle: Self.luvDetail(p),
                      glyph: AnyView(LuvGlyph(kind: p, heavy: model.luvSplit == p).frame(width: 22, height: 16)),
                      choose: { [model] in
@@ -70,12 +63,14 @@ struct TabHoldMenuOverlay: View {
                         model.pickLuv(p)
                      })
             }
-            return lead + rooms
         case .her:
-            return lead
+            return []
         case .home:
             #if !INLY_ADMIN
-            return lead + [
+            return [
+                Item(id: "home.sessions", title: "Your Sessions", on: false,
+                     glyph: AnyView(Image(systemName: "point.3.connected.trianglepath.dotted").font(.inly(16))),
+                     choose: { [model] in model.showSessions() }),
                 Item(id: "home.memories", title: MemoryName.pick("What Inly SI remembers"), on: false,
                      glyph: AnyView(Image(systemName: "text.book.closed").font(.inly(16))),
                      choose: { [model] in model.memoriesToken += 1 }),
@@ -258,7 +253,6 @@ struct TabHoldMenuOverlay: View {
             HStack {
                 Spacer(minLength: 0)
                 HStack(spacing: 12) {
-                    houseBadge
                     PopoverAvatar(initials: IntroMemory.initials(from: model.username), photo: model.profilePhoto, size: 36)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(profileName)
@@ -289,26 +283,6 @@ struct TabHoldMenuOverlay: View {
         }
     }
 
-    @ViewBuilder
-    private var houseBadge: some View {
-        switch model.holdMenu {
-        case .luv:
-            Image("LuvMark")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 18, height: 18)
-                .accessibilityHidden(true)
-        case .her:
-            Image("HerMark")
-                .resizable()
-                .scaledToFit()
-                .frame(width: 18, height: 18)
-                .accessibilityHidden(true)
-        default:
-            EmptyView()
-        }
-    }
-
     private var profileName: String {
         let n = model.username.trimmingCharacters(in: .whitespacesAndNewlines)
         return n.isEmpty ? "You" : n
@@ -319,11 +293,8 @@ struct TabHoldMenuOverlay: View {
     }
 
     private var profileNameFont: Font {
-        if model.holdMenu == .her {
-            // EB Garamond is H3r's face. It is not bundled in this repo yet, so Font.custom falls back to SF.
-            return Font.custom("EB Garamond", size: 16, relativeTo: .callout).weight(.medium)
-        }
-        return .inly(16, weight: .semibold)
+        // The profile header is Inly-only, so the name is always Inter Tight. EB Garamond stays H3r's face on H3r itself.
+        .inly(16, weight: .semibold)
     }
     #else
     private var profileHeader: some View { EmptyView() }
@@ -334,7 +305,7 @@ struct TabHoldMenuOverlay: View {
         close(then: { model.showProfile() })
     }
 
-    /// Action rows (Your Sessions, Memory, Settings, LUV rooms).
+    /// Action rows: on Inly, Your Sessions, Memory, and Settings; on LUV, the three rooms.
     private var rows: some View {
         VStack(spacing: 0) {
             ForEach(Array(actionItems.enumerated()), id: \.element.id) { i, item in

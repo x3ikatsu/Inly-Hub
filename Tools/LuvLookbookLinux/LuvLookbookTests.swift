@@ -104,14 +104,20 @@ nonisolated final class LuvLookbookTests: XCTestCase {
 
     @MainActor func testHoldBubbleHeaderAndSessionsFirstNoSignOut() async {
         XCTAssertEqual(HubNavPolicy.publicHomeHoldRows, ["sessions", "memories", "settings"])
-        XCTAssertEqual(HubNavPolicy.publicHoldLeadRows, ["sessions"])
+        XCTAssertTrue(HubNavPolicy.publicHoldShowsProfile(.home), "profile and Your Sessions only on the Inly hold")
+        XCTAssertFalse(HubNavPolicy.publicHoldShowsProfile(.luv))
+        XCTAssertFalse(HubNavPolicy.publicHoldShowsProfile(.her))
+        XCTAssertFalse(HubNavPolicy.publicHoldShowsProfile(nil))
+        XCTAssertEqual(HubNavPolicy.publicHoldCardWidth(.home), 280)
+        XCTAssertEqual(HubNavPolicy.publicHoldCardWidth(.luv), 220)
+        XCTAssertEqual(HubNavPolicy.publicHoldCardWidth(.her), 220)
         XCTAssertFalse(HubNavPolicy.publicHoldMenuAllows("About"))
         XCTAssertFalse(HubNavPolicy.publicHoldMenuAllows("Sign Out"))
         XCTAssertFalse(HubNavPolicy.publicHoldMenuAllows("Sign out of all devices"))
         XCTAssertFalse(HubNavPolicy.publicHoldMenuAllows("Add account"))
         XCTAssertTrue(HubNavPolicy.publicHoldMenuAllows("Your Sessions"))
         XCTAssertTrue(HubNavPolicy.publicHoldMenuAllows("Settings"))
-        // Header is the first hit, then equal rows, then H3r halves.
+        // Inly hold: header is the first hit, then equal rows (Your Sessions first).
         XCTAssertEqual(
             HubNavPolicy.holdHit(x: 140, y: 10, width: 280, headerHeight: 72, rowHeight: 52, rowCount: 3, worldHeight: 0, worldCount: 0),
             .profile
@@ -125,12 +131,22 @@ nonisolated final class LuvLookbookTests: XCTestCase {
             HubNavPolicy.holdHit(x: 140, y: 72 + 52, width: 280, headerHeight: 72, rowHeight: 52, rowCount: 3, worldHeight: 0, worldCount: 0),
             .row(1)
         )
+        // LUV hold: no header, three room rows, first hit is a room, never the profile.
         XCTAssertEqual(
-            HubNavPolicy.holdHit(x: 20, y: 72 + 52 * 3 + 10, width: 280, headerHeight: 72, rowHeight: 52, rowCount: 1, worldHeight: 104, worldCount: 2),
+            HubNavPolicy.holdHit(x: 110, y: 10, width: 220, headerHeight: 0, rowHeight: 52, rowCount: 3, worldHeight: 0, worldCount: 0),
+            .row(0)
+        )
+        XCTAssertNotEqual(
+            HubNavPolicy.holdHit(x: 110, y: 10, width: 220, headerHeight: 0, rowHeight: 52, rowCount: 3, worldHeight: 0, worldCount: 0),
+            .profile
+        )
+        // H3r hold: no header and no Your Sessions row, just the two world halves.
+        XCTAssertEqual(
+            HubNavPolicy.holdHit(x: 20, y: 10, width: 220, headerHeight: 0, rowHeight: 52, rowCount: 0, worldHeight: 104, worldCount: 2),
             .world(0)
         )
         XCTAssertEqual(
-            HubNavPolicy.holdHit(x: 200, y: 72 + 52 + 10, width: 280, headerHeight: 72, rowHeight: 52, rowCount: 1, worldHeight: 104, worldCount: 2),
+            HubNavPolicy.holdHit(x: 200, y: 10, width: 220, headerHeight: 0, rowHeight: 52, rowCount: 0, worldHeight: 104, worldCount: 2),
             .world(1)
         )
         XCTAssertNil(HubNavPolicy.holdHit(x: -1, y: 10, width: 280, headerHeight: 72, rowHeight: 52, rowCount: 3, worldHeight: 0, worldCount: 0))
@@ -166,6 +182,14 @@ nonisolated final class LuvLookbookTests: XCTestCase {
         XCTAssertTrue(pub.contains("holdMenu = t"))
         XCTAssertTrue(model.contains("HubNavPolicy.publicRetap("))
         XCTAssertTrue(publicBranch(model, after: "func closeOverlays()").contains("if menu { apply(.none) }"))
+        let hold = try source("InlyHub/Hub/TabHoldMenu.swift")
+        XCTAssertTrue(hold.contains("HubNavPolicy.publicHoldShowsProfile(model.holdMenu)"))
+        XCTAssertFalse(hold.contains("return lead + rooms"), "LUV must not prepend Your Sessions or the profile lead")
+        // H3r's actionItems case returns no rows; the world halves are separate.
+        let herCase = hold.components(separatedBy: "case .her:").dropFirst().first ?? ""
+        let herBeforeHome = herCase.components(separatedBy: "case .home:").first ?? herCase
+        XCTAssertTrue(herBeforeHome.contains("return []"), "H3r action rows must be empty (world halves only, no Your Sessions)")
+        XCTAssertFalse(herBeforeHome.contains("Your Sessions"))
     }
 
     @MainActor func testLuvPagesShowTheConceptImages() async throws {

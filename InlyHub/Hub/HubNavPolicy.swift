@@ -78,18 +78,27 @@ enum HubNavPolicy {
 
     // MARK: Profile hold bubble (public)
 
-    /// Width of the Liquid Glass hold card once the profile header is in (wider than the old 220 pt rooms card).
+    /// Width of the Inly (Home) Liquid Glass hold card, which includes the profile header.
     static let holdCardWidth: Double = 280
+    /// Width of the LUV rooms card and the H3r logos-only world card (their own style, no profile header).
+    static let holdRoomsCardWidth: Double = 220
     static let holdProfileHeaderHeight: Double = 72
     static let holdRowHeight: Double = 52
     static let holdWorldHeight: Double = 104
 
+    /// The profile row and Your Sessions appear only when holding the Inly mark in the nav (Ry, 1 Dec 2026).
+    /// LUV and H3r holds keep their own items and never show either.
+    static func publicHoldShowsProfile(_ tab: HubTab?) -> Bool {
+        tab == .home
+    }
+
+    static func publicHoldCardWidth(_ tab: HubTab?) -> Double {
+        publicHoldShowsProfile(tab) ? holdCardWidth : holdRoomsCardWidth
+    }
+
     /// Home rows under the profile header, in order. Your Sessions is first. About is gone (it lives in Settings).
     /// No Add account and no Sign Out: one username per phone.
     static let publicHomeHoldRows: [String] = ["sessions", "memories", "settings"]
-
-    /// Shared lead row on every public hold menu (Home, LUV, and H3r).
-    static let publicHoldLeadRows: [String] = ["sessions"]
 
     /// These labels must never appear in a public hold menu.
     static let publicHoldForbiddenTitles: [String] = [
