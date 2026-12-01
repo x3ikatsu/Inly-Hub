@@ -204,7 +204,7 @@ private struct BloodbookBody: View {
     }
 }
 
-private struct SeededDots {
+private nonisolated struct SeededDots {
     var state: UInt64
     mutating func unit() -> Double {
         state &+= 0x9E37_79B9_7F4A_7C15

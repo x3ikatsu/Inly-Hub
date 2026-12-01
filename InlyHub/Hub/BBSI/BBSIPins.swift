@@ -128,7 +128,7 @@ public nonisolated struct BBSIPinWorld: Equatable, Sendable {
 }
 
 /// SplitMix64: same seed and step, same world (Admin's LWRandom).
-private struct PinRandom {
+private nonisolated struct PinRandom {
     var state: UInt64
     mutating func next() -> UInt64 {
         state &+= 0x9E37_79B9_7F4A_7C15
@@ -141,7 +141,7 @@ private struct PinRandom {
     mutating func pick<T>(_ a: [T]) -> T { a[Int(next() % UInt64(a.count))] }
 }
 
-@inline(__always) private func pinDistance(_ a: SIMD2<Float>, _ b: SIMD2<Float>) -> Float {
+@inline(__always) private nonisolated func pinDistance(_ a: SIMD2<Float>, _ b: SIMD2<Float>) -> Float {
     let d = a - b
     return (d.x * d.x + d.y * d.y).squareRoot()
 }

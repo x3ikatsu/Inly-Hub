@@ -70,13 +70,8 @@ struct InlyTabShell<Content: View>: View {
     }
     /// home-fix: Home's tab is Inly's own mark (the InlyLogo master, drawn down to 28 pt, original colours), never
     /// the system house. Only the DEBUG system-bar rollback uses this; the shipping bar is InlyMiniTabBar.
-    static let homeLogoIcon: UIImage = {
-        guard let logo = UIImage(named: InlyAppLogo.assetName) else { return UIImage() }
-        let side: CGFloat = 28
-        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { _ in
-            logo.draw(in: CGRect(x: 0, y: 0, width: side, height: side))
-        }.withRenderingMode(.alwaysOriginal)
-    }()
+    /// Computed: a generic View cannot hold a static stored property (Swift 6).
+    static var homeLogoIcon: UIImage { InlyTabHomeLogo.icon }
     static func brandIcon(_ name: String, system: Bool) -> UIImage? {
         let base = system ? UIImage(systemName: name) : UIImage(named: name)
         return base?.withTintColor(UIColor(InlyCrimson.brand), renderingMode: .alwaysOriginal)
@@ -556,3 +551,17 @@ private struct HomeTabHold: UIViewRepresentable {
         #endif
     }
 }
+
+
+#if !INLY_ADMIN
+/// Stored off InlyTabShell because generic types cannot have static stored properties.
+private enum InlyTabHomeLogo {
+    static let icon: UIImage = {
+        guard let logo = UIImage(named: InlyAppLogo.assetName) else { return UIImage() }
+        let side: CGFloat = 28
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { _ in
+            logo.draw(in: CGRect(x: 0, y: 0, width: side, height: side))
+        }.withRenderingMode(.alwaysOriginal)
+    }()
+}
+#endif
