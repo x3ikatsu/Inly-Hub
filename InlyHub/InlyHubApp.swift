@@ -103,6 +103,7 @@ struct InlyHubApp: App {
                     await InlyHubBackup.backupNow(in: InlyStore.container.mainContext)
                 }
             } else if phase == .active {
+                InlyAppSessionClock.startIfNeeded()
                 Task { @MainActor in
                     let context = InlyStore.container.mainContext
                     InlyForgottenPurge.run(in: context)

@@ -115,7 +115,7 @@ enum InlyVault {
     /// Preferences opened with the vault key, so the backup can seal them under the backup key.
     /// Nil when a sealed file is present but cannot be opened. That is not treated as empty.
     static func exportOpenedPrefs() -> [InlyPrefBlob]? {
-        let names: [InlySealedStore.Name] = [.lessons, .routerStats, .staySnapshot, .diagnostics, .prefs, .sessions]
+        let names: [InlySealedStore.Name] = [.lessons, .routerStats, .staySnapshot, .diagnostics, .prefs, .sessions, .sessionHides]
         var blobs: [InlyPrefBlob] = []
         for name in names {
             switch InlySealedStore.readResult(name) {
@@ -272,7 +272,7 @@ enum InlySealedStore {
     }
 
     enum Name: String {
-        case lessons, routerStats, staySnapshot, diagnostics, prefs, sessions
+        case lessons, routerStats, staySnapshot, diagnostics, prefs, sessions, sessionHides
     }
 
     /// What a read found. `.unavailable` means the data is there but can't be opened right now (the iPhone is

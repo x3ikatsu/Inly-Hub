@@ -321,7 +321,9 @@ struct InlySettingsView: View {
 
     private static let generalRows: [(String, String)] = [
         ("Privacy", "access memory siri health danger delete policy log"), ("Storage", "space size cache"),
-        ("Music", "songs apple music"), ("Appearance", "black dark theme"), ("Bedtime reminder", "future self night"),
+        ("Music", "songs apple music"), ("Appearance", "black dark theme"),
+        ("App unlock with Face ID", "face id lock passcode unlock"),
+        ("Bedtime reminder", "future self night"),
     ]
     private static let siRows: [(String, String)] = [
         ("Inly SI", "engine replies status"), (MemoryName.pick("What I remember"), "memory notes learned what inly remembers"),
@@ -357,7 +359,18 @@ struct InlySettingsView: View {
                     if shows("Appearance", Self.generalRows[3].1) {
                         SettingsValueRow(title: "Appearance", symbol: "circle.lefthalf.filled", tint: Self.tintDark, value: "Always dark")
                     }
-                    if shows("Bedtime reminder", Self.generalRows[4].1) {
+                    if shows("App unlock with Face ID", Self.generalRows[4].1) {
+                        Toggle(isOn: Binding(
+                            get: { DeviceLock.isEnabled },
+                            set: { DeviceLock.isEnabled = $0 }
+                        )) {
+                            SettingsLabel(title: "App unlock with Face ID", symbol: "lock.fill", tint: Self.tintInk)
+                        }
+                        .tint(Self.tintRed)
+                        .accessibilityIdentifier("settings.appUnlock")
+                        .accessibilityLabel("App unlock with Face ID")
+                    }
+                    if shows("Bedtime reminder", Self.generalRows[5].1) {
                         Toggle(isOn: $bedtimeReminder) {
                             SettingsLabel(title: "Bedtime reminder", symbol: "moon.fill", tint: Self.tintInk)
                         }

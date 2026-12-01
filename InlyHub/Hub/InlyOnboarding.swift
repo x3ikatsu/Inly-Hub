@@ -94,9 +94,9 @@ struct InlyOnboardingFlow: View {
                     .padding(.top, 18)
                     .accessibilityLabel(stayLine)
             }
-            primaryButton(InlyOnboardingCopy.pass, action: onPass)
+            InlyHoldConfirmButton(title: InlyOnboardingCopy.pass, style: .filled, onConfirm: onPass)
                 .padding(.top, 28)
-            underButton
+            InlyHoldConfirmButton(title: InlyOnboardingCopy.under, style: .outline, onConfirm: onUnderage)
                 .padding(.top, 12)
         }
         .padding(.top, 32)
@@ -148,23 +148,6 @@ struct InlyOnboardingFlow: View {
             }
             .accessibilityLabel("Name")
             .onChange(of: name) { _, _ in HubHaptics.key() }
-    }
-
-    private var underButton: some View {
-        Button {
-            HubHaptics.key()
-            onUnderage()
-        } label: {
-            Text(InlyOnboardingCopy.under)
-                .font(.inly(17, weight: .semibold))
-                .foregroundStyle(Color.white)
-                .frame(maxWidth: .infinity)
-                .frame(height: 52)
-                .overlay(Capsule().stroke(Color.white, lineWidth: 1.5))
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(InlyOnboardingCopy.under)
     }
 
     private func primaryButton(_ title: String, action: @escaping () -> Void) -> some View {

@@ -926,46 +926,48 @@ final class Item_pub_profile_popover: RigorousCase {
         launch(RunEnv.hub, ["-inlyOpen", "home", "-inlyProfileStore", "test"], screen: "Home")
         see(any("tab-Home"), "Home tab", timeout: 30)
         notSee(any("profileBar"), "no profile bar above the tab bar")
-        notSee(any("profilePopover.card"), "menu before opening")
+        notSee(any("holdMenu.card"), "menu before opening")
         holdHome()
-        let card = any("profilePopover.card")
-        see(card, "profile card", timeout: 5)
+        let card = any("holdMenu.card")
+        see(card, "hold bubble", timeout: 5)
         return card
     }
 
     func testOpensWithRowsAndCheck() {
         _ = openCard()
-        for (id, what) in [("profile", "you"), ("memories", "What Inly SI remembers"), ("about", "About"), ("settings", "Settings")] {
-            see(any("profilePopover.row.\(id)"), "row: \(what)", timeout: 3, shot: false)
+        see(any("holdMenu.profile"), "profile header", timeout: 3, shot: false)
+        for (id, what) in [("home.sessions", "Your Sessions"), ("home.memories", "What Inly SI remembers"), ("home.settings", "Settings")] {
+            see(any("holdMenu.\(id)"), "row: \(what)", timeout: 3, shot: false)
         }
-        step("assert", "current profile is marked", expect: "the Profile row is selected (red check)") {
-            let row = any("profilePopover.row.profile")
-            return (row.isSelected, row.isSelected ? "selected" : "not selected")
+        notSee(any("holdMenu.home.about"), "About is not in the hold menu")
+        step("assert", "no sign out", expect: "Sign Out is not in the bubble") {
+            let signOut = app.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] %@", "Sign Out")).firstMatch
+            return (!signOut.exists, signOut.exists ? "found" : "absent")
         }
     }
 
     func testSizeAndAnchor() {
         let card = openCard()
-        wait(1, "sheet settles")
-        step("measure", "sheet size", expect: "a medium sheet: at least 80 % of the screen wide and 30–70 % tall") {
+        wait(1, "bubble settles")
+        step("measure", "bubble size", expect: "a compact card around 280 pt wide, not a full-width sheet") {
             let screen = app.windows.firstMatch.frame.size
             let f = card.frame
             let w = f.width / screen.width, h = f.height / screen.height
-            let ok = w >= 0.80 && (0.30...0.70).contains(h)
+            let ok = (240...320).contains(f.width) && h < 0.70
             return (ok, String(format: "%.0f × %.0f pt on %.0f × %.0f (%.1f %% wide, %.1f %% tall)", f.width, f.height, screen.width, screen.height, w * 100, h * 100))
         }
     }
 
     func testTapOutsideDismisses() {
         _ = openCard()
-        step("swipe", "down on the sheet", expect: "the system sheet dismisses") {
-            let card = any("profilePopover.card")
-            if card.exists { card.swipeDown(velocity: .fast) } else { app.swipeDown(velocity: .fast) }
-            return (true, "swiped down")
+        step("tap", "the dim around the bubble", expect: "the bubble dismisses") {
+            let dim = any("holdMenu.dim")
+            if dim.exists { dim.tap() } else { app.tap() }
+            return (true, "tapped dim")
         }
-        step("assert", "sheet dismissed", expect: "the card is gone within 2 s") {
+        step("assert", "bubble dismissed", expect: "the card is gone within 2 s") {
             let gone = NSPredicate(format: "exists == false")
-            let r = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: gone, object: any("profilePopover.card"))], timeout: 2)
+            let r = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: gone, object: any("holdMenu.card"))], timeout: 2)
             return (r == .completed, r == .completed ? "dismissed" : "still shown")
         }
         see(any("tab-Home"), "Home is back", timeout: 3)
@@ -973,7 +975,7 @@ final class Item_pub_profile_popover: RigorousCase {
 
     func testSettingsRowOpensSettings() {
         _ = openCard()
-        tap(any("profilePopover.row.settings"), "Settings row")
+        tap(any("holdMenu.home.settings"), "Settings row")
         see(app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Privacy")).firstMatch, "Settings (Privacy row)", timeout: 10)
     }
 }

@@ -60,7 +60,7 @@ struct InlySessionsView: View {
         #if INLY_ADMIN
         legacyBody
         #else
-        nativeBody
+        InlyYourSessionsPage(onClose: onClose)
         #endif
     }
 

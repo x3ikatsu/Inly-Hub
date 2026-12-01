@@ -43,6 +43,8 @@ final class HubModel {
     var holdReleaseToken = 0
     /// whole-hub: Home's hold menu "Memory" row. HubRootView owns the companion, so it watches this token.
     var memoriesToken = 0
+    /// Your Sessions from the hold bubble, any tab. HubRootView watches this token.
+    var sessionsToken = 0
     /// Public: increment to scroll the current tab to the top and pop overlays (re-tap the selected tab).
     var scrollToTopToken = 0
     /// Public: the X-like pill is slid off and faded after a downward scroll. Admin uses `barMini` instead.
@@ -73,8 +75,8 @@ final class HubModel {
         holdMenuAnchor = anchor
         holdMenu = t
         #else
-        // hub-restore-nav-luv: LUV opens its rooms and H3r opens the world switch (Ry's spec). whole-hub: Home opens
-        // Profile, Memory, About and Settings (the Home profile dot is gone).
+        // hub-restore-nav-luv: LUV opens its rooms and H3r opens the world switch (Ry's spec). whole-hub: every
+        // public hold menu opens the profile bubble; Your Sessions is the first row under the header.
         guard HubNavPolicy.publicHoldOpensMenu(t) else { return }
         revealBar()
         if tab != t { select(t) }
@@ -176,6 +178,7 @@ final class HubModel {
     }
 
     func showAbout() { apply(.about) }
+    func showSessions() { sessionsToken += 1 }
     func showSettings() {
         ResponseClock.tap("settings")
         apply(.settings)

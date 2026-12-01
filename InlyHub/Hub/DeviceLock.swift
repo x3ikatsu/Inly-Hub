@@ -14,6 +14,16 @@ final class DeviceLock {
     private(set) var isChecking = false
     private(set) var problem: String?
 
+    /// On by default. Settings and Your Sessions share this key. Nil means on.
+    static var isEnabled: Bool {
+        get {
+            let defaults = UserDefaults.standard
+            if defaults.object(forKey: InlySettingsKey.appUnlock.rawValue) == nil { return true }
+            return defaults.bool(forKey: InlySettingsKey.appUnlock.rawValue)
+        }
+        set { UserDefaults.standard.set(newValue, forKey: InlySettingsKey.appUnlock.rawValue) }
+    }
+
     /// Back from the background after this long locks again.
     static let relockAfter: TimeInterval = 30
     private var backgroundedAt: Date?
@@ -21,6 +31,11 @@ final class DeviceLock {
     private var skipLock = false
 
     init() {
+        if !Self.isEnabled {
+            unlocked = true
+            everUnlocked = true
+            return
+        }
         #if DEBUG
         // Simulator and device screenshots only: `-inlySkipLock YES`.
         if UserDefaults.standard.bool(forKey: InlySettingsKey.skipLock.rawValue) {
@@ -36,7 +51,7 @@ final class DeviceLock {
         case .background:
             if unlocked { backgroundedAt = .now }
         case .active:
-            if skipLock { unlocked = true; backgroundedAt = nil; return }
+            if skipLock || !Self.isEnabled { unlocked = true; backgroundedAt = nil; return }
             if let since = backgroundedAt, Date.now.timeIntervalSince(since) >= Self.relockAfter {
                 unlocked = false
             }
@@ -48,7 +63,7 @@ final class DeviceLock {
     }
 
     func authenticate() {
-        guard !unlocked, !isChecking, !skipLock else { return }
+        guard !unlocked, !isChecking, !skipLock, Self.isEnabled else { return }
         let context = LAContext()
         context.localizedCancelTitle = "Not now"
         var error: NSError?
@@ -88,47 +103,25 @@ final class DeviceLock {
     }
 }
 
-/// The gate: black, the mark, one quiet button. Covers everything until the owner is confirmed.
+/// The gate: pure #000000 and the master Inly logo (plusLighter, never redrawn). No extra text.
 struct LockGate: View {
     var lock: DeviceLock
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
-            VStack(spacing: 22) {
-                Spacer()
-                TwoStrokeLogo()
-                    .frame(width: 44, height: 44)
-                Text("Locked to you")
-                    .font(.inly(15, weight: .medium))
-                    .tracking(1.2)
-                    .foregroundStyle(.white.opacity(0.78))
-                    .multilineTextAlignment(.center)
-                if let problem = lock.problem {
-                    Text(problem)
-                        .font(.inly(13))
-                        .foregroundStyle(.white.opacity(0.5))
-                        .multilineTextAlignment(.center)
-                        .padding(.horizontal, 40)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer()
-                Button {
-                    lock.authenticate()
-                } label: {
-                    Label("Unlock with Face ID", systemImage: "faceid")
-                        .font(.inly(15, weight: .medium))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 22)
-                        .frame(minHeight: 46)
-                        .background(Inly.Color.surface(admin: .white.opacity(0.1)), in: Capsule())
-                        .overlay(Capsule().stroke(.white.opacity(0.2), lineWidth: 0.5))
-                }
-                .buttonStyle(HubPressStyle())
-                .disabled(lock.isChecking)
-                .padding(.bottom, 60)
-                .accessibilityLabel("Unlock with Face ID or passcode")
-            }
+            Inly.Color.pfpBlack.ignoresSafeArea()
+            InlyAppLogo()
+                .blendMode(.plusLighter)
+                .frame(width: 72, height: 72)
+                .accessibilityHidden(true)
         }
+        .contentShape(Rectangle())
+        .onTapGesture { lock.authenticate() }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Inly is locked")
+        .accessibilityHint(lock.problem ?? "Double-tap to unlock with Face ID or passcode.")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { lock.authenticate() }
+        .onAppear { lock.authenticate() }
     }
 }

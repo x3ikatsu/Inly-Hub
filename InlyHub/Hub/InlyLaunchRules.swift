@@ -153,7 +153,7 @@ nonisolated enum InlySISuggestions {
     }
 }
 
-/// The age tap stores two bools and nothing else. Never a birthdate.
+/// The age hold stores two bools and nothing else. Never a birthdate.
 nonisolated enum InlyAgeGate {
     static let passKey = InlySettingsKey.agePassed.rawValue
     static let stoppedKey = InlySettingsKey.ageStopped.rawValue
@@ -206,6 +206,38 @@ nonisolated enum InlyAgeGate {
     }
 }
 
+
+/// Hold-to-confirm for the age gate (and any later hold-fill control). Slide off cancels; there is no extra confirm.
+nonisolated enum InlyHoldConfirmPolicy {
+    /// Longer than the nav hold (0.15 s), so agreeing to 18+ is deliberate, still a single gesture.
+    static let duration: Double = 0.60
+
+    enum Release: Equatable, Sendable {
+        case confirm
+        case cancel
+    }
+
+    static func progress(elapsed: Double, duration: Double = duration) -> Double {
+        guard duration > 0 else { return 1 }
+        if elapsed <= 0 { return 0 }
+        return min(1, elapsed / duration)
+    }
+
+    /// Lifting the finger, or sliding off the button, never confirms unless the fill already finished while inside.
+    static func release(progress: Double, stillInside: Bool) -> Release {
+        (stillInside && progress >= 1) ? .confirm : .cancel
+    }
+
+    /// A tick haptic at these fill points while the finger stays down.
+    static func tickIndex(progress: Double) -> Int {
+        if progress >= 1 { return 4 }
+        if progress >= 0.75 { return 3 }
+        if progress >= 0.5 { return 2 }
+        if progress >= 0.25 { return 1 }
+        return 0
+    }
+}
+
 /// Local facts the onboarding line is allowed to trust. Same keys the backup stores.
 nonisolated enum InlyOnboardingFacts {
     static let backupEnabledKey = InlySettingsKey.hubBackupEnabled.rawValue
@@ -239,8 +271,8 @@ nonisolated enum InlyOnboardingCopy {
     static let askName = "What should I call you?"
     static let namePlaceholder = "Name (optional)"
     static let stay = "I don\u{2019}t take your chats off this iPhone."
-    static let pass = "I\u{2019}m 18 or older"
-    static let under = "I\u{2019}m under 18"
+    static let pass = "I\u{2019}m 18+"
+    static let under = "I\u{2019}m not 18+"
     static let stop = "Inly Hub is for adults 18 and over."
     static let continueTitle = "Continue"
 }

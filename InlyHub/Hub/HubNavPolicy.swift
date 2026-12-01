@@ -75,4 +75,61 @@ enum HubNavPolicy {
     static func pointFieldAnimates(onScreen: Bool, active: Bool, lowPower: Bool, reduceMotion: Bool) -> Bool {
         onScreen && active && !lowPower && !reduceMotion
     }
+
+    // MARK: Profile hold bubble (public)
+
+    /// Width of the Liquid Glass hold card once the profile header is in (wider than the old 220 pt rooms card).
+    static let holdCardWidth: Double = 280
+    static let holdProfileHeaderHeight: Double = 72
+    static let holdRowHeight: Double = 52
+    static let holdWorldHeight: Double = 104
+
+    /// Home rows under the profile header, in order. Your Sessions is first. About is gone (it lives in Settings).
+    /// No Add account and no Sign Out: one username per phone.
+    static let publicHomeHoldRows: [String] = ["sessions", "memories", "settings"]
+
+    /// Shared lead row on every public hold menu (Home, LUV, and H3r).
+    static let publicHoldLeadRows: [String] = ["sessions"]
+
+    /// These labels must never appear in a public hold menu.
+    static let publicHoldForbiddenTitles: [String] = [
+        "About", "Add account", "Sign Out", "Sign out", "Sign out of all devices"
+    ]
+
+    static func publicHoldMenuAllows(_ title: String) -> Bool {
+        !publicHoldForbiddenTitles.contains { title.caseInsensitiveCompare($0) == .orderedSame }
+    }
+
+    /// A hit in the hold card: the profile header, a row under it, or an H3r world half below the rows.
+    enum HoldHit: Equatable, Sendable {
+        case profile
+        case row(Int)
+        case world(Int)
+    }
+
+    /// Geometry for the finger in a card that starts with a profile header, then `rowCount` equal rows,
+    /// then optional H3r world halves of `worldHeight`.
+    static func holdHit(
+        x: Double,
+        y: Double,
+        width: Double,
+        headerHeight: Double,
+        rowHeight: Double,
+        rowCount: Int,
+        worldHeight: Double,
+        worldCount: Int
+    ) -> HoldHit? {
+        guard width > 0, x >= 0, x < width, y >= 0 else { return nil }
+        if headerHeight > 0, y < headerHeight { return .profile }
+        let rowsTop = headerHeight
+        let rowsHeight = Double(max(rowCount, 0)) * rowHeight
+        if rowCount > 0, rowHeight > 0, y >= rowsTop, y < rowsTop + rowsHeight {
+            return .row(min(rowCount - 1, Int((y - rowsTop) / rowHeight)))
+        }
+        let worldsTop = rowsTop + rowsHeight
+        if worldCount > 0, worldHeight > 0, y >= worldsTop, y < worldsTop + worldHeight {
+            return .world(min(worldCount - 1, Int(x / (width / Double(worldCount)))))
+        }
+        return nil
+    }
 }

@@ -102,6 +102,41 @@ nonisolated final class LuvLookbookTests: XCTestCase {
         XCTAssertEqual(HubNavPolicy.publicHoldDelay, 0.15, accuracy: 0.0001)
     }
 
+    @MainActor func testHoldBubbleHeaderAndSessionsFirstNoSignOut() async {
+        XCTAssertEqual(HubNavPolicy.publicHomeHoldRows, ["sessions", "memories", "settings"])
+        XCTAssertEqual(HubNavPolicy.publicHoldLeadRows, ["sessions"])
+        XCTAssertFalse(HubNavPolicy.publicHoldMenuAllows("About"))
+        XCTAssertFalse(HubNavPolicy.publicHoldMenuAllows("Sign Out"))
+        XCTAssertFalse(HubNavPolicy.publicHoldMenuAllows("Sign out of all devices"))
+        XCTAssertFalse(HubNavPolicy.publicHoldMenuAllows("Add account"))
+        XCTAssertTrue(HubNavPolicy.publicHoldMenuAllows("Your Sessions"))
+        XCTAssertTrue(HubNavPolicy.publicHoldMenuAllows("Settings"))
+        // Header is the first hit, then equal rows, then H3r halves.
+        XCTAssertEqual(
+            HubNavPolicy.holdHit(x: 140, y: 10, width: 280, headerHeight: 72, rowHeight: 52, rowCount: 3, worldHeight: 0, worldCount: 0),
+            .profile
+        )
+        XCTAssertEqual(
+            HubNavPolicy.holdHit(x: 140, y: 72, width: 280, headerHeight: 72, rowHeight: 52, rowCount: 3, worldHeight: 0, worldCount: 0),
+            .row(0),
+            "Your Sessions is the first row under the header"
+        )
+        XCTAssertEqual(
+            HubNavPolicy.holdHit(x: 140, y: 72 + 52, width: 280, headerHeight: 72, rowHeight: 52, rowCount: 3, worldHeight: 0, worldCount: 0),
+            .row(1)
+        )
+        XCTAssertEqual(
+            HubNavPolicy.holdHit(x: 20, y: 72 + 52 * 3 + 10, width: 280, headerHeight: 72, rowHeight: 52, rowCount: 1, worldHeight: 104, worldCount: 2),
+            .world(0)
+        )
+        XCTAssertEqual(
+            HubNavPolicy.holdHit(x: 200, y: 72 + 52 + 10, width: 280, headerHeight: 72, rowHeight: 52, rowCount: 1, worldHeight: 104, worldCount: 2),
+            .world(1)
+        )
+        XCTAssertNil(HubNavPolicy.holdHit(x: -1, y: 10, width: 280, headerHeight: 72, rowHeight: 52, rowCount: 3, worldHeight: 0, worldCount: 0))
+    }
+
+
     @MainActor func testRetapInALuvRoomGoesBackToLuvsPageElsewhereScrollsToTop() async {
         XCTAssertEqual(HubNavPolicy.publicRetap(tab: .luv, luvRoomOpen: true), .backToLuvPage)
         XCTAssertEqual(HubNavPolicy.publicRetap(tab: .luv, luvRoomOpen: false), .scrollToTop)

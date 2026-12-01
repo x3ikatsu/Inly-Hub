@@ -19,6 +19,8 @@ nonisolated enum InlySettingsKey: String, CaseIterable, Sendable {
     case accessPhotosDefaultAskV1 = "inly.access.photosDefaultAsk.v1"
     case agePassed = "inly.agePassed"
     case ageStopped = "inly.ageStopped"
+    case appUnlock = "inly.appUnlock"
+    case mfaPasskeys = "inly.mfaPasskeys"
     case appleUserID = "inly.appleUserID"
     case bloodbookLegacySky = "inly.bloodbook.legacySky"
     case comsecSyncPausedRevoked = "inly.comsec.syncPausedRevoked"

@@ -35,6 +35,32 @@ enum InlySessionLog {
 
     static func clear() {
         InlySealedStore.remove(.sessions)
+        InlySealedStore.remove(.sessionHides) 
+    }
+
+    /// IDs the user removed from Your Sessions on this phone. The underlying chat or journal is not deleted.
+    static func hiddenIDs() -> Set<UUID> {
+        guard let data = InlySealedStore.read(.sessionHides),
+              let ids = try? JSONDecoder().decode([UUID].self, from: data) else { return [] }
+        return Set(ids)
+    }
+
+    static func hide(_ id: UUID) {
+        var ids = hiddenIDs()
+        ids.insert(id)
+        if let data = try? JSONEncoder().encode(Array(ids)) {
+            InlySealedStore.write(.sessionHides, data: data)
+        }
+    }
+
+    static func unhide(_ id: UUID) {
+        var ids = hiddenIDs()
+        ids.remove(id)
+        if ids.isEmpty {
+            InlySealedStore.remove(.sessionHides)
+        } else if let data = try? JSONEncoder().encode(Array(ids)) {
+            InlySealedStore.write(.sessionHides, data: data)
+        }
     }
 
     /// Build the on-screen set from local SwiftData plus the sealed calm/Bloodbook log.
@@ -66,6 +92,8 @@ enum InlySessionLog {
                 size: 2
             ))
         }
+        let hidden = hiddenIDs()
+        events.removeAll { hidden.contains($0.id) }
         events.sort { $0.start < $1.start }
         #if targetEnvironment(simulator)
         if events.isEmpty {

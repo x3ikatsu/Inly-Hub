@@ -102,7 +102,8 @@ struct InlyPrivacyCurtain: View {
             #endif
             // hub-si-header-fix (Ry 29 Nov, "just make it black with the logo exactly how it is"): public Hub drops the
             // red radial glow. Still opaque true black (#000000), full screen, same logo, size, opacity and triggers.
-            TwoStrokeLogo()
+            InlyAppLogo()
+                .blendMode(.plusLighter)
                 .frame(width: 44, height: 44)
                 .opacity(0.9)
         }

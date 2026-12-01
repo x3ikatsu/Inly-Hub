@@ -8,6 +8,8 @@
 // two 110x104 halves split by a thin divider, one 40 pt mark centred in each, white by default and #690008 on a light
 // #690008 fill when picked. A pick lights its half for 0.075 s, then commits: one light tap, the slot's icon swaps,
 // the 1.00 s splash starts, and the card dismisses in 0.075 s (look-spec §6-§8, 2x quicker nav). Names are VoiceOver labels only.
+// Hold bubble (Ry, 30 Nov 2026): a Liquid Glass card with a centered horizontal profile row at the top. Your Sessions
+// is the first row under that header. About moved into Settings. No Add account or Sign Out.
 
 import SwiftUI
 
@@ -27,6 +29,7 @@ struct TabHoldMenuOverlay: View {
     /// H3r's logos-only card: 220x104, two 110x104 halves, a 40 pt mark in each.
     static let worldCardHeight: CGFloat = 104
     static let worldMark: CGFloat = 40
+    static let headerHeight: CGFloat = 72
 
     private struct Item: Identifiable {
         var id: String
@@ -39,10 +42,27 @@ struct TabHoldMenuOverlay: View {
         var choose: () -> Void
     }
 
-    private var items: [Item] {
+    #if !INLY_ADMIN
+    private var showsProfileHeader: Bool { true }
+    private var cardWidth: CGFloat { CGFloat(HubNavPolicy.holdCardWidth) }
+    #else
+    private var showsProfileHeader: Bool { false }
+    private var cardWidth: CGFloat { Self.width }
+    #endif
+
+    private var actionItems: [Item] {
+        #if !INLY_ADMIN
+        let lead: [Item] = [
+            Item(id: "home.sessions", title: "Your Sessions", on: false,
+                 glyph: AnyView(Image(systemName: "point.3.connected.trianglepath.dotted").font(.inly(16))),
+                 choose: { [model] in model.showSessions() })
+        ]
+        #else
+        let lead: [Item] = []
+        #endif
         switch model.holdMenu {
         case .luv:
-            return LuvPick.allCases.map { p in
+            let rooms = LuvPick.allCases.map { p in
                 Item(id: "luv.\(p.rawValue)", title: Self.luvName(p), on: model.luvSplit == p, subtitle: Self.luvDetail(p),
                      glyph: AnyView(LuvGlyph(kind: p, heavy: model.luvSplit == p).frame(width: 22, height: 16)),
                      choose: { [model] in
@@ -50,17 +70,20 @@ struct TabHoldMenuOverlay: View {
                         model.pickLuv(p)
                      })
             }
+            return lead + rooms
         case .her:
-            // Only the two worlds you're not in. No checkmark row and no step-through.
-            return model.otherWorlds.map { w in
-                Item(id: "her.\(w.rawValue)", title: w.spokenName, on: false,
-                     glyph: AnyView(WorldMark(world: w).frame(width: 24, height: 24)),
-                     world: w,
-                     choose: { [model] in model.switchWorld(w) })
-            }
+            return lead
         case .home:
-            // whole-hub (Ry: "profile stays when you click profile in the home holding menu in the nav"): Home's
-            // actions live here, not on the screen. Same rows, labels and glyphs as the old profile card.
+            #if !INLY_ADMIN
+            return lead + [
+                Item(id: "home.memories", title: MemoryName.pick("What Inly SI remembers"), on: false,
+                     glyph: AnyView(Image(systemName: "text.book.closed").font(.inly(16))),
+                     choose: { [model] in model.memoriesToken += 1 }),
+                Item(id: "home.settings", title: "Settings", on: false,
+                     glyph: AnyView(Image(systemName: "gearshape").font(.inly(16))),
+                     choose: { [model] in model.showSettings() })
+            ]
+            #else
             return [
                 Item(id: "home.profile", title: "Profile", on: false,
                      glyph: AnyView(PopoverAvatar(initials: IntroMemory.initials(from: model.username), photo: model.profilePhoto, size: 22)),
@@ -75,10 +98,24 @@ struct TabHoldMenuOverlay: View {
                      glyph: AnyView(Image(systemName: "gearshape").font(.inly(16))),
                      choose: { [model] in model.showSettings() })
             ]
+            #endif
         default:
             return []
         }
     }
+
+    private var worldItems: [Item] {
+        guard model.holdMenu == .her else { return [] }
+        return model.otherWorlds.map { w in
+            Item(id: "her.\(w.rawValue)", title: w.spokenName, on: false,
+                 glyph: AnyView(WorldMark(world: w).frame(width: 24, height: 24)),
+                 world: w,
+                 choose: { [model] in model.switchWorld(w) })
+        }
+    }
+
+    /// All pickable rows and halves, for hover and release (the profile header is a separate hit).
+    private var items: [Item] { actionItems + worldItems }
 
     static func luvName(_ p: LuvPick) -> String {
         #if INLY_ADMIN
@@ -102,10 +139,14 @@ struct TabHoldMenuOverlay: View {
             let screen = geo.size
             let origin0 = geo.frame(in: .global).origin
             let anchor = model.holdMenuAnchor.offsetBy(dx: -origin0.x, dy: -origin0.y)
-            let card = CGSize(width: Self.width, height: model.holdMenu == .her ? Self.worldCardHeight : CGFloat(items.count) * Self.row)
+            let header: CGFloat = showsProfileHeader ? Self.headerHeight : 0
+            let cardHeight: CGFloat = header
+                + CGFloat(actionItems.count) * Self.row
+                + (model.holdMenu == .her ? Self.worldCardHeight : 0)
+            let card = CGSize(width: cardWidth, height: cardHeight)
             let origin = ProfilePopoverLayout.origin(card: card, anchor: anchor, screen: screen)
             let tabX = anchor.width > 0 ? anchor.midX - origin.x : card.width / 2
-            let growFrom = UnitPoint(x: min(max(tabX / card.width, 0), 1), y: 1 + ProfilePopoverLayout.margin / card.height)
+            let growFrom = UnitPoint(x: min(max(tabX / card.width, 0), 1), y: 1 + ProfilePopoverLayout.margin / max(card.height, 1))
             ZStack(alignment: .topLeading) {
                 // pub-nav-glass (Ry t923u): the dim no longer greys out the tab bar. The bar's own glass stays lit, as
                 // the system tab bar does while a menu from it is open; taps on the dim still close the menu.
@@ -128,16 +169,18 @@ struct TabHoldMenuOverlay: View {
                     .accessibilityAddTraits(.isButton)
                     .accessibilityIdentifier("holdMenu.dim")
                     .accessibilityAction { close() }
-                Group {
+                VStack(spacing: 0) {
+                    if showsProfileHeader {
+                        profileHeader
+                    }
+                    rows
                     if model.holdMenu == .her {
-                        worldHalves(card)
-                    } else {
-                        rows
+                        worldHalves(CGSize(width: card.width, height: Self.worldCardHeight))
                     }
                 }
                 .frame(width: card.width, height: card.height)
                 .holdMenuGlass(in: RoundedRectangle(cornerRadius: ProfilePopoverLayout.cornerRadius, style: .continuous))
-                #if !INLY_ADMIN
+                #if INLY_ADMIN
                 .clipShape(RoundedRectangle(cornerRadius: ProfilePopoverLayout.cornerRadius, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: ProfilePopoverLayout.cornerRadius, style: .continuous)
                     .stroke(InlyCrimson.brand.opacity(0.8), lineWidth: 0.8))
@@ -156,21 +199,47 @@ struct TabHoldMenuOverlay: View {
             .onChange(of: model.holdFinger) { _, finger in
                 guard let finger, picking == nil else { return }
                 let local = CGPoint(x: finger.x - origin0.x - origin.x, y: finger.y - origin0.y - origin.y)
-                let slot = model.holdMenu == .her
-                    ? HubNavPolicy.holdSlot(along: local.x, length: card.width, cross: local.y, crossLength: card.height, count: items.count)
-                    : HubNavPolicy.holdSlot(along: local.y, length: card.height, cross: local.x, crossLength: card.width, count: items.count)
-                let next = slot.map { items[$0].id }
+                let hit = HubNavPolicy.holdHit(
+                    x: local.x, y: local.y,
+                    width: card.width,
+                    headerHeight: header,
+                    rowHeight: Self.row,
+                    rowCount: actionItems.count,
+                    worldHeight: model.holdMenu == .her ? Self.worldCardHeight : 0,
+                    worldCount: worldItems.count
+                )
+                let next: String?
+                switch hit {
+                case .profile: next = "profile"
+                case .row(let i): next = actionItems[i].id
+                case .world(let i): next = worldItems[i].id
+                case nil: next = nil
+                }
                 if next != hover {
                     hover = next
                     if next != nil { HubHaptics.play(.select) }
                 }
             }
             .onChange(of: model.holdReleaseToken) { _, _ in
-                let index = hover.flatMap { id in items.firstIndex { $0.id == id } }
-                switch HubNavPolicy.holdRelease(hovered: index, slid: model.holdSlid) {
-                case .pick(let i): pick(items[i])
-                case .cancel: close()
-                case .stayOpen: break
+                if hover == "profile" {
+                    switch HubNavPolicy.holdRelease(hovered: 0, slid: model.holdSlid) {
+                    case .pick: pickProfile()
+                    case .cancel: close()
+                    case .stayOpen: break
+                    }
+                } else if let id = hover, let item = items.first(where: { $0.id == id }) {
+                    let index = items.firstIndex { $0.id == id }
+                    switch HubNavPolicy.holdRelease(hovered: index, slid: model.holdSlid) {
+                    case .pick: pick(item)
+                    case .cancel: close()
+                    case .stayOpen: break
+                    }
+                } else {
+                    switch HubNavPolicy.holdRelease(hovered: nil, slid: model.holdSlid) {
+                    case .pick: break
+                    case .cancel: close()
+                    case .stayOpen: break
+                    }
                 }
                 hover = nil
                 model.holdFinger = nil
@@ -182,11 +251,94 @@ struct TabHoldMenuOverlay: View {
         .onChange(of: model.holdMenu) { _, m in if m == nil { shown = false } }
     }
 
-    /// LUV's rooms: one 52 pt row each, glyph and name (unchanged).
+    #if !INLY_ADMIN
+    /// Horizontal avatar + name + subtitle, centered in the card. Tap opens Profile.
+    private var profileHeader: some View {
+        Button { pickProfile() } label: {
+            HStack {
+                Spacer(minLength: 0)
+                HStack(spacing: 12) {
+                    houseBadge
+                    PopoverAvatar(initials: IntroMemory.initials(from: model.username), photo: model.profilePhoto, size: 36)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(profileName)
+                            .font(profileNameFont)
+                            .foregroundStyle(HubTheme.fg)
+                            .lineLimit(1)
+                        if !profileSubtitle.isEmpty {
+                            Text(profileSubtitle)
+                                .font(.inly(13))
+                                .foregroundStyle(Color.white.opacity(0.55))
+                                .lineLimit(1)
+                        }
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 16)
+            .frame(height: Self.headerHeight)
+            .background(hover == "profile" ? InlyCrimson.brand.opacity(0.22) : Color.clear)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Profile, \(profileName)")
+        .accessibilityHint(profileSubtitle)
+        .accessibilityIdentifier("holdMenu.profile")
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(Inly.Color.hairline).frame(height: Inly.Color.hairlineWidth)
+        }
+    }
+
+    @ViewBuilder
+    private var houseBadge: some View {
+        switch model.holdMenu {
+        case .luv:
+            Image("LuvMark")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 18, height: 18)
+                .accessibilityHidden(true)
+        case .her:
+            Image("HerMark")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 18, height: 18)
+                .accessibilityHidden(true)
+        default:
+            EmptyView()
+        }
+    }
+
+    private var profileName: String {
+        let n = model.username.trimmingCharacters(in: .whitespacesAndNewlines)
+        return n.isEmpty ? "You" : n
+    }
+
+    private var profileSubtitle: String {
+        model.userBio.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var profileNameFont: Font {
+        if model.holdMenu == .her {
+            // EB Garamond is H3r's face. It is not bundled in this repo yet, so Font.custom falls back to SF.
+            return Font.custom("EB Garamond", size: 16, relativeTo: .callout).weight(.medium)
+        }
+        return .inly(16, weight: .semibold)
+    }
+    #else
+    private var profileHeader: some View { EmptyView() }
+    #endif
+
+    private func pickProfile() {
+        HubHaptics.play(.pickCommit)
+        close(then: { model.showProfile() })
+    }
+
+    /// Action rows (Your Sessions, Memory, Settings, LUV rooms).
     private var rows: some View {
         VStack(spacing: 0) {
-            ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
-                if i > 0 { Rectangle().fill(Color.white.opacity(0.08)).frame(height: 0.5).padding(.leading, 52) }
+            ForEach(Array(actionItems.enumerated()), id: \.element.id) { i, item in
+                if i > 0 { Rectangle().fill(Inly.Color.hairline).frame(height: Inly.Color.hairlineWidth).padding(.leading, 52) }
                 Button { pick(item) } label: {
                     HStack(spacing: 14) {
                         item.glyph
@@ -221,7 +373,7 @@ struct TabHoldMenuOverlay: View {
     /// default; #690008 on a light #690008 fill once picked. The name is the VoiceOver label, never drawn.
     private func worldHalves(_ card: CGSize) -> some View {
         HStack(spacing: 0) {
-            ForEach(Array(items.enumerated()), id: \.element.id) { i, item in
+            ForEach(Array(worldItems.enumerated()), id: \.element.id) { i, item in
                 if i > 0 {
                     Rectangle()
                         .fill(Color.white.opacity(0.12))
@@ -245,12 +397,13 @@ struct TabHoldMenuOverlay: View {
                 .accessibilityIdentifier("holdMenu.\(item.id)")
             }
         }
+        .frame(height: card.height)
     }
 
     private func pick(_ item: Item) {
         guard picking == nil else { return }
         guard item.world != nil else {
-            // LUV rooms: the light tap on the pick, then the card closes and the room opens (unchanged).
+            // LUV rooms and Home rows: the light tap on the pick, then the card closes and the action runs.
             HubHaptics.play(.pickCommit)
             close(then: item.choose)
             return
@@ -287,17 +440,29 @@ struct TabHoldMenuOverlay: View {
     }
 }
 
-/// home-black (Ry, 29 Nov 2026): the hold menus are #000000 like Home and the nav pill, with no glass tint (it read as
-/// grey). A 0.5 pt white hairline is the only edge. Same in Reduce Transparency, so there's one look.
 private extension View {
     func holdMenuGlass(in shape: RoundedRectangle) -> some View { modifier(HoldMenuGlass(shape: shape)) }
 }
 
 private struct HoldMenuGlass: ViewModifier {
     var shape: RoundedRectangle
-    func body(content: Content) -> some View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @ViewBuilder func body(content: Content) -> some View {
+        #if !INLY_ADMIN
+        if reduceTransparency {
+            content
+                .background(Inly.Color.pfpBlack, in: shape)
+                .overlay { shape.strokeBorder(Inly.Color.hairline, lineWidth: Inly.Color.hairlineWidth) }
+        } else {
+            // Real Liquid Glass (iOS 26 glassEffect), tinted near-solid dark, 0.5 pt hairline.
+            content
+                .glassEffect(Glass.regular.tint(InlySurface.nearSolidDark), in: shape)
+                .overlay { shape.strokeBorder(Inly.Color.hairline, lineWidth: Inly.Color.hairlineWidth) }
+        }
+        #else
         content
             .background(Inly.Color.pfpBlack, in: shape)
             .overlay { shape.strokeBorder(Inly.Color.hairline, lineWidth: Inly.Color.hairlineWidth) }
+        #endif
     }
 }

@@ -1,4 +1,4 @@
-// Age tap: under 18 stops, 18 or older passes, and no birthdate is stored.
+// Age hold: under 18 stops, 18 or older passes, and no birthdate is stored.
 // Run: TESTING/unit/run-age-gate-tests.sh
 #if INLY_XCTEST_HOST
 @testable import InlyHub
@@ -87,6 +87,15 @@ nonisolated enum InlyAgeGateChecks {
         check("Zoey does not claim to remember, learn, run, or back up", lines.allSatisfy { !hitsBannedZoeyWord($0) })
         check("banned ai does not match inside again", !hitsBannedZoeyWord("again"))
         check("the tour starts with Zoey", InlyOnboardingCopy.houses.hasPrefix("Hi, I\u{2019}m Zoey."))
+        check("18+ hold label", InlyOnboardingCopy.pass == "I\u{2019}m 18+")
+        check("not 18+ hold label", InlyOnboardingCopy.under == "I\u{2019}m not 18+")
+        check("hold fill starts empty", InlyHoldConfirmPolicy.progress(elapsed: 0) == 0)
+        check("hold fill completes at duration", InlyHoldConfirmPolicy.progress(elapsed: InlyHoldConfirmPolicy.duration) == 1)
+        check("hold fill is mid way", abs(InlyHoldConfirmPolicy.progress(elapsed: InlyHoldConfirmPolicy.duration / 2) - 0.5) < 0.0001)
+        check("slide off cancels even when full", InlyHoldConfirmPolicy.release(progress: 1, stillInside: false) == .cancel)
+        check("release before full cancels", InlyHoldConfirmPolicy.release(progress: 0.9, stillInside: true) == .cancel)
+        check("full hold inside confirms", InlyHoldConfirmPolicy.release(progress: 1, stillInside: true) == .confirm)
+
 
         if failed == 0 { print("ALL PASS") } else { print("\(failed) FAILED") }
         return failed

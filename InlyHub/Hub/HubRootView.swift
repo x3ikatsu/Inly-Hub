@@ -347,7 +347,7 @@ struct HubRootView: View {
             WindDownView { companion.showWindDown = false }
         }
         .sheet(item: Binding(
-            get: { model.tab == .home ? model.sheet : nil },
+            get: { model.sheet },
             set: { if $0 == nil, model.sheet != nil { model.dismissPane() } }
         )) { sheet in
             homeSheet(sheet)
@@ -358,6 +358,7 @@ struct HubRootView: View {
         .modifier(InlyUndoToastHost())
         // whole-hub: Home's hold menu "Memory" row.
         .onChange(of: model.memoriesToken) { _, _ in companion.memoriesShown = true }
+        .onChange(of: model.sessionsToken) { _, _ in companion.sessionsShown = true }
         .sheet(item: $dailyKind) { kind in
             DailyHubView(initial: kind, onClose: { dailyKind = nil })
                 .hubSheetChrome()
