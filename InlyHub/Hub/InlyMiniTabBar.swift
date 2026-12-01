@@ -203,7 +203,8 @@ struct InlyMiniTabBar: View {
                     .frame(width: NavGlass.homeMarkSize, height: NavGlass.homeMarkSize)
             case .luv:
                 if let pick = model.luvSplit {
-                    LuvGlyph(kind: pick, heavy: true)
+                    LuvGlyph(kind: pick, heavy: true, color: InlyCrimson.brand)
+                        .opacity(selected ? 1 : NavGlass.unselectedOpacity)
                 } else {
                     Image("LogoLUVv2").resizable().interpolation(.high).scaledToFit()
                         .opacity(selected ? 1 : NavGlass.unselectedOpacity)

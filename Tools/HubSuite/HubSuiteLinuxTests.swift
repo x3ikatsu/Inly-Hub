@@ -117,7 +117,7 @@ nonisolated final class HubSuiteLookbookTests: XCTestCase {
         XCTAssertFalse(HubNavPolicy.publicHoldShowsProfile(.her))
         XCTAssertFalse(HubNavPolicy.publicHoldShowsProfile(nil))
         XCTAssertEqual(HubNavPolicy.publicHoldCardWidth(.home), 280)
-        XCTAssertEqual(HubNavPolicy.publicHoldCardWidth(.luv), 220)
+        XCTAssertEqual(HubNavPolicy.publicHoldCardWidth(.luv), 72)
         XCTAssertEqual(HubNavPolicy.publicHoldCardWidth(.her), 220)
         XCTAssertFalse(HubNavPolicy.publicHoldMenuAllows("About"))
         XCTAssertFalse(HubNavPolicy.publicHoldMenuAllows("Sign Out"))
@@ -197,7 +197,9 @@ nonisolated final class HubSuiteLookbookTests: XCTestCase {
         let herCase = hold.components(separatedBy: "case .her:").dropFirst().first ?? ""
         let herBeforeHome = herCase.components(separatedBy: "case .home:").first ?? herCase
         XCTAssertTrue(herBeforeHome.contains("return []"), "H3r action rows must be empty (world halves only, no Your Sessions)")
-        XCTAssertFalse(herBeforeHome.contains("Your Sessions"))
+                XCTAssertFalse(herBeforeHome.contains("Your Sessions"))
+        XCTAssertTrue(hold.contains("private var luvCapsule"), "public LUV hold is the look-spec icon capsule")
+        XCTAssertTrue(hold.contains("otherLuvWorlds"), "capsule lists the three worlds you are not in")
     }
 
     @MainActor func testLuvPagesShowTheConceptImages() async throws {

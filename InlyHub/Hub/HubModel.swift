@@ -26,6 +26,9 @@ final class HubModel {
     /// replaces an older splash instead of being cut short by it.
     var worldSplash: HubWorld? = nil
     var worldSplashID = 0
+    /// LUV hold-switch splash (look-spec §4 / H3r §7). Nil when no splash is playing.
+    var luvSplash: LuvWorld? = nil
+    var luvSplashID = 0
     #endif
     var luvSplit: LuvPick?
     var menu = false
@@ -215,6 +218,27 @@ final class HubModel {
     /// The splash for switch `id` finished. A newer switch keeps its own splash.
     func endWorldSplash(_ id: Int) {
         if id == worldSplashID { worldSplash = nil }
+    }
+
+    var luvWorld: LuvWorld { LuvWorld.current(luvSplit: luvSplit) }
+    /// The three LUV worlds you are not in, in LUV, Collections, Lookbook, Drops order.
+    var otherLuvWorlds: [LuvWorld] { LuvWorld.allCases.filter { $0 != luvWorld } }
+
+    /// A pick from the LUV hold capsule. The slot's icon and the page change at once (t = 0); the splash covers the load.
+    func switchLuvWorld(_ next: LuvWorld) {
+        if tab != .luv { select(.luv) }
+        guard next != luvWorld else { return }
+        if let pick = next.pick {
+            apply(.luv(pick))
+        } else {
+            apply(.none)
+        }
+        luvSplashID &+= 1
+        luvSplash = next
+    }
+
+    func endLuvSplash(_ id: Int) {
+        if id == luvSplashID { luvSplash = nil }
     }
     #endif
 

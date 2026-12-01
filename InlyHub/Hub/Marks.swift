@@ -333,6 +333,8 @@ private struct TwinLetterShape: Shape, Sendable {
 struct LuvGlyph: View {
     var kind: LuvPick
     var heavy = false
+    /// Canvas strokes ignore `.foregroundStyle`, so the color has to be passed in.
+    var color: Color = .primary
     var body: some View {
         Canvas { ctx, size in
             let w = heavy ? 1.9 : 1.35
@@ -340,14 +342,14 @@ struct LuvGlyph: View {
             switch kind {
             case .a:
                 let r = min(size.width, size.height) * 0.33
-                ctx.stroke(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)), with: .color(.primary), style: StrokeStyle(lineWidth: w))
+                ctx.stroke(Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: r * 2, height: r * 2)), with: .color(color), style: StrokeStyle(lineWidth: w))
             case .b:
                 var top = Path(); top.move(to: CGPoint(x: 5, y: 8)); top.addLine(to: CGPoint(x: 17, y: 8))
                 var bot = Path(); bot.move(to: CGPoint(x: 5, y: 14)); bot.addLine(to: CGPoint(x: 17, y: 14))
                 let s = size.width / 22
                 var t = CGAffineTransform(scaleX: s, y: s)
-                ctx.stroke(top.applying(t), with: .color(.primary), style: StrokeStyle(lineWidth: w, lineCap: .round))
-                ctx.stroke(bot.applying(t), with: .color(.primary), style: StrokeStyle(lineWidth: w, lineCap: .round))
+                ctx.stroke(top.applying(t), with: .color(color), style: StrokeStyle(lineWidth: w, lineCap: .round))
+                ctx.stroke(bot.applying(t), with: .color(color), style: StrokeStyle(lineWidth: w, lineCap: .round))
             case .c:
                 var p = Path()
                 p.move(to: CGPoint(x: 11, y: 3.2))
@@ -356,7 +358,7 @@ struct LuvGlyph: View {
                 p.addLine(to: CGPoint(x: 3.6, y: 11))
                 p.closeSubpath()
                 let s = size.width / 22
-                ctx.stroke(p.applying(CGAffineTransform(scaleX: s, y: s)), with: .color(.primary), style: StrokeStyle(lineWidth: w, lineJoin: .round))
+                ctx.stroke(p.applying(CGAffineTransform(scaleX: s, y: s)), with: .color(color), style: StrokeStyle(lineWidth: w, lineJoin: .round))
             }
         }
         .frame(width: heavy ? 22 : 20, height: heavy ? 22 : 20)

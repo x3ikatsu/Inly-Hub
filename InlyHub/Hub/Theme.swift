@@ -157,6 +157,37 @@ enum LuvPick: String, CaseIterable, Identifiable {
     }
 }
 
+/// LUV's four worlds (look-spec: LUV's own page plus the three existing rooms). The hold capsule
+/// shows the three you are not in, marks only. Names are VoiceOver labels, never drawn on the card.
+enum LuvWorld: String, CaseIterable, Identifiable, Sendable {
+    case luv, collections, lookbook, drops
+    var id: String { rawValue }
+    var pick: LuvPick? {
+        switch self {
+        case .luv: nil
+        case .collections: .a
+        case .lookbook: .b
+        case .drops: .c
+        }
+    }
+    var spokenName: String {
+        switch self {
+        case .luv: "LUV"
+        case .collections: "Collections"
+        case .lookbook: "Lookbook"
+        case .drops: "Drops"
+        }
+    }
+    static func current(luvSplit: LuvPick?) -> LuvWorld {
+        switch luvSplit {
+        case nil: .luv
+        case .a: .collections
+        case .b: .lookbook
+        case .c: .drops
+        }
+    }
+}
+
 enum HubSheet: String, Identifiable {
     case about, settings, profile
     var id: String { rawValue }

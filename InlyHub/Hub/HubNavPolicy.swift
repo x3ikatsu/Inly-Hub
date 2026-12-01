@@ -1,8 +1,8 @@
 // Inly, LUV, H3r, BLOODBOOK and this app were founded, created and are solely owned by Rylan O'Neal Smith (Ry).
 // hub-restore-nav-luv: the public nav's rules in one place, so the Linux harness (Tools/LuvLookbookLinux) can check
 // them without SwiftUI. Ry's spec: a clean X-style floating bar that hides on scroll down and comes back on scroll up;
-// holding H3r opens the world switch (H3r, Bloodbook, REDROOM, logos only, #690008 splash); holding LUV opens its
-// rooms. Admin keeps its own rules and never reads this.
+// holding H3r opens the world switch (H3r, Bloodbook, REDROOM, logos only, #690008 splash); holding LUV opens the
+// icon-only capsule of the three worlds you are not in (LUV, Collections, Lookbook, Drops). Admin keeps its own rules and never reads this.
 // whole-hub (Ry, 29 Nov 2026: "profile stays when you click profile in the home holding menu in the nav", "everything
 // you do is in the nav", "basic game mechanics"): Home now has a hold menu too (Profile, Memory, About, Settings; the
 // Home profile dot is gone). Every hold menu works like a game quick-select: press and hold, slide over the rows (a
@@ -80,8 +80,13 @@ enum HubNavPolicy {
 
     /// Width of the Inly (Home) Liquid Glass hold card, which includes the profile header.
     static let holdCardWidth: Double = 280
-    /// Width of the LUV rooms card and the H3r logos-only world card (their own style, no profile header).
+    /// Width of the H3r logos-only world card (its own style, no profile header).
     static let holdRoomsCardWidth: Double = 220
+    /// LUV hold capsule (look-spec §3 / Ry 1 Dec 2026 video): 72 pt wide, 52 pt icon rows, no text.
+    static let holdLuvCapsuleWidth: Double = 72
+    static let holdLuvRowHeight: Double = 52
+    static let holdLuvMarkSize: Double = 28
+    static let holdLuvCorner: Double = 15
     static let holdProfileHeaderHeight: Double = 72
     static let holdRowHeight: Double = 52
     static let holdWorldHeight: Double = 104
@@ -93,7 +98,8 @@ enum HubNavPolicy {
     }
 
     static func publicHoldCardWidth(_ tab: HubTab?) -> Double {
-        publicHoldShowsProfile(tab) ? holdCardWidth : holdRoomsCardWidth
+        if tab == .luv { return holdLuvCapsuleWidth }
+        return publicHoldShowsProfile(tab) ? holdCardWidth : holdRoomsCardWidth
     }
 
     /// Home rows under the profile header, in order. Your Sessions is first. About is gone (it lives in Settings).

@@ -12,6 +12,9 @@
 // "same goes with Your Sessions"): the profile row and Your Sessions appear only in the Inly (Home) hold bubble.
 // LUV and H3r keep their own style and items, with no profile row and no Your Sessions. About lives in Settings.
 // No Add account or Sign Out.
+// LUV hold (Ry, 1 Dec 2026): Collections, Lookbook and Drops, plus their icons, get the same Inly Red #690008
+// laser-light treatment as the red-only logos (red glow, no white, no grey). The card stays pure #000000 with
+// a thin #690008 edge glow. Hold behavior and haptics stay the same.
 
 import SwiftUI
 
@@ -55,6 +58,14 @@ struct TabHoldMenuOverlay: View {
     private var actionItems: [Item] {
         switch model.holdMenu {
         case .luv:
+            #if !INLY_ADMIN
+            // Look-spec §3: the capsule lists the three worlds you are not in, marks only (names are VoiceOver).
+            return model.otherLuvWorlds.map { w in
+                Item(id: "luv.\(w.rawValue)", title: w.spokenName, on: false,
+                     glyph: AnyView(LuvWorldMark(world: w, size: HubNavPolicy.holdLuvMarkSize)),
+                     choose: { [model] in model.switchLuvWorld(w) })
+            }
+            #else
             return LuvPick.allCases.map { p in
                 Item(id: "luv.\(p.rawValue)", title: Self.luvName(p), on: model.luvSplit == p, subtitle: Self.luvDetail(p),
                      glyph: AnyView(LuvGlyph(kind: p, heavy: model.luvSplit == p).frame(width: 22, height: 16)),
@@ -63,6 +74,7 @@ struct TabHoldMenuOverlay: View {
                         model.pickLuv(p)
                      })
             }
+            #endif
         case .her:
             return []
         case .home:
@@ -168,13 +180,21 @@ struct TabHoldMenuOverlay: View {
                     if showsProfileHeader {
                         profileHeader
                     }
+                    #if !INLY_ADMIN
+                    if model.holdMenu == .luv {
+                        luvCapsule
+                    } else {
+                        rows
+                    }
+                    #else
                     rows
+                    #endif
                     if model.holdMenu == .her {
                         worldHalves(CGSize(width: card.width, height: Self.worldCardHeight))
                     }
                 }
                 .frame(width: card.width, height: card.height)
-                .holdMenuGlass(in: RoundedRectangle(cornerRadius: ProfilePopoverLayout.cornerRadius, style: .continuous))
+                .holdMenuSurface(luvLaser: model.holdMenu == .luv, in: RoundedRectangle(cornerRadius: model.holdMenu == .luv ? HubNavPolicy.holdLuvCorner : ProfilePopoverLayout.cornerRadius, style: .continuous))
                 #if INLY_ADMIN
                 .clipShape(RoundedRectangle(cornerRadius: ProfilePopoverLayout.cornerRadius, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: ProfilePopoverLayout.cornerRadius, style: .continuous)
@@ -305,29 +325,66 @@ struct TabHoldMenuOverlay: View {
         close(then: { model.showProfile() })
     }
 
+
+    #if !INLY_ADMIN
+    /// Look-spec §3 / Ry's concept video: a 72×156 capsule of three 52 pt rows, each a 28 pt mark centred,
+    /// floating above the LUV slot. A translucent Inly Red circle snaps behind the row under the finger.
+    private var luvCapsule: some View {
+        VStack(spacing: 0) {
+            ForEach(actionItems) { item in
+                Button { pick(item) } label: {
+                    ZStack {
+                        if hover == item.id || picking == item.id {
+                            Circle()
+                                .fill(InlyCrimson.brand.opacity(0.22))
+                                .overlay(Circle().stroke(InlyCrimson.brand.opacity(0.85), lineWidth: 0.8))
+                                .frame(width: 40, height: 40)
+                                .shadow(color: InlyCrimson.brand.opacity(0.7), radius: 6)
+                        }
+                        item.glyph
+                            .shadow(color: InlyCrimson.brand.opacity(0.85), radius: 6)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: HubNavPolicy.holdLuvRowHeight, maxHeight: HubNavPolicy.holdLuvRowHeight)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(item.title)
+                .accessibilityIdentifier("holdMenu.\(item.id)")
+            }
+        }
+    }
+    #endif
+
     /// Action rows: on Inly, Your Sessions, Memory, and Settings; on LUV, the three rooms.
     private var rows: some View {
         VStack(spacing: 0) {
             ForEach(Array(actionItems.enumerated()), id: \.element.id) { i, item in
-                if i > 0 { Rectangle().fill(Inly.Color.hairline).frame(height: Inly.Color.hairlineWidth).padding(.leading, 52) }
+                if i > 0 {
+                    Rectangle()
+                        .fill(Inly.Color.hairline)
+                        .frame(height: Inly.Color.hairlineWidth)
+                }
                 Button { pick(item) } label: {
-                    HStack(spacing: 14) {
-                        item.glyph
-                            .foregroundStyle(item.on ? InlyMiniTabBar.red : HubTheme.fg)
-                            .frame(width: 24)
-                        Text(item.title)
-                            .font(.inly(16, weight: item.on ? .semibold : .regular))
-                            .foregroundStyle(HubTheme.fg)
-                        Spacer(minLength: 8)
-                        if item.on {
-                            // 271074 calm hold menu: the current room is a lit dot on a soft #690008 pill.
-                            Circle().fill(InlyCrimson.brand).frame(width: 7, height: 7)
-                                .shadow(color: InlyCrimson.brand, radius: 4)
-                                .accessibilityHidden(true)
+                    // Ry, 1 Dec 2026: text and icons in the Inly (and shared) hold rows are centred.
+                    HStack(spacing: 0) {
+                        Spacer(minLength: 0)
+                        HStack(spacing: 10) {
+                            item.glyph
+                                .foregroundStyle(item.on ? InlyMiniTabBar.red : HubTheme.fg)
+                                .frame(width: 24)
+                            Text(item.title)
+                                .font(.inly(16, weight: item.on ? .semibold : .regular))
+                                .foregroundStyle(HubTheme.fg)
+                            if item.on {
+                                Circle().fill(InlyCrimson.brand).frame(width: 7, height: 7)
+                                    .shadow(color: InlyCrimson.brand, radius: 4)
+                                    .accessibilityHidden(true)
+                            }
                         }
+                        Spacer(minLength: 0)
                     }
                     .padding(.horizontal, 16)
-                    .frame(height: Self.row)
+                    .frame(maxWidth: .infinity, minHeight: Self.row, maxHeight: Self.row)
                     .background(item.on || hover == item.id ? InlyCrimson.brand.opacity(0.22) : Color.clear)
                     .contentShape(Rectangle())
                 }
@@ -413,6 +470,26 @@ struct TabHoldMenuOverlay: View {
 
 private extension View {
     func holdMenuGlass(in shape: RoundedRectangle) -> some View { modifier(HoldMenuGlass(shape: shape)) }
+
+    /// LUV's hold card is pure #000000 with a thin #690008 edge glow (no grey glass panel).
+    /// Home and H3r keep the existing Liquid Glass card.
+    @ViewBuilder func holdMenuSurface(luvLaser: Bool, in shape: RoundedRectangle) -> some View {
+        #if !INLY_ADMIN
+        if luvLaser {
+            // Look-spec §3: #000000 at 94%, 0.8 pt #690008 border at 80%, #690008 shadow at 35% r12. No grey panel.
+            self
+                .background(Inly.Color.pfpBlack.opacity(0.94), in: shape)
+                .overlay {
+                    shape.strokeBorder(InlyCrimson.brand.opacity(0.8), lineWidth: 0.8)
+                }
+                .shadow(color: InlyCrimson.brand.opacity(0.35), radius: 12)
+        } else {
+            holdMenuGlass(in: shape)
+        }
+        #else
+        holdMenuGlass(in: shape)
+        #endif
+    }
 }
 
 private struct HoldMenuGlass: ViewModifier {
@@ -437,3 +514,82 @@ private struct HoldMenuGlass: ViewModifier {
         #endif
     }
 }
+
+#if !INLY_ADMIN
+/// Mark for a LUV world: LogoLUVv2 (never redrawn) or LuvGlyph, always Inly Red #690008.
+struct LuvWorldMark: View {
+    var world: LuvWorld
+    var size: CGFloat
+    var body: some View {
+        Group {
+            switch world {
+            case .luv:
+                Image("LogoLUVv2")
+                    .resizable()
+                    .interpolation(.high)
+                    .scaledToFit()
+            case .collections:
+                LuvGlyph(kind: .a, heavy: true, color: InlyCrimson.brand)
+            case .lookbook:
+                LuvGlyph(kind: .b, heavy: true, color: InlyCrimson.brand)
+            case .drops:
+                LuvGlyph(kind: .c, heavy: true, color: InlyCrimson.brand)
+            }
+        }
+        .foregroundStyle(InlyCrimson.brand)
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
+
+/// LUV hold-switch splash, same timing as H3r look-spec §7 / LUV look-spec §4 (1.00 s, 120 pt mark).
+struct LuvSplashOverlay: View {
+    @Bindable var model: HubModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var black: Double = 0
+    @State private var markOpacity: Double = 0
+    @State private var markScale: CGFloat = 0.92
+
+    var body: some View {
+        ZStack {
+            if let world = model.luvSplash {
+                Color.black
+                    .opacity(black)
+                    .ignoresSafeArea()
+                LuvWorldMark(world: world, size: 120)
+                    .shadow(color: InlyCrimson.brand.opacity(0.8), radius: 16)
+                    .scaleEffect(reduceMotion ? 1 : markScale)
+                    .opacity(markOpacity)
+                    .task(id: model.luvSplashID) { await run(id: model.luvSplashID) }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .allowsHitTesting(model.luvSplash != nil)
+        .accessibilityHidden(true)
+    }
+
+    private func run(id: Int) async {
+        black = 0; markOpacity = 0; markScale = 0.92
+        if reduceMotion {
+            withAnimation(.easeOut(duration: WorldSplashOverlay.Timing.rmIn)) { black = 1; markOpacity = 1 }
+            guard await sleep(WorldSplashOverlay.Timing.rmIn + WorldSplashOverlay.Timing.rmHold) else { return }
+            withAnimation(.easeInOut(duration: WorldSplashOverlay.Timing.rmOut)) { black = 0; markOpacity = 0 }
+            guard await sleep(WorldSplashOverlay.Timing.rmOut) else { return }
+        } else {
+            withAnimation(.easeOut(duration: WorldSplashOverlay.Timing.blackIn)) { black = 1 }
+            withAnimation(Animation.timingCurve(0.33, 1, 0.68, 1, duration: WorldSplashOverlay.Timing.markIn)) {
+                markOpacity = 1; markScale = 1
+            }
+            guard await sleep(WorldSplashOverlay.Timing.holdUntil) else { return }
+            withAnimation(.easeInOut(duration: WorldSplashOverlay.Timing.markOut)) { markOpacity = 0; black = 0 }
+            guard await sleep(WorldSplashOverlay.Timing.markOut) else { return }
+        }
+        model.endLuvSplash(id)
+    }
+
+    private func sleep(_ seconds: Double) async -> Bool {
+        do { try await Task.sleep(for: .seconds(seconds)) } catch { return false }
+        return !Task.isCancelled
+    }
+}
+#endif

@@ -109,7 +109,7 @@ nonisolated final class LuvLookbookTests: XCTestCase {
         XCTAssertFalse(HubNavPolicy.publicHoldShowsProfile(.her))
         XCTAssertFalse(HubNavPolicy.publicHoldShowsProfile(nil))
         XCTAssertEqual(HubNavPolicy.publicHoldCardWidth(.home), 280)
-        XCTAssertEqual(HubNavPolicy.publicHoldCardWidth(.luv), 220)
+        XCTAssertEqual(HubNavPolicy.publicHoldCardWidth(.luv), 72)
         XCTAssertEqual(HubNavPolicy.publicHoldCardWidth(.her), 220)
         XCTAssertFalse(HubNavPolicy.publicHoldMenuAllows("About"))
         XCTAssertFalse(HubNavPolicy.publicHoldMenuAllows("Sign Out"))

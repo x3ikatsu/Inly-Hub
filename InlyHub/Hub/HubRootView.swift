@@ -55,6 +55,19 @@ struct HubRootView: View {
                     .toolbar(.hidden, for: .navigationBar)
                     .overlay(alignment: .top) {
                         if model.tab == .luv, Self.luvTitleShown(room: model.luvSplit) {
+                            #if !INLY_ADMIN
+                            // Ry, 1 Dec 2026: swap the grey "LUV" letters for LogoLUVv2, in the same spot and
+                            // size as the H3r logo when Bloodbook plays (BBSIFeedView: CalmHouseMark size 34,
+                            // glow 0.7, padding.top = safe-area inset + 4). This overlay already sits in the
+                            // safe area, so 4 pt matches that offset. The mark is never redrawn.
+                            CalmHouseMark(kind: .luv, size: 34, glow: 0.7)
+                                .padding(.top, 4)
+                                .frame(maxWidth: .infinity)
+                                .allowsHitTesting(false)
+                                .accessibilityElement()
+                                .accessibilityLabel("LUV")
+                                .accessibilityAddTraits(.isHeader)
+                            #else
                             // hub-restore-nav-luv: the title sits in the 44 pt title line just under the top safe area
                             // (status bar / Dynamic Island) on every iPhone, instead of a fixed 69.5 pt from the
                             // screen edge that ignored the safe area. The content's 52 pt top padding clears it.
@@ -67,9 +80,15 @@ struct HubRootView: View {
                                 .background(HubTheme.bg.opacity(0.92).ignoresSafeArea(edges: .top))
                                 .allowsHitTesting(false)
                                 .accessibilityAddTraits(.isHeader)
+                            #endif
                         }
                     }
                     // whole-hub: the Home profile dot is gone; Profile is a row in Home's hold menu in the nav.
+                    #if !INLY_ADMIN
+                    .overlay {
+                        LuvSplashOverlay(model: model)
+                    }
+                    #endif
                     .toolbar(.hidden, for: .bottomBar)
                 }
                 }
@@ -455,7 +474,8 @@ struct HubRootView: View {
         #endif
     }
 
-    /// Public LUV's own page shows the LuvMark instead of the "LUV" title line; rooms keep the title.
+    /// Public LUV's own page has no top title line (the large LogoLUVv2 is in the page). Rooms show
+    /// LogoLUVv2 at the Bloodbook H3r-logo size and offset, not the grey "LUV" letters.
     static func luvTitleShown(room: LuvPick?) -> Bool {
         #if INLY_ADMIN
         true
@@ -744,7 +764,12 @@ struct HubRootView: View {
         case "menu":
             model.holdHome()
         case "holdLUV":   // nav-hold-menus screenshot hook (the custom bar's LUV frame on a 402 pt iPhone)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { model.openHoldMenu(.luv, anchor: CGRect(x: 120, y: 798, width: 54, height: 48)) }
+            // Select LUV first so the hook shows the LUV page and title under the hold menu.
+            model.select(.luv)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                model.select(.luv)
+                model.openHoldMenu(.luv, anchor: CGRect(x: 120, y: 798, width: 54, height: 48))
+            }
         case "holdHome":
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { model.openHoldMenu(.home, anchor: CGRect(x: 174, y: 798, width: 54, height: 48)) }
         case "holdH3r":
