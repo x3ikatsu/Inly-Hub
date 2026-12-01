@@ -18,6 +18,7 @@ nonisolated final class HubSuiteIOSRsiDepthTests: XCTestCase {
         BBTurn(depth: 3, action: .deeper), BBTurn(depth: 4, action: .stay), BBTurn(depth: 4, action: .enough),
     ]
 
+    @MainActor
     func testEnoughPastDepthTwoDoesNotTrapInEveryStage() {
         for stage in [BBStage.base, .rsr1, .rpr1, .rsr2, .rpr2] {
             var book = BBBook.fresh()
@@ -30,6 +31,7 @@ nonisolated final class HubSuiteIOSRsiDepthTests: XCTestCase {
         }
     }
 
+    @MainActor
     func testDeepTurnsTrainTheDeepestRow() {
         var book = BBBook.fresh()
         book.stage = .rsr1
@@ -38,6 +40,7 @@ nonisolated final class HubSuiteIOSRsiDepthTests: XCTestCase {
         XCTAssertEqual(next.stage, .rpr1)
     }
 
+    @MainActor
     func testStayThenEnoughAtSurfaceStillLearns() {
         let next = BBRsi.finish(.fresh(), turns: [BBTurn(depth: 0, action: .stay), BBTurn(depth: 0, action: .enough)], verified: true)
         XCTAssertEqual(next.stage, .rsr1)
@@ -50,8 +53,8 @@ nonisolated final class HubSuiteIOSRsiDepthTests: XCTestCase {
 // staying for good, and the proximity curve. Pure rules are also covered in Hub/BBSI/Tests/BBSITests/BBSIHuntTests.
 
 
-@MainActor
-final class HubSuiteIOSHuntEngineTests: XCTestCase {
+nonisolated final class HubSuiteIOSHuntEngineTests: XCTestCase {
+    @MainActor
     private func huntStore(_ name: String = #function) -> BBSIHuntStore {
         let suite = "inlyhub.bbhunt." + name
         let d = UserDefaults(suiteName: suite)!
@@ -59,20 +62,24 @@ final class HubSuiteIOSHuntEngineTests: XCTestCase {
         return BBSIHuntStore(defaults: d)
     }
 
+    @MainActor
     private func skyStore() -> BBSIStore {
         BBSIStore(directory: URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("bbsi-hunt-\(UUID().uuidString)"))
     }
 
+    @MainActor
     private func engine(_ hs: BBSIHuntStore, seed: UInt64 = 4242) -> BBSIFeedEngine {
         BBSIFeedEngine(store: skyStore(), huntStore: hs, seed: seed, audio: false)
     }
 
+    @MainActor
     private func run(_ e: BBSIFeedEngine, frames: Int, from start: Double = 0) -> Double {
         var now = start
         for _ in 0..<frames { now += 1.0 / 60; _ = e.frame(now: now) }
         return now
     }
 
+    @MainActor
     func testThresholdRange() {
         for s in 1...3000 {
             XCTAssertTrue((67...186).contains(BBSIHuntRules.firstPinThreshold(playerSeed: UInt64(s) &* 0x9E37_79B9)))
@@ -82,6 +89,7 @@ final class HubSuiteIOSHuntEngineTests: XCTestCase {
         XCTAssertTrue((67...186).contains(hs.firstPinThreshold))
     }
 
+    @MainActor
     func testFirstPinComesAtThresholdThroughDeeper() {
         let hs = huntStore()
         let t = hs.firstPinThreshold
@@ -97,6 +105,7 @@ final class HubSuiteIOSHuntEngineTests: XCTestCase {
         XCTAssertEqual(hs.lifetimeDeepers, t)
     }
 
+    @MainActor
     func testStaySavesThenResumes() {
         let hs = huntStore()
         hs.lifetimeDeepers = hs.firstPinThreshold - 3
@@ -111,6 +120,7 @@ final class HubSuiteIOSHuntEngineTests: XCTestCase {
         XCTAssertGreaterThan(e.hunt.carry, 0)
     }
 
+    @MainActor
     func testBodyPersistsAcrossEnginesAndEnough() {
         let hs = huntStore()
         hs.thresholdOverride = 1
@@ -124,6 +134,7 @@ final class HubSuiteIOSHuntEngineTests: XCTestCase {
         XCTAssertTrue(engine(hs, seed: 99).hunt.bodyVisible)
     }
 
+    @MainActor
     func testProximityCurveAndTiers() {
         XCTAssertEqual(BBSIHunt.liveProximity(align: 1, lifetimeDeepers: 0, threshold: 100, bodyUnlocked: false, depth: 0), 0)
         XCTAssertLessThanOrEqual(BBSIHunt.liveProximity(align: 1, lifetimeDeepers: 99, threshold: 100, bodyUnlocked: false, depth: 9),
@@ -136,6 +147,7 @@ final class HubSuiteIOSHuntEngineTests: XCTestCase {
         for i in 0...100 { XCTAssertLessThan(BBSIHuntRules.flashHz(proximity: Double(i) / 100, reduce: false), 3) }
     }
 
+    @MainActor
     func testOnlineIsOffAndSendsOnlyASquare() throws {
         XCTAssertFalse(BloodbookOnline.enabled)
         let a = BBOnlineSquare.from(latitude: 40.7128, longitude: -74.0060)
@@ -156,10 +168,10 @@ final class HubSuiteIOSHuntEngineTests: XCTestCase {
 // MARK: - Section: Bloodbook pin world through the engine (Enough reshuffle)
 // Old file: InlyHubTests/BBSIPinTests.swift
 
-@MainActor
-final class HubSuiteIOSPinEngineTests: XCTestCase {
+nonisolated final class HubSuiteIOSPinEngineTests: XCTestCase {
     private let at = Date(timeIntervalSince1970: 0)
 
+    @MainActor
     private func run(_ e: BBSIFeedEngine, seconds: Double, from start: Double = 0, dt: Double = 1.0 / 60) -> Double {
         var now = start
         let end = start + seconds
@@ -170,6 +182,7 @@ final class HubSuiteIOSPinEngineTests: XCTestCase {
         return now
     }
 
+    @MainActor
     private func finish(_ e: BBSIFeedEngine, until mode: BBSIFeedEngine.Mode, from start: Double) -> Double {
         e.enough()
         e.demoSpeed = 50
@@ -183,10 +196,12 @@ final class HubSuiteIOSPinEngineTests: XCTestCase {
         return now
     }
 
+    @MainActor
     private func tempStore() -> BBSIStore {
         BBSIStore(directory: URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("bbsi-pin-\(UUID().uuidString)"))
     }
 
+    @MainActor
     func testSameSeedSamePinsAndCountChangesAcrossSeeds() {
         let a = BBSIPinWorld.build(seed: 271_058, at: at)
         let b = BBSIPinWorld.build(seed: 271_058, at: at)
@@ -197,6 +212,7 @@ final class HubSuiteIOSPinEngineTests: XCTestCase {
         XCTAssertTrue(counts.isSubset(of: Set(4...6)))
     }
 
+    @MainActor
     func testPublicEnoughReshufflesPinsFromNewSessionSeed() {
         let e = BBSIFeedEngine(store: tempStore(), seed: 4242, audio: false)
         XCTAssertTrue(e.playsOnAfterEnough)
@@ -211,6 +227,7 @@ final class HubSuiteIOSPinEngineTests: XCTestCase {
         XCTAssertTrue(e.foundPins.isEmpty)
     }
 
+    @MainActor
     func testAdminEnoughLeavesPinsUnchanged() {
         let e = BBSIFeedEngine(store: tempStore(), seed: 4242, audio: false)
         e.playsOnAfterEnough = false
