@@ -2,7 +2,7 @@
 // whole-hub home (Ry, 29 Nov 2026: "Build Home 3, point field" + "mixture of 1" + the LUV mark from 2 and 3): the
 // shipping Home, LUV and H3r pages. #000000 with a slow point field; Home leads with direction 1's full-bleed
 // colonnade still and "LUV · The first look.", then the InlyLogo master (additive, never redrawn) and the LUV / H3r
-// rows. LUV: the large LuvMark on top, then the stair-train hero edge to edge (never cropped). H3r: its real empty
+// rows. LUV: the large LogoLUVv2 on top, then the stair-train hero edge to edge (never cropped). H3r: its real empty
 // state over the field. Content only: no buttons, every action lives in the nav. Real content only: LUV's own copy
 // and concept images (each keeps LUV's CONCEPT chip, LuvLookbook.label), H3r has no live title so it says so.
 // Public only; Admin keeps its own pages.
@@ -150,7 +150,7 @@ struct InlyHomeFieldPage: View {
 
 // MARK: - LUV
 
-/// LUV (no room picked): the large LuvMark on top, the stair-train hero edge to edge and whole, the line.
+/// LUV (no room picked): the large LogoLUVv2 on top, the stair-train hero edge to edge and whole, the line.
 struct InlyLuvFieldPage: View {
     private let hero = LuvLookbook.hero
     var body: some View {
@@ -158,7 +158,7 @@ struct InlyLuvFieldPage: View {
             Inly.Color.pfpBlack.ignoresSafeArea()
             InlyPointField().ignoresSafeArea()
             VStack(spacing: 0) {
-                Image("LuvMark")
+                Image("LogoLUVv2")
                     .resizable()
                     .interpolation(.high)
                     .scaledToFit()

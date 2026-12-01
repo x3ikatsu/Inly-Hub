@@ -216,8 +216,7 @@ struct TwoStrokeLogo: View {
 struct LuvMark: View {
     var heavy = false
     var body: some View {
-        Image("LuvMark")
-            .renderingMode(.template)
+        Image("LogoLUVv2")
             .resizable()
             .scaledToFit()
             .frame(width: heavy ? 44 : 40, height: heavy ? 22 : 20)
@@ -240,8 +239,7 @@ struct HomeMark: View {
 struct HerMark: View {
     var heavy = false
     var body: some View {
-        Image("HerMark")
-            .renderingMode(.template)
+        Image("LogoH3rv2")
             .resizable()
             .scaledToFit()
             .frame(width: heavy ? 30 : 26, height: heavy ? 24 : 22)
@@ -251,8 +249,8 @@ struct HerMark: View {
 }
 
 #if INLY_ADMIN
-/// Admin only. The public Hub draws Bloodbook and REDROOM with Marketing's approved marks (BloodbookMark,
-/// REDROOMMark; h3r-tab-redo, 29 Nov 2026). Admin's frozen Panes.swift (PublicFrozenNav-20261119, never edited) still
+/// Admin only. The public Hub draws Bloodbook and REDROOM with Marketing's red-only v2 marks (LogoBloodbookv2,
+/// LogoREDROOMv2). Admin's frozen Panes.swift (PublicFrozenNav-20261119, never edited) still
 /// draws this twin mark, so it stays compiled there.
 /// Folded monogram (a letter and its mirror, sharing the spine). Drawn as
 /// SwiftUI Shapes at native scale — no Canvas, blur, shadow, or scaleEffect

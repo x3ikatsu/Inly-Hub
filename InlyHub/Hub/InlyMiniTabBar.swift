@@ -190,7 +190,7 @@ struct InlyMiniTabBar: View {
     }
 
     /// A tab item, icons only. Home is the official InlyLogo master, untouched, blended plus-lighter so its own light
-    /// reads on the black bubble (never a system house). LUV and H3r are the official template marks, never redrawn.
+    /// reads on the black bubble (never a system house). LUV and H3r are Marketing's red-only v2 logos (already #690008), never redrawn.
     @ViewBuilder
     private func item(_ t: HubTab, selected: Bool) -> some View {
         let c = selected ? Color.white : Color.white.opacity(NavGlass.unselectedOpacity)
@@ -205,10 +205,12 @@ struct InlyMiniTabBar: View {
                 if let pick = model.luvSplit {
                     LuvGlyph(kind: pick, heavy: true)
                 } else {
-                    Image("LuvTab").renderingMode(.template).resizable().interpolation(.high).scaledToFit()
+                    Image("LogoLUVv2").resizable().interpolation(.high).scaledToFit()
+                        .opacity(selected ? 1 : NavGlass.unselectedOpacity)
                 }
-            // h3r-tab-redo: the slot shows the current world's mark (H3r is the shipping HerTab, unchanged).
+            // h3r-tab-redo: the slot shows the current world's v2 mark (already #690008).
             case .her: WorldMark(world: model.world)
+                .opacity(selected ? 1 : NavGlass.unselectedOpacity)
             }
         }
         .frame(width: NavGlass.iconBox, height: NavGlass.iconHeight)

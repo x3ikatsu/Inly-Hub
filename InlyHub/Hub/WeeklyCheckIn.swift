@@ -716,9 +716,8 @@ struct WeeklyCheckInView: View {
             .toolbar {
                 // Logos only (Ry, Nov 29): the Bloodbook mark replaces the title text; VoiceOver keeps the name.
                 ToolbarItem(placement: .principal) {
-                    Image("BloodbookMark").renderingMode(.template).resizable().scaledToFit()
+                    Image("LogoBloodbookv2").resizable().scaledToFit()
                         .frame(width: 22, height: 22)
-                        .foregroundStyle(HubTheme.fg)
                         .accessibilityLabel(WeeklyCheckInCopy.title)
                         .accessibilityAddTraits(.isHeader)
                 }

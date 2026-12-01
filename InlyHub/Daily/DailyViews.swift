@@ -502,7 +502,7 @@ struct DailyFeedCards: View {
                 DailyFeedCard(
                     kicker: "This week's check-in",
                     title: "Bloodbook",
-                    mark: "BloodbookMark",
+                    mark: "LogoBloodbookv2",
                     detail: "A short check-in for this week. Take a minute when you're ready.",
                     serif: false,
                     action: { NotificationCenter.default.post(name: .inlyOpenWeeklyCheckIn, object: "open") }
@@ -535,11 +535,9 @@ struct DailyFeedCard: View {
                     .foregroundStyle(DailyInk.accent)
                 if let mark {
                     Image(mark)
-                        .renderingMode(.template)
                         .resizable()
                         .scaledToFit()
                         .frame(width: 28, height: 28)
-                        .foregroundStyle(HubTheme.fg)
                 } else {
                     Text(title)
                         .font(serif ? .inly(26, weight: .regular) : .inly(22, weight: .medium))

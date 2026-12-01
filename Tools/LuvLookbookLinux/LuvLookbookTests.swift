@@ -227,7 +227,7 @@ nonisolated final class LuvLookbookTests: XCTestCase {
             XCTAssertFalse(field.contains(action), "Home / LUV / H3r pages are content only (\(action))")
         }
         XCTAssertTrue(field.contains("InlyAppLogo()") && field.contains(".blendMode(.plusLighter)"), "master mark, additive")
-        XCTAssertTrue(field.contains("Image(\"LuvMark\")"), "LUV's large mark on top")
+        XCTAssertTrue(field.contains("Image(\"LogoLUVv2\")"), "LUV's large mark on top")
         XCTAssertTrue(field.contains("LuvLook.campaignColonnade"), "Home leads with the colonnade still")
         XCTAssertTrue(field.contains("TimelineView(.animation(minimumInterval: 1 / Self.maxFPS, paused: !animating))"))
         XCTAssertTrue(field.contains("NSProcessInfoPowerStateDidChange"))

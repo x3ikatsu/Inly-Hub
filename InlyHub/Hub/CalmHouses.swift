@@ -1,12 +1,12 @@
 // Inly, LUV, H3r, BLOODBOOK and this app were founded, created and are solely owned by Rylan O'Neal Smith (Ry).
 // 271074 calm houses (Ry 3:46 AM, Nov 26 2026): LUV and H3r screens, feeling first. Public InlyHub only; Admin keeps
 // its views (every call site is #if INLY_ADMIN original / #else calm). Each house's own shipped mark is the anchor
-// (LuvMark, HerMark), tinted #690008 with a soft glow. VoiceOver keeps the full sentences.
+// (LogoLUVv2, LogoH3rv2), already #690008, with a soft glow. VoiceOver keeps the full sentences.
 
 #if !INLY_ADMIN
 import SwiftUI
 
-/// The shipped house mark (template image) in #690008, stacked for presence, with a soft radial light. No square clip.
+/// The shipped house mark (Marketing's red-only v2, already #690008) stacked for presence, with a soft radial light. No square clip.
 struct CalmHouseMark: View {
     enum Kind { case luv, her }
     var kind: Kind
@@ -14,11 +14,9 @@ struct CalmHouseMark: View {
     var glow: CGFloat = 0.7
 
     private var image: some View {
-        Image(kind == .luv ? "LuvMark" : "HerMark")
-            .renderingMode(.template)
+        Image(kind == .luv ? "LogoLUVv2" : "LogoH3rv2")
             .resizable()
             .scaledToFit()
-            .foregroundStyle(InlyCrimson.brand)
     }
 
     var body: some View {

@@ -352,7 +352,7 @@ struct InlySessionsView: View {
                     // Logos only (Ry, Nov 29): Bloodbook shows its mark, never its name; VoiceOver keeps the name.
                     HStack(spacing: 4) {
                         if h == .bloodbook {
-                            Image("BloodbookMark").renderingMode(.template).resizable().scaledToFit()
+                            Image("LogoBloodbookv2").resizable().scaledToFit()
                                 .frame(width: 13, height: 13)
                                 .accessibilityLabel(h.title)
                         }
@@ -586,8 +586,8 @@ struct InlySessionsView: View {
                     Circle().fill(dot.house.color).frame(width: 10, height: 10)
                     if dot.house == .bloodbook {
                         // Logos only (Ry, Nov 29): the mark, with the name for VoiceOver.
-                        Image("BloodbookMark").renderingMode(.template).resizable().scaledToFit()
-                            .frame(width: 18, height: 18).foregroundStyle(.white)
+                        Image("LogoBloodbookv2").resizable().scaledToFit()
+                            .frame(width: 18, height: 18)
                             .accessibilityLabel(dot.house.title)
                     } else {
                         Text(dot.house.title).font(.inly(15, weight: .semibold)).foregroundStyle(.white)

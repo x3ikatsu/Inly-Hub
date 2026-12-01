@@ -149,10 +149,10 @@ struct InlyTabShell<Content: View>: View {
             // Public (Ry t810u/t816u, #690008 everywhere): the glass lens lifts any tint to at least ~#8A3A3A (a
             // tint sweep from #300000 to #8B0D16 never got within ΔE2000 10 of #690008). So the SELECTED tab's icon is
             // drawn as an original-colour #690008 image, which the lens leaves alone; unselected icons stay template.
-            Tab(value: HubTab.luv) { page(.luv) } label: { Label { Text("LUV") } icon: { tabIcon(.luv, "LuvTab", system: false) } }
+            Tab(value: HubTab.luv) { page(.luv) } label: { Label { Text("LUV") } icon: { tabIcon(.luv, "LogoLUVv2", system: false) } }
             Tab(value: HubTab.home) { page(.home) } label: { Label { Text("Home") } icon: { Image(uiImage: Self.homeLogoIcon) } }
                 .badge(model.badge ? Text("") : nil)
-            Tab(value: HubTab.her) { page(.her) } label: { Label { Text("H3r") } icon: { tabIcon(.her, "HerTab", system: false) } }
+            Tab(value: HubTab.her) { page(.her) } label: { Label { Text("H3r") } icon: { tabIcon(.her, "LogoH3rv2", system: false) } }
             #endif
         }
         .tint(Self.selectedTint)

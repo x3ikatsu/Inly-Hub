@@ -4,7 +4,7 @@
 // default Home is unchanged until Ry picks. Real content only: LUV's shipped lookbook (every image labelled CONCEPT)
 // and its real copy; H3r has no live title (H3rCatalog.current is nil), so H3r shows its real empty state. Zoey's chat
 // is hidden in public until her model is live, so it is left out. No daily cards (the lists are being replaced).
-// Assets: InlyLogo (768 px master, as-is, additive), LuvMark, HerMark, LuvTab, HerTab, LuvLook07/08/09 only.
+// Assets: InlyLogo (768 px master, as-is, additive), LogoLUVv2, LogoH3rv2, LuvLook07/08/09 only.
 #if DEBUG && !INLY_ADMIN
 import SwiftUI
 
@@ -24,9 +24,9 @@ struct HomeConceptNav: View {
     private let pitch: CGFloat = 56
     var body: some View {
         HStack(spacing: 0) {
-            slot(.luv) { Image("LuvTab").renderingMode(.template).resizable().scaledToFit() }
+            slot(.luv) { Image("LogoLUVv2").resizable().scaledToFit() }
             slot(.home) { InlyAppLogo().blendMode(.plusLighter) }
-            slot(.her) { Image("HerTab").renderingMode(.template).resizable().scaledToFit() }
+            slot(.her) { Image("LogoH3rv2").resizable().scaledToFit() }
         }
         .padding(.horizontal, 5)
         .frame(height: 54)
@@ -154,7 +154,7 @@ struct HomeConceptScreen: View {
                 Text(LuvLookbook.lookbookLine).font(.inly(15)).foregroundStyle(.white.opacity(0.82)).padding(.top, 18)
                 Spacer()
             } else {
-                Image("LuvMark").resizable().scaledToFit().frame(width: direction == .index ? 150 : 110).padding(.top, 84)
+                Image("LogoLUVv2").resizable().scaledToFit().frame(width: direction == .index ? 150 : 110).padding(.top, 84)
                 Spacer(minLength: 24)
                 Image(LuvLookbook.hero.asset).resizable().scaledToFit()
                     .overlay(alignment: .topTrailing) { ConceptTag().padding(10) }
@@ -171,7 +171,7 @@ struct HomeConceptScreen: View {
     private var her: some View {
         VStack(spacing: 0) {
             Spacer()
-            Image("HerMark").resizable().scaledToFit().frame(width: direction == .index ? 120 : 72)
+            Image("LogoH3rv2").resizable().scaledToFit().frame(width: direction == .index ? 120 : 72)
             if direction == .index {
                 Text(H3rCopy.emptyA11y).font(.inly(15)).foregroundStyle(.white.opacity(0.6)).padding(.top, 18)
             }

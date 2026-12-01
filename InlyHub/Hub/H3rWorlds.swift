@@ -40,21 +40,21 @@ enum HubWorld: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Nav slot / hold-menu art (28 pt tab box). H3r is the shipping HerTab asset, unchanged.
+    /// Nav slot / hold-menu art (28 pt tab box). Marketing's red-only v2 logos, already #690008.
     var tabAsset: String {
         switch self {
-        case .h3r: "HerTab"
-        case .bloodbook: "BloodbookMark"
-        case .redroom: "REDROOMMark"
+        case .h3r: "LogoH3rv2"
+        case .bloodbook: "LogoBloodbookv2"
+        case .redroom: "LogoREDROOMv2"
         }
     }
 
-    /// Splash art (120 pt box). Vector PDFs from Marketing's approved package, never redrawn.
+    /// Splash art (120 pt box). Same v2 logos as the nav, never redrawn, scaled in the existing 120 pt frame.
     var splashAsset: String {
         switch self {
-        case .h3r: "H3rMarkSplash"
-        case .bloodbook: "BloodbookMarkSplash"
-        case .redroom: "REDROOMMarkSplash"
+        case .h3r: "LogoH3rv2"
+        case .bloodbook: "LogoBloodbookv2"
+        case .redroom: "LogoREDROOMv2"
         }
     }
 }
@@ -66,15 +66,14 @@ extension HubModel {
     var otherWorlds: [HubWorld] { HubWorld.allCases.filter { $0 != world } }
 }
 
-/// A world's mark as a template image (vector PDF, Preserve Vector Data on, so it stays sharp at any size).
-/// The caller tints it (#690008 selected, white otherwise). Hidden from VoiceOver; the control carries the name.
+/// A world's mark as Marketing's red-only v2 image (already #690008, never recolored).
+/// Hidden from VoiceOver; the control carries the name.
 struct WorldMark: View {
     var world: HubWorld
     var splash = false
 
     var body: some View {
         Image(splash ? world.splashAsset : world.tabAsset)
-            .renderingMode(.template)
             .resizable()
             .scaledToFit()
             .accessibilityHidden(true)
