@@ -1,8 +1,8 @@
 // Inly, LUV, H3r, BLOODBOOK and this app were founded, created and are solely owned by Rylan O'Neal Smith (Ry).
 //
-// Laser light treatment for any logo mask: a white-hot core falling off to #690008
+// Laser light treatment for any logo mask: a #690008-only core and falloff (no white)
 // (the only red), a #690008 bloom, and small glints. This is the same live look
-// used around the official Inly mark (InlyPalette.core is white, InlyPalette.mark
+// used around the official Inly mark (core and mark are both #690008; InlyPalette.mark
 // is #690008, plus the bloom layers in InlyNeonMark / InlyIntroMark).
 //
 // The view's own alpha is the letterform. Nothing here redraws, smooths, or
@@ -18,7 +18,7 @@ struct InlyLaserTreatment: ViewModifier {
     func body(content: Content) -> some View {
         let g = min(max(glow, 0), 1)
         let red = InlyCrimson.brand
-        let core = Color.white
+        let core = InlyCrimson.brand // no white in Inly marks (Ry, Dec 1 2026)
         return ZStack {
             // Wide #690008 bloom.
             content
@@ -33,7 +33,7 @@ struct InlyLaserTreatment: ViewModifier {
             // Crisp body in #690008. The mask is the letterform, unsmoothed.
             content
                 .foregroundStyle(red)
-            // Thin white-hot filament, clipped to the same mask so the silhouette does not grow.
+            // Thin #690008 filament, clipped to the same mask so the silhouette does not grow.
             // Scaled down slightly so the #690008 body still reads around the core.
             content
                 .foregroundStyle(core.opacity(0.70 * g))
@@ -57,7 +57,7 @@ struct InlyLaserTreatment: ViewModifier {
 }
 
 extension View {
-    /// Applies the Inly laser treatment (white-hot core, #690008 falloff, bloom, glints)
+    /// Applies the Inly laser treatment (#690008 core and falloff, bloom, glints)
     /// to this logo mask. Not wired in; Ry must say yes before use.
     func inlyLaserTreatment(glow: CGFloat = 1) -> some View {
         modifier(InlyLaserTreatment(glow: glow))

@@ -27,7 +27,8 @@ enum InlyNeonMark {
     /// Shared palette — #8B0D16, shaded toward black from #C1121F.
     static var crimson: Color { InlyPalette.mark }
     static var deep: Color { InlyPalette.deep }
-    static var core: Color { InlyPalette.core }
+    // Ry, Dec 1 2026: Inly's logo has no white. The core is Inly Red #690008, like the app icon.
+    static var core: Color { InlyPalette.mark }
     static var hot: Color { InlyPalette.hot }
 
     static func tapered(_ a: CGPoint, _ b: CGPoint, midWidth: CGFloat, t0: CGFloat = 0, t1: CGFloat = 1) -> Path {
