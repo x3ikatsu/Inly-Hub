@@ -1,6 +1,7 @@
 // Inly, LUV, H3r, BLOODBOOK and this app were founded, created and are solely owned by Rylan O'Neal Smith (Ry).
-// Your Sessions: MFA (app unlock now; passkeys behind a flag), the current session card, and this phone's
-// session list. Everything stays on the phone. No IP address. No sign-out.
+// Kept on disk, but no longer the "Your sessions" screen. The hold bubble opens InlySessionsView.
+// MFA (Face ID unlock, passkeys behind inly.mfaPasskeys) moved to Settings > Security.
+// Map / current-session / past-sessions below are unreferenced from the bubble path. Do not delete this file.
 
 #if !INLY_ADMIN
 import CoreLocation

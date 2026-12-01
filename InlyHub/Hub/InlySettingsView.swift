@@ -55,10 +55,11 @@ struct InlySettingsView: View {
     @State private var query = ""
     #if !INLY_ADMIN
     @State private var privacyMore = false
+    @State private var passkeyTick = 0
     #endif
 
     private enum Dest: Hashable {
-        case privacy, storage, policy, memories, futureSelf, lessons, accessLog, diagnostics, music, places, forYou, voice, whatLeft, access(InlyCapability)
+        case privacy, storage, security, policy, memories, futureSelf, lessons, accessLog, diagnostics, music, places, forYou, voice, whatLeft, access(InlyCapability)
     }
 
     @ToolbarContentBuilder
@@ -83,6 +84,8 @@ struct InlySettingsView: View {
             #endif
         case .storage:
             storagePage
+        case .security:
+            securityPage
         case .policy:
             PrivacyPolicyView()
         case .memories:
@@ -322,7 +325,7 @@ struct InlySettingsView: View {
     private static let generalRows: [(String, String)] = [
         ("Privacy", "access memory siri health danger delete policy log"), ("Storage", "space size cache"),
         ("Music", "songs apple music"), ("Appearance", "black dark theme"),
-        ("App unlock with Face ID", "face id lock passcode unlock"),
+        ("Security", "face id lock passcode unlock mfa passkey security key"),
         ("Bedtime reminder", "future self night"),
     ]
     private static let siRows: [(String, String)] = [
@@ -359,16 +362,9 @@ struct InlySettingsView: View {
                     if shows("Appearance", Self.generalRows[3].1) {
                         SettingsValueRow(title: "Appearance", symbol: "circle.lefthalf.filled", tint: Self.tintDark, value: "Always dark")
                     }
-                    if shows("App unlock with Face ID", Self.generalRows[4].1) {
-                        Toggle(isOn: Binding(
-                            get: { DeviceLock.isEnabled },
-                            set: { DeviceLock.isEnabled = $0 }
-                        )) {
-                            SettingsLabel(title: "App unlock with Face ID", symbol: "lock.fill", tint: Self.tintInk)
-                        }
-                        .tint(Self.tintRed)
-                        .accessibilityIdentifier("settings.appUnlock")
-                        .accessibilityLabel("App unlock with Face ID")
+                    if shows("Security", Self.generalRows[4].1) {
+                        SettingsNavRow(title: "Security", symbol: "lock.fill", tint: Self.tintInk) { go(.security) }
+                            .accessibilityIdentifier("settings.security")
                     }
                     if shows("Bedtime reminder", Self.generalRows[5].1) {
                         Toggle(isOn: $bedtimeReminder) {
@@ -867,6 +863,74 @@ struct InlySettingsView: View {
         .navigationBarBackButtonHidden(false)
     }
     #endif
+
+    private var securityPage: some View {
+        Form {
+            Section {
+                Toggle(isOn: Binding(
+                    get: { DeviceLock.isEnabled },
+                    set: { DeviceLock.isEnabled = $0 }
+                )) {
+                    SettingsLabel(title: "App unlock with Face ID", symbol: "lock.fill", tint: Self.tintInk)
+                }
+                .tint(Self.tintRed)
+                .accessibilityIdentifier("settings.appUnlock")
+                .accessibilityLabel("App unlock with Face ID")
+                .accessibilityHint("Falls back to this iPhone's passcode. On by default.")
+                .accessibilityValue(DeviceLock.isEnabled ? "On" : "Off")
+            } footer: {
+                Text("Unlocks Inly with Face ID, and this iPhone's passcode if Face ID isn't available. On by default.")
+            }
+            #if !INLY_ADMIN
+            if InlyPasskeyConfig.isEnabled() {
+                Section {
+                    ForEach(InlyPasskeyStore.load()) { key in
+                        HStack(spacing: 12) {
+                            SettingsIcon(symbol: "key.fill", tint: Self.tintInk)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(key.label)
+                                    .font(.inly(16))
+                                Text("Registered on \(key.registered, style: .date)")
+                                    .font(.inly(13))
+                                    .foregroundStyle(Self.value)
+                            }
+                            Spacer(minLength: 8)
+                            Button("Disable") {
+                                InlyUndo.shared.run("Security key removed") {
+                                    InlyPasskeyStore.remove(id: key.id)
+                                    passkeyTick += 1
+                                }
+                            }
+                            .font(.inly(15, weight: .medium))
+                            .foregroundStyle(Self.tintRed)
+                            .accessibilityLabel("Disable \(key.label)")
+                        }
+                    }
+                    Button {
+                        // Flag is on, but the shared DeviceCheck endpoint is still nil until Security
+                        // finishes the server check. Do not claim a key was added.
+                    } label: {
+                        SettingsLabel(title: "Add", symbol: "plus", tint: Self.tintGray)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(InlyPasskeyConfig.endpoint == nil)
+                    .accessibilityLabel("Add a security key")
+                    .accessibilityHint(InlyPasskeyConfig.endpoint == nil ? "Unavailable until Inly's server check is ready." : "Adds a passkey or security key.")
+                    .accessibilityIdentifier("settings.security.add")
+                } header: {
+                    Text("Passkeys and security keys")
+                }
+                .id(passkeyTick)
+            }
+            #endif
+        }
+        .formStyle(.grouped)
+        .scrollContentBackground(.hidden)
+        .background(Self.page)
+        .navigationTitle("Security")
+        .navigationBarTitleDisplayMode(.large)
+        .inlyDefaultFont()
+    }
 
     private var storagePage: some View {
         Form {

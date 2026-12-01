@@ -14,7 +14,7 @@ final class DeviceLock {
     private(set) var isChecking = false
     private(set) var problem: String?
 
-    /// On by default. Settings and Your Sessions share this key. Nil means on.
+    /// On by default. Settings > Security uses this key. Nil means on.
     static var isEnabled: Bool {
         get {
             let defaults = UserDefaults.standard

@@ -1,5 +1,5 @@
 // Inly, LUV, H3r, BLOODBOOK and this app were founded, created and are solely owned by Rylan O'Neal Smith (Ry).
-// Passkey / security-key client for Your Sessions MFA. Hidden behind a flag, off by default, until Security
+// Passkey / security-key client for Settings > Security. Hidden behind a flag, off by default, until Security
 // tests the server check end to end. The check lives on the same endpoint as DeviceCheck. The server stores
 // only each key's public key and credential ID, plus a one-time challenge to block replays.
 // The client: fetch a challenge, then register or assert, sending the public key and credential ID (and, for

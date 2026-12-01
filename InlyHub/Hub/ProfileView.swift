@@ -271,8 +271,6 @@ struct ProfileView: View {
                     // same Memory screen Settings and the profile card open (MemoryNotesView), from this sheet.
                     SettingsNavRow(title: MemoryName.pick("What Inly SI remembers"), symbol: "brain.head.profile", tint: InlySettingsView.tintSlate) { nativeSheet = .memory }
                         .accessibilityIdentifier("profile.memories")
-                    SettingsNavRow(title: "Your sessions", symbol: "point.3.connected.trianglepath.dotted", tint: InlySettingsView.tintInk) { nativeSheet = .sessions }
-                        .accessibilityIdentifier("profile.sessions")
                 }
                 .listRowBackground(InlySettingsView.card)
                 .listRowSeparatorTint(InlySettingsView.divider)
@@ -345,9 +343,6 @@ struct ProfileView: View {
                 JournalEditor(entry: entry)
             case .profile:
                 ProfileEditSheet(name: $name, bio: $bio, photo: $photo)
-            case .sessions:
-                InlySessionsView(onClose: { nativeSheet = nil })
-                    .hubSheetChrome()
             case .memory:
                 MemoryNotesView { nativeSheet = nil }
                     .hubSheetChrome()
@@ -640,7 +635,6 @@ enum ProfileNativeSheet: Identifiable {
     case compose
     case edit(JournalEntry)
     case profile
-    case sessions
     case memory
 
     var id: String {
@@ -648,7 +642,6 @@ enum ProfileNativeSheet: Identifiable {
         case .compose: "compose"
         case .edit(let entry): "edit-\(entry.id.uuidString)"
         case .profile: "profile"
-        case .sessions: "sessions"
         case .memory: "memory"
         }
     }

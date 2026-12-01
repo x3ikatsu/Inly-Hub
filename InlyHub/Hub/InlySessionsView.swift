@@ -60,7 +60,9 @@ struct InlySessionsView: View {
         #if INLY_ADMIN
         legacyBody
         #else
-        InlyYourSessionsPage(onClose: onClose)
+        // The existing Your sessions screen (timeline, share chart, messages chart).
+        // InlyYourSessionsPage (map / MFA) is not this screen; MFA lives in Settings > Security.
+        nativeBody
         #endif
     }
 
