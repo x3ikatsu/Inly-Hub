@@ -70,6 +70,11 @@ struct BloodbookSkyView: View {
     @State private var music = InlyMusic.shared
     @State private var sessionStart = Date()
     @State private var rsi = BBRsiSession()
+    #if !INLY_ADMIN
+    /// Public pin hunt: the report sheet for a pin just found. Pins themselves live on the engine
+    /// and reshuffle when Enough rises into a new session.
+    @State private var openPin: BBSIPin?
+    #endif
     #if INLY_ADMIN
     /// pub-her-look-around: look-around (Drag or Motion), the Deeper pin hunt, a freshly generated
     /// world each visit, and the rare lightning glitch. Only the artwork moves.
@@ -95,10 +100,23 @@ struct BloodbookSkyView: View {
                 BBSIFeedView(engine: engine, showStats: Self.showStats,
                              controlsBottom: Self.insets.bottom + 124, titleTop: Self.insets.top + 4 + titleTopExtra, isActive: isActive, onClose: onClose)
                     .transition(.opacity)
+                    .modifier(BloodbookPinGestures(engine: engine, enabled: isActive, openPin: $openPin))
+                BloodbookPinLayer(engine: engine, openPin: $openPin)
                 #endif
             }
             MusicSkyTag(top: Self.insets.top + 50 + titleTopExtra)
                 .animation(HubTheme.ease, value: music.song?.title)
+            #if !INLY_ADMIN
+            if let engine {
+                VStack {
+                    BloodbookPinCount(engine: engine)
+                        .padding(.top, Self.insets.top + 84 + titleTopExtra)
+                    Spacer()
+                }
+                .opacity(isActive ? 1 : 0)
+                .allowsHitTesting(false)
+            }
+            #endif
             #if INLY_ADMIN
             // Living worlds (pub-her-living-worlds): the chapter and reports from while you were away. Fiction.
             // Only a chip over the sky; the artwork itself (pub-her-living-art) is untouched.

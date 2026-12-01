@@ -58,6 +58,11 @@ public final class BBSIFeedEngine {
     /// Bloodbook depth. Admin: 0...2, Deeper raises it by one, capped at 2. Public (GB-33): no cap.
     /// Recovers from a kept Stay.
     public private(set) var depth: Int = 0
+    /// Public pin hunt (Admin still uses HerExplore). Built from this session's seed and rebuilt
+    /// when Enough rises into a new session. Spots, count and reliability follow the seed.
+    public private(set) var pinWorld = BBSIPinWorld(seed: 0, pins: [], framing: SIMD2<Float>.zero, skySeed: 1)
+    public private(set) var foundPins: Set<String> = []
+    public private(set) var pinBeliefs: [String: Int] = [:]
     /// Living artwork camera + ink. Eased toward Stay / Deeper / Enough.
     @ObservationIgnored public var living = LivingArtLook.State()
     /// True when the sky is offscreen or Low Power Mode is on: the ink clock holds.
@@ -121,6 +126,7 @@ public final class BBSIFeedEngine {
             living.snapDeep(depth: depth, seed: timeline.params.seed)
             #endif
         }
+        reloadPins()
     }
 
     /// Highest Deeper depth logged in this session (0 if none).
@@ -394,7 +400,35 @@ public final class BBSIFeedEngine {
             sound = BBSISoundscape(params: timeline.params, restore: nil)
             sound?.start()
         }
+        reloadPins()
     }
+
+    /// Pins for the current depth (layer 1 after the first Deeper, layer 2 once depth is 2 or more).
+    public var visiblePins: [BBSIPin] { pinWorld.visible(depth: depth) }
+    public var foundVisibleCount: Int { visiblePins.filter { foundPins.contains($0.id) }.count }
+
+    /// Rebuild the hunt from the current session seed. Found marks and beliefs start over.
+    func reloadPins(at date: Date = Date()) {
+        pinWorld = BBSIPinWorld.build(seed: timeline.params.seed, night: BBSIPinWorld.night(hour: bias?.hour), at: date)
+        foundPins = []
+        pinBeliefs = [:]
+    }
+
+    /// Record a found pin. The host plays the haptic and opens the report.
+    @discardableResult
+    public func findPin(_ pin: BBSIPin) -> Bool {
+        guard mode == .forward, depth > 0, pin.layer <= depth, !foundPins.contains(pin.id) else { return false }
+        guard pinWorld.pins.contains(where: { $0.id == pin.id }) else { return false }
+        foundPins.insert(pin.id)
+        return true
+    }
+
+    public func believePin(_ pin: BBSIPin, _ value: Int) {
+        guard foundPins.contains(pin.id) else { return }
+        pinBeliefs[pin.id] = value
+    }
+
+    public func belief(of pin: BBSIPin) -> Int { pinBeliefs[pin.id] ?? 0 }
 
     public func pauseClock() { lastNow = nil }
 
