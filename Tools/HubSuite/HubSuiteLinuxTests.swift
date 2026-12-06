@@ -4101,6 +4101,97 @@ nonisolated final class HubSuiteMindMemoryPurgeTests: XCTestCase {
         XCTAssertTrue(InlyMindMemoryErase.contains("I  LOVE\n😊  cake!", mixed))
     }
 
+    func testVariationSelectorsAreStrippedSoTheSameMarkMatchesAndKeycapsStayDistinctFromDigits() {
+        // Explicit scalars so a typed emoji glyph cannot hide a trailing U+FE0F / U+FE0E.
+        let heart = "\u{2764}"
+        let heartEmoji = "\u{2764}\u{FE0F}"
+        let smile = "\u{263A}"
+        let smileEmoji = "\u{263A}\u{FE0F}"
+        let smileText = "\u{263A}\u{FE0E}"
+        let thumb = "\u{1F44D}"
+        let thumbEmoji = "\u{1F44D}\u{FE0F}"
+        let thumbLight = "\u{1F44D}\u{1F3FB}"
+        let thumbLightVSBefore = "\u{1F44D}\u{FE0F}\u{1F3FB}"
+        let thumbLightVSAfter = "\u{1F44D}\u{1F3FB}\u{FE0F}"
+        let thumbDark = "\u{1F44D}\u{1F3FF}"
+        let keycap1 = "1\u{FE0F}\u{20E3}"
+        let keycap1NoVS = "1\u{20E3}"
+        let digitOneEmoji = "1\u{FE0F}"
+        let starKeycap = "*\u{FE0F}\u{20E3}"
+        let hashKeycap = "#\u{FE0F}\u{20E3}"
+        let us = "\u{1F1FA}\u{1F1F8}"
+        let ca = "\u{1F1E8}\u{1F1E6}"
+        let family = "👨‍👩‍👧"
+
+        XCTAssertEqual(InlyMindMemoryErase.normalize(heartEmoji), heart)
+        XCTAssertEqual(InlyMindMemoryErase.normalize(smileEmoji), smile)
+        XCTAssertEqual(InlyMindMemoryErase.normalize(smileText), smile)
+        XCTAssertEqual(InlyMindMemoryErase.normalize(thumbEmoji), thumb)
+        XCTAssertEqual(InlyMindMemoryErase.normalize(keycap1), keycap1NoVS)
+        XCTAssertNotEqual(InlyMindMemoryErase.normalize(keycap1), "1")
+        XCTAssertNotEqual(InlyMindMemoryErase.normalize(keycap1), digitOneEmoji)
+        XCTAssertEqual(InlyMindMemoryErase.normalize(digitOneEmoji), "1")
+
+        // Same mark with or without a variation selector matches either way, including a cue line.
+        for (stored, needle) in [(heart, heartEmoji), (heartEmoji, heart), (smile, smileEmoji), (smileEmoji, smile),
+                                 (smile, smileText), (smileText, smileEmoji), (thumb, thumbEmoji), (thumbEmoji, thumb)] {
+            XCTAssertTrue(InlyMindMemoryErase.contains(stored, needle))
+            XCTAssertTrue(InlyMindMemoryErase.contains("remember that " + stored, needle))
+            XCTAssertTrue(InlyMindMemoryErase.contains("Forget " + stored, needle))
+            XCTAssertTrue(InlyMindMemoryErase.titleMatches(stored, needle))
+            XCTAssertTrue(InlyMindMemoryErase.titleMatches("remember that " + stored, needle))
+            XCTAssertFalse(InlyMindMemoryErase.contains("I love \(stored) cake", needle), "a longer line is not an exact mark match")
+        }
+
+        // Skin tones, ZWJ sequences and flags still do not over-delete.
+        XCTAssertFalse(InlyMindMemoryErase.contains(thumb, thumbLight), "a bare thumbs-up is not the skin-tone memory")
+        XCTAssertFalse(InlyMindMemoryErase.contains(thumbLight, thumb))
+        XCTAssertFalse(InlyMindMemoryErase.contains(thumbEmoji, thumbLight))
+        XCTAssertFalse(InlyMindMemoryErase.contains(thumbLight, thumbEmoji))
+        XCTAssertFalse(InlyMindMemoryErase.contains(thumbLight, thumbDark), "different skin tones do not match")
+        XCTAssertTrue(InlyMindMemoryErase.contains(thumbLight, thumbLightVSBefore), "VS16 before or after a skin tone is the same mark")
+        XCTAssertTrue(InlyMindMemoryErase.contains(thumbLightVSAfter, thumbLight))
+        XCTAssertTrue(InlyMindMemoryErase.contains(thumbLightVSBefore, thumbLightVSAfter))
+        XCTAssertFalse(InlyMindMemoryErase.contains("I like \(thumbLight) a lot", thumbLight))
+        XCTAssertTrue(InlyMindMemoryErase.contains(family, family))
+        XCTAssertTrue(InlyMindMemoryErase.contains("remember that " + family, family))
+        XCTAssertFalse(InlyMindMemoryErase.contains("I miss \(family) today", family))
+        XCTAssertTrue(InlyMindMemoryErase.contains(us, us))
+        XCTAssertTrue(InlyMindMemoryErase.contains("remember that " + us, us))
+        XCTAssertFalse(InlyMindMemoryErase.contains(us, ca), "a different flag is not a match")
+        XCTAssertFalse(InlyMindMemoryErase.contains(ca, us))
+        XCTAssertFalse(InlyMindMemoryErase.contains("visit \(us) today", us))
+
+        // Keycaps keep U+20E3, so they are not a bare digit (or * / #), including after FE0F is stripped.
+        XCTAssertTrue(InlyMindMemoryErase.contains(keycap1, keycap1NoVS))
+        XCTAssertTrue(InlyMindMemoryErase.contains(keycap1NoVS, keycap1))
+        XCTAssertTrue(InlyMindMemoryErase.contains("remember that " + keycap1, keycap1NoVS))
+        XCTAssertTrue(InlyMindMemoryErase.titleMatches(keycap1, keycap1NoVS))
+        XCTAssertFalse(InlyMindMemoryErase.contains(keycap1, "1"), "a keycap is not the bare digit")
+        XCTAssertFalse(InlyMindMemoryErase.contains("1", keycap1))
+        XCTAssertFalse(InlyMindMemoryErase.contains(keycap1, digitOneEmoji), "emoji-presentation 1 is still the bare digit once VS16 is dropped")
+        XCTAssertFalse(InlyMindMemoryErase.contains(digitOneEmoji, keycap1))
+        XCTAssertFalse(InlyMindMemoryErase.contains("I typed \(keycap1) today", keycap1))
+        XCTAssertFalse(InlyMindMemoryErase.contains(starKeycap, "*"))
+        XCTAssertFalse(InlyMindMemoryErase.contains("*", starKeycap))
+        XCTAssertFalse(InlyMindMemoryErase.contains(hashKeycap, "#"))
+        XCTAssertFalse(InlyMindMemoryErase.contains("#", hashKeycap))
+        XCTAssertTrue(InlyMindMemoryErase.contains(starKeycap, starKeycap))
+        XCTAssertTrue(InlyMindMemoryErase.contains(hashKeycap, hashKeycap))
+
+        // Empty or whitespace-only needles still never match, and mixed text still matches on letter tokens.
+        XCTAssertFalse(InlyMindMemoryErase.contains(heartEmoji, ""))
+        XCTAssertFalse(InlyMindMemoryErase.contains(heartEmoji, "   "))
+        XCTAssertFalse(InlyMindMemoryErase.contains("   ", heart))
+        XCTAssertFalse(InlyMindMemoryErase.titleMatches(heartEmoji, "\n\t"))
+        let mixed = "I love \(heartEmoji) cake"
+        XCTAssertEqual(InlyMindMemoryErase.tokens(mixed), ["i", "love", "cake"])
+        XCTAssertTrue(InlyMindMemoryErase.contains(mixed, "I love \(heart) cake"))
+        XCTAssertTrue(InlyMindMemoryErase.contains("I love cake", mixed), "mixed memories still match via letter tokens")
+        XCTAssertEqual(InlyMindMemoryErase.dropSentences("Rain. I love \(heartEmoji) cake. Music.", matching: [heart]),
+                       "Rain. I love \(heartEmoji) cake. Music.")
+    }
+
     func testPurgeFilesHaveNoNetworkLoggingOrTextHandling() throws {
         let f = try source("InlyHub/Hub/InlyMindMemory/InlyMindMemoryPurge.swift")
         for banned in ["UserDefaults", "print(", "os_log", "NSLog", "Logger(", "URLSession", "URLRequest", "CKContainer", ".text", "forgottenAt", "Granite", "MLX"] {

@@ -322,11 +322,17 @@ final class InlyMindMemoryFileBackend: InlyMindMemoryBackend {
 /// word-boundary: a short memory like "hi" or "jazz" never hits a line that only mentions the word or contains those
 /// letters ("this", "jazzy"). Tokens are Unicode-aware (letters, numbers, apostrophes).
 nonisolated enum InlyMindMemoryErase {
-    /// Lower-cased, apostrophes straightened, every run of whitespace (including newlines and no-break spaces) one space.
+    /// Lower-cased, apostrophes straightened, emoji/text variation selectors (U+FE0F / U+FE0E) dropped so
+    /// ❤ and ❤️ (and ☺ / ☺️, 👍 / 👍️) compare equal, every run of whitespace (including newlines and
+    /// no-break spaces) one space. The keycap combiner U+20E3 is kept, so 1️⃣ does not become the bare digit 1.
     static func normalize(_ s: String) -> String {
-        s.lowercased()
+        // Strip selectors at the scalar level: String.replacingOccurrences cannot see U+FE0F
+        // in the middle of a grapheme (keycaps, a skin tone after VS16).
+        let folded = s.lowercased()
             .replacingOccurrences(of: "\u{2019}", with: "'")
             .replacingOccurrences(of: "\u{2018}", with: "'")
+        let stripped = String(folded.unicodeScalars.filter { $0 != "\u{FE0F}" && $0 != "\u{FE0E}" })
+        return stripped
             .split(whereSeparator: { $0.isWhitespace || $0 == "\u{00A0}" })
             .joined(separator: " ")
     }
