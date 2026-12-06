@@ -272,7 +272,7 @@ enum InlySealedStore {
     }
 
     enum Name: String {
-        case lessons, routerStats, staySnapshot, diagnostics, prefs, sessions, sessionHides
+        case lessons, routerStats, staySnapshot, diagnostics, prefs, sessions, sessionHides, wrapped
     }
 
     /// What a read found. `.unavailable` means the data is there but can't be opened right now (the iPhone is

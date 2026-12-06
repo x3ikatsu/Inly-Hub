@@ -311,7 +311,13 @@ struct HubRootView: View {
                 InlyPrivacyShieldCover()
             }
         }
-        .onAppear { publishSiriScreen(); applySceneMoment(scenePhase, locked: false) }
+        .onAppear {
+            publishSiriScreen(); applySceneMoment(scenePhase, locked: false)
+            if scenePhase == .active { InlyHouseTracker.shared.show(model.tab) }
+        }
+        .onChange(of: model.tab) { _, tab in
+            if scenePhase == .active { InlyHouseTracker.shared.show(tab) }
+        }
         #if !INLY_ADMIN
         .task {
             // After the first frame has been drawn and the feed is on screen.
@@ -344,6 +350,8 @@ struct HubRootView: View {
             }
         }
         .onChange(of: scenePhase) { _, phase in
+            // Hub Wrapped: time in each house is counted only while the app is on screen. Local seconds, nothing else.
+            if phase == .active { InlyHouseTracker.shared.show(model.tab) } else { InlyHouseTracker.shared.leave() }
             applySceneMoment(phase, locked: false)
             if phase == .background { companion.learnNow() }
             if phase == .active {

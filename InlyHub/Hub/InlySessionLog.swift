@@ -35,7 +35,9 @@ enum InlySessionLog {
 
     static func clear() {
         InlySealedStore.remove(.sessions)
-        InlySealedStore.remove(.sessionHides) 
+        InlySealedStore.remove(.sessionHides)
+        InlyWrappedStore.clear()
+        Task { @MainActor in InlyHouseTracker.shared.reset() }
     }
 
     /// IDs the user removed from Your Sessions on this phone. The underlying chat or journal is not deleted.
@@ -65,7 +67,7 @@ enum InlySessionLog {
 
     /// Build the on-screen set from local SwiftData plus the sealed calm/Bloodbook log.
     /// Simulator-only in-memory demo is used when there is nothing to show, and is never written.
-    static func collect(in context: ModelContext, now: Date = Date()) -> [InlySessionEvent] {
+    static func collect(in context: ModelContext, now: Date = Date(), allowDemo: Bool = true) -> [InlySessionEvent] {
         var events: [InlySessionEvent] = load()
         let chats = (try? context.fetch(FetchDescriptor<ChatSession>())) ?? []
         let messages = (try? context.fetch(FetchDescriptor<ChatMessage>())) ?? []
@@ -96,7 +98,7 @@ enum InlySessionLog {
         events.removeAll { hidden.contains($0.id) }
         events.sort { $0.start < $1.start }
         #if targetEnvironment(simulator)
-        if events.isEmpty {
+        if allowDemo, events.isEmpty {
             return demo(now: now)
         }
         #endif
