@@ -213,8 +213,8 @@ enum InlyMindMemoryVault {
     private static let spotlight = InlyMindMemorySpotlightGuard()
     private static let history = InlyMindMemoryChatHistoryGuard()
 
-    /// The memory conversation. Swap `chat.classifier` for Research's on-phone model once it passes on the iPhone.
-    static let chat = InlyMindMemoryChat(store: store, classifier: InlyMindMemoryRulesClassifier())
+    /// The memory conversation. Default on-phone model is Research's lr-v4b; lr-v2 stays available and unchanged.
+    static let chat = InlyMindMemoryChat(store: store, classifier: InlyMindMemoryLRClassifier.bundled(.v4b))
 
     /// "Delete all my data" / account delete. Called from InlyStore.deleteAllUserData.
     @discardableResult

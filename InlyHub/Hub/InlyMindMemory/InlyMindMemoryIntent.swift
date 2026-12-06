@@ -2,8 +2,7 @@
 //
 // Zoey's memory phrases: the classifier hook and the conversation around it. Planned, not live (see
 // InlyMindMemoryStore.swift). The classifier only labels the user's text; Hub decides everything else (what text to
-// keep, which item "that" means, when to ask). Today the labels come from Inly-written rules. Research's on-phone
-// memory classifier (Inly-made, no outside model) drops in by conforming to `InlyMindMemoryClassifier`; see
+// keep, which item "that" means, when to ask). The default on-phone model is Research's lr-v4b (lr-v2 is kept). Rules remain available for tests; see
 // docs/MODEL-HOOK.md. No network, no logging of the user's words.
 
 import Foundation
@@ -35,7 +34,7 @@ nonisolated protocol InlyMindMemoryClassifier: Sendable {
     func classify(_ text: String) -> InlyMindMemoryClassification
 }
 
-/// The default classifier until Research's model passes on the iPhone. Imperative phrases only, so "I forget things"
+/// Inly-written rules, kept for tests and as a fallback. Imperative phrases only, so "I forget things"
 /// or "do you forget stuff?" stay `other`. "Don't forget that …" is a remember cue, not a forget.
 nonisolated struct InlyMindMemoryRulesClassifier: InlyMindMemoryClassifier {
     init() {}
@@ -256,7 +255,7 @@ final class InlyMindMemoryChat: InlyMindMemoryDerivedCopy {
     /// Ids shown by the last list, when it had more than one item ("that" is then ambiguous).
     private(set) var lastListed: [UUID] = []
 
-    init(store: InlyMindMemoryStore, classifier: InlyMindMemoryClassifier = InlyMindMemoryRulesClassifier()) {
+    init(store: InlyMindMemoryStore, classifier: InlyMindMemoryClassifier = InlyMindMemoryLRClassifier.bundled(.v4b)) {
         self.store = store
         self.classifier = classifier
         store.register(self)

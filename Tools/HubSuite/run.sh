@@ -48,7 +48,7 @@ cp "$root/InlyHub/Hub/BBSI/BBSIFigures.swift" "$OUT/Sources/HubSuiteCore/"
 cp "$root/InlyHub/Hub/BBSI/BBSIAffection.swift" "$OUT/Sources/HubSuiteCore/"
 cp "$root/InlyHub/Hub/BBSI/BBSIIBL.swift" "$OUT/Sources/HubSuiteCore/"
 # Zoey's sealed memory: store, hard forget and the six-label model hook (pure Foundation).
-cp "$root/InlyHub/Hub/InlyMindMemory/InlyMindMemoryStore.swift" "$root/InlyHub/Hub/InlyMindMemory/InlyMindMemoryIntent.swift" "$root/InlyHub/Hub/InlyMindMemory/InlyMindMemoryPurge.swift" "$OUT/Sources/HubSuiteCore/"
+cp "$root/InlyHub/Hub/InlyMindMemory/InlyMindMemoryStore.swift" "$root/InlyHub/Hub/InlyMindMemory/InlyMindMemoryIntent.swift" "$root/InlyHub/Hub/InlyMindMemory/InlyMindMemoryPurge.swift" "$root/InlyHub/Hub/InlyMindMemory/InlyMindMemoryLR.swift" "$OUT/Sources/HubSuiteCore/"
 # Opt-in sharing is optional here. When its two sources exist (merged, or on cursor/hub-opt-in-sharing) the opt-in
 # tests run too (HUBSUITE_OPTIN); on a branch without them the suite still builds and runs on its own, and those
 # tests are left out rather than faked. Nothing from another branch is ever written into the working tree.

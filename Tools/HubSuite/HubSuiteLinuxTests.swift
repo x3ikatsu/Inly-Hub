@@ -3119,6 +3119,29 @@ private final class MMDerived: InlyMindMemoryDerivedCopy {
     }
 }
 
+private struct MMLRReferenceFile: Decodable {
+    var tau: Double
+    var v4b: [MMLRReferenceRow]
+    var v2: [MMLRReferenceRow]
+}
+
+private struct MMLRReferenceRow: Decodable {
+    var text: String
+    var norm: String?
+    var idx: [Int]?
+    var val: [Double]?
+    var probs: [Double]
+    var head: String
+    var label: String
+    var gateFlip: Bool
+    var pMemory: Double?
+    enum CodingKeys: String, CodingKey {
+        case text, norm, idx, val, probs, head, label
+        case gateFlip = "gate_flip"
+        case pMemory = "p_memory"
+    }
+}
+
 private struct MMFixedClassifier: InlyMindMemoryClassifier {
     let label: InlyMindMemoryLabel
     let confidence: Double
@@ -3431,6 +3454,78 @@ nonisolated final class HubSuiteMindMemoryTests: XCTestCase {
                        ["remember", "list", "forget_last", "forget_specific", "forget_all", "other"], "Research's six labels, exactly")
         XCTAssertEqual(InlyMindMemoryClassification(.list, confidence: 7).confidence, 1)
         XCTAssertEqual(InlyMindMemoryClassification(.list, confidence: .nan).confidence, 0)
+    }
+
+    func testLRV4bMatchesResearchReferencesIncludingGateFlips() throws {
+        let v4b = try InlyMindMemoryLRClassifier(version: .v4b, root: root)
+        let v2 = try InlyMindMemoryLRClassifier(version: .v2, root: root)
+        XCTAssertEqual(InlyMindMemoryLRClassifier.defaultVersion, .v4b)
+        let data = try Data(contentsOf: root.appendingPathComponent("Tools/HubSuite/lr-v4b-reference.json"))
+        let ref = try JSONDecoder().decode(MMLRReferenceFile.self, from: data)
+        XCTAssertEqual(ref.tau, 0.1, accuracy: 1e-6)
+        XCTAssertGreaterThanOrEqual(ref.v4b.filter(\.gateFlip).count, 4)
+
+        for row in ref.v4b {
+            let wantLabel = InlyMindMemoryLRClassifier.hubLabel(row.label)
+            let wantHead = InlyMindMemoryLRClassifier.hubLabel(row.head)
+            let s = v4b.score(row.text)
+            XCTAssertEqual(s.label, wantLabel, row.text)
+            XCTAssertEqual(s.head, wantHead, row.text)
+            XCTAssertEqual(s.gateFlip, row.gateFlip, row.text)
+            XCTAssertEqual(v4b.classify(row.text).label, wantLabel, row.text)
+            if let pmem = row.pMemory {
+                XCTAssertEqual(s.pMemory, pmem, accuracy: 1e-4, "p_memory \(row.text)")
+            }
+            XCTAssertEqual(s.probs.count, 6, row.text)
+            for (a, b) in zip(s.probs, row.probs) {
+                XCTAssertEqual(a, b, accuracy: 1e-4, "probs \(row.text)")
+            }
+            if let idx = row.idx, let val = row.val {
+                let (gotIdx, gotVal) = InlyMindMemoryLRClassifier.features(row.text)
+                XCTAssertEqual(gotIdx, idx, "idx \(row.text)")
+                XCTAssertEqual(gotVal.count, val.count, row.text)
+                for (a, b) in zip(gotVal, val) {
+                    XCTAssertEqual(Double(a), b, accuracy: 1e-5, "val \(row.text)")
+                }
+                XCTAssertEqual(InlyMindMemoryLRClassifier.normalize(row.text), row.norm, row.text)
+            }
+        }
+
+        // v2 is unchanged: same labels as Research's references, including the phrases v4b's gate flips to other.
+        for row in ref.v2 {
+            let want = InlyMindMemoryLRClassifier.hubLabel(row.label)
+            let s = v2.score(row.text)
+            XCTAssertEqual(s.label, want, "v2 \(row.text)")
+            XCTAssertFalse(s.gateFlip, "v2 has no gate: \(row.text)")
+        }
+        XCTAssertEqual(v2.classify("make this stick: I am allergic to peanuts").label, .remember)
+        XCTAssertEqual(v4b.classify("make this stick: I am allergic to peanuts").label, .other)
+        XCTAssertEqual(v2.classify("you have a good memory").label, .forgetAll)
+        XCTAssertEqual(v4b.classify("you have a good memory").label, .other)
+
+        // Hub still asks before forget_all. A gated false forget_all does not start that confirm.
+        let confirm = rig(classifier: v4b)
+        _ = confirm.store.remember("I sleep badly")
+        XCTAssertEqual(confirm.chat.handle("forget everything you know about me"), .confirmForgetAll(count: 1))
+        XCTAssertEqual(items(confirm).count, 1, "nothing is deleted until the user confirms")
+        XCTAssertEqual(confirm.chat.handle("you have a good memory"), .notMemory)
+
+        // On-device floor: this line is remember at ~0.52, below Hub's 0.6 minimum, so the chat treats it as other.
+        let soft = v4b.classify("what is in your memory")
+        XCTAssertEqual(soft.label, .remember)
+        XCTAssertLessThan(soft.confidence, InlyMindMemoryChat.minimumConfidence)
+        XCTAssertEqual(rig(classifier: v4b).chat.handle("what is in your memory"), .notMemory)
+
+        // Production default is v4b; lr-v2 weight files are still on disk.
+        let vault = try source("InlyHub/Hub/InlyMindMemory/InlyMindMemoryVault.swift")
+        XCTAssertTrue(vault.contains("InlyMindMemoryLRClassifier.bundled(.v4b)"))
+        XCTAssertTrue(vault.contains("lr-v2"))
+        let res = root.appendingPathComponent("InlyHub/Hub/InlyMindMemory/Resources")
+        for name in ["InlyMindMemoryLR-v2-W.fp16.bin", "InlyMindMemoryLR-v2-b.fp32.bin",
+                     "InlyMindMemoryLR-v4b-W.fp16.bin", "InlyMindMemoryLR-v4b-b.fp32.bin",
+                     "InlyMindMemoryLR-v4b-G.fp16.bin", "InlyMindMemoryLR-v4b-gate.fp32.bin"] {
+            XCTAssertTrue(FileManager.default.fileExists(atPath: res.appendingPathComponent(name).path), name)
+        }
     }
 
     func testModelHookDropsInWithNoHubChanges() {

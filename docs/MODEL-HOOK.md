@@ -1,8 +1,10 @@
 # MODEL-HOOK: Zoey's memory classifier (planned, not live)
 
-Branch `cursor/hub-mind-memory`. This is how Research's on-phone memory classifier plugs into Hub. Today Inly-written
-rules (`InlyMindMemoryRulesClassifier`) fill in. The model drops in with no other Hub changes. Nothing here is live in
-public Hub: the chat hook and card build only with `INLY_ADMIN` or `INLY_ZOEY_CHAT`.
+Branch `cursor/hub-mind-memory`. This is how Research's on-phone memory classifier plugs into Hub. The default model
+is lr-v4b (two-stage: a 6-way head, then a gate that can flip a memory label to `other` only when P(memory) < 0.10).
+lr-v2 stays bundled and unchanged. Inly-written rules (`InlyMindMemoryRulesClassifier`) remain for tests and as a
+fallback if the weight files are missing. Nothing here is live in public Hub: the chat hook and card build only with
+`INLY_ADMIN` or `INLY_ZOEY_CHAT`.
 
 ## Protocol
 
@@ -35,10 +37,11 @@ protocol InlyMindMemoryClassifier: Sendable {
 
 ## Dropping the model in
 
-Conform the model's wrapper to `InlyMindMemoryClassifier`, then set
-`InlyMindMemoryVault.chat.classifier = <model>` in `InlyMindMemoryVault.swift`. HubSuite's
-`testModelHookDropsInWithNoHubChanges` shows the swap. Run Research's on-phone eval before swapping. It ships only
-after it passes on an iPhone and Ry says yes.
+`InlyMindMemoryLRClassifier` conforms to the hook. `InlyMindMemoryVault.chat` defaults to bundled lr-v4b
+(`InlyMindMemoryLRClassifier.bundled(.v4b)`); pass `.v2` to use the earlier model. HubSuite's
+`testLRV4bMatchesResearchReferencesIncludingGateFlips` checks Research's reference predictions, including gate flips,
+and `testModelHookDropsInWithNoHubChanges` still shows a swap. A very sure `forget_all` still asks. It ships in
+public Hub only after it passes on an iPhone and Ry says yes.
 
 ## What forget erases (all three labels)
 
