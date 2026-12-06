@@ -294,8 +294,40 @@ nonisolated struct InlyWrappedCard: Equatable, Identifiable, Sendable {
     var logo: InlyWrappedHouse?
     /// H3r cards get the heavier Ring-style film.
     var uncanny: Bool = false
+    /// The real seconds behind a time card's big number (h3rNight, bloodbookHours, stayed, tapeNearMiss). The minute dots
+    /// are drawn from this, so the dots and the number always agree.
+    var seconds: Double? = nil
 
     var id: String { kind.rawValue }
+
+    /// The minute dots of this card, one group per grid. One dot is one minute. Empty for a card that is not a time card.
+    /// The accent group carries the single #690008 dot: the last minute of the longest block.
+    var dotGroups: [InlyWrappedDotGroup] {
+        switch kind {
+        case .h3rNight, .bloodbookHours, .stayed, .tapeNearMiss:
+            let m = InlyWrappedDots.minutes(seconds ?? 0)
+            return m > 0 ? [InlyWrappedDotGroup(minutes: m, accent: true)] : []
+        case .houses:
+            let top = houseTimes.map(\.seconds).max() ?? 0
+            var marked = false
+            return houseTimes.map { t in
+                let isTop = !marked && t.seconds == top
+                if isTop { marked = true }
+                return InlyWrappedDotGroup(minutes: InlyWrappedDots.minutes(t.seconds), accent: isTop)
+            }
+        default:
+            return []
+        }
+    }
+
+    /// True when every dot group fits this card at this size at full 1:1 (see InlyWrappedDots.fits). When a year is so
+    /// long that the dots would not fit, the card keeps its original look. The dots are never rounded or sampled.
+    func dotsFit(_ size: InlyWrappedSize) -> Bool {
+        let groups = dotGroups
+        guard !groups.isEmpty else { return false }
+        return InlyWrappedDots.fits(rows: groups.map { InlyWrappedDots.rows(minutes: $0.minutes) }.max() ?? 0,
+                                    box: InlyWrappedDots.box(kind, size))
+    }
 }
 
 nonisolated enum InlyWrappedStory {
@@ -327,7 +359,7 @@ nonisolated enum InlyWrappedStory {
         // Longest night in H3r.
         if let (night, secs) = y.h3rNights.max(by: { $0.value < $1.value }), secs >= minSeconds {
             cards.append(.init(kind: .h3rNight, lines: [InlyWrappedCopy.h3rNight(night: night)],
-                               figure: InlyWrappedFormat.duration(secs), logo: .h3r, uncanny: true))
+                               figure: InlyWrappedFormat.duration(secs), logo: .h3r, uncanny: true, seconds: secs))
         }
 
         // Hours in Bloodbook, and the longest stay (both from the session log).
@@ -335,7 +367,7 @@ nonisolated enum InlyWrappedStory {
         let bbTotal = bb.reduce(0) { $0 + $1.duration }
         if bbTotal >= minSeconds {
             cards.append(.init(kind: .bloodbookHours, lines: [InlyWrappedCopy.bloodbookHours(sessions: bb.count)],
-                               figure: InlyWrappedFormat.duration(bbTotal), logo: nil))
+                               figure: InlyWrappedFormat.duration(bbTotal), logo: nil, seconds: bbTotal))
         }
         if f.pinsFound > 0 {
             cards.append(.init(kind: .pins, lines: [InlyWrappedCopy.pins(f.pinsFound)],
@@ -347,12 +379,12 @@ nonisolated enum InlyWrappedStory {
         }
         if let longest = bb.map(\.duration).max(), longest >= minSeconds {
             cards.append(.init(kind: .stayed, lines: [InlyWrappedCopy.stayed()],
-                               figure: InlyWrappedFormat.duration(longest)))
+                               figure: InlyWrappedFormat.duration(longest), seconds: longest))
         }
         if y.tapeNearMissSeconds >= minSeconds {
             let left = max(0, InlyWrappedLedger.tapeLength - y.tapeNearMissSeconds)
             cards.append(.init(kind: .tapeNearMiss, lines: [InlyWrappedCopy.tapeNearMiss(left: left)],
-                               figure: InlyWrappedFormat.duration(left), logo: .h3r, uncanny: true))
+                               figure: InlyWrappedFormat.duration(left), logo: .h3r, uncanny: true, seconds: left))
         }
         if !y.twoSunsNights.isEmpty {
             cards.append(.init(kind: .twoSuns, lines: [InlyWrappedCopy.twoSuns(nights: y.twoSunsNights.count)],
@@ -407,13 +439,112 @@ nonisolated enum InlyWrappedStory {
     }
 }
 
+// MARK: - Minute dots (a time card's chart: one dot is one minute)
+
+/// One grid of minute dots. `accent` marks the grid whose last dot is the one #690008 dot.
+nonisolated struct InlyWrappedDotGroup: Equatable, Sendable {
+    var minutes: Int
+    var accent: Bool = false
+}
+
+/// Pure geometry, so the dot count is tested on Linux and the same numbers draw the card. A grid is rows of 60 dots, so one
+/// row is one hour and 5 h 12 m is five full rows and a row of 12. Every dot is the same size, snapped to whole pixels at
+/// the 3x export so each one is crisp. A grid is never sampled: if it cannot fit at full 1:1 the card keeps its old look.
+nonisolated enum InlyWrappedDots {
+    static let perRow = 60
+    /// A dot is this much of the space between two dots.
+    static let dotRatio = 0.6
+    /// Smallest space between dots, in export pixels (a 2 px dot). Under this the grid is too tight to read.
+    static let minPitchPixels = 3.0
+    /// The one legend line under a grid.
+    static let key = "One dot, one minute. One row, one hour."
+
+    /// The minutes behind a duration, rounded the way the big number is, so the dots always match it.
+    static func minutes(_ seconds: Double) -> Int {
+        guard seconds.isFinite, seconds >= 60 else { return 0 }
+        return Int((seconds / 60).rounded())
+    }
+
+    static func rows(minutes: Int) -> Int { minutes <= 0 ? 0 : (minutes + perRow - 1) / perRow }
+
+    /// Where a grid may be drawn on a card, in points: its width and the tallest it may be.
+    nonisolated struct Box: Equatable, Sendable {
+        var width: Double
+        var maxHeight: Double
+    }
+
+    /// The space each card gives its dots. Constants chosen with the card layouts in InlyWrappedViews.swift.
+    static func box(_ kind: InlyWrappedCard.Kind, _ size: InlyWrappedSize) -> Box {
+        switch (kind, size) {
+        case (.houses, .story): return Box(width: 224, maxHeight: 80)
+        case (.houses, .square): return Box(width: 244, maxHeight: 32)
+        case (.houses, .wide): return Box(width: 280, maxHeight: 62)
+        case (_, .story): return Box(width: 304, maxHeight: 150)
+        case (_, .square): return Box(width: 304, maxHeight: 54)
+        case (_, .wide): return Box(width: 274, maxHeight: 110)
+        }
+    }
+
+    /// The space between dots, in points: as wide as 60 columns allow, as tall as the tallest grid on the card allows,
+    /// snapped down to a whole number of export pixels. Shared by every grid on a card so their dots are comparable.
+    static func pitch(box: Box, maxRows: Int, scale: Double = InlyWrappedSize.renderScale) -> Double {
+        let rowsCap = maxRows > 0 ? box.maxHeight / Double(maxRows) : box.width
+        let raw = min(box.width / Double(perRow), rowsCap)
+        let px = (raw * scale + 1e-9).rounded(.down)
+        return max(px, minPitchPixels) / scale
+    }
+
+    /// True when `rows` fit the box at full 1:1 (the pitch did not have to go under the smallest readable one).
+    static func fits(rows: Int, box: Box, scale: Double = InlyWrappedSize.renderScale) -> Bool {
+        guard rows > 0 else { return false }
+        let p = pitch(box: box, maxRows: rows, scale: scale)
+        let d = diameter(pitch: p, scale: scale)
+        return Double(rows - 1) * p + d <= box.maxHeight + 1e-9 && Double(perRow - 1) * p + d <= box.width + 1e-9
+    }
+
+    /// The dot's diameter in points: a whole number of pixels, at least 2.
+    static func diameter(pitch: Double, scale: Double = InlyWrappedSize.renderScale) -> Double {
+        max(2, (pitch * scale * dotRatio).rounded()) / scale
+    }
+
+    nonisolated struct Dot: Equatable, Sendable {
+        /// The dot's top-left corner inside the grid, in points.
+        var x: Double
+        var y: Double
+        var accent: Bool
+    }
+
+    nonisolated struct Layout: Equatable, Sendable {
+        var dots: [Dot]
+        var pitch: Double
+        var diameter: Double
+        var rows: Int
+        var width: Double
+        var height: Double
+    }
+
+    /// One dot per minute, row by row, 60 to a row. The last dot of an accent grid is the only one marked.
+    static func layout(minutes: Int, accent: Bool, pitch: Double, scale: Double = InlyWrappedSize.renderScale) -> Layout {
+        let n = max(0, minutes)
+        let d = diameter(pitch: pitch, scale: scale)
+        var dots: [Dot] = []
+        dots.reserveCapacity(n)
+        for i in 0..<n {
+            dots.append(Dot(x: Double(i % perRow) * pitch, y: Double(i / perRow) * pitch, accent: accent && i == n - 1))
+        }
+        let r = rows(minutes: n)
+        return Layout(dots: dots, pitch: pitch, diameter: d, rows: r,
+                      width: Double(perRow - 1) * pitch + d, height: r == 0 ? 0 : Double(r - 1) * pitch + d)
+    }
+}
+
 // MARK: - Zoey's words (text only)
 
 nonisolated enum InlyWrappedFormat {
     /// "14 h 20 m", "42 m", "under 1 m". Same shape as the Your Sessions card.
     static func duration(_ seconds: Double) -> String {
         if seconds < 60 { return "under 1 m" }
-        let total = Int((seconds / 60).rounded())
+        let total = InlyWrappedDots.minutes(seconds)
         let h = total / 60, m = total % 60
         if h == 0 { return "\(m) m" }
         if m == 0 { return "\(h) h" }
@@ -494,7 +625,7 @@ nonisolated enum InlyWrappedCopy {
          h3rNight(night: "2026-09-18"), bloodbookHours(sessions: 1), bloodbookHours(sessions: 9), pins(1), pins(4),
          worldsWalked(1), worldsWalked(3), stayed(), tapeNearMiss(left: 600), twoSuns(nights: 1), twoSuns(nights: 3),
          luvLooks(1), luvLooks(5), zoeySessions(1), zoeySessions(30), worldsBuilt(1), worldsBuilt(3), ruinedTitle(), ruinedLongest(), ruinedReturns(2), ruinedTape(),
-         farthest(meters: 420), farthest(meters: 2400), mannequin(label: "the tall one", moves: 12), InlyWrappedStory.closingLine]
+         farthest(meters: 420), farthest(meters: 2400), mannequin(label: "the tall one", moves: 12), InlyWrappedStory.closingLine, InlyWrappedDots.key]
     }
 }
 

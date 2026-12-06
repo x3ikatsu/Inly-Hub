@@ -88,12 +88,79 @@ struct InlyWrappedFilm: View {
     }
 }
 
+// MARK: - Minute dots
+
+/// Draws a grid of minute dots: white dots, and the one #690008 dot. `progress` below 1 draws only the first dots in reading
+/// order (the fill-in); the exported picture is always 1.
+struct InlyWrappedDotGrid: View, Animatable {
+    var layout: InlyWrappedDots.Layout
+    var progress: CGFloat = 1
+    var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    var body: some View {
+        Canvas { ctx, _ in
+            let total = layout.dots.count
+            let shown = min(total, Int((Double(total) * Double(min(max(progress, 0), 1))).rounded(.up)))
+            let d = CGFloat(layout.diameter)
+            var whites = Path()
+            var accent = Path()
+            for dot in layout.dots.prefix(shown) {
+                let r = CGRect(x: CGFloat(dot.x), y: CGFloat(dot.y), width: d, height: d)
+                if dot.accent { accent.addEllipse(in: r) } else { whites.addEllipse(in: r) }
+            }
+            ctx.fill(whites, with: .color(.white.opacity(0.94)))
+            ctx.fill(accent, with: .color(InlyCrimson.brand))
+        }
+        .frame(width: CGFloat(layout.width), height: CGFloat(layout.height))
+        .accessibilityHidden(true)
+    }
+}
+
+/// A quiet black plate behind a chart, a little larger than the chart, so the dots read cleanly over the grain. It adds no
+/// layout space (it is a background) and no colour: black at 70%.
+struct InlyWrappedDotPlate: View {
+    var body: some View {
+        RoundedRectangle(cornerRadius: 6, style: .continuous)
+            .fill(Color.black.opacity(0.7))
+            .padding(-10)
+            .accessibilityHidden(true)
+    }
+}
+
+/// A dot grid that fills in once when it appears, only when asked to (Reduce Motion off, on screen). Otherwise it is
+/// simply the finished grid.
+struct InlyWrappedDotChart: View {
+    var layout: InlyWrappedDots.Layout
+    var animate: Bool
+    @State private var progress: CGFloat
+
+    init(layout: InlyWrappedDots.Layout, animate: Bool) {
+        self.layout = layout
+        self.animate = animate
+        _progress = State(initialValue: animate ? 0 : 1)
+    }
+
+    var body: some View {
+        InlyWrappedDotGrid(layout: layout, progress: progress)
+            .onAppear {
+                guard animate, progress < 1 else { return }
+                withAnimation(.easeOut(duration: min(2.2, 0.8 + Double(layout.dots.count) / 900))) { progress = 1 }
+            }
+    }
+}
+
 // MARK: - A card
 
 struct InlyWrappedCardView: View {
     var card: InlyWrappedCard
     var year: Int
     var size: InlyWrappedSize
+    /// Fills the minute dots in once when the card appears. Only the on-screen pager sets it, and only with Reduce Motion
+    /// off. The exported picture is always the finished card.
+    var animate: Bool = false
 
     private var wide: Bool { size == .wide }
     private var story: Bool { size == .story }
@@ -203,6 +270,24 @@ struct InlyWrappedCardView: View {
         }
     }
 
+    /// Time cards (a duration is the big number): the minutes drawn as dots, one dot per minute, and the legend line.
+    private var showsDots: Bool { card.dotsFit(size) && card.kind != .houses }
+
+    private var timeDots: some View {
+        let g = card.dotGroups[0]
+        let box = InlyWrappedDots.box(card.kind, size)
+        let pitch = InlyWrappedDots.pitch(box: box, maxRows: InlyWrappedDots.rows(minutes: g.minutes))
+        return VStack(alignment: .leading, spacing: 8) {
+            InlyWrappedDotChart(layout: InlyWrappedDots.layout(minutes: g.minutes, accent: g.accent, pitch: pitch),
+                                animate: animate)
+            Text(InlyWrappedDots.key)
+                .font(.inly(11, weight: .regular))
+                .foregroundStyle(HubTheme.muted.opacity(0.8))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .background { InlyWrappedDotPlate() }
+    }
+
     @ViewBuilder private var standard: some View {
         if wide {
             HStack(alignment: .center, spacing: 36) {
@@ -210,6 +295,7 @@ struct InlyWrappedCardView: View {
                     cornerLogo
                     Spacer(minLength: 0)
                     if card.figure != nil { figureText }
+                    if showsDots { timeDots }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading) { Spacer(minLength: 0); textBlock; Spacer(minLength: 0); footer }
@@ -219,7 +305,8 @@ struct InlyWrappedCardView: View {
             VStack(alignment: .leading, spacing: 0) {
                 cornerLogo
                 Spacer(minLength: 0)
-                if card.figure != nil { figureText.padding(.bottom, story ? 18 : 10) }
+                if card.figure != nil { figureText.padding(.bottom, story ? 18 : 8) }
+                if showsDots { timeDots.padding(.bottom, story ? 28 : 18) }
                 textBlock
                 Spacer(minLength: 0)
                 footer
@@ -259,8 +346,76 @@ struct InlyWrappedCardView: View {
         }
     }
 
-    // Your year in houses: each house is its logo and its time. No names.
-    private var houses: some View {
+    // Your year in houses: each house is its logo and its time. No names. The time is drawn as minute dots, one dot per
+    // minute, with the same space between dots for all three houses so they compare. A year too long to fit 1:1 keeps the bars.
+    @ViewBuilder private var houses: some View {
+        if card.dotsFit(size) { housesDots } else { housesBars }
+    }
+
+    private var housesDots: some View {
+        let groups = card.dotGroups
+        let box = InlyWrappedDots.box(.houses, size)
+        let pitch = InlyWrappedDots.pitch(box: box, maxRows: groups.map { InlyWrappedDots.rows(minutes: $0.minutes) }.max() ?? 1)
+        let logo: CGFloat = story ? 64 : (wide ? 52 : 44)
+        let timeFont: CGFloat = story ? 26 : (wide ? 22 : 20)
+        let rows = VStack(alignment: .leading, spacing: story ? 18 : (wide ? 14 : 8)) {
+            ForEach(Array(card.houseTimes.enumerated()), id: \.element.house) { i, t in
+                HStack(spacing: 16) {
+                    Image(t.house.logoAsset).resizable().interpolation(.high).scaledToFit()
+                        .frame(width: logo, height: logo)
+                    VStack(alignment: .leading, spacing: wide ? 6 : 4) {
+                        Text(InlyWrappedFormat.duration(t.seconds))
+                            .font(.inly(timeFont, weight: .regular))
+                            .foregroundStyle(.white)
+                        InlyWrappedDotChart(layout: InlyWrappedDots.layout(minutes: groups[i].minutes, accent: groups[i].accent,
+                                                                             pitch: pitch), animate: animate)
+                    }
+                }
+            }
+        }
+        .background { InlyWrappedDotPlate() }
+        let legend = HStack(alignment: .firstTextBaseline) {
+            Text(InlyWrappedDots.key)
+                .font(.inly(11, weight: .regular))
+                .foregroundStyle(HubTheme.muted.opacity(0.8))
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 12)
+            Text(String(year)).font(.inly(11, weight: .semibold)).tracking(3).foregroundStyle(HubTheme.muted)
+        }
+        if wide {
+            return AnyView(HStack(alignment: .center, spacing: 36) {
+                VStack(alignment: .leading, spacing: 16) {
+                    redRule
+                    Text(card.lines.first ?? "")
+                        .font(.inly(lineSize, weight: .regular))
+                        .foregroundStyle(HubTheme.fg)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    Text(InlyWrappedDots.key)
+                        .font(.inly(11, weight: .regular))
+                        .foregroundStyle(HubTheme.muted.opacity(0.8))
+                        .fixedSize(horizontal: false, vertical: true)
+                    footer
+                }
+                .frame(width: 200, alignment: .leading)
+                rows.frame(maxWidth: .infinity, alignment: .leading)
+            })
+        }
+        return AnyView(VStack(alignment: .leading, spacing: story ? 18 : 8) {
+            redRule
+            Text(card.lines.first ?? "")
+                .font(.inly(lineSize, weight: .regular))
+                .foregroundStyle(HubTheme.fg)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            rows
+            Spacer(minLength: 0)
+            legend
+        })
+    }
+
+    // The original houses card (bars), kept for a year too long for the dots to fit 1:1.
+    private var housesBars: some View {
         let top = card.houseTimes.map(\.seconds).max() ?? 1
         let logo: CGFloat = story ? 64 : (wide ? 52 : 56)
         return VStack(alignment: .leading, spacing: story ? 30 : 16) {
@@ -394,7 +549,7 @@ struct InlyWrappedView: View {
             ForEach(Array(cards.enumerated()), id: \.element.id) { i, card in
                 GeometryReader { g in
                     let s = min((g.size.width - 40) / CGFloat(size.pointWidth), g.size.height / CGFloat(size.pointHeight))
-                    InlyWrappedCardView(card: card, year: year, size: size)
+                    InlyWrappedCardView(card: card, year: year, size: size, animate: !reduceMotion)
                         .scaleEffect(s)
                         .frame(width: CGFloat(size.pointWidth) * s, height: CGFloat(size.pointHeight) * s)
                         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))

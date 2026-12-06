@@ -2867,6 +2867,136 @@ nonisolated final class HubSuiteWrappedTests: XCTestCase {
         XCTAssertEqual(InlyWrappedFormat.nightText("2026-09-18"), "September 18")
     }
 
+    // MARK: Minute dots (a time card's chart: one dot, one minute)
+
+    /// The same fixture the proof renders use (every counter filled).
+    private func dotFixtureCards() -> [InlyWrappedCard] {
+        var l = InlyWrappedLedger()
+        l.addStay(house: .inly, start: at(3, 1), end: at(3, 1).addingTimeInterval(41 * 3600), calendar: cal)
+        l.addStay(house: .luv, world: .luv, start: at(4, 1), end: at(4, 1).addingTimeInterval(9 * 3600 + 1500), calendar: cal)
+        l.addStay(house: .h3r, world: .h3r, start: at(9, 18, 22), end: at(9, 18, 22).addingTimeInterval(5 * 3600 + 720), calendar: cal)
+        l.addStay(house: .h3r, world: .bloodbook, start: at(9, 12, 21), end: at(9, 12, 21).addingTimeInterval(2 * 3600 + 400), calendar: cal)
+        l.addStay(house: .h3r, world: .redroom, start: at(8, 2, 23), end: at(8, 2, 23).addingTimeInterval(1500), calendar: cal)
+        l.recordTapeWatch(seconds: 3 * 3600 - 11 * 60, at: at(9, 18, 23), calendar: cal)
+        let sessions = [
+            InlyWrappedSession(kind: .bloodbook, start: at(9, 12, 21), duration: 2 * 3600 + 400),
+            InlyWrappedSession(kind: .bloodbook, start: at(10, 3, 21), duration: 3600 * 11 + 1800),
+            InlyWrappedSession(kind: .bloodbook, start: at(11, 8, 21), duration: 3 * 3600),
+        ]
+        let f = InlyWrappedFacts(year: 2026, sessions: sessions, pinsFound: 12, ledger: l.year(2026))
+        return InlyWrappedStory.make(f, calendar: cal)
+    }
+
+    private func minutesIn(_ figure: String) -> Int {
+        let parts = figure.split(separator: " ").map(String.init)
+        var total = 0
+        var i = 0
+        while i + 1 < parts.count {
+            if let n = Int(parts[i]) { total += parts[i + 1] == "h" ? n * 60 : n }
+            i += 2
+        }
+        return total
+    }
+
+    func testEveryTimeCardDrawsExactlyOneDotPerMinute() {
+        let cards = dotFixtureCards()
+        let expected: [InlyWrappedCard.Kind: [Int]] = [.h3rNight: [312], .bloodbookHours: [997], .stayed: [690], .tapeNearMiss: [11],
+                                                       .houses: [720, 565, 464]]
+        for (kind, minutes) in expected {
+            let card = cards.first { $0.kind == kind }!
+            XCTAssertEqual(card.dotGroups.map(\.minutes), minutes, "\(kind)")
+            if kind != .houses {
+                XCTAssertEqual(minutesIn(card.figure ?? ""), minutes[0], "the dots and the big number agree on \(kind)")
+            } else {
+                XCTAssertEqual(card.houseTimes.map { minutesIn(InlyWrappedFormat.duration($0.seconds)) }, minutes)
+            }
+            for size in InlyWrappedSize.allCases {
+                XCTAssertTrue(card.dotsFit(size), "\(kind) fits at \(size)")
+                let box = InlyWrappedDots.box(kind, size)
+                let rows = card.dotGroups.map { InlyWrappedDots.rows(minutes: $0.minutes) }
+                let pitch = InlyWrappedDots.pitch(box: box, maxRows: rows.max()!)
+                var accents = 0
+                for (g, r) in zip(card.dotGroups, rows) {
+                    let layout = InlyWrappedDots.layout(minutes: g.minutes, accent: g.accent, pitch: pitch)
+                    XCTAssertEqual(layout.dots.count, g.minutes, "\(kind) \(size): dot count equals total minutes")
+                    XCTAssertEqual(layout.rows, r)
+                    XCTAssertLessThanOrEqual(layout.height, box.maxHeight + 1e-9, "\(kind) \(size) fits its height")
+                    XCTAssertLessThanOrEqual(layout.width, box.width + 1e-9, "\(kind) \(size) fits its width")
+                    // Rows of 60: one row is one hour. Every dot has a distinct place.
+                    XCTAssertEqual(Set(layout.dots.map { "\($0.x),\($0.y)" }).count, g.minutes)
+                    XCTAssertEqual(Set(layout.dots.map(\.y)).count, r)
+                    XCTAssertEqual(layout.dots.filter { $0.y == 0 }.count, min(60, g.minutes))
+                    XCTAssertGreaterThanOrEqual(layout.dots.map(\.x).min() ?? 0, 0)
+                    // No overlap: the dot is smaller than the space between dots; both are whole export pixels.
+                    XCTAssertLessThan(layout.diameter, layout.pitch)
+                    XCTAssertEqual(layout.pitch * InlyWrappedSize.renderScale, (layout.pitch * InlyWrappedSize.renderScale).rounded(), accuracy: 1e-9)
+                    XCTAssertEqual(layout.diameter * InlyWrappedSize.renderScale, (layout.diameter * InlyWrappedSize.renderScale).rounded(), accuracy: 1e-9)
+                    XCTAssertGreaterThanOrEqual(layout.diameter * InlyWrappedSize.renderScale, 2, "a dot is at least 2 export pixels")
+                    accents += layout.dots.filter(\.accent).count
+                }
+                XCTAssertEqual(accents, 1, "\(kind) \(size): exactly one #690008 dot")
+            }
+        }
+    }
+
+    func testDotRowsAreHoursAndTheFixtureNumbersAreExact() {
+        // 5 h 12 m = 312 dots = five full rows of 60 and a row of 12.
+        let layout = InlyWrappedDots.layout(minutes: 312, accent: true, pitch: 5)
+        XCTAssertEqual(layout.dots.count, 312)
+        XCTAssertEqual(layout.rows, 6)
+        XCTAssertEqual(layout.dots.filter { $0.y == 5 * 5 }.count, 12)
+        XCTAssertEqual(layout.dots.last?.accent, true)
+        XCTAssertEqual(layout.dots.filter(\.accent).count, 1)
+        XCTAssertEqual(InlyWrappedDots.layout(minutes: 997, accent: false, pitch: 3).dots.count, 997)
+        XCTAssertEqual(InlyWrappedDots.layout(minutes: 997, accent: false, pitch: 3).rows, 17)
+        XCTAssertEqual(InlyWrappedDots.layout(minutes: 60, accent: false, pitch: 5).rows, 1)
+        XCTAssertEqual(InlyWrappedDots.layout(minutes: 61, accent: false, pitch: 5).rows, 2)
+        XCTAssertEqual(InlyWrappedDots.layout(minutes: 0, accent: true, pitch: 5).dots.count, 0)
+        XCTAssertEqual(InlyWrappedDots.minutes(59), 0)
+        XCTAssertEqual(InlyWrappedDots.minutes(60), 1)
+        XCTAssertEqual(InlyWrappedDots.minutes(5 * 3600 + 720), 312)
+    }
+
+    func testDotsScaleDownToFitAndAnImpossibleYearKeepsTheOldCard() {
+        // A big value shrinks its dots (never drops any) so it still fits all three sizes.
+        let big = InlyWrappedCard(kind: .bloodbookHours, lines: ["x"], figure: "16 h 37 m", logo: nil, seconds: 997 * 60)
+        let normal = InlyWrappedCard(kind: .bloodbookHours, lines: ["x"], figure: "5 h", logo: nil, seconds: 300 * 60)
+        for size in InlyWrappedSize.allCases {
+            XCTAssertTrue(big.dotsFit(size))
+            let b = InlyWrappedDots.box(.bloodbookHours, size)
+            XCTAssertLessThanOrEqual(InlyWrappedDots.pitch(box: b, maxRows: 17), InlyWrappedDots.pitch(box: b, maxRows: 5))
+        }
+        // A year so long its rows could never fit at the smallest readable dot: no dots, the card as before.
+        let huge = InlyWrappedCard(kind: .bloodbookHours, lines: ["x"], figure: "900 h", logo: nil, seconds: 900 * 3600)
+        for size in InlyWrappedSize.allCases { XCTAssertFalse(huge.dotsFit(size), "\(size)") }
+        XCTAssertTrue(normal.dotsFit(.square))
+        let fewHouses = InlyWrappedCard(kind: .houses, lines: ["x"], figure: nil,
+                                        houseTimes: [InlyWrappedCard.HouseTime(house: .inly, seconds: 3_600_000)])
+        XCTAssertFalse(fewHouses.dotsFit(.square), "a house year too long for the dots keeps the bars")
+    }
+
+    func testOnlyTimeCardsGetDots() {
+        let cards = dotFixtureCards()
+        let timeKinds: Set<InlyWrappedCard.Kind> = [.houses, .h3rNight, .bloodbookHours, .stayed, .tapeNearMiss]
+        for c in cards where !timeKinds.contains(c.kind) {
+            XCTAssertTrue(c.dotGroups.isEmpty, "\(c.kind) has no dots")
+            XCTAssertFalse(c.dotsFit(.story))
+        }
+        for c in cards where timeKinds.contains(c.kind) { XCTAssertFalse(c.dotGroups.isEmpty, "\(c.kind)") }
+    }
+
+    func testDotViewsAreWhiteAndTheOneRedAndHonourReduceMotion() throws {
+        let v = try source("InlyHub/Hub/InlyWrappedViews.swift")
+        XCTAssertTrue(v.contains("layout.dots.prefix(shown)"), "the picture is drawn from the same dots the test counts")
+        XCTAssertTrue(v.contains(".color(.white.opacity(0.94))"))
+        XCTAssertTrue(v.contains("ctx.fill(accent, with: .color(InlyCrimson.brand))"))
+        XCTAssertTrue(v.contains("animate: !reduceMotion"), "the fill-in is on only with Reduce Motion off")
+        XCTAssertFalse(v.contains("let view = InlyWrappedCardView(card: card, year: year, size: size, animate"), "the exported picture is the finished card")
+        XCTAssertTrue(v.contains("animate ? 0 : 1"), "no animation means every dot is drawn at once")
+        XCTAssertTrue(v.contains("InlyWrappedDots.key"))
+        XCTAssertEqual(InlyWrappedDots.key, "One dot, one minute. One row, one hour.")
+    }
+
     // MARK: Worlds that ruined me
 
     func testWorldClockCountsSecondsVisitsAndTheLongestStayPerWorld() {
