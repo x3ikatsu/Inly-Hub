@@ -208,7 +208,7 @@ enum InlyMindMemoryOutcome: Equatable {
 
     static let listLine = "Here's everything I keep about you on this iPhone."
     static let chooseLine = "Which one should I forget?"
-    static let forgetAllSuffix = "It's deleted for good. Say yes to confirm."
+    static let forgetAllSuffix = "It's deleted from this iPhone. Say yes to confirm."
 
     /// True for the forget_all question, so the chat can put the confirm buttons under it.
     static func isForgetAllQuestion(_ line: String) -> Bool {
@@ -295,6 +295,12 @@ final class InlyMindMemoryChat: InlyMindMemoryDerivedCopy {
     func classify(_ text: String) -> InlyMindMemoryLabel {
         let c = classifier.classify(text)
         return c.confidence >= Self.minimumConfidence ? c.label : .other
+    }
+
+    /// True when this message is about Zoey's memory (or answers her pending question). The chat tags such lines
+    /// `omitsBackup` BEFORE handling them, so they are never backed up, summarized or learned from.
+    func isMemoryTurn(_ text: String) -> Bool {
+        pending != .none || classify(text) != .other
     }
 
     /// One user message. `.notMemory` means the normal chat handles it.

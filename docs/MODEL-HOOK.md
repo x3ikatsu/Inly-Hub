@@ -47,3 +47,38 @@ summaries holding the words (`ChatMessage` rows deleted, summaries rewritten), a
 words (hard delete), the conversation's "that" pointer and any pending confirm, and the Spotlight domain (nothing is
 ever indexed; the domain is deleted anyway). There is no search or embedding index. Matching is computed from the
 store each time. The store is never exported, backed up or restored from a backup.
+
+## Security-approved decisions (2026-12-06)
+
+Security approved these for the flagged build (INLY_ADMIN / INLY_ZOEY_CHAT). Public Hub keeps its 30-day hold until Ry
+decides otherwise and the privacy wording changes.
+
+1. **Chat lines (spec section 3).** Security approved: forget deletes the chat lines holding the words, including the
+   user's own "remember that" line. "Nothing remains" wins over the spec's "forgetting does not rewrite chat history".
+2. **SQLite.** After each forget, off the main thread: checkpoint the WAL with TRUNCATE, then VACUUM when the chat/notes
+   file is under 8 MB (this also turns on incremental auto-vacuum once, so no visible migration), or
+   `incremental_vacuum` when it is larger and already incremental. Larger files without auto-vacuum get the checkpoint
+   only (no stall is ever risked). A busy database keeps a flag and is retried on the next launch.
+3. **iCloud copy.** On forget, any upload already in flight is dropped, a fresh copy without the words replaces the
+   previous record, and if that can't be written the previous copy is deleted right away. If the phone is offline, a
+   flag (a single bool, no memory text) stays set and the next launch finishes it. The same follow-up runs after a
+   Settings Memory delete in these builds. Admin has no iCloud backup code, so only the SQLite step applies there.
+
+## Security review follow-ups (c40904a)
+
+- **The user's own remember/forget lines** are tagged `omitsBackup` before the memory hook runs, and so is Zoey's reply
+  to them. Tagged lines are never backed up, never learned from (`learn()`), and never fed to the rolling summary
+  (the fold in `prepareContext` skips them). `mine.id` and `mine.date` are read before the hook, because a forget can
+  delete that very message.
+- **Matching** in the chat-history purge ignores case, runs of whitespace (including line breaks and no-break spaces)
+  and curly apostrophes. A chat title is cut at 80 characters, so it also matches when its end is the start of the
+  forgotten words (12 characters or more).
+- **iCloud copy**: every forget schedules a fresh backup (or deletes the previous copy when nothing is left to back
+  up). If that cannot finish, a flag with no memory text is kept and the next launch finishes it. A restore from a
+  copy that was never replaced could still bring old lines back; that gap is the offline window only.
+- **User-facing wording** is "deleted from this iPhone". Nothing says "unrecoverable" or "for good".
+- **Tests**: the Linux suite covers the rules; `InlyHubTests/InlyMindMemoryPurgeTests.swift` runs the real purge on an
+  in-memory SwiftData container, file protection and backup exclusion, and the real SQLite scrub. It needs Xcode and
+  has not been run.
+- `Tools/HubSuite/run.sh` runs on this branch alone. The opt-in sharing tests are compiled only when their sources are
+  present (`HUBSUITE_OPTIN`).

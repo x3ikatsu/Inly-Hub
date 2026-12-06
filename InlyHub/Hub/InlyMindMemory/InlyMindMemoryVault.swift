@@ -8,6 +8,7 @@
 
 import Foundation
 import SwiftData
+import SQLite3
 #if canImport(CoreSpotlight)
 import CoreSpotlight
 #endif
@@ -79,16 +80,22 @@ final class InlyMindMemorySpotlightGuard: InlyMindMemoryDerivedCopy {
 /// out of device backups (InlyFileProtection.protectStores). The sealed memory itself never touches SQLite.
 final class InlyMindMemoryChatHistoryGuard: InlyMindMemoryDerivedCopy {
     var surfaceName: String { "chat history (SwiftData)" }
-    private var context: ModelContext { InlyStore.container.mainContext }
+    private let contextProvider: () -> ModelContext
+    private var context: ModelContext { contextProvider() }
+
+    /// The app uses the main store; the XCTest passes an in-memory container's context.
+    init(context: @escaping () -> ModelContext = { InlyStore.container.mainContext }) {
+        contextProvider = context
+    }
 
     func purge(_ items: [InlyMindMemoryItem]) {
-        let needles = items.map(\.text).filter { !$0.isEmpty }
+        let needles = items.map(\.text).filter { !InlyMindMemoryErase.normalize($0).isEmpty }
         guard !needles.isEmpty else { return }
         let ctx = context
-        func has(_ s: String) -> Bool { needles.contains { s.range(of: $0, options: [.caseInsensitive]) != nil } }
+        func has(_ s: String) -> Bool { needles.contains { InlyMindMemoryErase.contains(s, $0) } }
         for m in (try? ctx.fetch(FetchDescriptor<ChatMessage>())) ?? [] where has(m.text) { ctx.delete(m) }
         for c in (try? ctx.fetch(FetchDescriptor<ChatSession>())) ?? [] {
-            if has(c.title) { c.title = "Chat" }
+            if needles.contains(where: { InlyMindMemoryErase.titleMatches(c.title, $0) }) { c.title = "Chat" }
             if has(c.summary) { c.summary = Self.dropSentences(c.summary, matching: needles) }
         }
         for n in (try? ctx.fetch(FetchDescriptor<CompanionNote>())) ?? [] where has(n.text) { ctx.delete(n) }
@@ -103,10 +110,11 @@ final class InlyMindMemoryChatHistoryGuard: InlyMindMemoryDerivedCopy {
 
     func retains(_ item: InlyMindMemoryItem) -> Bool {
         let ctx = context
-        func has(_ s: String) -> Bool { s.range(of: item.text, options: [.caseInsensitive]) != nil }
+        func has(_ s: String) -> Bool { InlyMindMemoryErase.contains(s, item.text) }
         if ((try? ctx.fetch(FetchDescriptor<ChatMessage>())) ?? []).contains(where: { has($0.text) }) { return true }
-        if ((try? ctx.fetch(FetchDescriptor<ChatSession>())) ?? []).contains(where: { has($0.title) || has($0.summary) }) { return true }
+        if ((try? ctx.fetch(FetchDescriptor<ChatSession>())) ?? []).contains(where: { InlyMindMemoryErase.titleMatches($0.title, item.text) || has($0.summary) }) { return true }
         if ((try? ctx.fetch(FetchDescriptor<CompanionNote>())) ?? []).contains(where: { has($0.text) }) { return true }
+        if ((try? ctx.fetch(FetchDescriptor<CompanionMemory>())) ?? []).contains(where: { has($0.summary) }) { return true }
         return ((try? ctx.fetch(FetchDescriptor<MemoryNote>())) ?? []).contains(where: { has($0.text) })
     }
 
@@ -115,13 +123,76 @@ final class InlyMindMemoryChatHistoryGuard: InlyMindMemoryDerivedCopy {
     }
 }
 
+/// A real sqlite3 connection to the chat / notes store, for the checkpoint and vacuum after a forget. Short busy
+/// timeout so it never waits long; SwiftData keeps its own connections open, and WAL lets both coexist.
+nonisolated final class InlyMindMemorySQLiteLive: InlyMindMemorySQLiteConnection {
+    private var db: OpaquePointer?
+
+    init?(path: String) {
+        guard sqlite3_open_v2(path, &db, SQLITE_OPEN_READWRITE, nil) == SQLITE_OK else { sqlite3_close(db); return nil }
+        sqlite3_busy_timeout(db, 300)
+    }
+
+    deinit { sqlite3_close(db) }
+
+    func query(_ sql: String) -> [Int]? {
+        var stmt: OpaquePointer?
+        guard sqlite3_prepare_v2(db, sql, -1, &stmt, nil) == SQLITE_OK else { return nil }
+        defer { sqlite3_finalize(stmt) }
+        guard sqlite3_step(stmt) == SQLITE_ROW else { return nil }
+        return (0..<sqlite3_column_count(stmt)).map { Int(sqlite3_column_int64(stmt, $0)) }
+    }
+
+    func exec(_ sql: String) -> Bool { sqlite3_exec(db, sql, nil, nil, nil) == SQLITE_OK }
+}
+
 enum InlyMindMemoryVault {
     static let store: InlyMindMemoryStore = {
         let s = InlyMindMemoryStore(backend: InlyMindMemorySealedBackend())
         s.register(spotlight)
         s.register(history)
+        #if INLY_ADMIN || INLY_ZOEY_CHAT
+        // Last, so it runs after the SwiftData hard delete above was saved.
+        s.register(afterForget)
+        #endif
         return s
     }()
+    private static let scrubMarker = InlyMindMemoryScrubMarker()
+
+    /// Flags owed to the SQLite store, and (Hub only: Admin has no iCloud backup) to the iCloud copy.
+    private static var markers: [InlyMindMemoryPendingMarker] {
+        #if !INLY_ADMIN && INLY_ZOEY_CHAT
+        return [scrubMarker, InlyHubBackup.PendingMemoryPurgeMarker()]
+        #else
+        return [scrubMarker]
+        #endif
+    }
+
+    private static let afterForget = InlyMindMemoryAfterForget(markers: InlyMindMemoryVault.markers) { InlyMindMemoryVault.finishPending(markFirst: true) }
+
+    /// Something was forgotten outside the chat (Settings Memory delete in a build with Zoey's chat). Same follow-up.
+    static func noteDeletedElsewhere() {
+        #if INLY_ADMIN || INLY_ZOEY_CHAT
+        afterForget.owe()
+        #endif
+    }
+
+    /// Finishes what a forget owes: the SQLite checkpoint and vacuum (off the main thread, no UI wait), and the iCloud
+    /// copy. Also called on launch, so an offline phone or a busy database is finished next time.
+    static func finishPending(markFirst: Bool = false) {
+        #if INLY_ADMIN || INLY_ZOEY_CHAT
+        #if !INLY_ADMIN && INLY_ZOEY_CHAT
+        if markFirst { InlyHubBackup.noteMemoryForgotten() }
+        Task { @MainActor in await InlyHubBackup.purgeStaleCopy(in: InlyStore.container.mainContext) }
+        #endif
+        guard scrubMarker.isSet() else { return }
+        let path = InlyStore.container.configurations.first?.url.path
+        Task.detached(priority: .utility) {
+            guard let path, let conn = InlyMindMemorySQLiteLive(path: path) else { return }
+            if InlyMindMemorySQLiteScrub.run(conn).isDone { InlyMindMemoryScrubMarker().set(false) }
+        }
+        #endif
+    }
     private static let spotlight = InlyMindMemorySpotlightGuard()
     private static let history = InlyMindMemoryChatHistoryGuard()
 
@@ -137,4 +208,6 @@ enum InlyMindMemoryVault {
     static func reply(to text: String) -> String? {
         chat.handle(text).line
     }
+
+    static func isMemoryTurn(_ text: String) -> Bool { chat.isMemoryTurn(text) }
 }

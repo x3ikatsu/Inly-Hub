@@ -435,11 +435,22 @@ final class CompanionSession {
         // Zoey's sealed memory (planned, privacy spec 2026-11-29): "what do you remember about me", "forget that",
         // "forget everything" (always confirmed). The user's own words only. The reply never repeats memory text,
         // so this chat (SwiftData) never holds a copy; the card under it reads the sealed store live.
-        if !untrusted, let line = InlyMindMemoryVault.reply(to: shown) {
-            context.insert(ChatMessage(date: mine.date.addingTimeInterval(0.001), role: .inly, text: line, session: chat.id))
-            try? context.save()
-            onReply?()
-            return mine.id
+        // Read what we need from `mine` BEFORE the hook: a forget can delete this very message, and touching a deleted
+        // SwiftData model crashes on iOS. The user's line and Zoey's reply are tagged omitsBackup first, so they are
+        // never backed up, summarized or learned from (a forgotten fact can't survive as a paraphrase).
+        let mineID = mine.id
+        let mineDate = mine.date
+        if !untrusted, InlyMindMemoryVault.isMemoryTurn(shown) {
+            mine.omitsBackup = true
+            if let line = InlyMindMemoryVault.reply(to: shown) {
+                let answer = ChatMessage(date: mineDate.addingTimeInterval(0.001), role: .inly, text: line, session: chat.id)
+                answer.omitsBackup = true
+                context.insert(answer)
+                try? context.save()
+                onReply?()
+                return mineID
+            }
+            mine.omitsBackup = false   // not about memory after all: nothing was deleted, the normal chat answers
         }
         #endif
 
@@ -787,7 +798,13 @@ final class CompanionSession {
             guard over || heavy || squeeze && folds == 0 else { break }
             let count = over ? max(live.count - maxTurns, live.count / 2) : max(1, live.count / 2)
             let old = Array(live.prefix(count))
-            if folds < 2, let next = try? await model.summarize(old.map(Self.turn), into: memory.summary), !next.isEmpty {
+            #if INLY_ADMIN || INLY_ZOEY_CHAT
+            // Memory lines (and Health lines) are tagged omitsBackup: they never go into a rolling summary.
+            let foldable = old.filter { !$0.omitsBackup }
+            #else
+            let foldable = old
+            #endif
+            if folds < 2, !foldable.isEmpty, let next = try? await model.summarize(foldable.map(Self.turn), into: memory.summary), !next.isEmpty {
                 memory.summary = next
             }
             old.forEach { $0.summarized = true }

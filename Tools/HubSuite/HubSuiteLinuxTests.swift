@@ -515,6 +515,7 @@ nonisolated final class HubSuiteOnlineTests: XCTestCase {
     }
 }
 
+#if HUBSUITE_OPTIN
 final class RecordingTransport: InlyOptInTransport, @unchecked Sendable {
     var endpoint: URL? = URL(string: "https://inly.example/opt-in")
     var postQuantumLinkLive = false
@@ -1074,6 +1075,8 @@ final class HubSuiteOptInTests: XCTestCase {
     }
 }
 
+
+#endif // HUBSUITE_OPTIN
 
 // MARK: - Section: LUV / H3r are logos, not words (Ry, 1 Dec 2026)
 // Anywhere LUV or H3r would draw as plain text in the public app, the shipped red logo stands in. Settings, the privacy
@@ -3506,9 +3509,9 @@ nonisolated final class HubSuiteMindMemoryTests: XCTestCase {
         }
         let session = try source("InlyHub/Hub/CompanionSession.swift")
         let hook = try XCTUnwrap(session.range(of: "InlyMindMemoryVault.reply(to: shown)"))
-        let before = String(session[..<hook.lowerBound].suffix(500))
+        let before = String(session[..<hook.lowerBound].suffix(1500))
         XCTAssertTrue(before.contains("#if INLY_ADMIN || INLY_ZOEY_CHAT"), "chat hook compiled only with the chat flags")
-        XCTAssertTrue(before.contains("if !untrusted"), "the user's own words only")
+        XCTAssertTrue(before.contains("if !untrusted, InlyMindMemoryVault.isMemoryTurn(shown)"), "the user's own words only")
         let view = try source("InlyHub/Hub/CompanionView.swift")
         let use = try XCTUnwrap(view.range(of: "InlyMindMemoryCard(line: message.text)"))
         XCTAssertTrue(String(view[..<use.lowerBound].suffix(400)).contains("#if INLY_ADMIN || INLY_ZOEY_CHAT"))
@@ -3536,5 +3539,357 @@ nonisolated final class HubSuiteMindMemoryTests: XCTestCase {
         }
         XCTAssertTrue(doc.contains("InlyMindMemoryClassifier"))
         XCTAssertTrue(doc.contains("confidence"))
+    }
+}
+
+// MARK: - Section: Zoey's memory, what a forget finishes (SQLite WAL + vacuum, iCloud copy). Security 2026-12-06.
+
+private final class MMFlag: InlyMindMemoryPendingMarker {
+    var on = false
+    func isSet() -> Bool { on }
+    func set(_ v: Bool) { on = v }
+}
+
+private final class MMFakeCloud: InlyMindMemoryBackupCloud {
+    var backupIsOn = true
+    var writeOK = true
+    var deleteOK = true
+    private(set) var calls: [String] = []
+    func writeFreshCopy() async -> Bool { calls.append("write"); return writeOK }
+    func deletePreviousCopy() async -> Bool { calls.append("delete"); return deleteOK }
+}
+
+private final class MMFakeSQLite: InlyMindMemorySQLiteConnection {
+    var busy = 0              // wal_checkpoint busy flag to answer
+    var autoVacuum = 0
+    var pages = 10, pageSize = 4096
+    var vacuumOK = true
+    private(set) var statements: [String] = []
+    func query(_ sql: String) -> [Int]? {
+        statements.append(sql)
+        switch sql {
+        case "PRAGMA wal_checkpoint(TRUNCATE)": return [busy, 0, 0]
+        case "PRAGMA page_count": return [pages]
+        case "PRAGMA page_size": return [pageSize]
+        case "PRAGMA auto_vacuum": return [autoVacuum]
+        default: return nil
+        }
+    }
+    func exec(_ sql: String) -> Bool {
+        statements.append(sql)
+        return sql == "VACUUM" ? vacuumOK : true
+    }
+}
+
+/// A real SQLite file driven through python3's sqlite3 (this box has no libsqlite3 headers for Swift). Skipped without python3.
+private final class MMPythonSQLite: InlyMindMemorySQLiteConnection {
+    let path: String
+    init(path: String) { self.path = path }
+    static let script = "import sys,sqlite3\nc=sqlite3.connect(sys.argv[1],timeout=2,isolation_level=None)\ncur=c.execute(sys.argv[2]) if ';' not in sys.argv[2] else c.executescript(sys.argv[2])\nr=cur.fetchone() if cur is not None else None\nprint(' '.join(str(x) for x in (r or [])))"
+    private func run(_ sql: String) -> (Bool, String) {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
+        p.arguments = ["-c", Self.script, path, sql]
+        let out = Pipe()
+        p.standardOutput = out; p.standardError = Pipe()
+        do { try p.run() } catch { return (false, "") }
+        p.waitUntilExit()
+        let s = String(data: out.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+        return (p.terminationStatus == 0, s.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+    func query(_ sql: String) -> [Int]? {
+        let (ok, s) = run(sql)
+        guard ok else { return nil }
+        let ints = s.split(separator: " ").compactMap { Int($0) }
+        return ints.isEmpty ? nil : ints
+    }
+    /// The shim opens a new sqlite connection per call, but auto_vacuum only takes effect on the connection that then
+    /// runs VACUUM (the app's one live connection does). So the shim carries the pragma over to the VACUUM call.
+    private var carried = ""
+    func exec(_ sql: String) -> Bool {
+        if sql.uppercased().hasPrefix("PRAGMA AUTO_VACUUM") { carried = sql; return true }
+        if sql.uppercased() == "VACUUM", !carried.isEmpty {
+            defer { carried = "" }
+            return run("\(carried); VACUUM").0
+        }
+        return run(sql).0
+    }
+}
+
+nonisolated final class HubSuiteMindMemoryPurgeTests: XCTestCase {
+    nonisolated private var root: URL { URL(fileURLWithPath: ProcessInfo.processInfo.environment["INLY_HUB_ROOT"] ?? ".") }
+    nonisolated private func source(_ path: String) throws -> String {
+        try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+    }
+
+    // MARK: iCloud copy
+
+    func testFreshCopyReplacesThePreviousOneAndClearsTheFlag() async {
+        let m = MMFlag(); m.on = true
+        let c = MMFakeCloud()
+        let r = await InlyMindMemoryBackupPurge.run(marker: m, cloud: c)
+        XCTAssertEqual(r, .freshCopyWritten)
+        XCTAssertEqual(c.calls, ["write"], "the save replaces the previous record, nothing else to delete")
+        XCTAssertFalse(m.on)
+    }
+
+    func testFailedWriteDeletesThePreviousCopyRightAway() async {
+        let m = MMFlag(); m.on = true
+        let c = MMFakeCloud(); c.writeOK = false
+        let r = await InlyMindMemoryBackupPurge.run(marker: m, cloud: c)
+        XCTAssertEqual(r, .previousCopyDeleted)
+        XCTAssertEqual(c.calls, ["write", "delete"])
+        XCTAssertFalse(m.on, "a copy that was deleted can not hold the words")
+    }
+
+    func testOfflineKeepsTheFlagAndTheNextLaunchFinishesIt() async {
+        let m = MMFlag(); m.on = true
+        let c = MMFakeCloud(); c.writeOK = false; c.deleteOK = false
+        let first = await InlyMindMemoryBackupPurge.run(marker: m, cloud: c)
+        XCTAssertEqual(first, .pending)
+        XCTAssertTrue(m.on, "still owed: a copy holding forgotten words never stays")
+        // Next launch, back online.
+        c.writeOK = true
+        let next = await InlyMindMemoryBackupPurge.run(marker: m, cloud: c)
+        XCTAssertEqual(next, .freshCopyWritten)
+        XCTAssertFalse(m.on)
+        // Still offline for the write but the delete works the second time.
+        let m2 = MMFlag(); m2.on = true
+        let c2 = MMFakeCloud(); c2.writeOK = false; c2.deleteOK = false
+        _ = await InlyMindMemoryBackupPurge.run(marker: m2, cloud: c2)
+        c2.deleteOK = true
+        let again = await InlyMindMemoryBackupPurge.run(marker: m2, cloud: c2)
+        XCTAssertEqual(again, .previousCopyDeleted)
+        XCTAssertFalse(m2.on)
+    }
+
+    func testNoCopyToPurgeWhenBackupIsOffAndNothingPendingDoesNothing() async {
+        let m = MMFlag(); m.on = true
+        let c = MMFakeCloud(); c.backupIsOn = false
+        let off = await InlyMindMemoryBackupPurge.run(marker: m, cloud: c)
+        XCTAssertEqual(off, .notNeeded)
+        XCTAssertTrue(c.calls.isEmpty)
+        XCTAssertFalse(m.on)
+        let idle = await InlyMindMemoryBackupPurge.run(marker: MMFlag(), cloud: c)
+        XCTAssertEqual(idle, .nothingPending)
+        XCTAssertTrue(c.calls.isEmpty, "no network call without a flag")
+    }
+
+    func testEveryForgetFlagsBothThenSchedulesAndTheFlagsHoldNoText() {
+        let backupFlag = MMFlag(), scrubFlag = MMFlag()
+        var scheduled = 0
+        var flagsWhenScheduled: [Bool] = []
+        let sink = InlyMindMemoryAfterForget(markers: [backupFlag, scrubFlag]) {
+            scheduled += 1
+            flagsWhenScheduled = [backupFlag.on, scrubFlag.on]
+        }
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("mm-after-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let backend = InlyMindMemoryFileBackend(directory: dir, sealer: MMPlainSealer(), fileGuard: MMRecordingGuard())
+        let store = InlyMindMemoryStore(backend: backend)
+        store.register(sink)
+        guard case .saved(let a) = store.remember("my rent is late"), case .saved(let b) = store.remember("I owe my brother") else { return XCTFail() }
+        XCTAssertEqual(scheduled, 0, "remembering owes nothing")
+        XCTAssertEqual(store.forget(ids: [a.id]), .forgot([a]))   // forget_last / forget_specific
+        XCTAssertEqual(scheduled, 1); XCTAssertEqual(flagsWhenScheduled, [true, true], "flags are set before the work starts")
+        backupFlag.on = false; scrubFlag.on = false
+        XCTAssertEqual(store.forgetAll(), .forgot([b]))            // forget_all
+        XCTAssertEqual(scheduled, 2)
+        XCTAssertTrue(backupFlag.on && scrubFlag.on)
+        XCTAssertFalse(sink.retains(a), "a flag can not hold a word")
+        scheduled = 0
+        _ = store.wipe()                                           // account delete
+        XCTAssertEqual(scheduled, 1)
+    }
+
+    // MARK: SQLite decisions
+
+    func testScrubTruncatesTheWALVacuumsAndTurnsOnIncrementalOnASmallStore() {
+        let c = MMFakeSQLite()
+        XCTAssertEqual(InlyMindMemorySQLiteScrub.run(c), .vacuumed)
+        XCTAssertEqual(c.statements.first, "PRAGMA wal_checkpoint(TRUNCATE)", "WAL first, so the deleted rows reach the main file")
+        XCTAssertEqual(c.statements.last, "PRAGMA wal_checkpoint(TRUNCATE)", "and again after the vacuum")
+        XCTAssertTrue(c.statements.contains("PRAGMA auto_vacuum = INCREMENTAL"))
+        let v = c.statements.firstIndex(of: "VACUUM")!, a = c.statements.firstIndex(of: "PRAGMA auto_vacuum = INCREMENTAL")!
+        XCTAssertLessThan(a, v)
+        let already = MMFakeSQLite(); already.autoVacuum = 2
+        XCTAssertEqual(InlyMindMemorySQLiteScrub.run(already), .vacuumed)
+        XCTAssertFalse(already.statements.contains("PRAGMA auto_vacuum = INCREMENTAL"), "no repeat migration")
+    }
+
+    func testLargeStoreNeverStallsAndBusyIsRetried() {
+        let big = MMFakeSQLite(); big.pages = 5000; big.pageSize = 4096     // ~20 MB
+        XCTAssertEqual(InlyMindMemorySQLiteScrub.run(big), .checkpointOnly)
+        XCTAssertFalse(big.statements.contains("VACUUM"), "no invisible-stall risk")
+        XCTAssertTrue(InlyMindMemorySQLiteScrub.run(big).isDone)
+        let bigInc = MMFakeSQLite(); bigInc.pages = 5000; bigInc.autoVacuum = 2
+        XCTAssertEqual(InlyMindMemorySQLiteScrub.run(bigInc), .incrementalOnly)
+        XCTAssertTrue(bigInc.statements.contains("PRAGMA incremental_vacuum"))
+        let busy = MMFakeSQLite(); busy.busy = 1
+        XCTAssertEqual(InlyMindMemorySQLiteScrub.run(busy), .busy)
+        XCTAssertFalse(InlyMindMemorySQLiteScrub.run(busy).isDone, "stays flagged, retried next launch")
+        XCTAssertFalse(busy.statements.contains("VACUUM"))
+        let locked = MMFakeSQLite(); locked.vacuumOK = false
+        XCTAssertEqual(InlyMindMemorySQLiteScrub.run(locked), .busy)
+    }
+
+    /// A real SQLite database in WAL mode: the words are in the -wal file or the freed page before, gone after.
+    func testRealSQLiteHoldsNoForgottenWordsAfterTheScrub() throws {
+        guard FileManager.default.isExecutableFile(atPath: "/usr/bin/python3") else { throw XCTSkip("python3 not installed") }
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("mm-sqlite-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let db = dir.appendingPathComponent("chat.store").path
+        let secret = "RENT-IS-LATE-AGAIN-\(UUID().uuidString.prefix(8))"
+        // A second connection stays open the whole time, like SwiftData's, so the -wal file is kept.
+        let holder = Process()
+        holder.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
+        holder.arguments = ["-c", """
+        import sqlite3,sys
+        c=sqlite3.connect(sys.argv[1],isolation_level=None)
+        c.execute('PRAGMA journal_mode=WAL'); c.execute('PRAGMA wal_autocheckpoint=0')
+        c.execute('CREATE TABLE m(id INTEGER PRIMARY KEY, t TEXT)')
+        for i in range(300): c.execute('INSERT INTO m(t) VALUES (?)',('filler line number %d of the chat '%i,))
+        c.execute('INSERT INTO m(t) VALUES (?)',(sys.argv[2],))
+        c.execute('PRAGMA wal_checkpoint(TRUNCATE)')
+        c.execute('DELETE FROM m WHERE t=?',(sys.argv[2],))
+        print('ready',flush=True)
+        sys.stdin.readline()
+        """, db, secret]
+        let inPipe = Pipe(), outPipe = Pipe()
+        holder.standardInput = inPipe; holder.standardOutput = outPipe; holder.standardError = Pipe()
+        try holder.run()
+        defer { try? inPipe.fileHandleForWriting.close(); holder.terminate(); try? FileManager.default.removeItem(at: dir) }
+        let ready = String(data: outPipe.fileHandleForReading.availableData, encoding: .utf8) ?? ""
+        XCTAssertTrue(ready.contains("ready"))
+        func bytes() -> Data {
+            [db, db + "-wal"].reduce(into: Data()) { $0.append((try? Data(contentsOf: URL(fileURLWithPath: $1))) ?? Data()) }
+        }
+        XCTAssertNotNil(bytes().range(of: Data(secret.utf8)), "before: the deleted words are still in the file (page residue)")
+        let result = InlyMindMemorySQLiteScrub.run(MMPythonSQLite(path: db))
+        XCTAssertEqual(result, .vacuumed)
+        XCTAssertNil(bytes().range(of: Data(secret.utf8)), "after: gone from the database and the -wal file")
+        let wal = (try? FileManager.default.attributesOfItem(atPath: db + "-wal")[.size] as? Int) ?? 0
+        XCTAssertEqual(wal, 0, "WAL truncated")
+        XCTAssertEqual(MMPythonSQLite(path: db).query("PRAGMA auto_vacuum"), [2], "incremental auto-vacuum is on now")
+        XCTAssertEqual(MMPythonSQLite(path: db).query("SELECT count(*) FROM m"), [300], "the other rows are untouched")
+    }
+
+    // MARK: Wiring, by source
+
+    func testWiringIsGatedAndBackupFlagsHoldNoText() throws {
+        let backup = try source("InlyHub/Hub/Backup/InlyHubBackup.swift")
+        let start = try XCTUnwrap(backup.range(of: "#if INLY_ZOEY_CHAT\n    // MARK: Zoey's memory"))
+        let end = try XCTUnwrap(backup.range(of: "    #endif\n\n    private static func capture("))
+        let block = String(backup[start.lowerBound..<end.upperBound])
+        XCTAssertTrue(block.contains("static func noteMemoryForgotten() {\n        runID += 1\n        pendingMemoryPurge = true"), "an in-flight upload is dropped and the purge owed")
+        XCTAssertTrue(block.contains("InlyMindMemoryBackupPurge.run(marker: PendingMemoryPurgeMarker()"))
+        XCTAssertTrue(block.contains("guard !snapshot.isEmpty else { return false }"), "never an empty upload; the old copy is deleted instead")
+        XCTAssertTrue(block.contains("await deleteRecord()"))
+        XCTAssertTrue(block.contains("UserDefaults.standard.set(newValue, forKey: pendingMemoryPurgeKey)"), "a bool, no text")
+        XCTAssertFalse(block.contains("InlyMindMemoryItem") || block.contains(".text"), "the backup side never sees memory text")
+        XCTAssertTrue(backup.contains("#if INLY_ZOEY_CHAT\n        // Zoey's memory: a forget is owed to the iCloud copy."), "backupNow branch gated")
+        XCTAssertTrue(backup.hasPrefix("// ") && backup.contains("#if !INLY_ADMIN"), "Admin has no iCloud backup code")
+        let markers = try source("InlyHub/Hub/Backup/InlyMindMemoryMarkers.swift")
+        XCTAssertTrue(markers.contains("UserDefaults.standard.set(on, forKey: InlySettingsKey.mindMemoryPendingScrub.rawValue)"))
+        let erase = try source("InlyHub/Hub/InlyDataErase.swift")
+        XCTAssertTrue(erase.contains("\"inly.hub.backup.pendingMemoryPurge\"") && erase.contains("\"inly.hub.mindMemory.pendingScrub\""), "flags cleared by Delete all my data")
+
+        let vault = try source("InlyHub/Hub/InlyMindMemory/InlyMindMemoryVault.swift")
+        let hist = try XCTUnwrap(vault.range(of: "s.register(history)")), after = try XCTUnwrap(vault.range(of: "s.register(afterForget)"))
+        XCTAssertLessThan(hist.lowerBound, after.lowerBound, "the SQLite / iCloud follow-up runs after the SwiftData delete was saved")
+        XCTAssertTrue(vault.contains("#if INLY_ADMIN || INLY_ZOEY_CHAT\n        // Last, so it runs after"), "sink registered only in flagged builds")
+        XCTAssertTrue(vault.contains("Task.detached(priority: .utility)"), "off the main thread")
+        XCTAssertTrue(vault.contains("sqlite3_busy_timeout(db, 300)"), "short, bounded wait")
+        XCTAssertTrue(vault.contains("InlyMindMemorySQLiteScrub.run(conn).isDone"))
+        XCTAssertTrue(vault.contains("InlyStore.container.configurations.first?.url.path"))
+        XCTAssertFalse(vault.contains("print(") || vault.contains("NSLog"))
+        let app = try source("InlyHub/InlyHubApp.swift")
+        XCTAssertTrue(app.contains("#if INLY_ZOEY_CHAT\n                    InlyMindMemoryVault.finishPending()"), "finished on launch")
+        let notes = try source("InlyHub/Hub/MemoryNoteStore.swift") + (try source("InlyHub/Hub/CompanionNotes.swift"))
+        XCTAssertEqual(notes.components(separatedBy: "#if INLY_ADMIN || INLY_ZOEY_CHAT\n        // Hard delete: finish the SQLite").count - 1, 2, "Settings Memory delete finishes the same follow-up")
+        let pbx = try source("InlyHub.xcodeproj/project.pbxproj")
+        XCTAssertFalse(pbx.contains("INLY_ZOEY_CHAT"), "public stays off, public keeps its 30-day hold")
+    }
+
+    // MARK: Chat-history matching (Security review of c40904a)
+
+    func testChatHistoryMatchIsWhitespaceAndCaseTolerant() {
+        let t = "I sleep badly before exams"
+        XCTAssertTrue(InlyMindMemoryErase.contains("remember that  I sleep   badly\nbefore exams.", t))
+        XCTAssertTrue(InlyMindMemoryErase.contains("REMEMBER THAT I SLEEP BADLY BEFORE EXAMS", t))
+        XCTAssertTrue(InlyMindMemoryErase.contains("remember I\u{00A0}sleep badly before\texams", t))
+        XCTAssertTrue(InlyMindMemoryErase.contains("I don\u{2019}t sleep", "I don't sleep"), "curly apostrophe")
+        XCTAssertFalse(InlyMindMemoryErase.contains("I sleep well", t))
+        XCTAssertFalse(InlyMindMemoryErase.contains("anything", "   "), "an empty memory matches nothing")
+        XCTAssertEqual(InlyMindMemoryErase.dropSentences("Rain.  I sleep\n badly before exams! Music.", matching: [t]), "Rain. Music.")
+    }
+
+    func testChatTitleMatchesByPrefixWhenTheFirstMessageWasCutAt80() {
+        let memory = "I have been lying awake every night this week worrying about my brother and the money we owe him"
+        let first = "remember that " + memory
+        let title = String(first.prefix(80))
+        XCTAssertFalse(InlyMindMemoryErase.normalize(title).contains(InlyMindMemoryErase.normalize(memory)), "the title is cut")
+        XCTAssertTrue(InlyMindMemoryErase.titleMatches(title, memory), "prefix match")
+        XCTAssertTrue(InlyMindMemoryErase.titleMatches("remember that  i sleep badly", "I sleep badly"), "whole words in the title")
+        XCTAssertFalse(InlyMindMemoryErase.titleMatches("What's the weather", memory))
+        XCTAssertFalse(InlyMindMemoryErase.titleMatches("remember that", memory), "a bare cue is not the words")
+        XCTAssertFalse(InlyMindMemoryErase.titleMatches("", memory))
+    }
+
+    func testRememberAndForgetLinesAreTaggedOmitBackupBeforeTheHookAndNeverSummarized() throws {
+        let s = try source("InlyHub/Hub/CompanionSession.swift")
+        let hook = try XCTUnwrap(s.range(of: "let mineID = mine.id\n        let mineDate = mine.date"))
+        let call = try XCTUnwrap(s.range(of: "InlyMindMemoryVault.reply(to: shown)"))
+        XCTAssertLessThan(hook.lowerBound, call.lowerBound, "id and date are read before the purge can delete the message")
+        let block = String(s[hook.lowerBound..<s.index(call.upperBound, offsetBy: 520)])
+        XCTAssertTrue(block.contains("mine.omitsBackup = true"))
+        XCTAssertLessThan(block.range(of: "mine.omitsBackup = true")!.lowerBound, block.range(of: "InlyMindMemoryVault.reply(to: shown)")!.lowerBound, "tagged before the hook runs")
+        XCTAssertTrue(block.contains("answer.omitsBackup = true"))
+        XCTAssertTrue(block.contains("return mineID"))
+        XCTAssertTrue(block.contains("mineDate.addingTimeInterval(0.001)"))
+        let afterHook = String(s[call.upperBound...].prefix(900))
+        XCTAssertFalse(afterHook.contains("mine.id") && afterHook.contains("mine.date") && afterHook.range(of: "return mine.id")!.lowerBound < afterHook.range(of: "mine.omitsBackup = false")!.lowerBound,
+                       "no read of a possibly deleted message in the hook branch")
+        XCTAssertTrue(s.contains("let foldable = old.filter { !$0.omitsBackup }"), "summary fold skips tagged lines")
+        XCTAssertTrue(s.contains("model.summarize(foldable.map(Self.turn)"))
+        XCTAssertTrue(s.contains("fresh.filter { !$0.omitsBackup"), "learn() already skips tagged lines")
+        let intent = try source("InlyHub/Hub/InlyMindMemory/InlyMindMemoryIntent.swift")
+        XCTAssertTrue(intent.contains("func isMemoryTurn(_ text: String) -> Bool"))
+    }
+
+    func testUserFacingStringsSayDeletedFromThisIPhoneNeverUnrecoverable() {
+        let lines: [InlyMindMemoryOutcome] = [
+            .remembered(InlyMindMemoryItem(text: "x")), .alreadyKept(InlyMindMemoryItem(text: "x")), .listed([]),
+            .listed([InlyMindMemoryItem(text: "x")]), .forgot([]), .forgotEverything(count: 2), .chooseToForget([]),
+            .confirmForgetAll(count: 1), .confirmForgetAll(count: 3), .nothingToForget, .cancelled, .locked, .full, .failed,
+        ]
+        for o in lines {
+            let l = (o.line ?? "").lowercased()
+            for banned in ["unrecoverable", "for good", "forever", "permanent", "irreversible", "cannot be recovered", "can't be recovered"] {
+                XCTAssertFalse(l.contains(banned), "\(l) says \(banned)")
+            }
+        }
+        XCTAssertEqual(InlyMindMemoryOutcome.forgot([]).line, "Forgotten. It's deleted from this iPhone.")
+        XCTAssertEqual(InlyMindMemoryOutcome.forgotEverything(count: 2).line, "Done. Everything I kept about you is deleted from this iPhone.")
+        XCTAssertEqual(InlyMindMemoryOutcome.confirmForgetAll(count: 2).line, "Forget all 2 things I keep about you? It's deleted from this iPhone. Say yes to confirm.")
+    }
+
+    func testChatHistoryGuardUsesTheTolerantMatchAndAnInjectableContext() throws {
+        let v = try source("InlyHub/Hub/InlyMindMemory/InlyMindMemoryVault.swift")
+        XCTAssertTrue(v.contains("InlyMindMemoryErase.titleMatches(c.title, $0)"))
+        XCTAssertTrue(v.contains("InlyMindMemoryErase.contains(s, $0)"))
+        XCTAssertTrue(v.contains("init(context: @escaping () -> ModelContext = { InlyStore.container.mainContext })"))
+        let ios = try source("InlyHubTests/InlyMindMemoryPurgeTests.swift")
+        XCTAssertTrue(ios.contains("isStoredInMemoryOnly: true") && ios.contains("InlyMindMemoryChatHistoryGuard(context:"), "the real purge runs in the iOS target")
+        XCTAssertTrue(ios.contains("isCompleteProtected") && ios.contains("isExcludedFromBackup"))
+    }
+
+    func testPurgeFilesHaveNoNetworkLoggingOrTextHandling() throws {
+        let f = try source("InlyHub/Hub/InlyMindMemory/InlyMindMemoryPurge.swift")
+        for banned in ["UserDefaults", "print(", "os_log", "NSLog", "Logger(", "URLSession", "URLRequest", "CKContainer", ".text", "forgottenAt", "Granite", "MLX"] {
+            XCTAssertFalse(f.contains(banned), banned)
+        }
+        let doc = try source("docs/MODEL-HOOK.md")
+        XCTAssertTrue(doc.contains("Security approved"))
     }
 }

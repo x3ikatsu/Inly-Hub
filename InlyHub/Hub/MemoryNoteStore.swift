@@ -98,5 +98,9 @@ enum MemoryNoteStore {
         note.forgottenAt = .now
         #endif
         try? context.save()
+        #if INLY_ADMIN || INLY_ZOEY_CHAT
+        // Hard delete: finish the SQLite checkpoint / vacuum and the iCloud copy, same as "forget that".
+        InlyMindMemoryVault.noteDeletedElsewhere()
+        #endif
     }
 }

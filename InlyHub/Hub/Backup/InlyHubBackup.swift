@@ -210,6 +210,10 @@ enum InlyHubBackup {
     static func backupNow(in context: ModelContext) async {
         if pendingErase { await eraseRemote(); return }
         if pendingDelete { await turnOff(); return }
+        #if INLY_ZOEY_CHAT
+        // Zoey's memory: a forget is owed to the iCloud copy. Finish that first; it also replaces the stale copy.
+        if pendingMemoryPurge { await purgeStaleCopy(in: context); return }
+        #endif
         guard InlyBackupCrypto.mayUpload(enabled: isEnabled, noticeSeen: noticeSeen, pendingDelete: pendingDelete) else {
             phase = isEnabled ? .needsNotice : .off
             return
@@ -485,6 +489,85 @@ enum InlyHubBackup {
             return false
         }
     }
+
+    #if INLY_ZOEY_CHAT
+    // MARK: Zoey's memory: a forgotten item never stays in the iCloud copy (planned, gated; Security 2026-12-06)
+
+    private static let pendingMemoryPurgeKey = InlySettingsKey.mindMemoryPendingBackupPurge.rawValue
+
+    /// A forget is owed to the iCloud copy. One bool, never any memory text.
+    static var pendingMemoryPurge: Bool {
+        get { UserDefaults.standard.bool(forKey: pendingMemoryPurgeKey) }
+        set { UserDefaults.standard.set(newValue, forKey: pendingMemoryPurgeKey) }
+    }
+
+    /// Called the moment something is forgotten. Bumping the run id makes any upload already in flight drop itself
+    /// before it commits, because its snapshot was captured before the forget and may hold the words.
+    static func noteMemoryForgotten() {
+        runID += 1
+        pendingMemoryPurge = true
+    }
+
+    struct PendingMemoryPurgeMarker: InlyMindMemoryPendingMarker {
+        func isSet() -> Bool { pendingMemoryPurge }
+        func set(_ on: Bool) { pendingMemoryPurge = on }
+    }
+
+    /// Write a fresh copy without the forgotten words (it replaces the previous record in place), or, if that can't
+    /// happen, delete the previous copy right away. If neither can happen now, the flag stays and the next launch retries.
+    static func purgeStaleCopy(in context: ModelContext) async {
+        guard pendingMemoryPurge else { return }
+        // A turn-off or an erase already removes the copy itself; let it finish.
+        if pendingErase { await eraseRemote() } else if pendingDelete { await turnOff() }
+        if pendingErase || pendingDelete { return }
+        let task = UIApplication.shared.beginBackgroundTask(expirationHandler: nil)
+        defer { UIApplication.shared.endBackgroundTask(task) }
+        _ = await InlyMindMemoryBackupPurge.run(marker: PendingMemoryPurgeMarker(), cloud: MemoryPurgeCloud(context: context))
+    }
+
+    private struct MemoryPurgeCloud: InlyMindMemoryBackupCloud {
+        let context: ModelContext
+
+        var backupIsOn: Bool { isEnabled && noticeSeen && InlyHubCloudGate.plistAllows }
+
+        func writeFreshCopy() async -> Bool {
+            runID += 1
+            let mine = runID
+            guard await InlyHubCloudGate.current() == .ready else { return false }
+            guard let key = await ensureKey() else { return false }
+            guard mine == runID, isEnabled, !pendingDelete, !pendingErase else { return false }
+            guard let prefs = InlyVault.exportOpenedPrefs() else { return false }
+            let revision = InlyBackupCrypto.nextRevision(highWater: highWater)
+            let snapshot = capture(in: context, revision: revision, prefs: prefs)
+            // An empty copy is never uploaded (the backup rules); the caller deletes the previous copy instead.
+            guard !snapshot.isEmpty else { return false }
+            let wrap = readItem(account: wrapAccount, synchronizable: true).data
+            let sealed = await Task.detached(priority: .utility) { InlyBackupCrypto.seal(snapshot, key: key) }.value
+            guard let sealed, mine == runID, isEnabled, !pendingDelete, !pendingErase else { return false }
+            do {
+                guard try await save(box: sealed, wrap: wrap, revision: revision, mine: mine) else { return false }
+                highWater = revision
+                phase = .saved
+                return true
+            } catch {
+                return false
+            }
+        }
+
+        func deletePreviousCopy() async -> Bool {
+            guard InlyHubCloudGate.plistAllows, await InlyHubCloudGate.current() == .ready else { return false }
+            for _ in 0..<3 {
+                if await deleteRecord() {
+                    // The next normal backup makes a new copy from what is on the phone now.
+                    phase = .waiting
+                    return true
+                }
+                try? await Task.sleep(for: .seconds(1))
+            }
+            return false
+        }
+    }
+    #endif
 
     private static func capture(in context: ModelContext, revision: Int, prefs: [InlyPrefBlob]) -> InlyBackupSnapshot {
         let journal = InlyBackupCrypto.withoutHealthJournal(((try? context.fetch(FetchDescriptor<JournalEntry>())) ?? []).compactMap { entry -> InlyBackupJournal? in

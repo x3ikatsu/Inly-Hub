@@ -143,6 +143,8 @@ nonisolated enum InlyDataErase {
         "inly.hub.backup.highWater",
         "inly.hub.backup.pendingDelete",
         "inly.hub.backup.pendingErase",
+        "inly.hub.backup.pendingMemoryPurge",
+        "inly.hub.mindMemory.pendingScrub",
         "inly.siriAskAboutScreen",
         "inly.networkLiveAlerts",
         "inly.relay.enabled",

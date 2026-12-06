@@ -107,6 +107,9 @@ struct InlyHubApp: App {
                 Task { @MainActor in
                     let context = InlyStore.container.mainContext
                     InlyForgottenPurge.run(in: context)
+                    #if INLY_ZOEY_CHAT
+                    InlyMindMemoryVault.finishPending()   // a forget owed to SQLite or the iCloud copy finishes on launch
+                    #endif
                     await InlyHubBackup.restoreIfNeeded(in: context)
                     InlyBackupUI.shared.refresh()
                 }
@@ -115,6 +118,7 @@ struct InlyHubApp: App {
             #if INLY_ADMIN
             // Heavy-run Live Activity: any foreground is a chance to start or renew it (HeavyRunKeeper).
             if phase == .active { TestRunLiveController.shared.kick() }
+            if phase == .active { InlyMindMemoryVault.finishPending() }   // a forget owed to SQLite finishes on launch
             #endif
         }
         #if DEBUG

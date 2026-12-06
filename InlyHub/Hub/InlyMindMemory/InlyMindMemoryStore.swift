@@ -66,6 +66,12 @@ protocol InlyMindMemoryDerivedCopy: AnyObject {
     func purgeAll()
     /// True while this surface still holds the item (by id or by text). Used by the erase audit.
     func retains(_ item: InlyMindMemoryItem) -> Bool
+    /// "Forget everything": the items, then the rest. A surface that does one pass for both overrides it.
+    func purgeEverything(_ items: [InlyMindMemoryItem])
+}
+
+extension InlyMindMemoryDerivedCopy {
+    func purgeEverything(_ items: [InlyMindMemoryItem]) { purge(items); purgeAll() }
 }
 
 /// Complete protection + no backup for one file or folder.
@@ -206,7 +212,7 @@ final class InlyMindMemoryStore {
     func forgetAll() -> ForgetResult {
         guard case .ledger(let ledger) = load() else { return .unavailable }
         guard backend.remove() else { return .failed }
-        for sink in sinks { sink.purge(ledger.items); sink.purgeAll() }
+        for sink in sinks { sink.purgeEverything(ledger.items) }
         return .forgot(ledger.items)
     }
 
@@ -311,22 +317,61 @@ final class InlyMindMemoryFileBackend: InlyMindMemoryBackend {
     }
 }
 
-/// Pure text helpers for erasing a memory's words from derived text (chat summaries, titles).
+/// Pure text helpers for erasing a memory's words from derived text (chat lines, summaries, titles, notes).
+/// Matching ignores case, runs of spaces / tabs / line breaks, and curly versus straight apostrophes, so a line the
+/// user typed with extra spaces or wrapped still counts as holding the words.
 nonisolated enum InlyMindMemoryErase {
-    /// Removes every sentence that contains any of the needles (case-insensitive). Other sentences stay as they were.
+    /// Lower-cased, apostrophes straightened, every run of whitespace (including newlines and no-break spaces) one space.
+    static func normalize(_ s: String) -> String {
+        s.lowercased()
+            .replacingOccurrences(of: "\u{2019}", with: "'")
+            .replacingOccurrences(of: "\u{2018}", with: "'")
+            .split(whereSeparator: { $0.isWhitespace || $0 == "\u{00A0}" })
+            .joined(separator: " ")
+    }
+
+    /// True when `haystack` holds `needle`, tolerant of whitespace and case.
+    static func contains(_ haystack: String, _ needle: String) -> Bool {
+        let n = normalize(needle)
+        guard !n.isEmpty else { return false }
+        return normalize(haystack).contains(n)
+    }
+
+    /// A chat title is only the first 80 characters of the first message, so it can cut the words off. It matches when it
+    /// holds the words, or when it ends with the start of them (at least 12 characters, or all of a shorter memory).
+    static func titleMatches(_ title: String, _ needle: String) -> Bool {
+        let n = normalize(needle), t = normalize(title)
+        guard !n.isEmpty, !t.isEmpty else { return false }
+        if t.contains(n) { return true }
+        let minimum = min(n.count, 12)
+        var start = t.startIndex
+        while start < t.endIndex {
+            let tail = t[start...]
+            if tail.count < minimum { break }
+            if n.hasPrefix(tail) { return true }
+            start = t.index(after: start)
+        }
+        return false
+    }
+
+    /// Removes every sentence that holds any of the needles (whitespace and case tolerant). Other sentences stay as they were.
     static func dropSentences(_ text: String, matching needles: [String]) -> String {
-        let wanted = needles.filter { !$0.isEmpty }
+        let wanted = needles.filter { !normalize($0).isEmpty }
         guard !wanted.isEmpty else { return text }
         var kept: [String] = []
         var current = ""
         for ch in text {
             current.append(ch)
-            if ch == "." || ch == "!" || ch == "?" || ch == "\n" {
+            if ch == "." || ch == "!" || ch == "?" {
                 kept.append(current); current = ""
             }
         }
         if !current.isEmpty { kept.append(current) }
-        let left = kept.filter { s in !wanted.contains { s.range(of: $0, options: [.caseInsensitive]) != nil } }
-        return left.joined().trimmingCharacters(in: .whitespacesAndNewlines)
+        // A needle can hold a full stop itself ("I owe Dr. Lee money"): compare across the whole text first.
+        let left = kept.filter { s in !wanted.contains { contains(s, $0) } }
+        var result = left.joined().trimmingCharacters(in: .whitespacesAndNewlines)
+        // Sentence splitting can cut a needle in two; if a copy survived, drop the whole text rather than keep it.
+        if wanted.contains(where: { contains(result, $0) }) { result = "" }
+        return result
     }
 }
