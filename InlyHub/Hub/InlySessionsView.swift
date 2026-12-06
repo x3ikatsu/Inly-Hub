@@ -52,6 +52,9 @@ struct InlySessionsView: View {
     @State private var loaded = false
     @State private var selected: SwarmDot?
     @State private var shown = false
+    #if !INLY_ADMIN
+    @State private var wrappedOpen = false
+    #endif
 
     private static let hull = Inly.Color.surface(admin: Color(red: 0.149, green: 0.149, blue: 0.149))   // whole-hub: #262626 -> #000000 (public)
     private static let line = Color(white: 0.30)
@@ -83,6 +86,7 @@ struct InlySessionsView: View {
                         VStack(alignment: .leading, spacing: 0) {
                             groupCard { intro }
                                 .padding(.top, 8)
+                            wrappedRow
                             if shareStats.week.count > 0 {
                                 sectionHeader("Last 7 days")
                                 groupCard { InlySessionsWeekChart(week: shareStats.week, height: 96) }
@@ -115,6 +119,37 @@ struct InlySessionsView: View {
         }
         .preferredColorScheme(.dark)
         .onAppear { load() }
+    }
+
+    /// Hub Wrapped: your year, in Zoey's words, built on this iPhone. Opens the card sheet with Share and Save Image.
+    private var wrappedRow: some View {
+        Button {
+            HubHaptics.select()
+            wrappedOpen = true
+        } label: {
+            HStack(spacing: 14) {
+                InlyAppLogo().frame(width: 30, height: 30)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Your year, Wrapped").font(.inly(16, weight: .semibold)).foregroundStyle(.white)
+                    Text("Made on this iPhone. Never uploaded.").font(.inly(13)).foregroundStyle(InlySettingsView.value)
+                }
+                Spacer()
+                Image(systemName: "chevron.right").font(.inly(13, weight: .semibold)).foregroundStyle(InlySettingsView.value)
+            }
+            .padding(Self.cardPad)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(InlySettingsView.card, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(InlyCrimson.brand.opacity(0.7), lineWidth: 0.8))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, Self.cardInset)
+        .padding(.top, 14)
+        .accessibilityLabel("Your year, Wrapped")
+        .accessibilityIdentifier("sessions.wrapped")
+        .fullScreenCover(isPresented: $wrappedOpen) {
+            InlyWrappedView { wrappedOpen = false }
+        }
     }
 
     private var nativeHeader: some View {

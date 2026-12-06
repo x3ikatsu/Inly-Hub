@@ -35,7 +35,7 @@ extract() {
 rm -rf "$OUT"
 mkdir -p "$OUT/Sources/HubSuiteCore" "$OUT/Tests/HubSuiteTests" "$OUT/hub-root"
 
-cp "$root/InlyHub/Hub/LuvLookbookCatalog.swift" "$root/InlyHub/Hub/HubNavPolicy.swift" "$root/InlyHub/Hub/InlyBrandText.swift" "$root/InlyHub/Hub/ZoeyVoiceLevel.swift" "$root/InlyHub/Hub/InlyShareModel.swift" "$root/InlyHub/Hub/InlySessionsShareModel.swift" "$root/InlyHub/Hub/COMSEC/InlyPQRoute.swift" "$OUT/Sources/HubSuiteCore/"
+cp "$root/InlyHub/Hub/LuvLookbookCatalog.swift" "$root/InlyHub/Hub/HubNavPolicy.swift" "$root/InlyHub/Hub/InlyBrandText.swift" "$root/InlyHub/Hub/ZoeyVoiceLevel.swift" "$root/InlyHub/Hub/InlyShareModel.swift" "$root/InlyHub/Hub/InlySessionsShareModel.swift" "$root/InlyHub/Hub/InlyWrappedModel.swift" "$root/InlyHub/Hub/InlyWrappedFiles.swift" "$root/InlyHub/Hub/COMSEC/InlyPQRoute.swift" "$OUT/Sources/HubSuiteCore/"
 { echo "import Foundation"; awk '/^enum HubTab: /{p=1} p{print} p&&/^}/{exit}' "$root/InlyHub/Hub/Theme.swift"; } > "$OUT/Sources/HubSuiteCore/HubTab.swift"
 grep -q "case luv, home, her" "$OUT/Sources/HubSuiteCore/HubTab.swift" || { echo "HubTab not found in Theme.swift"; exit 1; }
 cp "$root/Hub/BBSI/Sources/BBSI/BBSIHunt.swift" "$OUT/Sources/HubSuiteCore/"

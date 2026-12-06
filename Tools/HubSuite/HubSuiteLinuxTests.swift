@@ -2579,3 +2579,482 @@ nonisolated final class HubSuiteBloodbookH3rTests: XCTestCase {
         XCTAssertTrue(v.contains("#if DEBUG\n        if let s = d.string(forKey: BBSIAffection.debugKey)"), "-inlyZoeyAffection is DEBUG only")
     }
 }
+
+// MARK: - Section: Hub Wrapped (the year-end story, built on the phone)
+// Rules (Ry, 6 Dec 2026): nothing fake (a stat with no counter has no card), counts and seconds only, never uploaded,
+// black and #690008 only, houses are logos with no name beside them, Zoey's words are text only.
+
+nonisolated final class HubSuiteWrappedTests: XCTestCase {
+    nonisolated private var root: URL { URL(fileURLWithPath: ProcessInfo.processInfo.environment["INLY_HUB_ROOT"] ?? ".") }
+    nonisolated private func source(_ path: String) throws -> String {
+        try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+    }
+    private var cal: Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "UTC")!; return c }
+    private func at(_ m: Int, _ d: Int, _ h: Int = 12, _ min: Int = 0, year: Int = 2026) -> Date {
+        cal.date(from: DateComponents(year: year, month: m, day: d, hour: h, minute: min))!
+    }
+    private func session(_ k: InlyWrappedSession.Kind, _ start: Date, _ mins: Double) -> InlyWrappedSession {
+        InlyWrappedSession(kind: k, start: start, duration: mins * 60)
+    }
+    private func kinds(_ cards: [InlyWrappedCard]) -> [InlyWrappedCard.Kind] { cards.map(\.kind) }
+
+    // MARK: Nothing fake
+
+    func testEmptyPhoneMakesNoStory() {
+        let f = InlyWrappedFacts(year: 2026, sessions: [], pinsFound: 0, ledger: InlyWrappedYear())
+        XCTAssertEqual(InlyWrappedStory.make(f, calendar: cal), [], "no data, no cards, not even an opening")
+    }
+
+    func testOnlyCountedStatsGetACard() {
+        var y = InlyWrappedYear()
+        y.houseSeconds = ["h3r": 7200]
+        let f = InlyWrappedFacts(year: 2026, sessions: [session(.bloodbook, at(3, 3), 90), session(.chat, at(4, 1), 5)],
+                                 pinsFound: 3, ledger: y)
+        let k = kinds(InlyWrappedStory.make(f, calendar: cal))
+        XCTAssertEqual(k, [.opening, .houses, .bloodbookHours, .pins, .stayed, .zoeySessions, .closing])
+        for hidden in [InlyWrappedCard.Kind.ruined, .worldsWalked, .tapeNearMiss, .twoSuns, .luvLooks, .bloodbookYear, .h3rNight] {
+            XCTAssertFalse(k.contains(hidden), "\(hidden) has no real counter yet, so no card")
+        }
+    }
+
+    func testEveryRecordedCounterBringsItsCard() {
+        var l = InlyWrappedLedger()
+        let d = at(9, 18, 23)
+        l.addStay(house: .h3r, start: d, end: d.addingTimeInterval(3 * 3600), calendar: cal)
+        l.addStay(house: .luv, start: at(5, 1), end: at(5, 1, 12, 45), calendar: cal)
+        l.recordWorldBuilt(at: d, calendar: cal); l.recordWorldBuilt(at: d, calendar: cal)
+        l.recordWorldWalked(at: d, calendar: cal)
+        l.recordFarthest(meters: 1800, at: d, calendar: cal)
+        l.recordMannequinMove("the tall one", at: d, calendar: cal)
+        l.recordTwoSuns(at: d, calendar: cal)
+        l.recordLuvLookSaved(at: d, calendar: cal)
+        l.recordTapeWatch(seconds: 9000, at: d, calendar: cal)
+        l.addStay(house: .h3r, world: .bloodbook, start: d, end: d.addingTimeInterval(7200), calendar: cal)
+        l.recordWorldVisit(.bloodbook, at: d, calendar: cal); l.recordWorldVisit(.bloodbook, at: d, calendar: cal)
+        let f = InlyWrappedFacts(year: 2026, sessions: [session(.bloodbook, d, 40), session(.chat, d, 3)], pinsFound: 2,
+                                 ledger: l.year(2026))
+        let cards = InlyWrappedStory.make(f, calendar: cal)
+        XCTAssertEqual(Set(kinds(cards)), Set(InlyWrappedCard.Kind.allCases), "all fourteen cards, each from a real counter")
+        XCTAssertEqual(cards.first?.kind, .opening)
+        XCTAssertEqual(cards.last?.kind, .closing)
+        XCTAssertEqual(cards.last?.lines, ["Inly is a lab for the mind."])
+        XCTAssertEqual(cards.first { $0.kind == .ruined }?.worldRows.map(\.world), [.bloodbook, .bloodbook, .h3r])
+        let bb = cards.first { $0.kind == .bloodbookYear }!
+        XCTAssertEqual(bb.lines.count, 3, "worlds built, farthest place, mannequin moved most")
+    }
+
+    func testStaysAreOnlyTheYearBeingShown() {
+        let old = session(.bloodbook, at(12, 30, year: 2025), 600)
+        let f = InlyWrappedFacts(year: 2026, sessions: [old], pinsFound: 0, ledger: InlyWrappedYear())
+        XCTAssertEqual(InlyWrappedStory.make(f, calendar: cal), [], "last year's time is not this year's story")
+    }
+
+    // MARK: The numbers
+
+    func testHouseClockCountsRealSecondsPerHouse() {
+        var l = InlyWrappedLedger(); var c = InlyHouseClock()
+        c.enter(.inly, at: at(6, 1, 9, 0), into: &l, calendar: cal)
+        c.enter(.h3r, at: at(6, 1, 9, 10), into: &l, calendar: cal)      // 10 min in Inly
+        c.pause(at: at(6, 1, 9, 40), into: &l, calendar: cal)             // 30 min in H3r
+        c.enter(.luv, at: at(6, 1, 10, 5), into: &l, calendar: cal)       // back, in LUV this time
+        c.pause(at: at(6, 1, 10, 15), into: &l, calendar: cal)            // 10 min in LUV
+        let y = l.year(2026)
+        XCTAssertEqual(y.houseSeconds["inly"], 600)
+        XCTAssertEqual(y.houseSeconds["h3r"], 1800, "the time with the app closed counts for nothing")
+        XCTAssertEqual(y.houseSeconds["luv"], 600)
+    }
+
+    func testReenteringTheSameHouseDoesNotSplitOrDoubleCount() {
+        var l = InlyWrappedLedger(); var c = InlyHouseClock()
+        c.enter(.luv, at: at(2, 1, 8), into: &l, calendar: cal)
+        c.enter(.luv, at: at(2, 1, 8, 30), into: &l, calendar: cal)
+        c.pause(at: at(2, 1, 9), into: &l, calendar: cal)
+        XCTAssertEqual(l.year(2026).houseSeconds["luv"], 3600)
+    }
+
+    func testNoTimeBeforeAnyStayAndGarbageIsIgnored() {
+        var l = InlyWrappedLedger(); var c = InlyHouseClock()
+        c.pause(at: at(1, 1), into: &l, calendar: cal)
+        l.addStay(house: .luv, start: at(1, 1, 12), end: at(1, 1, 11), calendar: cal)          // backwards
+        l.addStay(house: .luv, start: at(1, 1, 12), end: at(1, 1, 12).addingTimeInterval(0.2), calendar: cal)
+        XCTAssertTrue(l.years.isEmpty)
+        l.addStay(house: .luv, start: at(1, 1, 0), end: at(1, 3, 0), calendar: cal)             // 48 h stay: capped, not trusted
+        XCTAssertEqual(l.year(2026).houseSeconds["luv"], InlyWrappedLedger.maxSegment)
+    }
+
+    func testLongestNightInH3rIsTheBusiestNightNotTheBusiestDay() {
+        var l = InlyWrappedLedger()
+        l.addStay(house: .h3r, start: at(9, 14, 13), end: at(9, 14, 17), calendar: cal)       // afternoon: not a night
+        l.addStay(house: .h3r, start: at(9, 20, 22), end: at(9, 20, 23, 30), calendar: cal)   // 1.5 h
+        l.addStay(house: .h3r, start: at(9, 21, 1), end: at(9, 21, 3), calendar: cal)         // 2 h, belongs to the 20th
+        l.addStay(house: .h3r, start: at(9, 25, 22), end: at(9, 25, 23), calendar: cal)       // 1 h
+        l.addStay(house: .inly, start: at(9, 26, 22), end: at(9, 26, 23, 59), calendar: cal)   // Inly is not H3r
+        let nights = l.year(2026).h3rNights
+        XCTAssertEqual(nights["2026-09-20"], 12600)
+        XCTAssertEqual(nights["2026-09-25"], 3600)
+        XCTAssertNil(nights["2026-09-14"])
+        XCTAssertNil(nights["2026-09-26"])
+        let f = InlyWrappedFacts(year: 2026, sessions: [], pinsFound: 0, ledger: l.year(2026))
+        let card = InlyWrappedStory.make(f, calendar: cal).first { $0.kind == .h3rNight }
+        XCTAssertEqual(card?.figure, "3 h 30 m")
+        XCTAssertTrue(card?.lines.first?.hasPrefix("September 20.") == true)
+        XCTAssertEqual(card?.uncanny, true)
+    }
+
+    func testNightBoundaries() {
+        XCTAssertNil(InlyWrappedLedger.night(of: at(5, 5, 12), calendar: cal))
+        XCTAssertNil(InlyWrappedLedger.night(of: at(5, 5, 17, 59), calendar: cal))
+        XCTAssertEqual(InlyWrappedLedger.night(of: at(5, 5, 18), calendar: cal), "2026-05-05")
+        XCTAssertEqual(InlyWrappedLedger.night(of: at(5, 6, 5, 59), calendar: cal), "2026-05-05")
+        XCTAssertNil(InlyWrappedLedger.night(of: at(5, 6, 6), calendar: cal))
+    }
+
+    func testBloodbookHoursAndTheLongestStayComeFromRealSessions() {
+        let f = InlyWrappedFacts(year: 2026, sessions: [session(.bloodbook, at(2, 1), 30), session(.bloodbook, at(2, 9), 95),
+                                                        session(.calm, at(2, 9), 600)], pinsFound: 0, ledger: InlyWrappedYear())
+        let cards = InlyWrappedStory.make(f, calendar: cal)
+        XCTAssertEqual(cards.first { $0.kind == .bloodbookHours }?.figure, "2 h 5 m", "calm is not Bloodbook")
+        XCTAssertEqual(cards.first { $0.kind == .stayed }?.figure, "1 h 35 m")
+    }
+
+    func testTheTapeNearMissIsOnlyAWatchThatStoppedShortOfThreeHours() {
+        var l = InlyWrappedLedger()
+        l.recordTapeWatch(seconds: 3 * 3600, at: at(10, 1), calendar: cal)        // finished: not a near miss
+        l.recordTapeWatch(seconds: 4 * 3600, at: at(10, 1), calendar: cal)
+        XCTAssertEqual(l.year(2026).tapeNearMissSeconds, 0)
+        l.recordTapeWatch(seconds: 2 * 3600 + 50 * 60, at: at(10, 2), calendar: cal)
+        l.recordTapeWatch(seconds: 40 * 60, at: at(10, 3), calendar: cal)          // the best (closest) one is kept
+        XCTAssertEqual(l.year(2026).tapeNearMissSeconds, 10200)
+        let f = InlyWrappedFacts(year: 2026, sessions: [], pinsFound: 0, ledger: l.year(2026))
+        let card = InlyWrappedStory.make(f, calendar: cal).first { $0.kind == .tapeNearMiss }
+        XCTAssertEqual(card?.figure, "10 m", "ten minutes short")
+    }
+
+    func testRecordersIgnoreNonsense() {
+        var l = InlyWrappedLedger()
+        l.recordFarthest(meters: .nan, at: at(1, 1), calendar: cal)
+        l.recordFarthest(meters: -4, at: at(1, 1), calendar: cal)
+        l.recordMannequinMove("   ", at: at(1, 1), calendar: cal)
+        l.recordMannequinMove(String(repeating: "x", count: 41), at: at(1, 1), calendar: cal)
+        l.recordTwoSuns(at: at(7, 7, 22), calendar: cal); l.recordTwoSuns(at: at(7, 8, 1), calendar: cal)   // same night
+        XCTAssertEqual(l.year(2026).farthestMeters, 0)
+        XCTAssertTrue(l.year(2026).mannequinMoves.isEmpty)
+        XCTAssertEqual(l.year(2026).twoSunsNights, ["2026-07-07"], "one night counts once")
+    }
+
+    func testMannequinMovedMostWinsAndTiesAreStable() {
+        var l = InlyWrappedLedger()
+        for _ in 0..<3 { l.recordMannequinMove("b", at: at(1, 1), calendar: cal) }
+        for _ in 0..<5 { l.recordMannequinMove("a", at: at(1, 1), calendar: cal) }
+        for _ in 0..<5 { l.recordMannequinMove("c", at: at(1, 1), calendar: cal) }
+        let f = InlyWrappedFacts(year: 2026, sessions: [], pinsFound: 0, ledger: l.year(2026))
+        let line = InlyWrappedStory.make(f, calendar: cal).first { $0.kind == .bloodbookYear }?.lines.first
+        XCTAssertEqual(line, "You moved a 5 times. Most of anyone.")
+    }
+
+    func testLedgerRoundTripsAndHoldsOnlyCountsAndSeconds() throws {
+        var l = InlyWrappedLedger()
+        l.addStay(house: .inly, start: at(1, 1), end: at(1, 1, 13), calendar: cal)
+        l.recordMannequinMove("m", at: at(1, 1), calendar: cal)
+        let data = try JSONEncoder().encode(l)
+        XCTAssertEqual(try JSONDecoder().decode(InlyWrappedLedger.self, from: data), l)
+        let json = String(data: data, encoding: .utf8)!.lowercased()
+        for banned in ["lat", "lon", "coord", "location", "device", "udid", "idfa", "ip", "city", "token", "account", "chat", "journal", "text"] {
+            XCTAssertFalse(json.contains("\"\(banned)"), "no \(banned) field in the ledger")
+        }
+    }
+
+    // MARK: Words, sizes, looks
+
+    func testCopyIsAdultPlainAndNamesNoHouseOrBrandedThing() {
+        let banned = ["rage", "rockstar", "gta", "grand theft", "christmas", "easter", "halloween", "thanksgiving", "hanukkah",
+                      "diwali", "ramadan", "holiday", "god", "jesus", "church", "pray", "bible", "luv", "h3r", "bloodbook", "redroom"]
+        for line in InlyWrappedCopy.samples() {
+            let low = line.lowercased()
+            for word in banned { XCTAssertFalse(low.contains(word), "\"\(line)\" must not contain \(word)") }
+            XCTAssertFalse(low.contains("zoey"), "her words, not her name")
+            XCTAssertTrue(line.count < 120)
+        }
+        // "Inly" appears only in the user's own closing line.
+        XCTAssertEqual(InlyWrappedCopy.samples().filter { $0.contains("Inly") }, ["Inly is a lab for the mind."])
+    }
+
+    func testThreeStillSizesAtExactPixels() {
+        XCTAssertEqual(InlyWrappedSize.allCases.map(\.rawValue), ["story", "square", "wide"])
+        XCTAssertEqual([InlyWrappedSize.story.pixelWidth, InlyWrappedSize.story.pixelHeight], [1080, 1920])
+        XCTAssertEqual([InlyWrappedSize.square.pixelWidth, InlyWrappedSize.square.pixelHeight], [1080, 1080])
+        XCTAssertEqual([InlyWrappedSize.wide.pixelWidth, InlyWrappedSize.wide.pixelHeight], [1920, 1080])
+        for s in InlyWrappedSize.allCases {
+            XCTAssertEqual(s.pointWidth * InlyWrappedSize.renderScale, Double(s.pixelWidth))
+            XCTAssertEqual(s.pointHeight * InlyWrappedSize.renderScale, Double(s.pixelHeight))
+        }
+        XCTAssertEqual(InlyWrappedSize.wide.pixelWidth * 9, InlyWrappedSize.wide.pixelHeight * 16)
+        XCTAssertEqual(InlyWrappedSize.story.pixelWidth * 16, InlyWrappedSize.story.pixelHeight * 9)
+        XCTAssertEqual(InlyWrappedSize.story.fileName(card: "pins"), "Inly-wrapped-pins-story.png")
+    }
+
+    func testHousesAreTheirShippedLogosAndNeverNamedOnTheCard() throws {
+        XCTAssertEqual(InlyWrappedHouse.allCases.map(\.logoAsset), ["InlyLogo", "LogoLUVv2", "LogoH3rv2"])
+        for h in InlyWrappedHouse.allCases {
+            let dir = root.appendingPathComponent("InlyHub/Assets.xcassets/\(h.logoAsset).imageset")
+            XCTAssertTrue(FileManager.default.fileExists(atPath: dir.appendingPathComponent("Contents.json").path), "\(h.logoAsset) ships")
+        }
+        let v = try source("InlyHub/Hub/InlyWrappedViews.swift")
+        // The only Text() on the houses card is a time and the line; the spoken name is accessibility only.
+        XCTAssertFalse(v.contains("spokenName)\"") && v.contains("Text(t.house"), "no house name drawn")
+        XCTAssertFalse(v.contains("Text(t.house"))
+        XCTAssertTrue(v.contains("Image(t.house.logoAsset)"))
+        XCTAssertTrue(v.contains("InlyAppLogo()"), "the official app logo, as shipped")
+        XCTAssertFalse(v.contains("Path(") && v.contains("logo") && v.contains("addCurve"), "the logo is never redrawn")
+    }
+
+    func testViewsUseOnlyBlackWhiteAndTheOneRed() throws {
+        for path in ["InlyHub/Hub/InlyWrappedViews.swift", "InlyHub/Hub/InlyWrappedStore.swift", "InlyHub/Hub/InlyWrappedModel.swift"] {
+            let s = try source(path)
+            for bad in [#"\.blue(?![A-Za-z])"#, #"\.red(?![A-Za-z])"#, #"\.pink(?![A-Za-z])"#, #"\.orange(?![A-Za-z])"#, #"\.green(?![A-Za-z])"#,
+                        #"\.purple(?![A-Za-z])"#, #"\.yellow(?![A-Za-z])"#, "systemBlue", "Color.accentColor", "UIColor("] {
+                XCTAssertNil(s.range(of: bad, options: .regularExpression), "\(path) uses \(bad)")
+            }
+        }
+        let v = try source("InlyHub/Hub/InlyWrappedViews.swift")
+        XCTAssertTrue(v.contains("InlyCrimson.brand"))
+        XCTAssertTrue(v.contains(".tint(InlyCrimson.brand)"), "no system blue on the sheet")
+        XCTAssertTrue(v.contains("Color.black"))
+    }
+
+    func testBuiltOnThePhoneNeverUploadedNoAudio() throws {
+        for path in ["InlyHub/Hub/InlyWrappedViews.swift", "InlyHub/Hub/InlyWrappedStore.swift", "InlyHub/Hub/InlyWrappedModel.swift", "InlyHub/Hub/InlyWrappedFiles.swift"] {
+            let s = try source(path)
+            for bad in ["URLSession", "URLRequest", "Network", "http://", "https://", "CLLocation", "CoreLocation", "identifierForVendor",
+                        "AVAudio", "AVSpeech", "AVFoundation", "UIDevice", "ASIdentifier", "RAGE", "Rockstar", "GTA"] {
+                XCTAssertFalse(s.contains(bad), "\(path) must not contain \(bad)")
+            }
+        }
+        let v = try source("InlyHub/Hub/InlyWrappedViews.swift")
+        XCTAssertTrue(v.contains("InlyActivitySheet(items:"), "Share goes through the one Hub share component's sheet")
+        XCTAssertTrue(v.contains("activityItems = [url, InlyShareCaptionSource(InlyWrappedShare.caption)]"), "the picture file and a caption")
+        XCTAssertFalse(v.contains("ShareLink("))
+        XCTAssertTrue(v.contains("saver.save(img)"), "Save Image")
+        XCTAssertTrue(v.contains("renderer.scale = CGFloat(InlyWrappedSize.renderScale)"), "ImageRenderer at 3x")
+        XCTAssertFalse(v.contains("allowDemo: true"), "the story never uses the simulator demo sessions")
+        let st = try source("InlyHub/Hub/InlyWrappedStore.swift")
+        XCTAssertTrue(st.contains("allowDemo: false"))
+        XCTAssertTrue(st.contains("InlySealedStore.write(.wrapped"))
+    }
+
+    func testWiredIntoYourSessionsTheHubClockAndTheEraseFlow() throws {
+        let sessions = try source("InlyHub/Hub/InlySessionsView.swift")
+        XCTAssertTrue(sessions.contains("InlyWrappedView { wrappedOpen = false }"))
+        XCTAssertTrue(sessions.contains("wrappedRow"))
+        let rootView = try source("InlyHub/Hub/HubRootView.swift")
+        XCTAssertTrue(rootView.contains("InlyHouseTracker.shared.show(model.tab, herSplit: model.herSplit)"))
+        XCTAssertTrue(rootView.contains("InlyHouseTracker.shared.leave()"))
+        let log = try source("InlyHub/Hub/InlySessionLog.swift")
+        let clear = log.range(of: "static func clear()")!
+        XCTAssertTrue(String(log[clear.lowerBound...].prefix(400)).contains("InlyWrappedStore.clear()"), "erasing sessions erases Wrapped")
+        XCTAssertTrue(log.contains("allowDemo: Bool = true"))
+        let vault = try source("InlyHub/Hub/InlyVault.swift")
+        XCTAssertTrue(vault.contains("sessionHides, wrapped"))
+    }
+
+    func testFormatting() {
+        XCTAssertEqual(InlyWrappedFormat.duration(30), "under 1 m")
+        XCTAssertEqual(InlyWrappedFormat.duration(2700), "45 m")
+        XCTAssertEqual(InlyWrappedFormat.duration(7200), "2 h")
+        XCTAssertEqual(InlyWrappedFormat.duration(7500), "2 h 5 m")
+        XCTAssertEqual(InlyWrappedFormat.distance(420), "420 m")
+        XCTAssertEqual(InlyWrappedFormat.distance(2400), "2.4 km")
+        XCTAssertEqual(InlyWrappedFormat.nightText("2026-09-18"), "September 18")
+    }
+
+    // MARK: Worlds that ruined me
+
+    func testWorldClockCountsSecondsVisitsAndTheLongestStayPerWorld() {
+        var l = InlyWrappedLedger(); var c = InlyHouseClock()
+        c.enter(.h3r, world: .bloodbook, at: at(6, 1, 20, 0), into: &l, calendar: cal)
+        c.enter(.h3r, world: .redroom, at: at(6, 1, 20, 30), into: &l, calendar: cal)      // 30 min in the book
+        c.enter(.h3r, world: .bloodbook, at: at(6, 1, 20, 40), into: &l, calendar: cal)    // 10 min in the other; back again
+        c.pause(at: at(6, 1, 21, 40), into: &l, calendar: cal)                               // 60 more min
+        let y = l.year(2026)
+        XCTAssertEqual(y.worlds["bloodbook"]?.seconds, 5400)
+        XCTAssertEqual(y.worlds["bloodbook"]?.visits, 2)
+        XCTAssertEqual(y.worlds["bloodbook"]?.longestStay, 3600)
+        XCTAssertEqual(y.worlds["redroom"]?.visits, 1)
+        XCTAssertNil(y.worlds["luv"], "never walked, never listed")
+        XCTAssertEqual(y.houseSeconds["h3r"], 6000, "world changes inside a house still add up to the house")
+    }
+
+    func testComingBackFromTheBackgroundCountsAsAReturnOnlyAfterARealGap() {
+        var l = InlyWrappedLedger(); var c = InlyHouseClock()
+        c.enter(.luv, world: .luv, at: at(3, 1, 9), into: &l, calendar: cal)
+        c.pause(at: at(3, 1, 9, 5), into: &l, calendar: cal)
+        c.enter(.luv, world: .luv, at: at(3, 1, 9, 8), into: &l, calendar: cal)             // 3 min away: same visit
+        c.pause(at: at(3, 1, 9, 20), into: &l, calendar: cal)
+        c.pause(at: at(3, 1, 9, 21), into: &l, calendar: cal)                                // a second pause changes nothing
+        c.enter(.luv, world: .luv, at: at(3, 1, 11), into: &l, calendar: cal)               // 100 min away: a return
+        c.pause(at: at(3, 1, 11, 10), into: &l, calendar: cal)
+        XCTAssertEqual(l.year(2026).worlds["luv"]?.visits, 2)
+        XCTAssertEqual(l.year(2026).worlds["luv"]?.seconds, 300 + 720 + 600)
+        XCTAssertEqual(l.year(2026).worlds["luv"]?.longestStay, 720)
+    }
+
+    func testInlysHomeIsAHouseButNotAWorld() {
+        var l = InlyWrappedLedger(); var c = InlyHouseClock()
+        c.enter(.inly, at: at(3, 1, 9), into: &l, calendar: cal)
+        c.pause(at: at(3, 1, 10), into: &l, calendar: cal)
+        XCTAssertEqual(l.year(2026).houseSeconds["inly"], 3600)
+        XCTAssertTrue(l.year(2026).worlds.isEmpty)
+    }
+
+    func testRuinedCardRowsAreOnlyRealAndHideWithoutData() {
+        func story(_ y: InlyWrappedYear) -> InlyWrappedCard? {
+            InlyWrappedStory.make(InlyWrappedFacts(year: 2026, sessions: [session(.chat, at(1, 1), 5)], pinsFound: 0, ledger: y), calendar: cal)
+                .first { $0.kind == .ruined }
+        }
+        XCTAssertNil(story(InlyWrappedYear()))
+        var y = InlyWrappedYear()
+        y.worlds["bloodbook"] = InlyWrappedWorldStat(seconds: 30, visits: 1, longestStay: 30)       // under a minute, one visit
+        XCTAssertNil(story(y), "a half-minute and one visit ruined nobody")
+        y.worlds["redroom"] = InlyWrappedWorldStat(seconds: 9000, visits: 5, longestStay: 5400)
+        y.worlds["luv"] = InlyWrappedWorldStat(seconds: 4000, visits: 9, longestStay: 600)
+        let card = story(y)!
+        XCTAssertEqual(card.worldRows.map(\.world), [.redroom, .luv], "longest stay: the redroom; most returns: LUV")
+        XCTAssertEqual(card.worldRows.map(\.figure), ["1 h 30 m", "9\u{00D7}"])
+        XCTAssertTrue(card.uncanny)
+        y.tapeNearMissSeconds = 3 * 3600 - 300
+        XCTAssertEqual(story(y)?.worldRows.last?.world, .h3r, "the tape lives in H3r")
+        XCTAssertEqual(story(y)?.worldRows.last?.figure, "5 m")
+    }
+
+    func testWorldLogosAreTheShippedOnesAndNeverNamed() throws {
+        XCTAssertEqual(InlyWrappedWorld.allCases.map(\.logoAsset), ["LogoH3rv2", "LogoBloodbookv2", "LogoREDROOMv2", "LogoLUVv2"])
+        for w in InlyWrappedWorld.allCases {
+            let dir = root.appendingPathComponent("InlyHub/Assets.xcassets/\(w.logoAsset).imageset/Contents.json")
+            XCTAssertTrue(FileManager.default.fileExists(atPath: dir.path))
+        }
+        let v = try source("InlyHub/Hub/InlyWrappedViews.swift")
+        XCTAssertTrue(v.contains("Image(row.world.logoAsset)"))
+        XCTAssertFalse(v.contains("Text(row.world"), "no world name drawn")
+        XCTAssertFalse(v.contains("Text(card.worldRows"))
+        let st = try source("InlyHub/Hub/InlyWrappedStore.swift")
+        XCTAssertTrue(st.contains("case .bb?: return .bloodbook") && st.contains("case .rr?: return .redroom"))
+        let r = try source("InlyHub/Hub/HubRootView.swift")
+        XCTAssertTrue(r.contains("InlyHouseTracker.shared.show(model.tab, herSplit: split)"), "a world change inside the H3r slot restarts the stay")
+    }
+
+    // MARK: Protection (Ry: "Wrapped data also gets protected")
+
+    func testTempPicturesAreWrittenOnlyInsideTheWrappedFolderAndClearedAway() throws {
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent("wrapped-test-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: base) }
+        try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        let a = try InlyWrappedFiles.writeTemp(Data([1, 2, 3]), name: "Inly-wrapped-pins-story.png", base: base)
+        let b = try InlyWrappedFiles.writeTemp(Data([4]), name: "../../escape.png", base: base)
+        XCTAssertEqual(a.deletingLastPathComponent().lastPathComponent, "InlyWrapped")
+        XCTAssertEqual(b.deletingLastPathComponent(), a.deletingLastPathComponent(), "a name can not climb out of the folder")
+        XCTAssertEqual(b.lastPathComponent, "escape.png")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: base.deletingLastPathComponent().appendingPathComponent("escape.png").path))
+        XCTAssertEqual(InlyWrappedFiles.tempFiles(base: base).count, 2)
+        #if canImport(Darwin)
+        XCTAssertTrue(InlyWrappedFiles.isExcludedFromBackup(a), "kept out of backups")
+        XCTAssertTrue(InlyWrappedFiles.isExcludedFromBackup(InlyWrappedFiles.tempDirectory(base: base)))
+        #endif
+        XCTAssertTrue(InlyWrappedFiles.clearTemp(base: base))
+        XCTAssertTrue(InlyWrappedFiles.tempFiles(base: base).isEmpty)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: a.path))
+        XCTAssertTrue(InlyWrappedFiles.clearTemp(base: base), "clearing nothing is fine")
+    }
+
+    func testWrappedFilesAreCompleteProtectedAndExcludedFromBackupInSource() throws {
+        let f = try source("InlyHub/Hub/InlyWrappedFiles.swift")
+        XCTAssertTrue(f.contains("FileProtectionType.complete"))
+        XCTAssertTrue(f.contains(".completeFileProtection"), "temp pictures are written Complete")
+        XCTAssertTrue(f.contains("isExcludedFromBackup = true"))
+        XCTAssertFalse(f.contains("completeUntilFirstUserAuthentication") || f.contains("CompleteUnlessOpen") || f.contains(".none"), "no weaker level")
+        let st = try source("InlyHub/Hub/InlyWrappedStore.swift")
+        XCTAssertTrue(st.contains("InlyWrappedFiles.protect(InlySealedStore.fileURL(.wrapped))"), "the counters file is hardened after every write")
+        let vault = try source("InlyHub/Hub/InlyVault.swift")
+        XCTAssertTrue(vault.contains("options: [.atomic, .completeFileProtection]"), "the sealed store itself writes Complete")
+        XCTAssertTrue(vault.contains("static func fileURL(_ name: Name) -> URL"))
+    }
+
+    func testCountersAreOnlyReadAndWrittenWhileHubIsOnScreen() throws {
+        let st = try source("InlyHub/Hub/InlyWrappedStore.swift")
+        for bad in ["BGTask", "BackgroundTasks", "beginBackgroundTask", "Task.detached", "DispatchQueue.global", "UNNotification", "WidgetCenter"] {
+            XCTAssertFalse(st.contains(bad), "no background work: \(bad)")
+        }
+        // A locked phone is never read as an empty ledger, so nothing is overwritten; a write that can not happen waits.
+        XCTAssertTrue(st.contains("case .unavailable: return .unavailable"))
+        XCTAssertTrue(st.contains("guard case .ledger(let l) = InlyWrappedStore.loadResult() else { return nil }"))
+        XCTAssertTrue(st.contains("guard case .ledger(var ledger) = loadResult() else { return }"))
+        XCTAssertTrue(st.contains("pending = !InlyWrappedStore.save(l)"))
+        let root = try source("InlyHub/Hub/HubRootView.swift")
+        // The tracker is only fed while the scene is active (or to end a stay as it leaves).
+        XCTAssertEqual(root.components(separatedBy: "if scenePhase == .active { InlyHouseTracker.shared.show(").count - 1, 3)
+        XCTAssertTrue(root.contains("if phase == .active { InlyHouseTracker.shared.show(model.tab, herSplit: model.herSplit) } else { InlyHouseTracker.shared.leave() }"))
+    }
+
+    func testRenderedPicturesAreDeletedAfterShareSaveAndClosing() throws {
+        let v = try source("InlyHub/Hub/InlyWrappedViews.swift")
+        XCTAssertTrue(v.contains("InlyWrappedFiles.writeTemp(data, name: size.fileName(card: card.id))"), "pictures go to the protected temp folder")
+        XCTAssertTrue(v.contains("onDismiss: { discardExport() }"), "after the share sheet closes")
+        XCTAssertTrue(v.contains("                discardExport()\n                if ok { HubHaptics.success() }"), "after the save finishes")
+        XCTAssertTrue(v.contains("Button(\"Done\") { discardExport(); onClose() }"))
+        XCTAssertTrue(v.contains(".onDisappear { discardExport() }"))
+        XCTAssertFalse(v.contains("temporaryDirectory"), "the views never pick their own folder")
+        XCTAssertFalse(v.contains("NSTemporaryDirectory"))
+        let root = try source("InlyHub/Hub/HubRootView.swift")
+        XCTAssertTrue(root.contains("InlyWrappedFiles.clearTemp()"), "a crash can not leave a picture behind past the next launch")
+    }
+
+    func testEveryEraseWipesWrappedCountersAndPictures() throws {
+        let st = try source("InlyHub/Hub/InlyWrappedStore.swift")
+        let clear = st.range(of: "static func clear()")!
+        let body = String(st[clear.lowerBound...].prefix(200))
+        XCTAssertTrue(body.contains("InlySealedStore.remove(.wrapped)") && body.contains("InlyWrappedFiles.clearTemp()"))
+        let log = try source("InlyHub/Hub/InlySessionLog.swift")
+        XCTAssertTrue(String(log[log.range(of: "static func clear()")!.lowerBound...].prefix(400)).contains("InlyWrappedStore.clear()"))
+        XCTAssertTrue(String(log[log.range(of: "static func clear()")!.lowerBound...].prefix(400)).contains("InlyHouseTracker.shared.reset()"), "the in-memory ledger is dropped too")
+        // The delete-all paths: sessions log clear in each, and the sealed folder is emptied of every file (wrapped included).
+        let wipe = try source("InlyHub/Hub/InlyLocalWipe.swift")
+        XCTAssertGreaterThanOrEqual(wipe.components(separatedBy: "InlySessionLog.clear()").count - 1, 2)
+        XCTAssertTrue(wipe.contains("InlySealedStore.removeAllFiles()"))
+        let journal = try source("InlyHub/Hub/JournalStore.swift")
+        XCTAssertGreaterThanOrEqual(journal.components(separatedBy: "InlySessionLog.clear()").count - 1, 2)
+        // Never synced: no iCloud / CloudKit / key-value store in any Wrapped file.
+        for path in ["InlyHub/Hub/InlyWrappedStore.swift", "InlyHub/Hub/InlyWrappedFiles.swift", "InlyHub/Hub/InlyWrappedViews.swift", "InlyHub/Hub/InlyWrappedModel.swift"] {
+            let s = try source(path)
+            for bad in ["CloudKit", "NSUbiquitousKeyValueStore", "ubiquity", "iCloud", "UserDefaults"] {
+                XCTAssertFalse(s.contains(bad), "\(path) must not touch \(bad)")
+            }
+        }
+    }
+
+
+    func testAdminNeverCompilesTheWrappedInterface() throws {
+        let v = try source("InlyHub/Hub/InlyWrappedViews.swift")
+        XCTAssertTrue(v.contains("#if !INLY_ADMIN"), "the cards and the share sheet are public Hub only")
+        XCTAssertTrue(v.trimmingCharacters(in: .whitespacesAndNewlines).hasSuffix("#endif"))
+        let first = v.range(of: "#if !INLY_ADMIN")!
+        let before = String(v[..<first.lowerBound])
+        XCTAssertFalse(before.contains("struct InlyWrappedView") || before.contains("enum InlyWrappedRenderer"))
+        XCTAssertTrue(String(v[first.lowerBound...]).contains("struct InlyWrappedView"))
+        let sess = try source("InlyHub/Hub/InlySessionsView.swift")
+        XCTAssertTrue(sess.contains("#if !INLY_ADMIN\n    @State private var wrappedOpen = false"))
+        // The row lives in nativeBody, which is already under #if !INLY_ADMIN.
+        let native = sess.range(of: "#if !INLY_ADMIN\n    // pub-nav-back-header")!
+        XCTAssertTrue(String(sess[native.lowerBound...]).contains("wrappedRow"))
+        XCTAssertTrue(sess.contains("legacyBody"), "Admin keeps the existing sessions screen")
+        // Admin still compiles the counters and the wipe, so a delete in Admin clears Wrapped data too.
+        let st = try source("InlyHub/Hub/InlyWrappedStore.swift")
+        XCTAssertFalse(st.contains("#if !INLY_ADMIN"), "the sealed counters are shared, so delete-all still wipes them")
+    }
+
+    func testHousesCardShowsOnlyHousesWithRealTime() {
+        var y = InlyWrappedYear()
+        y.houseSeconds = ["inly": 5400, "luv": 30, "h3r": 18000]
+        let f = InlyWrappedFacts(year: 2026, sessions: [], pinsFound: 0, ledger: y)
+        let card = InlyWrappedStory.make(f, calendar: cal).first { $0.kind == .houses }!
+        XCTAssertEqual(card.houseTimes.map(\.house), [.inly, .h3r], "LUV under a minute is not a stay")
+    }
+}
