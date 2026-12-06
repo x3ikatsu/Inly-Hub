@@ -187,6 +187,14 @@ enum InlyHubBackup {
     /// Opens the private-database record with the Recovery Key and keeps the backup key in iCloud Keychain.
     static func restore(display: String, in context: ModelContext) async -> Bool {
         guard let recovery = InlyBackupCrypto.recoveryKey(from: display) else { return false }
+        #if INLY_ZOEY_CHAT
+        // A forget may still be owed to the iCloud copy. Finish it first (even when online); refuse if it is still owed,
+        // so a Recovery Key restore cannot bring the stale copy back.
+        guard await InlyMindMemoryRecoveryRestore.prepare(
+            purge: { await purgeStaleCopy(in: context) },
+            stillOwed: { pendingMemoryPurge }
+        ) else { return false }
+        #endif
         guard await InlyHubCloudGate.current() == .ready else { phase = .offline; return false }
         guard case .record(let record) = await fetchRecord() else { return false }
         guard let wrap = record.encryptedValues["wrap"] as? Data,

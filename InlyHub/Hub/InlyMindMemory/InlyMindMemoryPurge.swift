@@ -84,6 +84,16 @@ enum InlyMindMemoryLaunch {
     }
 }
 
+/// Recovery Key restore (`restore(display:)`): the same hold, even when the phone is online. A typo in the key never
+/// reaches this; once a key is accepted, a stale copy is never applied while a purge is still owed.
+enum InlyMindMemoryRecoveryRestore {
+    /// Finish any owed iCloud purge first. False means the restore must not run (the flag stayed set).
+    static func prepare(purge: () async -> Void, stillOwed: () -> Bool) async -> Bool {
+        await purge()
+        return !stillOwed()
+    }
+}
+
 // MARK: - 2. The SQLite store
 
 /// One connection to the chat / notes SQLite file. Real (sqlite3) in the app; a fake or a python3 shim on Linux.

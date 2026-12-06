@@ -318,8 +318,9 @@ final class InlyMindMemoryFileBackend: InlyMindMemoryBackend {
 }
 
 /// Pure text helpers for erasing a memory's words from derived text (chat lines, summaries, titles, notes).
-/// Matching ignores case, runs of spaces / tabs / line breaks, and curly versus straight apostrophes, so a line the
-/// user typed with extra spaces or wrapped still counts as holding the words.
+/// Matching ignores case, runs of spaces / tabs / line breaks, and curly versus straight apostrophes, and is
+/// word-boundary: a short memory like "hi" or "jazz" never hits a line that only mentions the word or contains those
+/// letters ("this", "jazzy"). Tokens are Unicode-aware (letters, numbers, apostrophes).
 nonisolated enum InlyMindMemoryErase {
     /// Lower-cased, apostrophes straightened, every run of whitespace (including newlines and no-break spaces) one space.
     static func normalize(_ s: String) -> String {
@@ -330,26 +331,72 @@ nonisolated enum InlyMindMemoryErase {
             .joined(separator: " ")
     }
 
-    /// True when `haystack` holds `needle`, tolerant of whitespace and case.
+    /// A single token shorter than this (Character count, Unicode-aware) is too unspecific to match inside a longer
+    /// line or title. "hi" and "cat" are short; "jazz" (4) is not.
+    static let shortTokenLimit = 4
+
+    /// Remember / forget lead-ins, longest first, so "remember that hi" can still match a short memory of "hi"
+    /// (the user's own cue line) without matching "say hi later".
+    static let leadingCues: [String] = [
+        "don't forget that", "dont forget that", "keep in mind that", "stop remembering", "please remember",
+        "please forget", "remember that", "remember this:", "remember this", "forget that", "forget this",
+        "don't remember", "unremember", "remember:", "remember", "forget",
+    ].sorted { $0.count > $1.count }
+
+    /// Maximal runs of letters, numbers or apostrophes, after normalize. "café", "don't" and "你好" are each one token.
+    static func tokens(_ s: String) -> [String] {
+        normalize(s).split(whereSeparator: { !$0.isLetter && !$0.isNumber && $0 != "'" }).map(String.init)
+    }
+
+    /// True when the memory is one token under `shortTokenLimit` characters.
+    static func isShortMemory(_ needle: String) -> Bool {
+        let t = tokens(needle)
+        return t.count == 1 && t[0].count < shortTokenLimit
+    }
+
+    /// Drops one leading remember/forget cue so the user's own "remember that hi" / "forget hi" line still matches.
+    static func strippingLeadingCue(_ s: String) -> String {
+        let t = normalize(s)
+        for cue in leadingCues {
+            let c = normalize(cue)
+            guard !c.isEmpty, t.hasPrefix(c) else { continue }
+            let rest = t.dropFirst(c.count)
+            if rest.isEmpty { return "" }
+            if rest.first?.isWhitespace == true || c.hasSuffix(":") { return rest.trimmingCharacters(in: .whitespaces) }
+        }
+        return t
+    }
+
+    /// True when `haystack` holds `needle` as a contiguous token sequence, not as a substring of a longer word.
+    /// A short memory (one token under 4 characters) matches only a whole line or whole title (after a leading cue).
     static func contains(_ haystack: String, _ needle: String) -> Bool {
-        let n = normalize(needle)
-        guard !n.isEmpty else { return false }
-        return normalize(haystack).contains(n)
+        let nTok = tokens(needle)
+        guard !nTok.isEmpty else { return false }
+        if isShortMemory(needle) { return tokens(strippingLeadingCue(haystack)) == nTok }
+        return hasTokenSequence(tokens(haystack), nTok)
+    }
+
+    static func hasTokenSequence(_ haystack: [String], _ needle: [String]) -> Bool {
+        guard !needle.isEmpty, haystack.count >= needle.count else { return false }
+        let last = haystack.count - needle.count
+        for i in 0...last where haystack[i..<(i + needle.count)].elementsEqual(needle) { return true }
+        return false
     }
 
     /// What `ChatSession.title(from:)` keeps: the first line, cut at this many characters.
     static let titleLimit = 80
 
     /// A chat title is the first line of the first message, cut at 80 characters. It matches only when
-    ///  - it holds all of the words, or
+    ///  - it holds all of the words as whole tokens (same rule as chat lines and notes), or
     ///  - it was cut at the limit and is the start of the memory's first line, or of "remember that " + that line.
     /// A chat that merely opens with the same few words is NOT a match, and neither is a short title that happens to
-    /// be the start of the memory (it was not cut, so it is not that line).
+    /// be the start of the memory (it was not cut, so it is not that line). A short memory never uses the cut rule
+    /// to retitle a longer chat.
     static func titleMatches(_ title: String, _ needle: String) -> Bool {
         let n = normalize(needle), t = normalize(title)
         guard !n.isEmpty, !t.isEmpty else { return false }
-        if t.contains(n) { return true }
-        guard title.count >= titleLimit else { return false }
+        if contains(title, needle) { return true }
+        guard !isShortMemory(needle), title.count >= titleLimit else { return false }
         let firstLine = normalize(needle.components(separatedBy: .newlines).first(where: { !normalize($0).isEmpty }) ?? needle)
         return firstLine.hasPrefix(t) || ("remember that " + firstLine).hasPrefix(t)
     }

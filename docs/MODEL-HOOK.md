@@ -71,15 +71,23 @@ decides otherwise and the privacy wording changes.
   (the fold in `prepareContext` skips them). `mine.id` and `mine.date` are read before the hook, because a forget can
   delete that very message.
 - **Matching** in the chat-history purge ignores case, runs of whitespace (including line breaks and no-break spaces)
-  and curly apostrophes. A chat title is the first line cut at 80 characters. It is retitled only when it holds all of
-  the words, or when it was cut at that limit and is the start of the memory's first line or of "remember that " plus
-  that line. A chat that merely opens with the same few words is left alone. (A long title cut after a different cue,
-  such as "remember this:", is not caught by the cut rule.)
+  and curly apostrophes, and is word-boundary: tokens are Unicode-aware runs of letters, numbers or apostrophes, and
+  the memory must appear as a contiguous token sequence. A line that only contains the letters ("this" vs "hi",
+  "jazzy" vs "jazz") is left alone. The same rule applies to titles, chat lines, summaries and notes. A very short
+  memory (one token under 4 characters, such as "hi" or "cat") matches only a whole line or whole title, after
+  stripping a leading remember/forget cue so the user's own "remember that hi" line is still deleted. It never
+  retitles or deletes a chat that merely mentions the word. A chat title is otherwise the first line cut at 80
+  characters: it is retitled when it holds all of the words as tokens, or when it was cut at that limit and is the
+  start of the memory's first line or of "remember that " plus that line. A chat that merely opens with the same few
+  words is left alone. (A long title cut after a different cue, such as "remember this:", is not caught by the cut
+  rule.)
 - **iCloud copy**: every forget schedules a fresh backup (or deletes the previous copy when nothing is left to back
   up). If that cannot finish, a flag with no memory text is kept and the next launch finishes it. If CloudKit reports a
   newer server copy (it may be another device's backup), nothing is deleted from here: the flag stays set. On launch
   the purge is awaited before a restore may run, and a restore is skipped while a purge is still owed, so a first-run
-  restore cannot bring the stale copy back. A restore from a
+  restore cannot bring the stale copy back. The Recovery Key path (`restore(display:)`) uses the same hold: it awaits
+  the purge first, even when the phone is online, and refuses if the flag is still set. A forever-offline phone still
+  keeps the old iCloud copy. A restore from a
   copy that was never replaced could still bring old lines back; that gap is the offline window only.
 - **User-facing wording** is "deleted from this iPhone". Nothing says "unrecoverable" or "for good".
 - **Tests**: the Linux suite covers the rules; `InlyHubTests/InlyMindMemoryPurgeTests.swift` runs the real purge on an

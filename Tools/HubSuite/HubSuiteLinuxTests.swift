@@ -3980,6 +3980,82 @@ nonisolated final class HubSuiteMindMemoryPurgeTests: XCTestCase {
         XCTAssertTrue(String(b[r.upperBound...].prefix(500)).contains("guard !pendingMemoryPurge else { return }"), "restore refuses while a purge is owed")
     }
 
+    // MARK: Security's third re-check (word boundaries, Recovery Key restore)
+
+    func testContainsUsesWordBoundariesAndIgnoresSubstrings() {
+        XCTAssertTrue(InlyMindMemoryErase.contains("I like jazz.", "jazz"))
+        XCTAssertTrue(InlyMindMemoryErase.contains("I  LIKE\tjazz!", "I like jazz"))
+        XCTAssertTrue(InlyMindMemoryErase.contains("we talked. I like jazz then music", "I like jazz"))
+        XCTAssertFalse(InlyMindMemoryErase.contains("jazzy", "jazz"))
+        XCTAssertFalse(InlyMindMemoryErase.contains("I like jazzy music", "I like jazz"))
+        XCTAssertFalse(InlyMindMemoryErase.contains("this", "hi"))
+        XCTAssertFalse(InlyMindMemoryErase.contains("his", "hi"))
+        XCTAssertFalse(InlyMindMemoryErase.contains("which", "hi"))
+        XCTAssertFalse(InlyMindMemoryErase.contains("the thesaurus", "hi"))
+        XCTAssertFalse(InlyMindMemoryErase.titleMatches("Jazzercise today with friends at noon", "jazz"))
+        XCTAssertFalse(InlyMindMemoryErase.titleMatches("this meeting", "hi"))
+        XCTAssertTrue(InlyMindMemoryErase.titleMatches("I like jazz", "jazz"))
+        XCTAssertEqual(InlyMindMemoryErase.dropSentences("Rain. I like jazzy music. Then jazz.", matching: ["jazz"]), "Rain. I like jazzy music.")
+        XCTAssertEqual(InlyMindMemoryErase.dropSentences("I like this song.", matching: ["hi"]), "I like this song.")
+        XCTAssertTrue(InlyMindMemoryErase.tokens("I don\u{2019}t sleep") == ["i", "don't", "sleep"])
+        XCTAssertTrue(InlyMindMemoryErase.contains("café later", "CAFÉ"), "Unicode letters stay one token")
+    }
+
+    func testShortMemoryMatchesOnlyAWholeLineOrWholeTitle() {
+        XCTAssertTrue(InlyMindMemoryErase.isShortMemory("hi"))
+        XCTAssertTrue(InlyMindMemoryErase.isShortMemory("cat"))
+        XCTAssertFalse(InlyMindMemoryErase.isShortMemory("jazz"), "4 characters is not short")
+        XCTAssertFalse(InlyMindMemoryErase.isShortMemory("I like jazz"))
+        // Whole line / title, including punctuation and the user's own cue line.
+        XCTAssertTrue(InlyMindMemoryErase.contains("hi", "hi"))
+        XCTAssertTrue(InlyMindMemoryErase.contains("Hi!", "hi"))
+        XCTAssertTrue(InlyMindMemoryErase.contains("remember that hi", "hi"))
+        XCTAssertTrue(InlyMindMemoryErase.contains("Forget hi.", "hi"))
+        XCTAssertTrue(InlyMindMemoryErase.titleMatches("hi", "hi"))
+        XCTAssertTrue(InlyMindMemoryErase.titleMatches("remember that  hi", "hi"))
+        // Mentioned in passing, or only as letters inside another word: never a match.
+        XCTAssertFalse(InlyMindMemoryErase.contains("say hi later", "hi"))
+        XCTAssertFalse(InlyMindMemoryErase.contains("this", "hi"))
+        XCTAssertFalse(InlyMindMemoryErase.contains("the cat sat", "cat"))
+        XCTAssertFalse(InlyMindMemoryErase.titleMatches("say hi later", "hi"))
+        XCTAssertFalse(InlyMindMemoryErase.titleMatches("this", "hi"))
+        // A short memory must not retitle an 80-character chat through the cut rule.
+        let long = String((String(repeating: "say hi later today and then some more plans ", count: 4)).prefix(80))
+        XCTAssertEqual(long.count, 80)
+        XCTAssertFalse(InlyMindMemoryErase.titleMatches(long, "hi"))
+        // "jazz" is long enough: word-boundary, not whole-line.
+        XCTAssertTrue(InlyMindMemoryErase.contains("I like jazz a lot", "jazz"))
+        XCTAssertFalse(InlyMindMemoryErase.contains("I like jazzy music", "jazz"))
+    }
+
+    func testRecoveryKeyRestorePurgesFirstAndRefusesWhileTheFlagIsSet() async throws {
+        var order: [String] = []
+        var owed = true
+        let ok = await InlyMindMemoryRecoveryRestore.prepare(
+            purge: { try? await Task.sleep(nanoseconds: 20_000_000); order.append("purge-done") },
+            stillOwed: { owed })
+        XCTAssertFalse(ok, "still owed: the restore must not run")
+        XCTAssertEqual(order, ["purge-done"])
+        order = []; owed = false
+        let ok2 = await InlyMindMemoryRecoveryRestore.prepare(
+            purge: { order.append("purge-done"); owed = false },
+            stillOwed: { owed })
+        XCTAssertTrue(ok2)
+        XCTAssertEqual(order, ["purge-done"])
+        // Wiring: restore(display:) awaits the purge and returns before apply() while the flag is set.
+        let b = try source("InlyHub/Hub/Backup/InlyHubBackup.swift")
+        let a = try XCTUnwrap(b.range(of: "static func restore(display: String, in context: ModelContext) async -> Bool {"))
+        let apply = try XCTUnwrap(b.range(of: "apply(snapshot, in: context)", range: a.upperBound..<b.endIndex))
+        let body = String(b[a.lowerBound..<apply.lowerBound])
+        XCTAssertTrue(body.contains("InlyMindMemoryRecoveryRestore.prepare("))
+        XCTAssertTrue(body.contains("purge: { await purgeStaleCopy(in: context) }"))
+        XCTAssertTrue(body.contains("stillOwed: { pendingMemoryPurge }"))
+        XCTAssertTrue(body.contains("#if INLY_ZOEY_CHAT"))
+        XCTAssertTrue(body.contains("guard await InlyMindMemoryRecoveryRestore.prepare("))
+        XCTAssertLessThan(body.range(of: "InlyMindMemoryRecoveryRestore.prepare(")!.lowerBound,
+                          body.range(of: "fetchRecord()")!.lowerBound, "purge-first, before any CloudKit fetch or apply")
+    }
+
     func testPurgeFilesHaveNoNetworkLoggingOrTextHandling() throws {
         let f = try source("InlyHub/Hub/InlyMindMemory/InlyMindMemoryPurge.swift")
         for banned in ["UserDefaults", "print(", "os_log", "NSLog", "Logger(", "URLSession", "URLRequest", "CKContainer", ".text", "forgottenAt", "Granite", "MLX"] {
