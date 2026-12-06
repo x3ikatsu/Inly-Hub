@@ -1,0 +1,281 @@
+{
+ "format": "inly-bpe-v1",
+ "vocab_size": 320,
+ "byte_offset": 16,
+ "merge_offset": 272,
+ "special_tokens": [
+  {
+   "id": 0,
+   "content": "<|pad|>"
+  },
+  {
+   "id": 1,
+   "content": "<|bos|>"
+  },
+  {
+   "id": 2,
+   "content": "<|eos|>"
+  },
+  {
+   "id": 3,
+   "content": "<|system|>"
+  },
+  {
+   "id": 4,
+   "content": "<|user|>"
+  },
+  {
+   "id": 5,
+   "content": "<|assistant|>"
+  },
+  {
+   "id": 6,
+   "content": "<|end|>"
+  },
+  {
+   "id": 7,
+   "content": "<|reserved_0|>"
+  },
+  {
+   "id": 8,
+   "content": "<|reserved_1|>"
+  },
+  {
+   "id": 9,
+   "content": "<|reserved_2|>"
+  },
+  {
+   "id": 10,
+   "content": "<|reserved_3|>"
+  },
+  {
+   "id": 11,
+   "content": "<|reserved_4|>"
+  },
+  {
+   "id": 12,
+   "content": "<|reserved_5|>"
+  },
+  {
+   "id": 13,
+   "content": "<|reserved_6|>"
+  },
+  {
+   "id": 14,
+   "content": "<|reserved_7|>"
+  },
+  {
+   "id": 15,
+   "content": "<|reserved_8|>"
+  }
+ ],
+ "pretokenizer": "inly-pretok-v1",
+ "merges": [
+  [
+   48,
+   132
+  ],
+  [
+   120,
+   117
+  ],
+  [
+   48,
+   113
+  ],
+  [
+   121,
+   126
+  ],
+  [
+   121,
+   131
+  ],
+  [
+   130,
+   117
+  ],
+  [
+   48,
+   89
+  ],
+  [
+   48,
+   118
+  ],
+  [
+   48,
+   276
+  ],
+  [
+   117,
+   130
+  ],
+  [
+   127,
+   133
+  ],
+  [
+   272,
+   127
+  ],
+  [
+   272,
+   273
+  ],
+  [
+   275,
+   119
+  ],
+  [
+   48,
+   124
+  ],
+  [
+   48,
+   135
+  ],
+  [
+   48,
+   137
+  ],
+  [
+   117,
+   117
+  ],
+  [
+   127,
+   135
+  ],
+  [
+   272,
+   120
+  ],
+  [
+   288,
+   282
+  ],
+  [
+   48,
+   114
+  ],
+  [
+   48,
+   131
+  ],
+  [
+   48,
+   273
+  ],
+  [
+   113,
+   132
+  ],
+  [
+   113,
+   137
+  ],
+  [
+   120,
+   127
+  ],
+  [
+   274,
+   126
+  ],
+  [
+   279,
+   289
+  ],
+  [
+   300,
+   124
+  ],
+  [
+   48,
+   68
+  ],
+  [
+   48,
+   86
+  ],
+  [
+   48,
+   103
+  ],
+  [
+   48,
+   116
+  ],
+  [
+   48,
+   127
+  ],
+  [
+   100,
+   273
+  ],
+  [
+   117,
+   131
+  ],
+  [
+   123,
+   117
+  ],
+  [
+   124,
+   128
+  ],
+  [
+   125,
+   117
+  ],
+  [
+   132,
+   117
+  ],
+  [
+   135,
+   281
+  ],
+  [
+   274,
+   277
+  ],
+  [
+   278,
+   132
+  ],
+  [
+   279,
+   127
+  ],
+  [
+   290,
+   126
+  ],
+  [
+   295,
+   310
+  ],
+  [
+   299,
+   116
+  ]
+ ],
+ "chat": {
+  "bos": 1,
+  "eos": 2,
+  "pad": 0,
+  "system": 3,
+  "user": 4,
+  "assistant": 5,
+  "end_of_turn": 6,
+  "stop_ids": [
+   6,
+   2
+  ],
+  "default_system": "You are Inly SI, a caring and honest companion that runs privately on the user's iPhone. First understand how the user is feeling and what they need, and say so in a sentence before anything else. Then help in plain, warm, brief language. If you are not sure, say that you are not sure. You are not a doctor or a therapist; if the user may be in danger, encourage them to contact local emergency services or a trusted person."
+ }
+}

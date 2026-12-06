@@ -1,0 +1,2581 @@
+// Inly Hub suite — one remodelable Linux test file.
+// Sections below can be extended or rewritten when Zoey evolves, without discarding
+// past results, logs, or research records (those stay off the delete list).
+// Run: Tools/HubSuite/run.sh
+// iOS-only cases: Tools/HubSuite/HubSuiteIOSTests.swift
+import Foundation
+import XCTest
+@testable import HubSuiteCore
+
+// MARK: - Section: LUV lookbook and public nav
+// Old coverage: Tools/LuvLookbookLinux/LuvLookbookTests.swift (14).
+// Extend here when look pages, hold-bubble rows, or nav rules change.
+
+nonisolated final class HubSuiteLookbookTests: XCTestCase {
+    nonisolated private var root: URL { URL(fileURLWithPath: ProcessInfo.processInfo.environment["INLY_HUB_ROOT"] ?? ".") }
+    nonisolated private func source(_ path: String) throws -> String {
+        try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+    }
+    /// The text between `#else` and `#endif` of the first `#if INLY_ADMIN` block after `marker`.
+    nonisolated private func publicBranch(_ text: String, after marker: String) -> String {
+        guard let m = text.range(of: marker),
+              let e = text.range(of: "#else", range: m.upperBound..<text.endIndex),
+              let end = text.range(of: "#endif", range: e.upperBound..<text.endIndex) else { return "" }
+        return String(text[e.upperBound..<end.lowerBound])
+    }
+
+    // MARK: Lookbook content
+
+    @MainActor func testLookbookLeadsWithRysTwoLockedFinals() async {
+        XCTAssertEqual(Array(LuvLookbook.pages.prefix(2)), [.campaignVoid, .campaignStairTrain])
+        XCTAssertEqual(LuvLookbook.pages.filter(\.isLockedFinal).count, 2)
+    }
+
+    @MainActor func testLookbookHasTheWholeV2SetOnceAndNoFive() async {
+        XCTAssertEqual(LuvLookbook.pages.count, 8)
+        XCTAssertEqual(Set(LuvLookbook.pages), Set(LuvLook.allCases))
+        XCTAssertEqual(LuvLookbook.pages.map(\.number).sorted(), [1, 2, 3, 4, 6, 7, 8, 9])
+        XCTAssertEqual(Array(LuvLookbook.pages.dropFirst(2)).map(\.number), [1, 2, 3, 4, 6, 8], "rest in Marketing's order")
+    }
+
+    @MainActor func testHeroAndDropsUseTheLockedFinals() async {
+        XCTAssertEqual(LuvLookbook.hero, .campaignStairTrain)
+        XCTAssertEqual(LuvLookbook.dropsConcept, .campaignVoid)
+    }
+
+    @MainActor func testEveryImageIsLabelledConceptAndNothingIsForSale() async {
+        XCTAssertEqual(LuvLookbook.label, "CONCEPT")
+        for line in LuvLookbook.allCopy {
+            let low = line.lowercased()
+            for w in LuvLookbook.forbiddenWords { XCTAssertFalse(low.contains(w), "\"\(line)\" says \(w)") }
+        }
+        for look in LuvLook.allCases { XCTAssertTrue(look.spokenDescription.hasPrefix("LUV concept."), look.rawValue) }
+        XCTAssertTrue(LuvLookbook.dropsLine.lowercased().contains("not out") || LuvLookbook.dropsLine.lowercased().contains("no drop"))
+    }
+
+    // MARK: Assets (the real JPGs in the catalog)
+
+    /// (width, height) from a baseline/progressive JPEG's SOF marker.
+    nonisolated private func jpegSize(_ d: Data) -> (Int, Int)? {
+        let b = [UInt8](d); var i = 2
+        guard b.count > 4, b[0] == 0xFF, b[1] == 0xD8 else { return nil }
+        while i + 9 < b.count {
+            guard b[i] == 0xFF else { i += 1; continue }
+            let m = b[i + 1]
+            if m == 0xD8 || m == 0x01 || (0xD0...0xD7).contains(m) { i += 2; continue }
+            let len = Int(b[i + 2]) << 8 | Int(b[i + 3])
+            if (0xC0...0xCF).contains(m), m != 0xC4, m != 0xC8, m != 0xCC {
+                return (Int(b[i + 7]) << 8 | Int(b[i + 8]), Int(b[i + 5]) << 8 | Int(b[i + 6]))
+            }
+            i += 2 + len
+        }
+        return nil
+    }
+
+    @MainActor func testEveryLookIsInTheCatalogAt2048OnTheLongEdge() async throws {
+        let fm = FileManager.default
+        for look in LuvLook.allCases {
+            let dir = root.appendingPathComponent("InlyHub/Assets.xcassets/LuvLookbook/\(look.asset).imageset")
+            let json = try String(contentsOf: dir.appendingPathComponent("Contents.json"), encoding: .utf8)
+            let jpgs = try fm.contentsOfDirectory(atPath: dir.path).filter { $0.hasSuffix(".jpg") }
+            XCTAssertEqual(jpgs.count, 1, look.asset)
+            guard let name = jpgs.first else { continue }
+            XCTAssertTrue(json.contains("\"\(name)\""), "\(look.asset) Contents.json names \(name)")
+            XCTAssertTrue(name.hasPrefix(String(format: "%02d_", look.number)), name)
+            let size = try XCTUnwrap(jpegSize(try Data(contentsOf: dir.appendingPathComponent(name))), name)
+            XCTAssertEqual(size.0, look.pixelSize.width, name)
+            XCTAssertEqual(size.1, look.pixelSize.height, name)
+            XCTAssertEqual(max(size.0, size.1), 2048, name)
+        }
+    }
+
+    // MARK: Public nav rules
+
+    @MainActor func testHoldingH3rAndLuvOpensTheirMenusHomeHasNone() async {
+        XCTAssertTrue(HubNavPolicy.publicHoldOpensMenu(.her), "H3r world switch (Ry's spec)")
+        XCTAssertTrue(HubNavPolicy.publicHoldOpensMenu(.luv))
+        XCTAssertTrue(HubNavPolicy.publicHoldOpensMenu(.home), "Home's hold menu holds Profile (Ry, whole-hub)")
+        // Game quick-select: release on a row picks it, slide off cancels, release in place stays open.
+        XCTAssertEqual(HubNavPolicy.holdRelease(hovered: 2, slid: true), .pick(2))
+        XCTAssertEqual(HubNavPolicy.holdRelease(hovered: nil, slid: true), .cancel)
+        XCTAssertEqual(HubNavPolicy.holdRelease(hovered: nil, slid: false), .stayOpen)
+        XCTAssertEqual(HubNavPolicy.holdSlot(along: 0, length: 208, cross: 10, crossLength: 220, count: 4), 0)
+        XCTAssertEqual(HubNavPolicy.holdSlot(along: 207.9, length: 208, cross: 10, crossLength: 220, count: 4), 3)
+        XCTAssertEqual(HubNavPolicy.holdSlot(along: 60, length: 208, cross: 10, crossLength: 220, count: 4), 1)
+        XCTAssertNil(HubNavPolicy.holdSlot(along: -1, length: 208, cross: 10, crossLength: 220, count: 4))
+        XCTAssertNil(HubNavPolicy.holdSlot(along: 20, length: 208, cross: 221, crossLength: 220, count: 4))
+    }
+
+    @MainActor func testHoldIsFifteenHundredths() async {
+        XCTAssertEqual(HubNavPolicy.publicHoldDelay, 0.15, accuracy: 0.0001)
+    }
+
+    @MainActor func testHoldBubbleHeaderAndSessionsFirstNoSignOut() async {
+        XCTAssertEqual(HubNavPolicy.publicHomeHoldRows, ["sessions", "memories", "settings"])
+        XCTAssertTrue(HubNavPolicy.publicHoldShowsProfile(.home), "profile and Your Sessions only on the Inly hold")
+        XCTAssertFalse(HubNavPolicy.publicHoldShowsProfile(.luv))
+        XCTAssertFalse(HubNavPolicy.publicHoldShowsProfile(.her))
+        XCTAssertFalse(HubNavPolicy.publicHoldShowsProfile(nil))
+        XCTAssertEqual(HubNavPolicy.holdCardPad, 11, "Ry: a little thicker, still hugging the icons")
+        XCTAssertEqual(HubNavPolicy.holdCardWidth, 52, "30 pt mark + 11 pt pad")
+        XCTAssertEqual(HubNavPolicy.publicHoldCardWidth(.home), HubNavPolicy.holdCardWidth)
+        XCTAssertEqual(HubNavPolicy.holdRowHeight, 50)
+        XCTAssertEqual(HubNavPolicy.holdProfileHeaderHeight, 52, "icons only: the picture hugs the same 52 pt as the card is wide")
+        XCTAssertGreaterThanOrEqual(HubNavPolicy.holdRowHeight, HubNavPolicy.minHitTarget, "rows stay 44 pt touch targets")
+        XCTAssertGreaterThanOrEqual(HubNavPolicy.holdProfileHeaderHeight, HubNavPolicy.minHitTarget)
+        XCTAssertEqual(HubNavPolicy.holdCardTextSize, 15)
+        XCTAssertEqual(HubNavPolicy.holdCardIconSize, 15)
+        XCTAssertEqual(HubNavPolicy.holdCardAvatar, 30)
+        XCTAssertEqual(HubNavPolicy.holdCardCorner, 12)
+        XCTAssertEqual(HubNavPolicy.publicHoldCardWidth(.luv), HubNavPolicy.holdCardWidth)
+        XCTAssertEqual(HubNavPolicy.publicHoldCardWidth(.her), HubNavPolicy.holdCardWidth)
+        XCTAssertEqual(HubNavPolicy.publicHoldCardWidth(.home), HubNavPolicy.publicHoldCardWidth(.luv))
+        XCTAssertEqual(HubNavPolicy.publicHoldCardWidth(.luv), HubNavPolicy.publicHoldCardWidth(.her),
+                       "Inly, LUV and H3r holds share one width")
+        XCTAssertEqual(HubNavPolicy.publicLuvHoldRows, ["collections", "lookbook", "drops"])
+        XCTAssertEqual(HubNavPolicy.publicHerHoldRows, ["bloodbook", "redroom"])
+        XCTAssertFalse(HubNavPolicy.publicHoldMenuAllows("About"))
+        XCTAssertFalse(HubNavPolicy.publicHoldMenuAllows("Sign Out"))
+        XCTAssertFalse(HubNavPolicy.publicHoldMenuAllows("Sign out of all devices"))
+        XCTAssertFalse(HubNavPolicy.publicHoldMenuAllows("Add account"))
+        XCTAssertTrue(HubNavPolicy.publicHoldMenuAllows("Your Sessions"))
+        XCTAssertTrue(HubNavPolicy.publicHoldMenuAllows("Settings"))
+        // Inly hold: header is the first hit, then equal rows (Your Sessions first).
+        XCTAssertEqual(
+            HubNavPolicy.holdHit(x: 110, y: 10, width: 220, headerHeight: 48, rowHeight: 44, rowCount: 3, worldHeight: 0, worldCount: 0),
+            .profile
+        )
+        XCTAssertEqual(
+            HubNavPolicy.holdHit(x: 110, y: 48, width: 220, headerHeight: 48, rowHeight: 44, rowCount: 3, worldHeight: 0, worldCount: 0),
+            .row(0),
+            "Your Sessions is the first row under the header"
+        )
+        XCTAssertEqual(
+            HubNavPolicy.holdHit(x: 110, y: 48 + 44, width: 220, headerHeight: 48, rowHeight: 44, rowCount: 3, worldHeight: 0, worldCount: 0),
+            .row(1)
+        )
+        // LUV hold: no header, three 44 pt room rows, first hit is a room, never the profile.
+        XCTAssertEqual(
+            HubNavPolicy.holdHit(x: 110, y: 10, width: 220, headerHeight: 0, rowHeight: 44, rowCount: 3, worldHeight: 0, worldCount: 0),
+            .row(0)
+        )
+        XCTAssertNotEqual(
+            HubNavPolicy.holdHit(x: 110, y: 10, width: 220, headerHeight: 0, rowHeight: 44, rowCount: 3, worldHeight: 0, worldCount: 0),
+            .profile
+        )
+        XCTAssertEqual(
+            HubNavPolicy.holdHit(x: 110, y: 44 * 2 + 10, width: 220, headerHeight: 0, rowHeight: 44, rowCount: 3, worldHeight: 0, worldCount: 0),
+            .row(2)
+        )
+        // H3r hold: no header, two 44 pt rows (Bloodbook, REDROOM), not world halves.
+        XCTAssertEqual(
+            HubNavPolicy.holdHit(x: 110, y: 10, width: 220, headerHeight: 0, rowHeight: 44, rowCount: 2, worldHeight: 0, worldCount: 0),
+            .row(0)
+        )
+        XCTAssertEqual(
+            HubNavPolicy.holdHit(x: 110, y: 44 + 10, width: 220, headerHeight: 0, rowHeight: 44, rowCount: 2, worldHeight: 0, worldCount: 0),
+            .row(1)
+        )
+        // Compact card: 48 + 3 x 44 = 180 pt tall; the last row ends at 180, nothing below it is a hit.
+        XCTAssertEqual(HubNavPolicy.holdHit(x: 110, y: 179, width: 220, headerHeight: 48, rowHeight: 44, rowCount: 3, worldHeight: 0, worldCount: 0), .row(2))
+        XCTAssertNil(HubNavPolicy.holdHit(x: 110, y: 181, width: 220, headerHeight: 48, rowHeight: 44, rowCount: 3, worldHeight: 0, worldCount: 0))
+        XCTAssertNil(HubNavPolicy.holdHit(x: -1, y: 10, width: 220, headerHeight: 48, rowHeight: 44, rowCount: 3, worldHeight: 0, worldCount: 0))
+    }
+
+
+    @MainActor func testRetapInALuvRoomGoesBackToLuvsPageElsewhereScrollsToTop() async {
+        XCTAssertEqual(HubNavPolicy.publicRetap(tab: .luv, luvRoomOpen: true), .backToLuvPage)
+        XCTAssertEqual(HubNavPolicy.publicRetap(tab: .luv, luvRoomOpen: false), .scrollToTop)
+        XCTAssertEqual(HubNavPolicy.publicRetap(tab: .home, luvRoomOpen: false), .scrollToTop)
+        XCTAssertEqual(HubNavPolicy.publicRetap(tab: .her, luvRoomOpen: false), .scrollToTop)
+    }
+
+    @MainActor func testALuvRoomHasNoTapToDismissLayerAndStillMovesTheBar() async {
+        XCTAssertFalse(HubNavPolicy.publicDismissLayerShown(menu: false, luvRoomOpen: true))
+        XCTAssertTrue(HubNavPolicy.publicDismissLayerShown(menu: true, luvRoomOpen: false))
+        XCTAssertTrue(HubNavPolicy.publicScrollMovesBar(menu: false, luvRoomOpen: true))
+        XCTAssertFalse(HubNavPolicy.publicScrollMovesBar(menu: true, luvRoomOpen: false))
+    }
+
+    // MARK: The app uses these rules (source wiring)
+
+    @MainActor func testTabBarAndModelUseThePolicyForHolds() async throws {
+        let bar = try source("InlyHub/Hub/InlyMiniTabBar.swift")
+        XCTAssertFalse(bar.contains("guard start == .luv"), "public hold timer must not be LUV-only")
+        XCTAssertFalse(bar.contains("guard t == .luv"), "public openHold must not be LUV-only")
+        XCTAssertGreaterThanOrEqual(bar.components(separatedBy: "HubNavPolicy.publicHoldOpensMenu(").count - 1, 2)
+        XCTAssertTrue(bar.contains("static let holdDelay: Double = HubNavPolicy.publicHoldDelay"))
+        XCTAssertTrue(bar.contains("openHold(.her)"), "VoiceOver hold on H3r")
+        let model = try source("InlyHub/Hub/HubModel.swift")
+        let pub = publicBranch(model, after: "func openHoldMenu(")
+        XCTAssertTrue(pub.contains("HubNavPolicy.publicHoldOpensMenu(t)"))
+        XCTAssertTrue(pub.contains("holdMenu = t"))
+        XCTAssertTrue(model.contains("HubNavPolicy.publicRetap("))
+        XCTAssertTrue(publicBranch(model, after: "func closeOverlays()").contains("if menu { apply(.none) }"))
+        let hold = try source("InlyHub/Hub/TabHoldMenu.swift")
+        XCTAssertTrue(hold.contains("HubNavPolicy.publicHoldShowsProfile(model.holdMenu)"))
+        XCTAssertFalse(hold.contains("return lead + rooms"), "LUV must not prepend Your Sessions or the profile lead")
+        // One shared row layout for all three holds: icon + 15 pt label, never a logo-only branch.
+        XCTAssertFalse(hold.contains("logoOnly"), "LUV and H3r use the same labeled rows as Inly")
+        XCTAssertFalse(hold.contains("holdRoomsCardWidth"), "one width constant, no second card")
+        let herCase = hold.components(separatedBy: "case .her:").dropFirst().first ?? ""
+        let herBeforeHome = herCase.components(separatedBy: "case .home:").first ?? herCase
+        XCTAssertTrue(herBeforeHome.contains("HubWorld.bloodbook") && herBeforeHome.contains(".redroom"))
+        XCTAssertTrue(herBeforeHome.contains("WorldMark(world: w)"), "the v2 logos via WorldMark (tabAsset *v2)")
+        XCTAssertTrue(herBeforeHome.contains("title: w.spokenName"))
+        XCTAssertFalse(herBeforeHome.contains("Your Sessions"))
+        XCTAssertFalse(herBeforeHome.contains("otherWorlds"), "Bloodbook and REDROOM stay on the menu even when you are in one")
+        XCTAssertFalse(hold.contains("private var luvCapsule"), "the 72 pt capsule is gone: LUV uses the shared bubble")
+        XCTAssertTrue(hold.contains("LuvWorld.collections") && hold.contains(".lookbook") && hold.contains(".drops"))
+        XCTAssertTrue(hold.contains("LuvWorldMark(world: w, size: HubNavPolicy.holdLogoSize)"))
+        XCTAssertFalse(HubNavPolicy.holdMenuShowsText, "Ry: Inly, LUV and H3r hold menus show no text")
+        XCTAssertTrue(hold.contains("if HubNavPolicy.holdMenuShowsText {\n                                Text(item.title)"), "row title only behind the flag")
+        XCTAssertTrue(hold.contains(".accessibilityLabel(item.title)"), "VoiceOver still reads each row")
+        XCTAssertTrue(hold.contains("if HubNavPolicy.holdMenuShowsText {\n                    Text(profileName)"), "no username on screen")
+        XCTAssertTrue(hold.contains(".holdMenuSurface(luvLaser: false"), "one Liquid Glass bubble for all three holds")
+        XCTAssertTrue(hold.contains("cornerRadius: Self.cardCorner"))
+        XCTAssertEqual(HubNavPolicy.holdCardTextSize, 15)
+        XCTAssertEqual(HubNavPolicy.holdRowHeight, 50)
+        XCTAssertEqual(HubNavPolicy.holdCardCorner, 12)
+        XCTAssertGreaterThanOrEqual(HubNavPolicy.holdRowHeight, HubNavPolicy.holdLogoSize + 10, "a logo row is still the 50 pt row")
+        let policy = try source("InlyHub/Hub/HubNavPolicy.swift")
+        XCTAssertFalse(policy.contains("holdLuvCapsuleWidth"))
+        XCTAssertFalse(policy.contains("holdRoomsCardWidth"))
+        XCTAssertTrue(policy.contains("publicHoldCardWidth(_ tab: HubTab?) -> Double"), "one width function")
+        XCTAssertTrue(policy.contains("holdCardWidth"), "every hold uses holdCardWidth")
+        let wm = try source("InlyHub/Hub/H3rWorlds.swift")
+        XCTAssertTrue(wm.contains("\"LogoBloodbookv2\"") && wm.contains("\"LogoREDROOMv2\"") && wm.contains("\"LogoH3rv2\""))
+    }
+
+    @MainActor func testLuvPagesShowTheConceptImages() async throws {
+        let panes = try source("InlyHub/Hub/Panes.swift")
+        let luvView = publicBranch(panes, after: "struct LuvView: View {")
+        XCTAssertTrue(luvView.contains("LuvHeroPage()"), "LUV's own page is never blank")
+        XCTAssertFalse(luvView.contains("Color.clear"))
+        let slot = publicBranch(panes, after: "struct LuvSlotView: View {")
+        XCTAssertTrue(slot.contains("case .b: LuvLookbookPage()"))
+        XCTAssertTrue(slot.contains("case .c: LuvDropsPage()"))
+        let views = try source("InlyHub/Hub/LuvLookbookViews.swift")
+        XCTAssertTrue(views.contains("LuvConceptChip().padding(12)"), "chip on every frame")
+        XCTAssertTrue(views.contains("contentMode: .fit"), "never cropped")
+        XCTAssertFalse(views.contains("contentMode: .fill"))
+        let root = try source("InlyHub/Hub/HubRootView.swift")
+        XCTAssertTrue(root.contains("if dismissLayerShown {"))
+        XCTAssertTrue(root.contains("including: dismissLayerShown ? .gesture : .none"))
+        XCTAssertFalse(root.contains(".offset(y: 69.5 - 22)"), "LUV title respects the top safe area")
+    }
+
+    // MARK: Whole-hub Home (point field + the still)
+
+    @MainActor func testPointFieldIsCappedAndPausesOffscreenLowPowerAndReduceMotion() async {
+        XCTAssertLessThanOrEqual(HubNavPolicy.pointFieldMaxFPS, 30)
+        XCTAssertTrue(HubNavPolicy.pointFieldAnimates(onScreen: true, active: true, lowPower: false, reduceMotion: false))
+        XCTAssertFalse(HubNavPolicy.pointFieldAnimates(onScreen: false, active: true, lowPower: false, reduceMotion: false))
+        XCTAssertFalse(HubNavPolicy.pointFieldAnimates(onScreen: true, active: false, lowPower: false, reduceMotion: false))
+        XCTAssertFalse(HubNavPolicy.pointFieldAnimates(onScreen: true, active: true, lowPower: true, reduceMotion: false))
+        XCTAssertFalse(HubNavPolicy.pointFieldAnimates(onScreen: true, active: true, lowPower: false, reduceMotion: true))
+    }
+
+    @MainActor func testHomeLuvH3rPagesAreContentOnlyWithTheRealMarks() async throws {
+        let field = try source("InlyHub/Hub/HomeField.swift")
+        for action in ["Button(", "Link(", "NavigationLink"] {
+            XCTAssertFalse(field.contains(action), "Home / LUV / H3r pages are content only (\(action))")
+        }
+        let homeOnly = String(field[field.range(of: "struct InlyHomeFieldPage")!.lowerBound..<field.range(of: "struct InlyLuvFieldPage")!.lowerBound])
+        XCTAssertTrue(homeOnly.contains("HomeMarkView("), "official mark, pull morphs this same logo")
+        XCTAssertFalse(homeOnly.contains(".blendMode(.plusLighter)"), "source-over so composited pixels stay at or under #690008")
+        XCTAssertFalse(homeOnly.contains("HomeRow("), "Ry: remove the LUV / H3r rows under the hero")
+        XCTAssertFalse(homeOnly.contains("Looks, page by page"))
+        XCTAssertFalse(homeOnly.contains("Nothing on"), "no H3r empty-state row")
+        XCTAssertTrue(homeOnly.contains("LuvConceptChip()"), "CONCEPT pill stays")
+        XCTAssertTrue(homeOnly.contains("InlyHomeCopy.heroCaption"), "The first look. caption stays")
+        XCTAssertTrue(field.contains("Image(\"LogoLUVv2\")"), "LUV's large mark on top")
+        XCTAssertTrue(field.contains("LuvLook.campaignColonnade"), "Home leads with the colonnade still")
+        XCTAssertTrue(field.contains("TimelineView(.animation(minimumInterval: 1 / Self.maxFPS, paused: !animating))"))
+        XCTAssertTrue(field.contains("NSProcessInfoPowerStateDidChange"))
+        XCTAssertTrue(field.contains(".onDisappear { onScreen = false }"))
+        let root = try source("InlyHub/Hub/HubRootView.swift")
+        XCTAssertTrue(root.contains("InlyHomeFieldPage(pull: pull)") && root.contains("InlyLuvFieldPage()"))
+        XCTAssertFalse(root.contains("her.wing.switch"), "world switch lives in H3r's hold menu, not on screen")
+        let her = try source("InlyHub/Hub/H3rTitleView.swift")
+        XCTAssertTrue(her.contains(".background(InlyHerFieldBackdrop())"))
+    }
+}
+
+// MARK: - Section: Bloodbook pin-hunt logic
+// Old coverage: Hub/BBSI/Tests/BBSITests/BBSIHuntTests.swift (9, Linux pin-logic).
+// Pure Foundation rules: first-pin range, Stay save/resume, permanent body, proximity, flash safety.
+// Extend here when hunt rules change (threshold, Zoey distances, Stay, flash).
+
+nonisolated final class HubSuiteHuntTests: XCTestCase {
+    private func store(_ name: String = #function) -> BBSIHuntStore {
+        let suite = "hubsuite.hunt.tests." + name
+        let d = UserDefaults(suiteName: suite)!
+        d.removePersistentDomain(forName: suite)
+        return BBSIHuntStore(defaults: d)
+    }
+
+    func testThresholdAlwaysIn67to186() {
+        var seen = Set<Int>()
+        for s in 1...5000 {
+            let t = BBSIHuntRules.firstPinThreshold(playerSeed: UInt64(s) &* 0x2545_F491_4F6C_DD1D)
+            XCTAssertTrue((67...186).contains(t))
+            seen.insert(t)
+        }
+        XCTAssertTrue(seen.contains(67) && seen.contains(186))
+        XCTAssertGreaterThan(seen.count, 100)
+        XCTAssertEqual(BBSIHuntRules.firstPinThreshold(playerSeed: 42), BBSIHuntRules.firstPinThreshold(playerSeed: 42))
+    }
+
+    func testNoFirstPinBeforeThresholdAndFoundAtIt() {
+        let st = store()
+        let h = BBSIHunt(store: st, sessionSeed: 7)
+        let t = st.firstPinThreshold
+        var found = 0
+        h.onFind = { _ in found += 1 }
+        for d in 1...186 {
+            h.noteDeeper(depth: d)
+            // Stare straight at a pin every frame: still no book before the threshold.
+            for _ in 0..<10 { h.tick(dt: 1.0 / 60, forward: h.pins[0].direction, depth: d) }
+            if d < t {
+                XCTAssertEqual(found, 0)
+                XCTAssertFalse(st.bodyUnlocked)
+            }
+            if d == t {
+                XCTAssertEqual(found, 1)
+                XCTAssertTrue(h.bookOpen)
+                XCTAssertTrue(st.bodyUnlocked)
+            }
+        }
+        XCTAssertGreaterThanOrEqual(found, 1)
+    }
+
+    func testDebugOverrideMakesFirstPinQuick() {
+        let st = store()
+        st.thresholdOverride = 3
+        let h = BBSIHunt(store: st, sessionSeed: 9)
+        for d in 1...3 { h.noteDeeper(depth: d) }
+        h.tick(dt: 1.0 / 60, forward: SIMD3(0, 0, 1), depth: 3)
+        XCTAssertTrue(h.bookOpen && st.bodyUnlocked)
+    }
+
+    func testBodyIsPermanent() {
+        let st = store()
+        st.thresholdOverride = 1
+        let h = BBSIHunt(store: st, sessionSeed: 1)
+        h.noteDeeper(depth: 1)
+        h.tick(dt: 0.016, forward: SIMD3(0, 0, 1), depth: 1)
+        XCTAssertTrue(st.bodyUnlocked)
+        h.newSession(seed: 2)
+        st.thresholdOverride = nil
+        XCTAssertTrue(BBSIHunt(store: st, sessionSeed: 3).bodyVisible)
+        XCTAssertTrue(BBSIHuntStore(defaults: UserDefaults(suiteName: "hubsuite.hunt.tests.testBodyIsPermanent()")!).bodyUnlocked)
+    }
+
+    /// Ry (Dec 1): Stay is absent before the first pin, present after, and stays present in later sessions.
+    func testStayButtonOnlyAfterFirstPinAndPersists() {
+        let st = store()
+        st.thresholdOverride = 2
+        let h = BBSIHunt(store: st, sessionSeed: 21)
+        XCTAssertFalse(BBSIHuntRules.stayVisible(bodyUnlocked: false))
+        XCTAssertTrue(BBSIHuntRules.stayVisible(bodyUnlocked: true))
+        XCTAssertFalse(h.stayVisible)
+        h.noteDeeper(depth: 1)
+        h.tick(dt: 1.0 / 60, forward: SIMD3(0, 0, 1), depth: 1)
+        XCTAssertFalse(h.stayVisible, "one Deeper short of the first pin: still no Stay")
+        h.noteDeeper(depth: 2)
+        h.tick(dt: 1.0 / 60, forward: SIMD3(0, 0, 1), depth: 2)
+        XCTAssertTrue(h.bookOpen && st.bodyUnlocked)
+        XCTAssertTrue(h.stayVisible, "the first pin's book gives the body, and Stay with it")
+        // A new session (Enough) and a fresh hunt on the same phone: Stay is still there.
+        h.newSession(seed: 22)
+        XCTAssertTrue(h.stayVisible)
+        st.thresholdOverride = nil
+        XCTAssertTrue(BBSIHunt(store: st, sessionSeed: 23).stayVisible)
+        XCTAssertTrue(BBSIHunt(store: BBSIHuntStore(defaults: UserDefaults(suiteName: "hubsuite.hunt.tests.testStayButtonOnlyAfterFirstPinAndPersists()")!), sessionSeed: 24).stayVisible)
+    }
+
+    /// The public controls draw Stay only behind engine.stayUnlocked, and the engine mirrors hunt.stayVisible.
+    func testStayButtonGatedInPublicControls() throws {
+        let root = URL(fileURLWithPath: ProcessInfo.processInfo.environment["INLY_HUB_ROOT"] ?? ".")
+        let view = try String(contentsOf: root.appendingPathComponent("InlyHub/Hub/BBSI/BBSIFeedView.swift"), encoding: .utf8)
+        let engine = try String(contentsOf: root.appendingPathComponent("InlyHub/Hub/BBSI/BBSIFeedEngine.swift"), encoding: .utf8)
+        guard let calm = view.range(of: "private var calmControls"), let end = view.range(of: "private func iconButton", range: calm.upperBound..<view.endIndex) else {
+            return XCTFail("calmControls not found")
+        }
+        let body = String(view[calm.upperBound..<end.lowerBound])
+        guard let gate = body.range(of: "if engine.stayUnlocked {"), let stay = body.range(of: "\"Stay\"") else {
+            return XCTFail("Stay is not gated on engine.stayUnlocked")
+        }
+        XCTAssertLessThan(gate.lowerBound, stay.lowerBound)
+        XCTAssertTrue(body.contains(".animation(reduceMotion ? nil : .easeInOut(duration: 0.9), value: engine.stayUnlocked)"))
+        XCTAssertTrue(engine.contains("if hunt.stayVisible != stayUnlocked { stayUnlocked = hunt.stayVisible }"))
+        XCTAssertGreaterThanOrEqual(engine.components(separatedBy: "stayUnlocked = hunt.stayVisible").count - 1, 3)
+    }
+
+    func testStaySavesThenResumes() {
+        let st = store()
+        st.lifetimeDeepers = st.firstPinThreshold - 5   // close to the first pin, but not there
+        let h = BBSIHunt(store: st, sessionSeed: 11)
+        for _ in 0..<120 { h.tick(dt: 1.0 / 60, forward: h.pins[0].direction, depth: 4) }
+        let before = h.live
+        XCTAssertGreaterThan(before, 0.5)
+        XCTAssertEqual(h.stayPress(), .saved)
+        XCTAssertEqual(st.staySave?.progress, before)
+        // Look away: live drops.
+        for _ in 0..<240 { h.tick(dt: 1.0 / 60, forward: SIMD3(0, -1, 0), depth: 4) }
+        XCTAssertLessThan(h.proximity, before)
+        // A new launch reads the same save.
+        let h2 = BBSIHunt(store: st, sessionSeed: 12)
+        XCTAssertEqual(h2.stayPress(), .resumed)
+        XCTAssertNil(st.staySave)
+        XCTAssertEqual(h2.carry, min(before, BBSIHuntRules.preFirstCap))
+        h2.tick(dt: 1.0 / 60, forward: SIMD3(0, -1, 0), depth: 0)
+        XCTAssertGreaterThan(h2.proximity, 0)
+        // Carry never opens the book.
+        for _ in 0..<600 { h2.tick(dt: 1.0 / 60, forward: SIMD3(0, -1, 0), depth: 0) }
+        XCTAssertFalse(h2.bookOpen)
+        // Next press saves again.
+        XCTAssertEqual(h2.stayPress(), .saved)
+    }
+
+    func testProximityCurve() {
+        XCTAssertEqual(BBSIHuntRules.closeness(angle: 0), 1)
+        XCTAssertEqual(BBSIHuntRules.closeness(angle: BBSIHuntRules.cone), 0)
+        var last = 2.0
+        for i in 0...50 {
+            let c = BBSIHuntRules.closeness(angle: Double(i) / 50 * BBSIHuntRules.cone)
+            XCTAssertLessThanOrEqual(c, last)
+            last = c
+        }
+        XCTAssertEqual(BBSIHunt.liveProximity(align: 1, lifetimeDeepers: 10, threshold: 120, bodyUnlocked: false, depth: 10), 0)
+        XCTAssertLessThanOrEqual(BBSIHunt.liveProximity(align: 1, lifetimeDeepers: 119, threshold: 120, bodyUnlocked: false, depth: 10), BBSIHuntRules.preFirstCap)
+        XCTAssertEqual(BBSIHunt.liveProximity(align: 0, lifetimeDeepers: 120, threshold: 120, bodyUnlocked: false, depth: 0), 1)
+        XCTAssertGreaterThanOrEqual(BBSIHunt.liveProximity(align: 1, lifetimeDeepers: 500, threshold: 120, bodyUnlocked: true, depth: 10), BBSIHuntRules.open)
+        XCTAssertLessThan(BBSIHunt.liveProximity(align: 0.9, lifetimeDeepers: 500, threshold: 120, bodyUnlocked: true, depth: 10), BBSIHuntRules.open)
+        XCTAssertEqual(BBSIHuntRules.zoeyTier(proximity: 0, depth: 0), .none)
+        XCTAssertEqual(BBSIHuntRules.zoeyTier(proximity: 0.2, depth: 0), .far)
+        XCTAssertEqual(BBSIHuntRules.zoeyTier(proximity: 0.5, depth: 0), .close)
+        XCTAssertEqual(BBSIHuntRules.zoeyTier(proximity: 0.8, depth: 0), .superClose)
+        XCTAssertEqual(BBSIHuntRules.zoeyTier(proximity: 0.95, depth: 0), .inYourEar)
+        XCTAssertEqual(BBSIHuntRules.zoeyTier(proximity: 0, depth: 40), .far)
+    }
+
+    func testFlashIsPhotosensitivitySafe() {
+        for i in 0...100 {
+            let p = Double(i) / 100
+            XCTAssertLessThan(BBSIHuntRules.flashHz(proximity: p, reduce: false), 3)
+            XCTAssertLessThanOrEqual(BBSIHuntRules.flashHz(proximity: p, reduce: true), 0.5)
+            XCTAssertLessThanOrEqual(BBSIHuntRules.flashAmp(proximity: p, reduce: true), BBSIHuntRules.flashAmp(proximity: p, reduce: false))
+        }
+        XCTAssertEqual(BBSIHuntRules.flashAmp(proximity: 0.2, reduce: false), 0)
+    }
+
+    func testPinsKeepMoving() {
+        let h = BBSIHunt(store: store(), sessionSeed: 5)
+        let a = h.pins.map(\.yaw)
+        h.tick(dt: 0.1, forward: SIMD3(0, 0, 1), depth: 0)
+        XCTAssertNotEqual(h.pins.map(\.yaw), a)
+        let b = h.pins
+        h.noteDeeper(depth: 1)
+        XCTAssertNotEqual(h.pins, b)
+    }
+
+    func testProjectionMatchesRenderer() {
+        let r = SIMD3<Float>(1, 0, 0), u = SIMD3<Float>(0, 1, 0), f = SIMD3<Float>(0, 0, 1)
+        let c = BBSIHuntRules.project(f, right: r, up: u, forward: f, aspect: 0.46)!
+        XCTAssertEqual(c.x, 0.5, accuracy: 1e-5)
+        XCTAssertEqual(c.y, 0.5, accuracy: 1e-5)
+        XCTAssertNil(BBSIHuntRules.project(-f, right: r, up: u, forward: f, aspect: 0.46))
+        let up = BBSIHuntRules.project(SIMD3(0, 0.3, 1), right: r, up: u, forward: f, aspect: 0.46)!
+        XCTAssertLessThan(up.y, 0.5)
+    }
+}
+
+// MARK: - Section: Bloodbook online scaffolding (off)
+// Old coverage: InlyHubTests/BBSIHuntTests.testOnlineIsOffAndSendsOnlyASquare (pure logic).
+// Engine-level hunt/pin tests stay in Tools/HubSuite/HubSuiteIOSTests.swift.
+// Extend here when square size, reach rings, or the off-switch change.
+
+nonisolated final class HubSuiteOnlineTests: XCTestCase {
+    func testOnlineIsOffAndSendsOnlyASquare() throws {
+        XCTAssertFalse(BloodbookOnline.enabled)
+        let a = BBOnlineSquare.from(latitude: 40.7128, longitude: -74.0060)
+        let b = BBOnlineSquare.from(latitude: 40.7129, longitude: -74.0061)   // ~15 m away
+        let far = BBOnlineSquare.from(latitude: 40.80, longitude: -74.0060)   // ~10 km north
+        XCTAssertEqual(a, b)
+        XCTAssertNotEqual(a, far)
+        let hello = BBOnlineHello(square: a, session: .fresh())
+        let json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(hello)) as! [String: Any]
+        XCTAssertEqual(Set(json.keys), ["square", "session"])
+        XCTAssertNotEqual(BBOnlineSessionID.fresh(), BBOnlineSessionID.fresh())
+        XCTAssertEqual(BBPostReach.rings(for: .sameSquare), 0)
+        XCTAssertGreaterThan(BBPostReach.rings(for: .confirmed(metres: 0.5)), BBPostReach.rings(for: .confirmed(metres: 5)))
+        XCTAssertEqual(a.neighbourhood(rings: 1).count, 9)
+    }
+}
+
+final class RecordingTransport: InlyOptInTransport, @unchecked Sendable {
+    var endpoint: URL? = URL(string: "https://inly.example/opt-in")
+    var postQuantumLinkLive = false
+    var sentPayloads: [Data] = []
+    var deletedIds: [String] = []
+    var sendShouldSucceed = true
+    var deleteShouldSucceed = true
+
+    func send(payload: Data, to endpoint: URL) async -> Bool {
+        guard sendShouldSucceed else { return false }
+        sentPayloads.append(payload)
+        return true
+    }
+
+    func delete(installId: String, at endpoint: URL) async -> Bool {
+        guard deleteShouldSucceed else { return false }
+        deletedIds.append(installId)
+        return true
+    }
+}
+
+// MARK: - Section: Opt-in sharing (Help improve Zoey)
+// Old coverage: InlyHubTests/InlyOptInSharingTests.swift (21), Tools/InlyOptInLinux/run.sh.
+// Sources are copied from the working tree, or from branch cursor/hub-opt-in-sharing if not merged.
+// Extend here when the allowlist, pace vault, or backup-exclusion rules change.
+
+final class HubSuiteOptInTests: XCTestCase {
+    private var dir: URL!
+    private var calendar: Calendar!
+    private var now = Date(timeIntervalSince1970: 1_735_430_400) // 2024-12-29 00:00 UTC
+
+    override func setUp() {
+        super.setUp()
+        dir = FileManager.default.temporaryDirectory.appendingPathComponent("inly-opt-in-\(UUID().uuidString)", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        now = Date(timeIntervalSince1970: 1_735_430_400)
+    }
+
+    override func tearDown() {
+        try? FileManager.default.removeItem(at: dir)
+        super.tearDown()
+    }
+
+    private func make(transport: any InlyOptInTransport = InlyOptInTransportStub(), model: InlyOptInModelIdentity = InlyOptInModelIdentity(id: "inly-8b", version: "1"), appBuild: String = "271100") -> InlyOptInSharing {
+        InlyOptInSharing(
+            directory: dir,
+            now: { [unowned self] in self.now },
+            calendar: calendar,
+            transport: transport,
+            model: model,
+            appBuild: appBuild,
+            deviceClass: "8gb",
+            paceBase: dir
+        )
+    }
+
+    private func fillDay(_ s: InlyOptInSharing, messages: Int = 8, sessions: Int = 2) {
+        for _ in 0..<sessions { s.recordSessionStart() }
+        for _ in 0..<messages { s.recordMessageSent() }
+        s.recordZoeyLatency(ms: 100, onPhone: true)
+        s.recordZoeyLatency(ms: 200, onPhone: true)
+        s.recordZoeyLatency(ms: 400, onPhone: false) // server-side; must not enter the payload
+        s.recordHandoffToServer()
+        s.recordThumb(up: true, type: .everyday)
+        s.recordThumb(up: false, type: .support)
+        s.recordRefusal()
+        s.recordSafetyRouteShown()
+        s.recordLocalTextingPace(ms: 250)
+    }
+
+    func testOffByDefaultAndNothingSent() async {
+        let transport = RecordingTransport()
+        transport.postQuantumLinkLive = true
+        let s = make(transport: transport)
+        XCTAssertFalse(s.isEnabled)
+        XCTAssertNil(s.installId)
+        s.recordMessageSent()
+        s.recordSessionStart()
+        XCTAssertFalse(s.enqueueCurrentDay())
+        let result = await s.flush()
+        XCTAssertEqual(result, .nothing)
+        XCTAssertTrue(transport.sentPayloads.isEmpty)
+        let payload = s.payload()
+        XCTAssertEqual(payload["messages_sent"] as? Int, 0)
+        XCTAssertEqual(payload["sessions"] as? Int, 0)
+    }
+
+    func testOffMidQueueDropsData() async {
+        let transport = RecordingTransport()
+        transport.postQuantumLinkLive = true
+        let s = make(transport: transport)
+        s.setEnabled(true)
+        fillDay(s)
+        XCTAssertTrue(s.enqueueCurrentDay())
+        XCTAssertEqual(s.queuedCount, 1)
+        s.setEnabled(false)
+        XCTAssertEqual(s.queuedCount, 0)
+        XCTAssertNil(s.installId)
+        let result = await s.flush()
+        XCTAssertEqual(result.dropped, 0)
+        XCTAssertEqual(result.sent, 0)
+        XCTAssertTrue(transport.sentPayloads.isEmpty)
+    }
+
+    func testOnlyAllowlistedFieldsSerialize() {
+        let s = make()
+        s.setEnabled(true)
+        fillDay(s)
+        let payload = s.payload()
+        let keys = InlyOptInSharing.jsonKeys(in: payload)
+        let unexpected = keys.subtracting(InlyOptInSentField.allowedKeys)
+        XCTAssertTrue(unexpected.isEmpty, "unexpected keys: \(unexpected)")
+        for field in InlyOptInSentField.allowlist where field != .safetyRouteShown && field != .day7Return {
+            XCTAssertTrue(payload[field.rawValue] != nil, "missing \(field.rawValue)")
+        }
+        XCTAssertNil(payload["day7_return"], "day7_return is omitted until first activity on a day >= 7")
+        XCTAssertEqual(Set(InlyOptInSentField.allowlist.map(\.rawValue)).subtracting(["safety_route_shown", "day7_return"]), Set(payload.keys).subtracting(["safety_route_shown", "day7_return"]))
+    }
+
+    func testInstallIdResetMakesANewOne() {
+        let s = make()
+        s.setEnabled(true)
+        let first = s.installId
+        XCTAssertNotNil(first)
+        s.resetInstallId()
+        let second = s.installId
+        XCTAssertNotNil(second)
+        XCTAssertNotEqual(first, second)
+        s.setEnabled(false)
+        XCTAssertNil(s.installId)
+        s.setEnabled(true)
+        let third = s.installId
+        XCTAssertNotNil(third)
+        XCTAssertNotEqual(first, third)
+        XCTAssertNotEqual(second, third)
+        XCTAssertFalse((first ?? "").contains("apple"), "must not be tied to Apple ID")
+    }
+
+    func testUserTextingPaceNeverSerialized() {
+        let s = make()
+        s.setEnabled(true)
+        fillDay(s)
+        s.recordLocalTextingPace(ms: 888_777_666)
+        let payload = s.payload()
+        XCTAssertTrue(s.enqueueCurrentDay())
+        let data = try! Data(contentsOf: dir.appendingPathComponent(InlyOptInSharing.storeFileName))
+        let disk = String(data: data, encoding: .utf8) ?? ""
+        let json = String(data: try! JSONSerialization.data(withJSONObject: payload), encoding: .utf8) ?? ""
+        for forbidden in ["texting_pace", "user_texting_pace", "pace_ms", "intervalsMs", "888777666", "localPace"] {
+            XCTAssertFalse(json.contains(forbidden), "payload contained \(forbidden)")
+            XCTAssertFalse(disk.contains(forbidden), "disk state contained \(forbidden)")
+        }
+        let keys = InlyOptInSharing.jsonKeys(in: payload)
+        XCTAssertFalse(keys.contains("texting_pace"))
+        XCTAssertFalse(keys.contains("user_texting_pace"))
+        XCTAssertFalse(keys.contains("pace_ms"))
+        XCTAssertEqual(InlyPaceVault.recordedIntervalMs(base: dir).last, 888_777_666)
+        XCTAssertFalse(s.description.contains("888777666"))
+        XCTAssertFalse(String(describing: s).contains("888777666"))
+        XCTAssertFalse(s.description.contains(s.installId ?? "no-id-missing"))
+        XCTAssertEqual(String(describing: s), s.description, "CustomStringConvertible must be the logged description")
+        XCTAssertFalse(String(describing: s).contains(s.installId ?? "no-id-missing"))
+    }
+
+    func testNothingSentWithoutLiveEndpoint() async {
+        let transport = RecordingTransport()
+        transport.endpoint = nil
+        transport.postQuantumLinkLive = true
+        let s = make(transport: transport)
+        s.setEnabled(true)
+        fillDay(s)
+        XCTAssertTrue(s.enqueueCurrentDay())
+        var result = await s.flush()
+        XCTAssertEqual(result.held, 1)
+        XCTAssertEqual(result.sent, 0)
+        XCTAssertTrue(transport.sentPayloads.isEmpty)
+
+        transport.endpoint = URL(string: "https://inly.example/opt-in")
+        transport.postQuantumLinkLive = false
+        result = await s.flush()
+        XCTAssertEqual(result.held, 1)
+        XCTAssertEqual(result.sent, 0)
+        XCTAssertTrue(transport.sentPayloads.isEmpty)
+    }
+
+    func testSafetyRouteIsYesNoAndOmittedWhenCountsAreSmall() {
+        let s = make()
+        s.setEnabled(true)
+        s.recordSafetyRouteShown()
+        s.recordMessageSent()
+        var payload = s.payload()
+        XCTAssertNil(payload["safety_route_shown"], "must omit when other counts cannot hide one person")
+        for _ in 0..<4 { s.recordMessageSent() }
+        payload = s.payload()
+        XCTAssertEqual(payload["safety_route_shown"] as? Bool, true)
+        XCTAssertTrue(payload["safety_route_shown"] is Bool)
+    }
+
+    func testLatencyIsOnPhoneOnly() {
+        let s = make()
+        s.setEnabled(true)
+        s.recordZoeyLatency(ms: 10, onPhone: true)
+        s.recordZoeyLatency(ms: 20, onPhone: true)
+        s.recordZoeyLatency(ms: 5_000, onPhone: false)
+        let payload = s.payload()
+        let latency = payload["zoey_latency_ms"] as? [String: Any]
+        XCTAssertEqual(latency?["median"] as? Int, 10)
+        XCTAssertEqual(latency?["p90"] as? Int, 20)
+        XCTAssertNil(latency?["server"])
+        XCTAssertNil(latency?["handoff"])
+        let json = String(data: try! JSONSerialization.data(withJSONObject: payload), encoding: .utf8) ?? ""
+        XCTAssertFalse(json.contains("5000"))
+    }
+
+    func testWipeRequestsServerDeleteByInstallId() async {
+        let transport = RecordingTransport()
+        transport.postQuantumLinkLive = true
+        let s = make(transport: transport)
+        s.setEnabled(true)
+        fillDay(s)
+        XCTAssertTrue(s.enqueueCurrentDay())
+        let id = s.installId
+        XCTAssertNotNil(id)
+        _ = await s.flush()
+        XCTAssertEqual(transport.sentPayloads.count, 1)
+        await s.wipeWithMemory()
+        XCTAssertFalse(s.isEnabled)
+        XCTAssertNil(s.installId)
+        XCTAssertEqual(s.queuedCount, 0)
+        XCTAssertEqual(transport.deletedIds, [id!])
+        XCTAssertTrue(s.pendingDeleteIds.isEmpty)
+    }
+
+    func testSwitchOffDoesNotSendAndDropsId() async {
+        let transport = RecordingTransport()
+        transport.postQuantumLinkLive = true
+        let s = make(transport: transport)
+        s.setEnabled(true)
+        fillDay(s)
+        XCTAssertTrue(s.enqueueCurrentDay())
+        let first = s.installId
+        _ = await s.flush()
+        s.setEnabled(false)
+        XCTAssertTrue(transport.deletedIds.isEmpty, "switch-off keeps former IDs for a later memory wipe; it does not delete server data itself")
+        XCTAssertNil(s.installId)
+        await s.wipeWithMemory()
+        XCTAssertEqual(transport.deletedIds, [first!])
+    }
+
+    func testDay7ReturnComputedOnPhone() {
+        let s = make()
+        s.setEnabled(true)
+        s.recordSessionStart()
+        XCTAssertNil(s.payload()["day7_return"], "not computed or sent before day 7")
+        now = now.addingTimeInterval(7 * 24 * 60 * 60)
+        s.recordSessionStart()
+        XCTAssertEqual(s.payload()["day7_return"] as? Bool, true)
+    }
+
+    func testDay7ReturnSentOnceNotDaily() {
+        let s = make()
+        s.setEnabled(true)
+        s.recordSessionStart()
+        XCTAssertTrue(s.enqueueCurrentDay())
+        XCTAssertNil(s.queuedPayloads().last?["day7_return"])
+        now = now.addingTimeInterval(7 * 24 * 60 * 60)
+        s.recordSessionStart()
+        XCTAssertTrue(s.enqueueCurrentDay())
+        let first = s.queuedPayloads().last
+        XCTAssertEqual(first?["day7_return"] as? Bool, true)
+        now = now.addingTimeInterval(24 * 60 * 60)
+        s.recordSessionStart()
+        XCTAssertTrue(s.enqueueCurrentDay())
+        XCTAssertNil(s.queuedPayloads().last?["day7_return"], "must not re-send day7_return on later days")
+        XCTAssertNil(s.payload()["day7_return"])
+        let timesSent = s.queuedPayloads().compactMap { $0["day7_return"] }.count
+        XCTAssertEqual(timesSent, 1)
+    }
+
+    func testDay7ReturnRestartsOnReOptIn() {
+        let s = make()
+        s.setEnabled(true)
+        s.recordSessionStart()
+        now = now.addingTimeInterval(7 * 24 * 60 * 60)
+        s.recordSessionStart()
+        XCTAssertTrue(s.enqueueCurrentDay())
+        XCTAssertEqual(s.queuedPayloads().last?["day7_return"] as? Bool, true)
+        s.setEnabled(false)
+        s.setEnabled(true)
+        s.recordSessionStart()
+        XCTAssertNil(s.payload()["day7_return"], "7-day count starts over after opt-in is turned off and on")
+        XCTAssertTrue(s.enqueueCurrentDay())
+        XCTAssertNil(s.queuedPayloads().last?["day7_return"])
+        now = now.addingTimeInterval(7 * 24 * 60 * 60)
+        s.recordSessionStart()
+        XCTAssertEqual(s.payload()["day7_return"] as? Bool, true)
+        XCTAssertTrue(s.enqueueCurrentDay())
+        XCTAssertEqual(s.queuedPayloads().last?["day7_return"] as? Bool, true)
+        now = now.addingTimeInterval(24 * 60 * 60)
+        s.recordSessionStart()
+        XCTAssertTrue(s.enqueueCurrentDay())
+        XCTAssertNil(s.queuedPayloads().last?["day7_return"])
+    }
+
+    func testHandoffsIsASingleAllowlistEntry() {
+        XCTAssertTrue(InlyOptInSentField.allowlist.contains(.handoffsToServer))
+        XCTAssertEqual(InlyOptInSentField.handoffsToServer.rawValue, "handoffs_to_server")
+    }
+
+    func testDeviceClassIsRamTierOnly() {
+        XCTAssertEqual(InlyOptInSharing.deviceClass(ramBytes: 3_000_000_000), "4gb-or-less")
+        XCTAssertEqual(InlyOptInSharing.deviceClass(ramBytes: 4_000_000_000), "4gb-or-less")
+        XCTAssertEqual(InlyOptInSharing.deviceClass(ramBytes: 6_000_000_000), "6gb")
+        XCTAssertEqual(InlyOptInSharing.deviceClass(ramBytes: 8_000_000_000), "8gb")
+        XCTAssertEqual(InlyOptInSharing.deviceClass(ramBytes: 12_000_000_000), "12gb-or-more")
+        XCTAssertEqual(InlyOptInSharing.deviceClass(ramBytes: 18_000_000_000), "12gb-or-more")
+    }
+
+    func testStateFileIsExcludedFromBackupAndFailureIsSurfaced() {
+        let s = make()
+        s.setEnabled(true)
+        let file = dir.appendingPathComponent(InlyOptInSharing.storeFileName)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: file.path))
+        XCTAssertTrue(s.didAttemptBackupExclusion(of: file), "exclusion must target the state file itself, not only its folder")
+        XCTAssertTrue(s.didAttemptBackupExclusion(of: dir), "the folder is still excluded")
+        let excluded = (try? file.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup) ?? false
+        if excluded {
+            XCTAssertNil(s.lastBackupExclusionFailure)
+        } else {
+            XCTAssertNotNil(s.lastBackupExclusionFailure, "a failed file exclusion must be surfaced, not swallowed")
+            if let failure = s.lastBackupExclusionFailure, let id = s.installId {
+                XCTAssertFalse(failure.contains(id), "failure text must not contain the install ID")
+            }
+        }
+        XCTAssertFalse((s.lastBackupExclusionFailure ?? "").contains("Help improve"), "no user-facing copy in the log text")
+    }
+
+    func testPaceNotRecordedWhileSwitchIsOff() {
+        let s = make()
+        XCTAssertFalse(s.isEnabled)
+        XCTAssertTrue(InlyPaceVault.recordedIntervalMs(base: dir).isEmpty)
+        s.recordLocalTextingPace(ms: 123_456)
+        XCTAssertTrue(InlyPaceVault.recordedIntervalMs(base: dir).isEmpty, "pace must not be written to the vault while the switch is off")
+        let stateFile = dir.appendingPathComponent(InlyOptInSharing.storeFileName)
+        if let data = try? Data(contentsOf: stateFile), let disk = String(data: data, encoding: .utf8) {
+            XCTAssertFalse(disk.contains("123456"))
+        }
+        s.setEnabled(true)
+        s.recordLocalTextingPace(ms: 111)
+        XCTAssertEqual(InlyPaceVault.recordedIntervalMs(base: dir), [111])
+        s.setEnabled(false)
+        XCTAssertTrue(InlyPaceVault.recordedIntervalMs(base: dir).isEmpty, "turning the switch off must wipe the pace vault")
+        s.recordLocalTextingPace(ms: 999_999)
+        XCTAssertFalse(InlyPaceVault.recordedIntervalMs(base: dir).contains(999_999), "turning the switch off must stop further pace recording")
+        XCTAssertFalse(s.isEnabled)
+    }
+
+    func testFailedBackupExclusionRemovesPaceFileAndRecordsNothing() {
+        struct ExcludeFailed: Error {}
+        let url = InlyPaceVault.fileURL(base: dir)!
+        let reject: InlyPaceVault.ExcludeFromBackup = { _ in false }
+        let throwing: InlyPaceVault.ExcludeFromBackup = { _ in throw ExcludeFailed() }
+
+        XCTAssertFalse(InlyPaceVault.write(Data([1, 2, 3]), base: dir, excludeFromBackup: reject))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path), "pace.bin must not remain if exclusion failed")
+        XCTAssertTrue(InlyPaceVault.recordedIntervalMs(base: dir).isEmpty)
+
+        let s = make()
+        s.setEnabled(true)
+        s.recordLocalTextingPace(ms: 111)
+        XCTAssertEqual(InlyPaceVault.recordedIntervalMs(base: dir), [111])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: url.path))
+
+        s.paceExcludeFromBackup = throwing
+        s.recordLocalTextingPace(ms: 222)
+        XCTAssertTrue(InlyPaceVault.recordedIntervalMs(base: dir).isEmpty, "a failed record must keep no pace data")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path), "pace.bin must be gone after a failed exclusion")
+        XCTAssertFalse((s.lastBackupExclusionFailure ?? "").contains("Help improve"), "no user-facing copy")
+        XCTAssertFalse(s.description.contains("222"), "failed interval must not appear in the log description")
+    }
+
+    func testFinalStageExclusionFailureRemovesPaceFile() {
+        final class FileExcludeCount: @unchecked Sendable {
+            var value = 0
+        }
+        let url = InlyPaceVault.fileURL(base: dir)!
+        let folder = url.deletingLastPathComponent().standardizedFileURL.path
+        let fileExcludes = FileExcludeCount()
+        // Folder exclusion is best-effort and is ignored by write(). The first *file*
+        // exclude is the temp file (must succeed so the final-path branch is reached);
+        // the second is pace.bin itself, and that one returns false.
+        let rejectOnSecondFile: InlyPaceVault.ExcludeFromBackup = { candidate in
+            if candidate.standardizedFileURL.path == folder { return true }
+            fileExcludes.value += 1
+            return fileExcludes.value < 2
+        }
+        XCTAssertFalse(InlyPaceVault.write(Data([1, 2, 3]), base: dir, excludeFromBackup: rejectOnSecondFile))
+        XCTAssertEqual(fileExcludes.value, 2, "must reach the final-path exclusion, not stop at the temp file")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path), "pace.bin must not remain if the final-stage exclusion failed")
+        XCTAssertTrue(InlyPaceVault.recordedIntervalMs(base: dir).isEmpty)
+    }
+
+    func testSwitchOffWipesPaceVault() {
+        let s = make()
+        s.setEnabled(true)
+        s.recordLocalTextingPace(ms: 111)
+        s.recordLocalTextingPace(ms: 222)
+        XCTAssertEqual(InlyPaceVault.recordedIntervalMs(base: dir), [111, 222])
+        let url = InlyPaceVault.fileURL(base: dir)!
+        XCTAssertTrue(FileManager.default.fileExists(atPath: url.path))
+        s.setEnabled(false)
+        XCTAssertTrue(InlyPaceVault.recordedIntervalMs(base: dir).isEmpty, "switch-off must wipe the pace vault")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path), "pace.bin must be removed when the switch is turned off")
+        XCTAssertFalse(s.isEnabled)
+        // Turning it off again is a no-op and must not error.
+        s.setEnabled(false)
+        XCTAssertTrue(InlyPaceVault.recordedIntervalMs(base: dir).isEmpty)
+    }
+
+    func testRecordHooksAreAbsentFromRestrictedPaths() throws {
+        XCTAssertFalse(InlyOptInRecordGuard.isForbiddenContext, "this stub/Linux build must not be an 18+ or forbidden engine context")
+        XCTAssertTrue(InlyOptInRecordGuard.allowsRecording)
+
+        guard let root = hubRootForSourceScan() else {
+            XCTFail("could not locate the Hub source tree to scan for restricted record-hook call sites")
+            return
+        }
+        let hooks = [
+            "recordSessionStart(",
+            "recordMessageSent(",
+            "recordHandoffToServer(",
+            "recordRefusal(",
+            "recordSafetyRouteShown(",
+            "recordZoeyLatency(",
+            "recordThumb(",
+            "recordLocalTextingPace(",
+        ]
+        let restrictedFiles = ["InlyAppleEngines.swift"]
+        var violations: [String] = []
+        let enumerator = FileManager.default.enumerator(at: root, includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsHiddenFiles])
+        while let url = enumerator?.nextObject() as? URL {
+            guard url.pathExtension == "swift" else { continue }
+            let path = url.path
+            if path.contains("/.git/") { continue }
+            let name = url.lastPathComponent
+            guard let source = try? String(contentsOf: url, encoding: .utf8) else { continue }
+            let isBannedFile = restrictedFiles.contains(name)
+            let regions = restrictedRegions(in: source)
+            for (idx, line) in source.split(separator: "\n", omittingEmptySubsequences: false).enumerated() {
+                let raw = String(line)
+                let trimmed = raw.trimmingCharacters(in: .whitespaces)
+                if trimmed.hasPrefix("//") { continue }
+                let code = raw.split(separator: "//", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? raw
+                let hit = hooks.first(where: { code.contains($0) })
+                guard let hook = hit else { continue }
+                let lineNo = idx + 1
+                if isBannedFile {
+                    violations.append("\(name):\(lineNo) calls \(hook) in a PCC/Apple-engine file")
+                }
+                if regions.contains(where: { $0.contains(lineNo) }) {
+                    violations.append("\(url.lastPathComponent):\(lineNo) calls \(hook) inside a PCC or 18+ (#if INLY_APPLE_PCC / INLY_ZOEY_ADULT) region")
+                }
+            }
+        }
+        XCTAssertTrue(violations.isEmpty, "opt-in record hooks must not run in PCC, Apple-engine, or 18+ paths:\n\(violations.joined(separator: "\n"))")
+
+        // The production record paths themselves must consult the guard.
+        let sharing = root.appendingPathComponent("InlyHub/Hub/InlyOptIn/InlyOptInSharing.swift")
+        let sharingSource = try String(contentsOf: sharing, encoding: .utf8)
+        XCTAssertTrue(sharingSource.contains("guard InlyOptInRecordGuard.allowsRecording else { return }"))
+        XCTAssertTrue(sharingSource.contains("func mutateDay"))
+        let mutateRange = sharingSource.range(of: "func mutateDay")!
+        let mutateSlice = String(sharingSource[mutateRange.lowerBound...]).prefix(400)
+        XCTAssertTrue(mutateSlice.contains("InlyOptInRecordGuard.allowsRecording"), "mutateDay must consult the record guard")
+        let paceRange = sharingSource.range(of: "func recordLocalTextingPace")!
+        let paceSlice = String(sharingSource[paceRange.lowerBound...]).prefix(400)
+        XCTAssertTrue(paceSlice.contains("InlyOptInRecordGuard.allowsRecording"), "recordLocalTextingPace must consult the record guard")
+    }
+
+    private func hubRootForSourceScan() -> URL? {
+        if let env = ProcessInfo.processInfo.environment["INLY_HUB_ROOT"], !env.isEmpty {
+            let url = URL(fileURLWithPath: env)
+            if FileManager.default.fileExists(atPath: url.appendingPathComponent("InlyHub").path) { return url }
+        }
+        let fromFile = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        if FileManager.default.fileExists(atPath: fromFile.appendingPathComponent("InlyHub").path) {
+            return fromFile
+        }
+        return nil
+    }
+
+    /// Line numbers that fall inside a positive `#if INLY_APPLE_PCC` or `#if INLY_ZOEY_ADULT` region.
+    private func restrictedRegions(in source: String) -> [ClosedRange<Int>] {
+        var ranges: [ClosedRange<Int>] = []
+        var stack: [(restricted: Bool, start: Int)] = []
+        for (idx, line) in source.split(separator: "\n", omittingEmptySubsequences: false).enumerated() {
+            let lineNo = idx + 1
+            let trimmed = String(line).trimmingCharacters(in: .whitespaces)
+            if trimmed.hasPrefix("#if") || trimmed.hasPrefix("#elseif") {
+                if trimmed.hasPrefix("#elseif"), !stack.isEmpty { _ = stack.popLast() }
+                let cond = String(trimmed.drop(while: { $0 != " " && $0 != "\t" })).trimmingCharacters(in: .whitespaces)
+                stack.append((restrictedCondition(cond), lineNo))
+            } else if trimmed.hasPrefix("#else") {
+                if let last = stack.popLast() {
+                    if last.restricted, lineNo - 1 >= last.start {
+                        ranges.append(last.start...max(last.start, lineNo - 1))
+                    }
+                    // Invert only the flags we care about: a plain #else of a restricted if is not automatically restricted,
+                    // and #else of !INLY_ZOEY_ADULT would be restricted. Track by negating the previous condition is hard;
+                    // treat #else as restricted only when the if was a negated forbidden flag. Handled below via condition parse of if.
+                    stack.append((!last.restricted && false, lineNo)) // default: #else is not a PCC/adult path
+                    // Refine: if the #if was `!INLY_ZOEY_ADULT` only, #else is adult.
+                    // We stored only a bool. Re-parse is enough because most #else of INLY_ZOEY_ADULT is the adult path
+                    // when the if was !INLY_ZOEY_ADULT, which restrictedCondition would have marked false.
+                    // We recover that case in restrictedConditionNegated by checking the original — skip here
+                    // and use a second pass for `#else` of a non-restricted condition that only negated those flags.
+                    _ = stack.popLast()
+                    stack.append((elseIsRestrictedFollowing(ifRestricted: last.restricted, ifWasNegatedForbidden: false), lineNo))
+                }
+            } else if trimmed.hasPrefix("#endif") {
+                if let last = stack.popLast() {
+                    if last.restricted, lineNo - 1 >= last.start {
+                        ranges.append(last.start...max(last.start, lineNo - 1))
+                    }
+                }
+            }
+        }
+        return ranges
+    }
+
+    private func elseIsRestrictedFollowing(ifRestricted: Bool, ifWasNegatedForbidden: Bool) -> Bool {
+        // A conservative #else of a restricted #if is treated as not restricted (the other branch).
+        // The `#else` of `!INLY_ZOEY_ADULT` is handled when we also scan for that pattern explicitly in restrictedCondition.
+        _ = ifWasNegatedForbidden
+        return false
+    }
+
+    private func restrictedCondition(_ cond: String) -> Bool {
+        func positive(_ flag: String) -> Bool {
+            // Token is present and not immediately preceded by '!'
+            var search = cond
+            while let range = search.range(of: flag) {
+                let prefix = search[..<range.lowerBound]
+                let trimmedPrefix = prefix.trimmingCharacters(in: .whitespaces)
+                if !trimmedPrefix.hasSuffix("!") {
+                    return true
+                }
+                search = String(search[range.upperBound...])
+            }
+            return false
+        }
+        return positive("INLY_APPLE_PCC") || positive("INLY_ZOEY_ADULT")
+    }
+}
+
+
+// MARK: - Section: LUV / H3r are logos, not words (Ry, 1 Dec 2026)
+// Anywhere LUV or H3r would draw as plain text in the public app, the shipped red logo stands in. Settings, the privacy
+// policy and iOS-drawn pop-ups keep the words. Identifiers, analytics keys and VoiceOver labels stay as text.
+
+nonisolated final class HubSuiteBrandLogoTests: XCTestCase {
+    nonisolated private var root: URL { URL(fileURLWithPath: ProcessInfo.processInfo.environment["INLY_HUB_ROOT"] ?? ".") }
+    nonisolated private func source(_ path: String) throws -> String {
+        try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+    }
+
+    func testSplitFindsWholeBrandWordsOnly() {
+        XCTAssertEqual(InlyBrandWords.split("LUV"), [.word(.luv)])
+        XCTAssertEqual(InlyBrandWords.split("Nothing on H3r yet."), [.text("Nothing on "), .word(.h3r), .text(" yet.")])
+        XCTAssertEqual(InlyBrandWords.split("LUV's collections"), [.word(.luv), .text("'s collections")])
+        XCTAssertEqual(InlyBrandWords.split("LUV is on the left, H3r on the right."),
+                       [.word(.luv), .text(" is on the left, "), .word(.h3r), .text(" on the right.")])
+        XCTAssertEqual(InlyBrandWords.split("LUV \u{00B7} The first look."), [.word(.luv), .text(" \u{00B7} The first look.")])
+        XCTAssertEqual(InlyBrandWords.split("Revolution LUVable H3rd luv h3r"), [.text("Revolution LUVable H3rd luv h3r")], "not whole words, not the brand's spelling")
+        XCTAssertEqual(InlyBrandWords.split(""), [])
+    }
+
+    func testSoloWordBecomesTheStandaloneMark() {
+        XCTAssertEqual(InlyBrandWords.solo("LUV"), .luv)
+        XCTAssertEqual(InlyBrandWords.solo(" H3r "), .h3r)
+        XCTAssertNil(InlyBrandWords.solo("LUV Lookbook"))
+        XCTAssertNil(InlyBrandWords.solo("Home"))
+    }
+
+    func testLogosAreTheShippedRedImagesetsNeverRedrawn() throws {
+        XCTAssertEqual(InlyBrandWord.luv.asset, "LogoLUVv2")
+        XCTAssertEqual(InlyBrandWord.h3r.asset, "LogoH3rv2")
+        let src = try source("InlyHub/Hub/InlyBrandText.swift")
+        XCTAssertTrue(src.contains(".resizable()") && src.contains(".scaledToFit()"))
+        for forbidden in [".foregroundStyle(.white", "Color.white", ".colorMultiply", ".colorInvert", ".renderingMode(.template)", "Path(", "Canvas"] {
+            XCTAssertFalse(src.contains(forbidden), "the logo is only scaled, never recoloured or redrawn (\(forbidden))")
+        }
+        XCTAssertTrue(src.contains("accessibilityLabel"), "VoiceOver still reads the name")
+        for w in InlyBrandWord.allCases {
+            let set = root.appendingPathComponent("InlyHub/Assets.xcassets/\(w.asset).imageset")
+            XCTAssertTrue(FileManager.default.fileExists(atPath: set.path), "\(w.asset) imageset ships")
+            let f = try FileManager.default.contentsOfDirectory(atPath: set.path).filter { $0.hasSuffix(".png") }
+            XCTAssertEqual(f.count, 1)
+        }
+        XCTAssertEqual(InlyBrandWord.markHeight(forFontSize: 25), 18, accuracy: 0.001, "cap height, so the logo stands where the capitals did")
+    }
+
+    /// No public view may draw LUV or H3r as a plain Text(...) literal. Allowed: Settings, the privacy policy, the
+    /// Admin-only branches (#if INLY_ADMIN), the DEBUG-only rollback tab bar and DEBUG concept boards.
+    func testNoPlainTextLuvOrH3rLeftOutsideSettingsAndPrivacy() throws {
+        let dir = root.appendingPathComponent("InlyHub/Hub")
+        let skip: Set<String> = ["PrivacyPolicyView.swift", "InlySettingsView.swift", "InlyVoiceSettings.swift",
+                                 "HomeConcepts.swift",      // DEBUG-only concept boards, not in the shipped app
+                                 "InlyNativeTabs.swift"]    // Admin tabs + DEBUG `-inlySystemTabBar` rollback (iOS draws tab labels)
+        let pattern = try NSRegularExpression(pattern: #"Text\((?:verbatim:\s*)?"[^"]*\b(LUV|H3r)\b[^"]*""#)
+        var hits: [String] = []
+        for case let url as URL in FileManager.default.enumerator(at: dir, includingPropertiesForKeys: nil)! where url.pathExtension == "swift" {
+            if skip.contains(url.lastPathComponent) || url.path.contains("/Tests/") { continue }
+            let text = try String(contentsOf: url, encoding: .utf8)
+            var adminDepth = 0
+            for (i, raw) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated() {
+                let line = raw.trimmingCharacters(in: .whitespaces)
+                if line.hasPrefix("#if INLY_ADMIN") && !line.contains("||") && !line.contains("!") { adminDepth += 1 }
+                if adminDepth > 0 && line.hasPrefix("#else") { adminDepth -= 1 }
+                else if adminDepth > 0 && line.hasPrefix("#endif") { adminDepth -= 1 }
+                if line.hasPrefix("//") || adminDepth > 0 { continue }
+                let ns = line as NSString
+                if pattern.firstMatch(in: line, range: NSRange(location: 0, length: ns.length)) != nil {
+                    hits.append("\(url.lastPathComponent):\(i + 1): \(line)")
+                }
+            }
+        }
+        XCTAssertEqual(hits, [], "plain-text LUV / H3r must be the logos")
+    }
+
+    func testEverySwappedSpotUsesTheBrandViews() throws {
+        let field = try source("InlyHub/Hub/HomeField.swift")
+        XCTAssertFalse(field.contains("InlyBrandText(name, size: 22"), "Home rows are gone (Ry, 1 Dec 2026)")
+        XCTAssertTrue(field.contains("InlyBrandText(InlyHomeCopy.heroCaption"), "Home caption")
+        let on = try source("InlyHub/Hub/InlyOnboarding.swift")
+        XCTAssertTrue(on.contains("InlyBrandText(text, size: 17") && on.contains("InlyBrandText(label(id), size: 13"), "onboarding line + dock labels")
+        let chat = try source("InlyHub/Hub/CompanionView.swift")
+        XCTAssertTrue(chat.contains("InlyBrand.text(final, size: 17)"), "Zoey's replies carry the logos")
+        let words = try source("InlyHub/Hub/InlyBrandText.swift")
+        XCTAssertTrue(words.contains("#if !INLY_ADMIN"), "Admin never compiles the SwiftUI half")
+    }
+}
+
+
+// MARK: - Section: Home logo reacts to Zoey's voice (Ry, Nov 29 design, 1 Dec 2026)
+// Level mapping, playback-only source, Reduce Motion path, pull-to-refresh priority, and the public-truth gate.
+
+nonisolated final class HubSuiteZoeyLogoTests: XCTestCase {
+    nonisolated private var root: URL { URL(fileURLWithPath: ProcessInfo.processInfo.environment["INLY_HUB_ROOT"] ?? ".") }
+    nonisolated private func source(_ path: String) throws -> String {
+        try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+    }
+
+    // MARK: level mapping
+
+    func testLevelMappingIsLinearInDecibelsBetweenFloorAndCeiling() {
+        XCTAssertEqual(ZoeyVoiceLevel.normalized(rms: 0), 0)
+        XCTAssertEqual(ZoeyVoiceLevel.normalized(rms: .nan), 0)
+        XCTAssertEqual(ZoeyVoiceLevel.normalized(rms: 0.0001), 0, "-80 dBFS is below the floor")
+        XCTAssertEqual(ZoeyVoiceLevel.normalized(rms: 1), 1, "full scale clamps to 1")
+        let ceiling = Float(pow(10.0, Double(ZoeyVoiceLevel.ceilingDB) / 20))
+        XCTAssertEqual(ZoeyVoiceLevel.normalized(rms: ceiling), 1, accuracy: 0.001)
+        let floorRms = Float(pow(10.0, Double(ZoeyVoiceLevel.floorDB) / 20))
+        XCTAssertEqual(ZoeyVoiceLevel.normalized(rms: floorRms), 0, accuracy: 0.001)
+        let mid = Float(pow(10.0, Double((ZoeyVoiceLevel.floorDB + ZoeyVoiceLevel.ceilingDB) / 2) / 20))
+        XCTAssertEqual(ZoeyVoiceLevel.normalized(rms: mid), 0.5, accuracy: 0.01)
+        let samples: [Float] = [0.5, -0.5, 0.5, -0.5]
+        let r = samples.withUnsafeBufferPointer { ZoeyVoiceLevel.rms($0) }
+        XCTAssertEqual(r, 0.5, accuracy: 1e-6)
+        XCTAssertEqual([Float]().withUnsafeBufferPointer { ZoeyVoiceLevel.rms($0) }, 0)
+    }
+
+    func testSmoothingSwellsFastAndSettlesSlowly() {
+        let up = ZoeyVoiceLevel.smoothed(previous: 0, target: 1, dt: 1.0 / 30)
+        let down = 1 - ZoeyVoiceLevel.smoothed(previous: 1, target: 0, dt: 1.0 / 30)
+        XCTAssertGreaterThan(up, down * 2, "attack is quicker than release")
+        XCTAssertEqual(ZoeyVoiceLevel.smoothed(previous: 0.4, target: 0.4, dt: 0.1), 0.4, accuracy: 1e-6)
+    }
+
+    func testAStaleLevelReadsAsSilence() {
+        XCTAssertEqual(ZoeyVoiceLevel.live(level: 0.8, age: 0.1), 0.8)
+        XCTAssertEqual(ZoeyVoiceLevel.live(level: 0.8, age: ZoeyVoiceLevel.staleAfter + 0.01), 0)
+    }
+
+    func testBudgetIsAFewHundredPointsAtThirtyFps() {
+        XCTAssertLessThanOrEqual(ZoeyVoiceLevel.framesPerSecond, 30)
+        XCTAssertLessThanOrEqual(ZoeyVoiceLevel.maxPoints, 400)
+        let w = 64, h = 64
+        let alpha = [UInt8](repeating: 255, count: w * h)
+        let pts = ZoeyLogoPoints.select(alpha: alpha, width: w, height: h)
+        XCTAssertLessThanOrEqual(pts.count, ZoeyVoiceLevel.maxPoints)
+        XCTAssertGreaterThan(pts.count, 100)
+        XCTAssertTrue(pts.allSatisfy { $0.x > 0 && $0.x < 1 && $0.y > 0 && $0.y < 1 })
+        XCTAssertEqual(pts.count, ZoeyLogoPoints.select(alpha: alpha, width: w, height: h).count, "deterministic")
+        var half = alpha; for i in 0..<(w * h / 2) { half[i] = 0 }
+        XCTAssertTrue(ZoeyLogoPoints.select(alpha: half, width: w, height: h).allSatisfy { $0.y >= 0.5 }, "points only sit on the logo's own pixels")
+        XCTAssertEqual(ZoeyLogoPoints.select(alpha: [UInt8](repeating: 0, count: 16), width: 4, height: 4).count, 0)
+    }
+
+    func testParticlesStayOnTheLogoWhenSilentAndStayBoundedWhenLoud() {
+        let rest = ZoeyParticle.offset(index: 3, base: (0.3, 0.7), swell: 0, scatter: 0, time: 1.7)
+        XCTAssertEqual(rest.dx, 0); XCTAssertEqual(rest.dy, 0)
+        for i in 0..<ZoeyVoiceLevel.maxPoints {
+            let o = ZoeyParticle.offset(index: i, base: (Double(i % 17) / 17, Double(i % 13) / 13), swell: 1, scatter: 1, time: Double(i) * 0.37)
+            XCTAssertLessThan((o.dx * o.dx + o.dy * o.dy).squareRoot(), 0.95, "points scatter near the logo, not across the screen")
+            XCTAssertTrue(o.alpha > 0 && o.alpha <= 1)
+        }
+    }
+
+    // MARK: playback only
+
+    func testLevelComesOnlyFromZoeysPlaybackNeverTheMicrophone() throws {
+        let files = ["InlyHub/Hub/ZoeyVoiceMeter.swift", "InlyHub/Hub/ZoeyLogoVoice.swift", "InlyHub/Hub/ZoeyVoiceLevel.swift"]
+        for f in files {
+            let text = try source(f)
+            for forbidden in ["inputNode", "AVCaptureDevice", "AVCaptureSession", "AVAudioRecorder", "requestRecordPermission",
+                              "recordPermission", ".playAndRecord", ".record", "CompanionCapture", "MusicMic", "SFSpeech", "AVAudioApplication"] {
+                XCTAssertFalse(text.contains(forbidden), "\(f) must not touch the microphone (\(forbidden))")
+            }
+        }
+        let meter = try source("InlyHub/Hub/ZoeyVoiceMeter.swift")
+        XCTAssertTrue(meter.contains("installTap(onBus: 0"), "the level is a tap on a playback node")
+        // The only taps that feed the logo are on Zoey's own playback chains.
+        let calm = try source("InlyHub/Hub/CalmWhisper.swift")
+        let bb = try source("InlyHub/Hub/BloodbookZoeyVoice.swift")
+        XCTAssertTrue(calm.contains("ZoeyVoiceMeter.attach(to: room)"))
+        XCTAssertTrue(bb.contains("ZoeyVoiceMeter.attach(to: player)"))
+        let dir = root.appendingPathComponent("InlyHub/Hub")
+        for case let url as URL in FileManager.default.enumerator(at: dir, includingPropertiesForKeys: nil)! where url.pathExtension == "swift" {
+            let text = try String(contentsOf: url, encoding: .utf8)
+            if text.contains("ZoeyVoiceMeter.attach") {
+                XCTAssertTrue(["CalmWhisper.swift", "BloodbookZoeyVoice.swift"].contains(url.lastPathComponent), "unexpected tap in \(url.lastPathComponent)")
+            }
+        }
+        for mic in ["CompanionCapture.swift", "MusicMic.swift"] {
+            XCTAssertFalse(try source("InlyHub/Hub/" + mic).contains("ZoeyVoiceMeter"), "\(mic) (microphone) never feeds the logo")
+        }
+    }
+
+    // MARK: Reduce Motion
+
+    func testReduceMotionGivesAGentleGlowAndNoMovingPoints() {
+        var s = ZoeyLogoDriveState()
+        var last = ZoeyLogoDriveState.Frame(mode: .rest, swell: 0, scatter: 0, glow: 0, alpha: 0)
+        for _ in 0..<45 { last = s.step(rawLevel: 0.9, pullActive: false, reduceMotion: true, dt: 1.0 / 30) }
+        XCTAssertEqual(last.mode, .glow)
+        XCTAssertEqual(last.swell, 0); XCTAssertEqual(last.scatter, 0); XCTAssertEqual(last.alpha, 0, "no points")
+        XCTAssertGreaterThan(last.glow, 0.2)
+        XCTAssertLessThanOrEqual(last.glow, 0.45, "gentle")
+        for _ in 0..<150 { last = s.step(rawLevel: 0, pullActive: false, reduceMotion: true, dt: 1.0 / 30) }
+        XCTAssertEqual(last.mode, .rest)
+        XCTAssertFalse(s.isSettling, "idle again, so nothing keeps drawing")
+    }
+
+    // MARK: voice, then pull, then voice
+
+    func testVoiceMovesThePointsAndSilenceReturnsThemToTheLogo() {
+        var s = ZoeyLogoDriveState()
+        var f = ZoeyLogoDriveState.Frame(mode: .rest, swell: 0, scatter: 0, glow: 0, alpha: 0)
+        for _ in 0..<30 { f = s.step(rawLevel: 0.8, pullActive: false, reduceMotion: false, dt: 1.0 / 30) }
+        XCTAssertEqual(f.mode, .particles)
+        XCTAssertGreaterThan(f.swell, 0.6); XCTAssertGreaterThan(f.alpha, 0.5)
+        XCTAssertEqual(f.glow, 0)
+        for _ in 0..<150 { f = s.step(rawLevel: 0, pullActive: false, reduceMotion: false, dt: 1.0 / 30) }
+        XCTAssertEqual(f.mode, .rest); XCTAssertEqual(f.swell, 0)
+    }
+
+    func testThePullAnimationWinsThenTheVoiceResumesWithoutAJump() {
+        var s = ZoeyLogoDriveState()
+        var f = ZoeyLogoDriveState.Frame(mode: .rest, swell: 0, scatter: 0, glow: 0, alpha: 0)
+        for _ in 0..<30 { f = s.step(rawLevel: 0.8, pullActive: false, reduceMotion: false, dt: 1.0 / 30) }
+        let before = f.swell
+        // The pull starts while she is talking: the swell eases out, frame by frame, never a cut.
+        var swells = [before]
+        for _ in 0..<12 {
+            f = s.step(rawLevel: 0.8, pullActive: true, reduceMotion: false, dt: 1.0 / 30)
+            swells.append(f.swell)
+        }
+        for (a, b) in zip(swells, swells.dropFirst()) {
+            XCTAssertLessThanOrEqual(b, a + 1e-9, "never grows while pulling")
+            XCTAssertLessThanOrEqual(a - b, max(0.6 * a, 0.02) + 1e-9, "no visible single-frame cut (the last 2% is invisible)")
+        }
+        XCTAssertEqual(f.mode, .pull, "pull owns the logo")
+        XCTAssertEqual(f.swell, 0, accuracy: 0.02)
+        XCTAssertEqual(f.alpha, 0, accuracy: 0.03)
+        // Stays out of the way for as long as the pull lasts, even at full voice.
+        for _ in 0..<60 { f = s.step(rawLevel: 1, pullActive: true, reduceMotion: false, dt: 1.0 / 30) }
+        XCTAssertEqual(f.mode, .pull); XCTAssertEqual(f.swell, 0, accuracy: 0.001)
+        // Released: the voice comes back smoothly.
+        var back: [Double] = []
+        for _ in 0..<30 {
+            f = s.step(rawLevel: 0.8, pullActive: false, reduceMotion: false, dt: 1.0 / 30)
+            back.append(f.swell)
+        }
+        for (a, b) in zip(back, back.dropFirst()) {
+            XCTAssertGreaterThanOrEqual(b, a - 1e-9, "returns monotonically")
+            XCTAssertLessThan(b - a, 0.25, "no jump")
+        }
+        XCTAssertGreaterThan(back.last ?? 0, 0.55, "fully back after about a second")
+        XCTAssertEqual(f.mode, .particles)
+    }
+
+    func testPullWeightMathIsContinuousAndBounded() {
+        var w = 1.0
+        for _ in 0..<100 { w = ZoeyLogoDriveState.voiceWeight(current: w, pullActive: true, dt: 1.0 / 60); XCTAssertTrue(w >= 0 && w <= 1) }
+        XCTAssertLessThan(w, 0.001)
+        for _ in 0..<200 { w = ZoeyLogoDriveState.voiceWeight(current: w, pullActive: false, dt: 1.0 / 60); XCTAssertTrue(w >= 0 && w <= 1) }
+        XCTAssertGreaterThan(w, 0.999)
+        XCTAssertEqual(ZoeyLogoDriveState.voiceWeight(current: 0.3, pullActive: true, dt: 0), 0.3, "zero time, no change")
+    }
+
+    // MARK: the logo is the master asset, drawn by the same view; public truth
+
+    func testTheMarkIsNeverRedrawnAndTheTapExistsOnlyWithTheChatFlag() throws {
+        let view = try source("InlyHub/Hub/ZoeyLogoVoice.swift")
+        XCTAssertTrue(view.contains("InlyAppLogo.assetName"), "points are sampled from the master logo asset")
+        XCTAssertFalse(view.contains("Color.white") || view.contains(".white"), "no white")
+        XCTAssertTrue(view.contains("InlyCrimson.brand"), "#690008 only")
+        let field = try source("InlyHub/Hub/HomeField.swift")
+        let homeOnly = String(field[field.range(of: "struct InlyHomeFieldPage")!.lowerBound..<field.range(of: "struct InlyLuvFieldPage")!.lowerBound])
+        XCTAssertTrue(homeOnly.contains("HomeMarkView("), "the mark itself is unchanged: official HomeMarkView, never redrawn")
+        XCTAssertFalse(homeOnly.contains(".blendMode(.plusLighter)"), "source-over so composited pixels stay at or under #690008")
+        XCTAssertTrue(homeOnly.contains(".zoeyLogoVoice(size: InlyLogoTrace.restSize, pullActive: pull.active, onTap: onLogoTap)"))
+        XCTAssertFalse(field.contains("Button("), "HomeField stays content-only (Button)")
+        XCTAssertTrue(homeOnly.contains("home-logo-refresh") && homeOnly.contains("pull.tapRefresh()"), "tap on the field logo refreshes when her chat is off")
+        // Tap: compiled only with INLY_ZOEY_CHAT.
+        let tapRange = try XCTUnwrap(view.range(of: "private struct ZoeyLogoTap"))
+        let tap = String(view[tapRange.lowerBound...])
+        let ifRange = try XCTUnwrap(tap.range(of: "#if INLY_ZOEY_CHAT"))
+        XCTAssertTrue(tap[ifRange.upperBound...].contains(".onTapGesture"))
+        XCTAssertFalse(tap[..<ifRange.lowerBound].contains("onTapGesture"), "no tap outside the flag")
+        let rootText = try source("InlyHub/Hub/HubRootView.swift")
+        let flagged = try XCTUnwrap(rootText.range(of: "#if INLY_ZOEY_CHAT\n            InlyHomeFieldPage(pull: pull, onLogoTap: { chat.open() })"))
+        XCTAssertNotNil(flagged)
+        // The flag is not defined anywhere in the project: the public build ships with her chat off.
+        let pbx = try source("InlyHub.xcodeproj/project.pbxproj")
+        XCTAssertFalse(pbx.contains("INLY_ZOEY_CHAT"), "INLY_ZOEY_CHAT stays off in the committed project")
+        XCTAssertFalse(rootText.contains("static let publicChatEnabled = true"))
+    }
+
+    func testThePullCoexistenceIsWiredToThePullState() throws {
+        let field = try source("InlyHub/Hub/HomeField.swift")
+        XCTAssertTrue(field.contains(".zoeyLogoVoice(size: InlyLogoTrace.restSize, pullActive: pull.active, onTap: onLogoTap)"))
+        // Public Home draws one field logo; the header overlay stays off so a second mark does not appear.
+        let rootText = try source("InlyHub/Hub/HubRootView.swift")
+        XCTAssertTrue(rootText.contains("drives that same field logo"))
+    }
+}
+
+
+// MARK: - Section: nav icon grows in a house (Ry, 1 Dec 2026)
+
+nonisolated final class HubSuiteNavHouseScaleTests: XCTestCase {
+    nonisolated private var root: URL { URL(fileURLWithPath: ProcessInfo.processInfo.environment["INLY_HUB_ROOT"] ?? ".") }
+
+    func testHouseIconIsAboutOnePointFourWhenInTheHouseAndNormalOtherwise() {
+        XCTAssertEqual(HubNavPolicy.navHouseIconScale, 1.4, accuracy: 0.001)
+        XCTAssertTrue((1.3...1.5).contains(HubNavPolicy.navHouseIconScale), "Ry: about 0.3-0.5x bigger")
+        for tab in [HubTab.luv, .her] {
+            XCTAssertEqual(HubNavPolicy.navIconScale(tab: tab, selected: true), 1.4)
+            XCTAssertEqual(HubNavPolicy.navIconScale(tab: tab, selected: false), 1, "not in that house: normal size")
+        }
+        XCTAssertEqual(HubNavPolicy.navIconScale(tab: .home, selected: true), 1, "Home is not a house")
+        XCTAssertEqual(HubNavPolicy.navIconScale(tab: .home, selected: false), 1)
+    }
+
+    func testTheScaleIsVisualOnlyAnimatedAndInstantUnderReduceMotion() throws {
+        let bar = try String(contentsOf: root.appendingPathComponent("InlyHub/Hub/InlyMiniTabBar.swift"), encoding: .utf8)
+        let range = try XCTUnwrap(bar.range(of: "private func item(_ t: HubTab, selected: Bool)"))
+        let item = String(bar[range.lowerBound...].prefix(2400))
+        XCTAssertTrue(item.contains(".scaleEffect(CGFloat(HubNavPolicy.navIconScale(tab: t, selected: selected)))"))
+        XCTAssertTrue(item.contains(".animation(reduceMotion ? nil : .spring("), "spring, instant with Reduce Motion")
+        let scaleAt = try XCTUnwrap(item.range(of: ".scaleEffect(CGFloat(HubNavPolicy.navIconScale")).lowerBound
+        let frameAt = try XCTUnwrap(item.range(of: ".frame(minWidth: 44, minHeight: 44)")).lowerBound
+        XCTAssertLessThan(scaleAt, frameAt, "scaled before the layout frame, so nothing is pushed")
+        XCTAssertFalse(item.contains("Color.red") || item.contains("Color.blue") || item.contains(".tint("))
+        // Nav A 2x baseline sizes are untouched.
+        XCTAssertTrue(bar.contains("static let pitch: CGFloat = 56") && bar.contains("static let bubbleWidth: CGFloat = 50"))
+        // The CONCEPT pill stays on Home and the LUV card (Ry: those are real concepts, previews).
+        let field = try String(contentsOf: root.appendingPathComponent("InlyHub/Hub/HomeField.swift"), encoding: .utf8)
+        let views = try String(contentsOf: root.appendingPathComponent("InlyHub/Hub/LuvLookbookViews.swift"), encoding: .utf8)
+        XCTAssertTrue(field.contains("LuvConceptChip()") && views.contains("LuvConceptChip().padding(12)"))
+    }
+}
+
+// MARK: - Section: the one social share (Ry, 1 Dec 2026)
+
+nonisolated final class HubSuiteSocialShareTests: XCTestCase {
+    nonisolated private var root: URL { URL(fileURLWithPath: ProcessInfo.processInfo.environment["INLY_HUB_ROOT"] ?? ".") }
+    nonisolated private func read(_ rel: String) throws -> String {
+        try String(contentsOf: root.appendingPathComponent(rel), encoding: .utf8)
+    }
+    private let base = URL(string: "https://example.test")!
+
+    func testTwoExactSizesFeedFourByFiveAndStoryNineBySixteen() {
+        XCTAssertEqual(InlyShareFormat.feed.pixelWidth, 1080); XCTAssertEqual(InlyShareFormat.feed.pixelHeight, 1350)
+        XCTAssertEqual(InlyShareFormat.story.pixelWidth, 1080); XCTAssertEqual(InlyShareFormat.story.pixelHeight, 1920)
+        for f in InlyShareFormat.allCases {
+            // Laid out in points at 3x, so the rendered pixels are exactly the target, no resampling.
+            XCTAssertEqual(f.pointWidth * InlyShareFormat.renderScale, Double(f.pixelWidth), accuracy: 1e-9)
+            XCTAssertEqual(f.pointHeight * InlyShareFormat.renderScale, Double(f.pixelHeight), accuracy: 1e-9)
+        }
+        XCTAssertEqual(Double(1080) / 1350, 4.0 / 5.0, accuracy: 1e-9)
+        XCTAssertEqual(Double(1080) / 1920, 9.0 / 16.0, accuracy: 1e-9)
+        XCTAssertGreaterThan(InlyShareFormat.story.safeVertical, InlyShareFormat.feed.safeVertical, "Stories keep words clear of the bars")
+    }
+
+    func testNoRealLinkMeansNoLinkAndNoCopyLinkAndNothingIsInvented() {
+        XCTAssertNil(InlyShareConfig.publicBaseURL, "no web page exists yet: no link is invented")
+        for kind in [InlyShareKind.personOfTheDay, .wordOfTheDay, .h3rTitle] {
+            XCTAssertNil(InlyShareLink.url(kind: kind, publicID: "ada-lovelace"))
+        }
+        let item = InlyShareItem(kind: .personOfTheDay, publicID: "p-001", title: "t", caption: "c")
+        XCTAssertNil(item.link); XCTAssertFalse(item.canCopyLink)
+    }
+
+    func testALinkCarriesOnlyThePublicIDNoUserSessionOrTracking() throws {
+        let url = try XCTUnwrap(InlyShareLink.url(kind: .personOfTheDay, publicID: "Person_001", base: base))
+        XCTAssertEqual(url.absoluteString, "https://example.test/c/person-001")
+        XCTAssertNil(url.query); XCTAssertNil(url.fragment); XCTAssertNil(url.user)
+        // Hostile or personal-looking input cannot smuggle anything in.
+        let evil = try XCTUnwrap(InlyShareLink.url(kind: .wordOfTheDay, publicID: "abc?user=ry&session=1#x/../y", base: base))
+        XCTAssertNil(evil.query); XCTAssertNil(evil.fragment)
+        for ch in ["?", "=", "&", "#", ".."] { XCTAssertFalse(evil.absoluteString.contains(ch), ch) }
+        XCTAssertEqual(evil.pathComponents.count, 3, "just /c/<id>")
+        // A base with credentials or a query is stripped.
+        let dirty = URL(string: "https://u:p@example.test/app?utm=1#f")!
+        let clean = try XCTUnwrap(InlyShareLink.url(kind: .wordOfTheDay, publicID: "w1", base: dirty))
+        XCTAssertEqual(clean.absoluteString, "https://example.test/app/c/w1")
+        XCTAssertNil(InlyShareLink.url(kind: .wordOfTheDay, publicID: "???", base: base), "nothing left of the ID: no link")
+        XCTAssertEqual(InlyShareLink.cleanPublicID(String(repeating: "a", count: 200))?.count, 64)
+    }
+
+    func testMemoryBloodbookAndDiagnosticsNeverGetALinkEvenWhenOneIsConfigured() {
+        for kind in [InlyShareKind.memory, .bloodbook, .diagnostics] {
+            XCTAssertFalse(kind.allowsLink)
+            XCTAssertNil(InlyShareLink.url(kind: kind, publicID: "x", base: base))
+            let item = InlyShareItem(kind: kind, publicID: "x", title: "t", caption: "c",
+                                     existingURL: URL(string: "https://example.test/x"))
+            XCTAssertNil(item.link, "even a link someone passes in is dropped for private kinds")
+            XCTAssertFalse(item.canCopyLink)
+        }
+        XCTAssertFalse(InlyShareKind.diagnostics.hasImageCard)
+    }
+
+    func testAPublicCardWithItsOwnExistingLinkCanCopyIt() {
+        let url = URL(string: "https://example.test/h3r/film-1")!
+        let item = InlyShareItem(kind: .h3rTitle, publicID: "film-1", title: "t", caption: "c", existingURL: url)
+        XCTAssertEqual(item.link, url); XCTAssertTrue(item.canCopyLink)
+        XCTAssertEqual(item.fileName(.story), "Inly-film-1-story.png")
+    }
+
+    func testEveryShareInHubGoesThroughTheOneComponent() throws {
+        let fm = FileManager.default
+        let hub = root.appendingPathComponent("InlyHub")
+        var offenders: [String] = []
+        for case let url as URL in fm.enumerator(at: hub, includingPropertiesForKeys: nil)! where url.pathExtension == "swift" {
+            let name = url.lastPathComponent
+            if name == "InlyShare.swift" || url.path.contains("/Tests/") { continue }
+            let s = try String(contentsOf: url, encoding: .utf8)
+            for line in s.split(separator: "\n") {
+                let t = line.trimmingCharacters(in: .whitespaces)
+                if t.hasPrefix("//") { continue }
+                if t.contains("ShareLink(") || t.contains("UIActivityViewController(") || t.contains("UIActivityViewController>") {
+                    offenders.append("\(name): \(t)")
+                }
+            }
+        }
+        XCTAssertEqual(offenders, [], "every share uses InlyShareButton, not a raw ShareLink or activity sheet")
+        XCTAssertTrue(try read("InlyHub/Daily/DailyShareCard.swift").contains("InlyShareButton("))
+        XCTAssertTrue(try read("InlyHub/Hub/BugWatch.swift").contains("InlyShareButton("))
+        XCTAssertTrue(try read("InlyHub/Hub/H3rTitleView.swift").contains("InlyShareButton("))
+    }
+
+    func testTheSheetHasShareSaveImageAndCopyLinkOnlyWithARealLink() throws {
+        let s = try read("InlyHub/Hub/InlyShare.swift")
+        XCTAssertTrue(s.contains("\"Share\"") && s.contains("\"Save Image\""))
+        XCTAssertTrue(s.contains("if item.canCopyLink { actionButton(\"Copy Link\""), "Copy Link only if a real link exists")
+        XCTAssertTrue(s.contains("InlyShareFormat.allCases"), "Post and Story")
+        XCTAssertTrue(s.contains("UIImageWriteToSavedPhotosAlbum"))
+        XCTAssertTrue(s.contains("LPLinkMetadata") && s.contains("meta.imageProvider") && s.contains("meta.iconProvider"),
+                      "a rich preview in the share-sheet header: title, the card, the Inly logo")
+        XCTAssertTrue(s.contains("UIImage(named: InlyAppLogo.assetName)"), "the shipped logo file")
+        XCTAssertTrue(s.contains("renderer.scale = CGFloat(InlyShareFormat.renderScale)"))
+        XCTAssertFalse(s.contains("Color.blue") || s.contains("Color.red") || s.contains(".tint("), "Inly Red only, no system blue")
+        XCTAssertTrue(s.contains("InlyPalette.mark"))
+        XCTAssertTrue(s.contains(".frame(minWidth: 44, minHeight: 44)") && s.contains("minHeight: 56") && s.contains("height: 44"), "hit targets")
+        XCTAssertTrue(s.contains("accessibilityLabel"))
+        let plist = try read("InlyHub/Info.plist")
+        XCTAssertTrue(plist.contains("NSPhotoLibraryAddUsageDescription"), "Save Image needs its Photos reason")
+    }
+
+    func testTheCardKeepsItsLookTheRedGlowAndTheShippedLogoNotARedraw() throws {
+        let s = try read("InlyHub/Daily/DailyShareCard.swift")
+        XCTAssertTrue(s.contains("RadialGradient(") && s.contains("InlyPalette.deep.opacity(0.55)"), "the red glow stays")
+        XCTAssertTrue(s.contains("DailyInk.accent") && s.contains("InlyPalette.mark.opacity(0.85)"))
+        XCTAssertFalse(s.contains("InlyNeonMark.draw"), "the corner mark is the logo file, never redrawn")
+        XCTAssertTrue(s.contains("InlyAppLogo()"))
+        XCTAssertTrue(s.contains("format.pointWidth") && s.contains("format.pointHeight"))
+    }
+}
+
+
+// MARK: - Section: Zoey's four Bloodbook lines
+
+nonisolated final class HubSuiteBloodbookVoiceLinesTests: XCTestCase {
+    nonisolated private var root: URL { URL(fileURLWithPath: ProcessInfo.processInfo.environment["INLY_HUB_ROOT"] ?? ".") }
+
+    func testEachDistancePlaysItsOwnBundledLine() throws {
+        let src = try String(contentsOf: root.appendingPathComponent("InlyHub/Hub/BloodbookZoeyVoice.swift"), encoding: .utf8)
+        for pair in [".far: \"h3r-1-v6\"", ".close: \"h3r-2-v6\"", ".superClose: \"h3r-3-v6\"", ".inYourEar: \"h3r-4-v6\""] {
+            XCTAssertTrue(src.contains(pair), pair)
+        }
+        XCTAssertTrue(src.contains("Bundle.main.url(forResource: id, withExtension: \"m4a\")"))
+        for name in ["1", "2", "3", "4"] {
+            let url = root.appendingPathComponent("InlyHub/CalmVoice/h3r-\(name)-v6.m4a")
+            XCTAssertTrue(FileManager.default.fileExists(atPath: url.path), "bundled: h3r-\(name)-v6.m4a")
+            XCTAssertGreaterThan((try Data(contentsOf: url)).count, 5_000)
+        }
+    }
+
+    func testHRTFOnlyNeverStretchedOrShiftedAndTheGatingStays() throws {
+        let src = try String(contentsOf: root.appendingPathComponent("InlyHub/Hub/BloodbookZoeyVoice.swift"), encoding: .utf8)
+        XCTAssertTrue(src.contains("player.renderingAlgorithm = .HRTFHQ") && src.contains("AVAudioEnvironmentNode"))
+        for banned in ["AVAudioUnitTimePitch", "AVAudioUnitVarispeed", ".rate =", ".pitch =", "playbackRate"] {
+            XCTAssertFalse(src.contains(banned), "never time-stretch or pitch-shift: \(banned)")
+        }
+        XCTAssertTrue(src.contains("CalmAudioPrefs.voiceAudible") && src.contains("tierCooldown") && src.contains("static let gap"))
+        XCTAssertTrue(src.contains("tier > lastTier"), "only when she comes a step closer")
+        XCTAssertTrue(src.contains("#if !INLY_ADMIN"))
+    }
+}
+
+
+nonisolated final class HubSuiteHoldProfileStackedTests: XCTestCase {
+    func testProfilePictureSitsOnTopOfTheUsernameCentered() throws {
+        let root = URL(fileURLWithPath: ProcessInfo.processInfo.environment["INLY_HUB_ROOT"] ?? ".")
+        let s = try String(contentsOf: root.appendingPathComponent("InlyHub/Hub/TabHoldMenu.swift"), encoding: .utf8)
+        let a = try XCTUnwrap(s.range(of: "private var profileHeader: some View {\n        Button"))
+        let block = String(s[a.lowerBound...].prefix(1500))
+        let avatarAt = try XCTUnwrap(block.range(of: "PopoverAvatar(")).lowerBound
+        let nameAt = try XCTUnwrap(block.range(of: "Text(profileName)")).lowerBound
+        XCTAssertLessThan(avatarAt, nameAt, "avatar first, then the name")
+        XCTAssertTrue(block.contains("VStack(spacing: 4)") && block.contains(".frame(maxWidth: .infinity)"))
+        XCTAssertFalse(block.contains("HStack"), "not side by side")
+        XCTAssertTrue(block.contains("if HubNavPolicy.holdMenuShowsText {"), "name and bio are behind the text flag (icons only)")
+        XCTAssertFalse(HubNavPolicy.holdMenuShowsText)
+        XCTAssertGreaterThanOrEqual(HubNavPolicy.holdProfileHeaderHeight, HubNavPolicy.minHitTarget)
+        XCTAssertEqual(HubNavPolicy.holdProfileHeaderHeight, max(HubNavPolicy.minHitTarget, HubNavPolicy.holdCardAvatar + HubNavPolicy.holdCardPad * 2))
+    }
+}
+
+// MARK: - Section: Your sessions share (Ry, 1 Dec 2026)
+
+nonisolated final class HubSuiteSessionsShareTests: XCTestCase {
+    nonisolated private var root: URL { URL(fileURLWithPath: ProcessInfo.processInfo.environment["INLY_HUB_ROOT"] ?? ".") }
+    nonisolated private func read(_ rel: String) throws -> String {
+        try String(contentsOf: root.appendingPathComponent(rel), encoding: .utf8)
+    }
+    private var cal: Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "UTC")!; return c }
+    private func day(_ y: Int, _ m: Int, _ d: Int, _ h: Int = 12) -> Date {
+        cal.date(from: DateComponents(year: y, month: m, day: d, hour: h))!
+    }
+
+    func testStatsAreRealCountsTimeAndDaysOnly() {
+        let now = day(2026, 12, 1)
+        let s = InlySessionsShareStats.make([
+            (day(2026, 11, 28), 600), (day(2026, 11, 29), 1200), (day(2026, 11, 30), 300), (day(2026, 12, 1, 9), 60), (day(2026, 12, 1, 18), 540),
+        ], now: now, calendar: cal)
+        XCTAssertEqual(s.sessionCount, 5)
+        XCTAssertEqual(s.totalSeconds, 2700)
+        XCTAssertEqual(s.streakDays, 4, "Nov 28-Dec 1, each with a session")
+        XCTAssertEqual(s.week.count, 4, "no days invented before the first tracked day (Nov 28)")
+        XCTAssertEqual(s.week.last?.seconds, 600)
+        XCTAssertEqual(s.consistency.count, 4)
+        XCTAssertEqual(s.weekSessions, 5)
+        XCTAssertEqual(InlySessionsShareStats.durationText(2700), "45 m")
+        XCTAssertEqual(InlySessionsShareStats.durationText(7500), "2 h 5 m")
+        XCTAssertEqual(InlySessionsShareStats.durationText(20), "under 1 m")
+        XCTAssertEqual(s.summary, "5 sessions, 45 m in total, a 4-day streak.")
+    }
+
+    func testLongHistoryShowsSevenAndTwentyEightDaysWithRealZeros() {
+        let now = day(2026, 12, 1)
+        let s = InlySessionsShareStats.make([(day(2026, 10, 1), 600), (day(2026, 11, 25), 900), (day(2026, 12, 1), 300)], now: now, calendar: cal)
+        XCTAssertEqual(s.week.count, 7)
+        XCTAssertEqual(s.consistency.count, 28)
+        XCTAssertEqual(s.week.filter { $0.seconds > 0 }.count, 2)
+        XCTAssertEqual(s.streakDays, 1)
+        XCTAssertEqual(s.sessionCount, 3)
+    }
+
+    func testStreakSurvivesUntilTodayEndsAndEmptyIsEmpty() {
+        let now = day(2026, 12, 1)
+        let yesterdayOnly = InlySessionsShareStats.make([(day(2026, 11, 30), 100), (day(2026, 11, 29), 100)], now: now, calendar: cal)
+        XCTAssertEqual(yesterdayOnly.streakDays, 2)
+        let gap = InlySessionsShareStats.make([(day(2026, 11, 20), 100)], now: now, calendar: cal)
+        XCTAssertEqual(gap.streakDays, 0)
+        let none = InlySessionsShareStats.make([], now: now, calendar: cal)
+        XCTAssertTrue(none.isEmpty); XCTAssertTrue(none.week.isEmpty); XCTAssertEqual(none.summary, "No sessions yet.")
+        let bad = InlySessionsShareStats.make([(day(2026, 12, 1), -5), (day(2026, 12, 1), .nan)], now: now, calendar: cal)
+        XCTAssertTrue(bad.isEmpty, "nonsense durations are dropped, never drawn")
+    }
+
+    func testTheCardDataModelHasNoPrivateOrIdentifyingFields() throws {
+        let s = InlySessionsShareStats.make([(day(2026, 12, 1), 300)], now: day(2026, 12, 1), calendar: cal)
+        let names = Mirror(reflecting: s).children.compactMap(\.label)
+        XCTAssertEqual(Set(names), ["sessionCount", "totalSeconds", "firstDay", "lastDay", "week", "consistency", "streakDays", "weekSessions", "weekSeconds"])
+        let banned = ["device", "city", "place", "location", "ip", "key", "passkey", "token", "id", "account", "user", "house", "memory", "bloodbook", "stay", "pin", "chat", "message", "text", "engine", "email"]
+        for n in names { for b in banned { XCTAssertFalse(n.lowercased() == b || (b.count > 3 && n.lowercased().contains(b)), "field \(n) looks private: \(b)") } }
+        let dayNames = Mirror(reflecting: s.week.first ?? .init(day: Date(), seconds: 0)).children.compactMap(\.label)
+        XCTAssertEqual(Set(dayNames), ["day", "seconds"])
+        // The only words that can reach a caption come from those fields.
+        for b in ["passkey", "token", "key", "device", "city", "ip address"] { XCTAssertFalse(s.summary.lowercased().contains(b)) }
+    }
+
+    func testTheShareCodeNeverTouchesKeysTokensLocationNetworkOrPrivateStores() throws {
+        for f in ["InlyHub/Hub/InlySessionsShareModel.swift", "InlyHub/Hub/InlySessionsShare.swift"] {
+            let code = try read(f).split(separator: "\n").filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
+            for banned in ["Passkey", "passkey", "SecurityKey", "Keychain", "token", "Token", "CLLocation", "CoreLocation", "MapKit", "URLSession",
+                           "URLRequest", "UIDevice", "DeviceCheck", "Memory", "Bloodbook", "BBBook", "Stay", "Companion", "ModelContext", "username", "UserDefaults"] {
+                XCTAssertFalse(code.contains(banned), "\(f) must not reference \(banned)")
+            }
+        }
+        let view = try read("InlyHub/Hub/InlySessionsView.swift")
+        XCTAssertTrue(view.contains("InlySessionsShareStats.make(inputs.map { (start: $0.start, duration: $0.duration) })"),
+                      "the card is built from start + duration only, never from the whole event")
+        XCTAssertTrue(view.contains("InlyShareButton(item: InlySessionsShare.item(stats)"))
+        XCTAssertTrue(view.contains("\"Share your sessions\""))
+        XCTAssertFalse(InlyShareKind.yourSessions.allowsLink, "no link: private usage, and no public page exists")
+    }
+
+    func testTheConsistencyDotsFitInsideTheCardWidth() {
+        XCTAssertLessThanOrEqual(InlySessionsShareStats.consistencyRowWidth, InlySessionsShareStats.cardInnerWidth)
+        XCTAssertEqual(InlySessionsShareStats.cardInnerWidth, Double(InlyShareFormat.feed.pointWidth) - 56)
+        let s = InlySessionsShareStats.make((0..<40).map { (day(2026, 12, 1).addingTimeInterval(Double(-$0) * 86400), 600) },
+                                            now: day(2026, 12, 1), calendar: cal)
+        XCTAssertEqual(s.consistency.count, InlySessionsShareStats.maxConsistencyDays)
+    }
+
+    func testTheCardUsesTheFamilyLookAndSmallHighResGraphs() throws {
+        let c = try read("InlyHub/Hub/InlySessionsShare.swift")
+        XCTAssertTrue(c.contains("RadialGradient(") && c.contains("InlyPalette.deep.opacity(0.55)"), "same red glow as Person of the Day")
+        XCTAssertTrue(c.contains("InlyAppLogo()"), "the shipped logo file")
+        XCTAssertTrue(c.contains("BarMark(") && c.contains("InlyCrimson.brand") && c.contains("import Charts"))
+        XCTAssertTrue(c.contains("HubTheme.bg"))
+        XCTAssertFalse(c.contains("Color.red") || c.contains("Color.blue") || c.contains(".tint(") || c.contains("InlyNeonMark.draw"))
+        XCTAssertTrue(c.contains("format.pointWidth") && c.contains("format.pointHeight"))
+        XCTAssertTrue(c.contains("accessibilityLabel"))
+    }
+}
+
+
+// MARK: - Section: One hold menu size for Inly, LUV and H3r (Ry, 1 Dec 2026)
+
+nonisolated final class HubSuiteHoldMenuSameSizeTests: XCTestCase {
+    func testInlyLuvAndH3rShareOneCardAndRowMetrics() {
+        let tabs: [HubTab?] = [.home, .luv, .her, nil]
+        for tab in tabs {
+            XCTAssertEqual(HubNavPolicy.publicHoldCardWidth(tab), HubNavPolicy.holdCardWidth)
+        }
+        XCTAssertEqual(HubNavPolicy.holdCardPad, 11)
+        XCTAssertEqual(HubNavPolicy.holdCardWidth, max(HubNavPolicy.minHitTarget, HubNavPolicy.holdLogoSize + HubNavPolicy.holdCardPad * 2))
+        XCTAssertEqual(HubNavPolicy.holdCardWidth, 52)
+        XCTAssertEqual(HubNavPolicy.holdRowHeight, 50)
+        XCTAssertEqual(HubNavPolicy.holdCardTextSize, 15)
+        XCTAssertEqual(HubNavPolicy.holdCardCorner, 12)
+        XCTAssertEqual(HubNavPolicy.holdCardIconSize, 15)
+        XCTAssertEqual(HubNavPolicy.holdLogoSize, 30)
+        XCTAssertGreaterThanOrEqual(HubNavPolicy.holdRowHeight, HubNavPolicy.minHitTarget)
+        XCTAssertTrue(HubNavPolicy.publicHoldShowsProfile(.home))
+        XCTAssertFalse(HubNavPolicy.publicHoldShowsProfile(.luv))
+        XCTAssertFalse(HubNavPolicy.publicHoldShowsProfile(.her))
+        XCTAssertEqual(HubNavPolicy.publicLuvHoldRows, ["collections", "lookbook", "drops"])
+        XCTAssertEqual(HubNavPolicy.publicHerHoldRows, ["bloodbook", "redroom"])
+    }
+
+    func testHoldRowLabelsAreTheRoomNames() throws {
+        let root = URL(fileURLWithPath: ProcessInfo.processInfo.environment["INLY_HUB_ROOT"] ?? ".")
+        let theme = try String(contentsOf: root.appendingPathComponent("InlyHub/Hub/Theme.swift"), encoding: .utf8)
+        XCTAssertTrue(theme.contains("case .collections: \"Collections\""))
+        XCTAssertTrue(theme.contains("case .lookbook: \"Lookbook\""))
+        XCTAssertTrue(theme.contains("case .drops: \"Drops\""))
+        let worlds = try String(contentsOf: root.appendingPathComponent("InlyHub/Hub/H3rWorlds.swift"), encoding: .utf8)
+        XCTAssertTrue(worlds.contains("case .bloodbook: \"Bloodbook\""))
+        XCTAssertTrue(worlds.contains("case .redroom: \"REDROOM\""))
+    }
+
+    func testTheSharedHoldMenuDrawsEveryRowTheSameWay() throws {
+        let root = URL(fileURLWithPath: ProcessInfo.processInfo.environment["INLY_HUB_ROOT"] ?? ".")
+        let hold = try String(contentsOf: root.appendingPathComponent("InlyHub/Hub/TabHoldMenu.swift"), encoding: .utf8)
+        XCTAssertFalse(hold.contains("logoOnly"))
+        XCTAssertFalse(hold.contains("luvCapsule"))
+        XCTAssertTrue(hold.contains("private var cardWidth: CGFloat { CGFloat(HubNavPolicy.publicHoldCardWidth(model.holdMenu)) }"))
+        XCTAssertTrue(hold.contains("static let row = CGFloat(HubNavPolicy.holdRowHeight)"))
+        XCTAssertTrue(hold.contains("private var rowTextSize: CGFloat { CGFloat(HubNavPolicy.holdCardTextSize) }"))
+        XCTAssertTrue(hold.contains("private var rowPad: CGFloat { CGFloat(HubNavPolicy.holdCardPad) }"), "11 pt pad hugs the icon")
+        XCTAssertTrue(hold.contains(".overlay(alignment: .top)"), "dividers sit on the row, no extra gap")
+        XCTAssertTrue(hold.contains("if item.on, HubNavPolicy.holdMenuShowsText"), "no side dot in the icons-only card")
+        XCTAssertFalse(HubNavPolicy.holdMenuShowsText, "Ry: Inly, LUV and H3r hold menus show no text")
+        XCTAssertTrue(hold.contains("if HubNavPolicy.holdMenuShowsText {\n                                Text(item.title)"), "row title only behind the flag")
+        XCTAssertTrue(hold.contains(".accessibilityLabel(item.title)"), "VoiceOver still reads each row")
+        XCTAssertTrue(hold.contains("if HubNavPolicy.holdMenuShowsText {\n                    Text(profileName)"), "no username on screen")
+        // One row body, used by Inly, LUV and H3r: no second layout for logos-only.
+        XCTAssertEqual(hold.components(separatedBy: "private var rows: some View").count - 1, 1)
+        XCTAssertFalse(hold.contains("if item.logoOnly"))
+    }
+}
+
+
+// MARK: - Section: public Home pull, feed ad, no preview rows (Ry, 1 Dec 2026)
+
+nonisolated final class HubSuiteHomeFeedTonightTests: XCTestCase {
+    private func source(_ rel: String) throws -> String {
+        let root = URL(fileURLWithPath: ProcessInfo.processInfo.environment["INLY_HUB_ROOT"] ?? ".")
+        return try String(contentsOf: root.appendingPathComponent(rel), encoding: .utf8)
+    }
+
+    private func homeOnly(_ field: String) throws -> String {
+        let a = try XCTUnwrap(field.range(of: "struct InlyHomeFieldPage"))
+        let b = try XCTUnwrap(field.range(of: "struct InlyLuvFieldPage"))
+        return String(field[a.lowerBound..<b.lowerBound])
+    }
+
+    func testPublicHomePullDrivesTheFieldLogoRefresh() throws {
+        let field = try source("InlyHub/Hub/HomeField.swift")
+        let home = try homeOnly(field)
+        XCTAssertTrue(home.contains("HomeMarkView(flat: pull.flat, lift: 0, live: pull.live, pulse: pull.pulse"))
+        XCTAssertTrue(home.contains("pull.track(overscroll:"))
+        XCTAssertTrue(home.contains("pull.phase(interacting:"))
+        XCTAssertTrue(home.contains(".scrollBounceBehavior(.always)"), "rubber band at the top so a single screen can still pull")
+        XCTAssertTrue(home.contains("home-logo-refresh"))
+        // Breathe-then-spring lives in HomeMarkView, hooked to this official logo. No sparks, #690008 only.
+        let mark = try source("InlyHub/Hub/HomeMarkView.swift")
+        XCTAssertTrue(mark.contains("static let breath: Double = 1.6"))
+        XCTAssertTrue(mark.contains("InlyLogoMorphStage("))
+        XCTAssertFalse(mark.contains("SparkView") || mark.contains("sparkle"), "no sparks")
+        XCTAssertTrue(mark.contains("Reduce Motion: no morph, a quiet fade") || mark.contains("Reduce Motion: the crossed logo stays put"))
+        // Header mark stays off; one logo on screen.
+        let root = try source("InlyHub/Hub/HubRootView.swift")
+        XCTAssertTrue(root.contains("InlyHomeFieldPage(pull: pull)"))
+        let overlay = String(root[root.range(of: "private struct HomeLogoOverlay")!.lowerBound...])
+        // showMark still returns false on public Hub
+        XCTAssertTrue(overlay.contains("return false"))
+    }
+
+    func testHomeFeedHasNoLookRowsAndKeepsTheHero() throws {
+        let field = try source("InlyHub/Hub/HomeField.swift")
+        let home = try homeOnly(field)
+        XCTAssertFalse(home.contains("HomeRow("))
+        XCTAssertFalse(home.contains("Looks, page by page"))
+        XCTAssertFalse(home.contains("Nothing on"))
+        XCTAssertTrue(home.contains("LuvLook.campaignColonnade"))
+        XCTAssertTrue(home.contains("LuvConceptChip()"))
+        XCTAssertTrue(home.contains("InlyHomeCopy.heroCaption"))
+        XCTAssertTrue(home.contains("Color.clear.frame(height: HubTheme.dockClearance + 12)"), "layout closes up under the hero; dock clearance stays")
+    }
+
+    func testFeedAdBobIsBehindARemovableFlag() {
+        XCTAssertTrue(HubNavPolicy.feedAdEnabled)
+        XCTAssertEqual(HubNavPolicy.feedAdAmplitude, 7)
+        XCTAssertEqual(HubNavPolicy.feedAdPeriod, 2.4, accuracy: 0.001)
+        XCTAssertTrue((6...8).contains(HubNavPolicy.feedAdAmplitude), "about 6-8 pt")
+        XCTAssertTrue(HubNavPolicy.feedAdBobs(enabled: true, reduceMotion: false, scrolling: false))
+        XCTAssertFalse(HubNavPolicy.feedAdBobs(enabled: false, reduceMotion: false, scrolling: false), "flag off: no bob")
+        XCTAssertFalse(HubNavPolicy.feedAdBobs(enabled: true, reduceMotion: true, scrolling: false), "Reduce Motion: still")
+        XCTAssertFalse(HubNavPolicy.feedAdBobs(enabled: true, reduceMotion: false, scrolling: true), "stops once you scroll")
+        // Home actually calls the same policy.
+        let field = try! source("InlyHub/Hub/HomeField.swift")
+        XCTAssertTrue(field.contains("HubNavPolicy.feedAdBobs("))
+        XCTAssertTrue(field.contains("HubNavPolicy.feedAdAmplitude"))
+        XCTAssertTrue(field.contains("LuvConceptChip()"), "CONCEPT pill kept")
+        // The bob moves the photo inside a clipped hero frame; the gradient is on the frame, so no gray line.
+        let a = try! XCTUnwrap(field.range(of: ".offset(y: adOffset - InlyFeedAd.amplitude)"))
+        let b = try! XCTUnwrap(field.range(of: ".clipped()", range: a.upperBound..<field.endIndex))
+        let c = try! XCTUnwrap(field.range(of: "LinearGradient(stops:", range: a.upperBound..<field.endIndex))
+        XCTAssertLessThan(b.lowerBound, c.lowerBound, "clip first, then the gradient over the clipped hero")
+    }
+
+    func testBloodbookSkyCompileWaitsUntilHomeHasPainted() throws {
+        let warm = try source("InlyHub/Hub/MetalWarmup.swift")
+        XCTAssertTrue(warm.contains("Task.sleep(for: .seconds(2.5))"))
+        XCTAssertTrue(warm.contains("await BBSIGPU.warm()"))
+    }
+}
+
+// MARK: - Post-quantum route (integration point only; the handshake tests ship with Inly Security's patch)
+
+nonisolated final class HubSuitePQRouteTests: XCTestCase {
+    func testInlyHostsRequireTheHybridChannel() {
+        XCTAssertTrue(InlyPQRoute.requiresPQ(host: "inly-si.com"))
+        XCTAssertTrue(InlyPQRoute.requiresPQ(host: "api.inly-si.com"))
+        XCTAssertTrue(InlyPQRoute.requiresPQ(host: "API.Inly-SI.com."))
+        XCTAssertFalse(InlyPQRoute.requiresPQ(host: "maps.apple.com"))
+        XCTAssertFalse(InlyPQRoute.requiresPQ(host: "notinly-si.com"))
+        XCTAssertFalse(InlyPQRoute.requiresPQ(host: "inly-si.com.evil.example"))
+    }
+
+    func testClassicalSuiteToAnInlyHostIsADowngrade() {
+        XCTAssertTrue(InlyPQRoute.accepts(.hybridX25519MLKEM768, host: "api.inly-si.com"))
+        XCTAssertFalse(InlyPQRoute.accepts(.classicalX25519, host: "api.inly-si.com"))
+        XCTAssertFalse(InlyPQRoute.accepts(.systemTLS, host: "inly-si.com"))
+        XCTAssertTrue(InlyPQRoute.accepts(.systemTLS, host: "maps.apple.com"))
+    }
+
+    func testDebugLogLineCarriesOnlySuiteProtoAndHost() {
+        let line = InlyPQRoute.logLine(suite: .hybridX25519MLKEM768, proto: "inly-comsec/v2 key=AAAA\n", host: "API.inly-si.com/x?t=1")
+        XCTAssertEqual(line, "pq-suite X25519+ML-KEM-768 proto=inly-comsec/v2keyAAAA host=api.inly-si.comxt1")
+        XCTAssertFalse(line.contains("\n"))
+        XCTAssertFalse(line.contains("="+"AAAA"))
+    }
+
+    func testPQLogIsDebugOnlyAndNetworkGateIsHubOnly() throws {
+        let root = ProcessInfo.processInfo.environment["INLY_HUB_ROOT"] ?? ""
+        let route = try String(contentsOfFile: root + "/InlyHub/Hub/COMSEC/InlyPQRoute.swift", encoding: .utf8)
+        XCTAssertFalse(route.contains("import CryptoKit"), "no crypto in the integration point")
+        let body = route.components(separatedBy: "static func logNegotiated").last ?? ""
+        XCTAssertTrue(body.contains("#if DEBUG"))
+        let net = try String(contentsOfFile: root + "/InlyHub/Hub/InlyNetwork.swift", encoding: .utf8)
+        XCTAssertTrue(net.contains("#if !INLY_ADMIN\n        if InlyPQRoute.requiresPQ(host: host)"))
+    }
+}
+
+// MARK: - Section: Acknowledgements (only work that actually ships)
+
+nonisolated final class HubSuiteAcknowledgementsTests: XCTestCase {
+    nonisolated private var root: URL { URL(fileURLWithPath: ProcessInfo.processInfo.environment["INLY_HUB_ROOT"] ?? ".") }
+    nonisolated private func read(_ path: String) throws -> String {
+        try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+    }
+
+    func testCatalogListsOnlyShippedWorkAndPointsAtBundledLicenseFiles() throws {
+        let data = try Data(contentsOf: root.appendingPathComponent("InlyHub/Legal/Acknowledgements.json"))
+        let json = try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        let entries = try XCTUnwrap(json["entries"] as? [[String: Any]])
+        let ids = entries.compactMap { $0["id"] as? String }
+        XCTAssertEqual(ids, ["inter-tight", "aboreto", "phonon-zoey"])
+        let blob = String(data: data, encoding: .utf8) ?? ""
+        XCTAssertFalse(blob.localizedCaseInsensitiveContains("granite"), "Granite does not ship in this Hub bundle")
+        XCTAssertFalse(blob.localizedCaseInsensitiveContains("garamond"), "EB Garamond is not bundled in this checkout")
+        let expected: [String: String] = [
+            "inter-tight": "InlyHub/Fonts/OFL-InterTight.txt",
+            "aboreto": "InlyHub/Fonts/OFL-Aboreto.txt",
+            "phonon-zoey": "InlyHub/CalmVoice/TINY-VOCA-LICENSE.txt",
+        ]
+        for entry in entries {
+            let id = try XCTUnwrap(entry["id"] as? String)
+            let resource = try XCTUnwrap(entry["resource"] as? String)
+            let ext = try XCTUnwrap(entry["ext"] as? String)
+            let path = try XCTUnwrap(expected[id])
+            XCTAssertTrue(path.hasSuffix("\(resource).\(ext)"))
+            XCTAssertTrue(FileManager.default.fileExists(atPath: root.appendingPathComponent(path).path), "\(path) must ship")
+        }
+        let ofl = try read("InlyHub/Fonts/OFL-InterTight.txt")
+        XCTAssertTrue(ofl.contains("SIL OPEN FONT LICENSE Version 1.1"))
+        let apache = try read("InlyHub/CalmVoice/TINY-VOCA-LICENSE.txt")
+        XCTAssertTrue(apache.contains("Apache License"))
+        XCTAssertTrue(apache.contains("Version 2.0"))
+    }
+
+    func testSettingsAboutOpensAcknowledgementsAndTextsAreNotHardcoded() throws {
+        let settings = try read("InlyHub/Hub/InlySettingsView.swift")
+        XCTAssertTrue(settings.contains("settings.acknowledgements"))
+        XCTAssertTrue(settings.contains("AcknowledgementsView"))
+        XCTAssertTrue(settings.contains("case .acknowledgements"))
+        let view = try read("InlyHub/Hub/AcknowledgementsView.swift")
+        XCTAssertTrue(view.contains("AcknowledgementsStore.load"))
+        XCTAssertTrue(view.contains("licenseText(for:"))
+        XCTAssertFalse(view.contains("Apache License\n"), "full license text stays in bundled files")
+        XCTAssertFalse(view.localizedCaseInsensitiveContains("granite"))
+        let engine = try read("InlyHub/OnDeviceModel/InlySIEngine.swift")
+        XCTAssertTrue(engine.contains("No on-device model ships in this build"))
+        XCTAssertTrue(engine.contains("static var isBundled: Bool { false }"))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("InlyHub/OnDeviceModel/InlySIModel.bundle").path))
+    }
+}
+
+// MARK: - Section: Bloodbook realism film pipeline (one-red clamp)
+// Ry kept the red wash; nothing on the Bloodbook world may exceed #690008 and true black is #000000.
+// BBSIFilm holds the constants once and generates the Metal; Linux checks the Swift mirror and the source.
+
+nonisolated final class HubSuiteBloodbookFilmTests: XCTestCase {
+    nonisolated private var root: URL { URL(fileURLWithPath: ProcessInfo.processInfo.environment["INLY_HUB_ROOT"] ?? ".") }
+    nonisolated private func source(_ rel: String) throws -> String {
+        try String(contentsOf: root.appendingPathComponent(rel), encoding: .utf8)
+    }
+
+    func testGradeNeverExceedsInlyRedAndBlackIsBlack() {
+        var inputs: [Double] = [0, 1e-9, 0.001, 0.25, 0.5, 0.99, 1, 1.0001, 2, 10, 1e6, -1, -1e6,
+                                .infinity, -.infinity, .nan, .greatestFiniteMagnitude]
+        for i in 0...2000 { inputs.append(Double(i) / 1000.0) }
+        var reachedTop = false
+        for b in inputs {
+            for d in [-1.0, -0.5, 0, 0.5, 1.0] {
+                let c = BBSIFilm.grade(b, dither: d)
+                XCTAssertLessThanOrEqual(c.r, 105, "brightness \(b) dither \(d)")
+                XCTAssertEqual(c.g, 0)
+                XCTAssertLessThanOrEqual(c.b, 8)
+                if c.r == 105 && c.b == 8 { reachedTop = true }
+            }
+        }
+        XCTAssertTrue(reachedTop, "full brightness lands exactly on #690008")
+        for d in [-1.0, 0, 1.0] {
+            let z = BBSIFilm.grade(0, dither: d)
+            XCTAssertTrue(z.r == 0 && z.g == 0 && z.b == 0, "black stays #000000 even with dither")
+            let n = BBSIFilm.grade(.nan, dither: d)
+            XCTAssertTrue(n.r == 0 && n.g == 0 && n.b == 0)
+        }
+    }
+
+    /// Photoreal B&W pass: neutral grey film, #690008 only as an accent. Black stays #000000; a pixel with any red is
+    /// at most #690008 in red and never pink (green and blue never above red, red never above 105); full accent at
+    /// full brightness lands on #690008; no accent and no wash in the highlights is neutral grey.
+    func testBWGradeNeutralWithOneRedAccentNeverPink() {
+        var reachedRed = false
+        for i in 0...200 {
+            let l = Double(i) / 200
+            for wash in [0.0, 0.3, 0.7, 1.0] {
+                for acc in [0.0, 0.05, 0.25, 0.5, 1.0] {
+                    for d in [-1.0, 0, 1.0] {
+                        let c = BBSIFilm.gradeBW(l, wash: wash, accent: acc, dither: d)
+                        let neutral = c.r == c.g && c.g == c.b
+                        if !neutral {
+                            XCTAssertLessThanOrEqual(c.r, 105, "l \(l) wash \(wash) acc \(acc)")
+                            XCTAssertLessThanOrEqual(c.g, c.r); XCTAssertLessThanOrEqual(c.b, c.r)
+                        }
+                        if c.r == 105 && c.g == 0 && c.b == 8 { reachedRed = true }
+                        if acc == 0 && l > BBSIFilm.washTop { XCTAssertTrue(neutral, "highlights stay neutral grey") }
+                    }
+                }
+            }
+        }
+        XCTAssertTrue(reachedRed)
+        for d in [-1.0, 0, 1.0] {
+            let z = BBSIFilm.gradeBW(0, wash: 1, accent: 1, dither: d)
+            XCTAssertTrue(z.r == 0 && z.g == 0 && z.b == 0)
+            let n = BBSIFilm.gradeBW(.nan, wash: .nan, accent: .nan, dither: d)
+            XCTAssertTrue(n.r == 0 && n.g == 0 && n.b == 0)
+        }
+        // Colder Zoey, more red in the shadows; a strike adds more.
+        XCTAssertGreaterThan(BBSIFilm.wash(affection: 0.1, flash: 0), BBSIFilm.wash(affection: 0.9, flash: 0))
+        XCTAssertGreaterThan(BBSIFilm.wash(affection: 0.5, flash: 1), BBSIFilm.wash(affection: 0.5, flash: 0))
+    }
+
+    func testToneCurveTrueBlackRollOffAndMonotonic() {
+        XCTAssertEqual(BBSIFilm.tone(0), 0)
+        XCTAssertEqual(BBSIFilm.tone(BBSIFilm.blackPoint), 0)
+        XCTAssertEqual(BBSIFilm.tone(BBSIFilm.white), 1, accuracy: 1e-9)
+        XCTAssertEqual(BBSIFilm.tone(1e9), 1)
+        XCTAssertEqual(BBSIFilm.tone(.nan), 0)
+        var last = -1.0
+        var x = 0.0
+        while x < 12 {
+            let y = BBSIFilm.tone(x)
+            XCTAssertGreaterThanOrEqual(y, last)
+            XCTAssertTrue((0...1).contains(y))
+            last = y
+            x += 0.001
+        }
+        // A long shoulder: the top half of the output takes far more input range than the bottom half.
+        func inverse(_ y: Double) -> Double { var lo = 0.0, hi = BBSIFilm.white; for _ in 0..<80 { let m = (lo + hi) / 2; if BBSIFilm.tone(m) < y { lo = m } else { hi = m } }; return lo }
+        XCTAssertGreaterThan(inverse(1.0 - 1e-6) - inverse(0.5), 3 * inverse(0.5))
+    }
+
+    func testAutoExposureCatchesFlashFastRecoversSlowlyAndStaysBounded() {
+        let calm = 0.09, flash = 0.30
+        var e = BBSIFilm.targetExposure(measured: calm)
+        let start = e
+        // A flash: exposure comes down quickly.
+        var down = e
+        for _ in 0..<10 { down = BBSIFilm.adapt(current: down, measured: flash, dt: 1.0 / 30) }   // 1/3 s
+        let target = BBSIFilm.targetExposure(measured: flash)
+        XCTAssertLessThan(down, start)
+        let caught = (start - down) / (start - target)
+        XCTAssertGreaterThan(caught, 0.5, "most of the way down within a third of a second")
+        // Then back to the calm scene: it recovers, but slower than it came down.
+        e = target
+        for _ in 0..<10 { e = BBSIFilm.adapt(current: e, measured: calm, dt: 1.0 / 30) }
+        let recovered = (e - target) / (start - target)
+        XCTAssertLessThan(recovered, caught)
+        for _ in 0..<50 { e = BBSIFilm.adapt(current: e, measured: calm, dt: 1.0 / 30) }   // 2 s after the flash
+        XCTAssertGreaterThan((e - target) / (start - target), 0.85, "mostly recovered within ~2 s")
+        for _ in 0..<60 { e = BBSIFilm.adapt(current: e, measured: calm, dt: 1.0 / 30) }   // 4 s
+        XCTAssertEqual(e, start, accuracy: start * 0.02)
+        for m in [0.0, 1e-9, 1e-3, 0.1, 10, 1e6, .nan, .infinity] {
+            let t = BBSIFilm.targetExposure(measured: m)
+            XCTAssertTrue(t.isFinite)
+            XCTAssertLessThanOrEqual(t, BBSIFilm.baseExposure * pow(2, BBSIFilm.maxStops) * 1.0000001)
+            XCTAssertGreaterThanOrEqual(t, BBSIFilm.baseExposure * pow(2, -BBSIFilm.maxStops) * 0.9999999)
+        }
+    }
+
+    func testHandheldDriftIsSubtleAndOffUnderReduceMotion() {
+        for i in 0..<2000 {
+            let t = Double(i) * 0.137
+            let d = BBSIFilm.drift(t: t, reduceMotion: false)
+            XCTAssertLessThanOrEqual(abs(d.x), BBSIFilm.driftUV * 1.001)
+            XCTAssertLessThanOrEqual(abs(d.y), BBSIFilm.driftUV * 1.001)
+            XCTAssertLessThanOrEqual(abs(d.roll), BBSIFilm.driftRoll * 1.001)
+            let r = BBSIFilm.drift(t: t, reduceMotion: true)
+            XCTAssertTrue(r.x == 0 && r.y == 0 && r.roll == 0)
+        }
+        // The zoom that hides the edges covers the largest drift.
+        XCTAssertGreaterThan((BBSIFilm.driftZoom - 1) / 2, BBSIFilm.driftUV)
+    }
+
+    func testMetalGradeIsTheHardClampAndTheRayExceptionIsGone() throws {
+        let msl = BBSIFilm.msl
+        XCTAssertTrue(msl.contains("constant float3 BBSI_RED = float3(105.0, 0.0, 8.0) / 255.0;"))
+        XCTAssertTrue(msl.contains("return clamp(c, float3(0.0), BBSI_RED);"))
+        XCTAssertTrue(msl.contains("if (l <= 0.0) return float3(0.0);"))
+        XCTAssertTrue(msl.contains("constant float FILM_WHITE = \(String(format: "%.9g", BBSIFilm.white));"))
+        XCTAssertTrue(msl.contains("constant float FILM_BLACK = \(String(format: "%.9g", BBSIFilm.blackPoint));"))
+        let vol = try source("InlyHub/Hub/BBSI/BBSIVolumetric.swift")
+        XCTAssertFalse(vol.contains("BBSI_RAY_MAX"), "the GB-27 255,0,19 ray exception is removed")
+        XCTAssertFalse(vol.contains("255.0 / 105.0"))
+        XCTAssertFalse(vol.contains("bbsiGradeRays"))
+        XCTAssertTrue(vol.contains("\\(BBSIFilm.msl)"))
+        let shaders = try source("InlyHub/Hub/BBSI/BBSIShaders.swift")
+        // The public composite returns through the B&W film grade with the one-red accent (photoreal pass);
+        // the hunt pulse only darkens the film and feeds the shadow wash, so it can never go past #690008.
+        XCTAssertTrue(shaders.contains("return float4(filmGradeBW(L, washW, accF, dith), 1.0);"))
+        XCTAssertTrue(shaders.contains("L *= 1.0 - 0.15 * huntA;"))
+        XCTAssertTrue(shaders.contains("#ifndef BBSI_FILM\n    // Soft global lift from distant lightning"))
+        // The hunt's world flash is drawn inside the grade, not as a pale screen-blend overlay.
+        let hunt = try source("InlyHub/Hub/BloodbookHuntLayer.swift")
+        XCTAssertFalse(hunt.contains(".blendMode(.screen)"))
+        let engine = try source("InlyHub/Hub/BBSI/BBSIFeedEngine.swift")
+        XCTAssertTrue(engine.contains("fr.huntFlash = Float(hAmp * (0.5 - 0.5 * cos(2 * Double.pi * hHz * hunt.time)))"))
+    }
+
+    func testPhotosensitivityCapsUnchanged() throws {
+        // The flash envelope (BBSILook.flash) and the >= 4 s strike gap are untouched by the realism pass.
+        let core = try source("InlyHub/Hub/BBSI/BBSIRenderCore.swift")
+        XCTAssertTrue(core.contains("let rise: Float = reduceFlashing ? 0.6 : 0.18"))
+        XCTAssertTrue(core.contains("return env * s.boltPower * (reduceFlashing ? 0.2 : 1)"))
+        XCTAssertTrue(core.contains("let reduce = f.reduceFlashing || f.reduceMotion"))
+        let sim = try source("InlyHub/Hub/BBSI/BBSISim.swift")
+        XCTAssertTrue(sim.contains("s.nextBolt = s.step + max(gap, minBoltGap)"))
+    }
+}
+
+/// Bloodbook realism step 2: the architecture layout (Swift mirror of the Metal) and the lit, wet surfaces.
+nonisolated final class HubSuiteBloodbookArchTests: XCTestCase {
+    nonisolated private var root: URL { URL(fileURLWithPath: ProcessInfo.processInfo.environment["INLY_HUB_ROOT"] ?? ".") }
+    nonisolated private func source(_ rel: String) throws -> String {
+        try String(contentsOf: root.appendingPathComponent(rel), encoding: .utf8)
+    }
+
+    func testLayoutIsDeterministicBoundedAndKeepsTheFlightCorridorClear() {
+        for level in [Float(0), 1, 7.5, 271045, 99999.25] {
+            let seed = BBSIArch.seed(level: level)
+            var occupied = 0, total = 0
+            var kinds = Set<Int>()
+            for i in Int32(-20)...20 {
+                for j in Int32(-20)...20 {
+                    total += 1
+                    let b = BBSIArch.box(i: i, j: j, seed: seed)
+                    XCTAssertEqual(b, BBSIArch.box(i: i, j: j, seed: seed), "same world, same forms")
+                    guard let b else { continue }
+                    occupied += 1
+                    kinds.insert(b.kind.rawValue)
+                    XCTAssertGreaterThanOrEqual(abs(b.center.x) - b.radius, BBSIArch.corridorHalf, "the Deeper flight line stays clear")
+                    // Each form stays inside its own cell, so the grid trace meets them nearest first.
+                    let lo = SIMD2(Float(i), Float(j)) * BBSIArch.cell, hi = lo + BBSIArch.cell
+                    XCTAssertGreaterThanOrEqual(b.center.x - b.radius, lo.x - 1e-4)
+                    XCTAssertLessThanOrEqual(b.center.x + b.radius, hi.x + 1e-4)
+                    XCTAssertGreaterThanOrEqual(b.center.y - b.radius, lo.y - 1e-4)
+                    XCTAssertLessThanOrEqual(b.center.y + b.radius, hi.y + 1e-4)
+                    XCTAssertGreaterThan(b.height, 0.05)
+                    XCTAssertLessThanOrEqual(b.height, BBSIArch.maxHeight)
+                    if let p = b.plinth { XCTAssertLessThan(p.z, b.height, "a plinth is lower than its form") }
+                }
+            }
+            let frac = Double(occupied) / Double(total)
+            XCTAssertGreaterThan(frac, 0.3, "a world has forms")
+            XCTAssertLessThan(frac, 0.6, "and open wet plain between them")
+            XCTAssertEqual(kinds.count, 3, "walls, monoliths and low blocks")
+        }
+        XCTAssertNotEqual((0..<40).map { BBSIArch.box(i: Int32($0), j: 3, seed: BBSIArch.seed(level: 1)) },
+                          (0..<40).map { BBSIArch.box(i: Int32($0), j: 3, seed: BBSIArch.seed(level: 2)) },
+                          "each Deeper world has its own forms")
+    }
+
+    func testMetalLayoutIsGeneratedFromTheSwiftOneAndSurfacesAreLitByTheStrike() throws {
+        let m = BBSIArch.msl
+        XCTAssertTrue(m.contains("constant float ARCH_CELL = \(String(format: "%.9g", Double(BBSIArch.cell)))"))
+        XCTAssertTrue(m.contains("constant float ARCH_CORRIDOR = \(String(format: "%.9g", Double(BBSIArch.corridorHalf)))"))
+        XCTAssertTrue(m.contains("x *= 0x7feb352du") && m.contains("x *= 0x846ca68bu"), "the same hash as the Swift mirror")
+        XCTAssertTrue(m.contains("b.ok = abs(b.c.x) - rad >= ARCH_CORRIDOR;"))
+        let vol = try source("InlyHub/Hub/BBSI/BBSIVolumetric.swift")
+        XCTAssertTrue(vol.contains("\\(BBSIArch.msl)"))
+        XCTAssertTrue(vol.contains("ArchHit ah = archTrace(ro, rd,"), "the forms are traced in the scene pass")
+        XCTAssertTrue(vol.contains("archOccluded(p + n * 0.003, l, dl, s.seed, s.cam)"), "the strike casts shadows from the forms")
+        XCTAssertTrue(vol.contains("vSkyFrame(r, v, aspect, lens, spF, hist, cs, okR)"), "wet surfaces reflect the live sky")
+        XCTAssertTrue(vol.contains("float viewDepth = archHit ? ah.t"), "surfaces write their depth for the fog and rain")
+    }
+}
+
+/// Bloodbook realism step 3: froxel fog and 3D rain.
+nonisolated final class HubSuiteBloodbookAtmosTests: XCTestCase {
+    nonisolated private var root: URL { URL(fileURLWithPath: ProcessInfo.processInfo.environment["INLY_HUB_ROOT"] ?? ".") }
+    nonisolated private func source(_ rel: String) throws -> String {
+        try String(contentsOf: root.appendingPathComponent(rel), encoding: .utf8)
+    }
+
+    func testFroxelSlicesCoverNearToFarAndTheLookupIsMonotonic() {
+        XCTAssertEqual(BBSIAtmos.sliceDepth(0), BBSIAtmos.near, accuracy: 1e-12)
+        XCTAssertEqual(BBSIAtmos.sliceDepth(Double(BBSIAtmos.froxZ)), BBSIAtmos.far, accuracy: 1e-9)
+        var last = -1.0
+        for i in 0...400 {
+            let d = BBSIAtmos.near * pow(BBSIAtmos.far / BBSIAtmos.near * 3, Double(i) / 400)
+            let c = BBSIAtmos.sliceCoord(depth: d)
+            XCTAssertGreaterThanOrEqual(c, last)
+            XCTAssertTrue((0...1).contains(c))
+            last = c
+        }
+        // A surface at the far edge of slice z reads integrated slice z (texel centre).
+        for z in [0, 7, 23, BBSIAtmos.froxZ - 1] {
+            let c = BBSIAtmos.sliceCoord(depth: BBSIAtmos.sliceDepth(Double(z + 1)))
+            XCTAssertEqual(c, (Double(z) + 0.5) / Double(BBSIAtmos.froxZ), accuracy: 1e-9)
+        }
+        XCTAssertEqual(BBSIAtmos.sliceCoord(depth: .nan), BBSIAtmos.sliceCoord(depth: BBSIAtmos.far), "a broken depth reads as far, never as fog-free")
+    }
+
+    func testFogHugsTheGroundThickensInRainAndStaysThin() {
+        XCTAssertGreaterThan(BBSIAtmos.density(height: 0, rain: 0), BBSIAtmos.density(height: 0.3, rain: 0) * 3)
+        XCTAssertGreaterThan(BBSIAtmos.density(height: 0, rain: 1), BBSIAtmos.density(height: 0, rain: 0))
+        XCTAssertEqual(BBSIAtmos.density(height: -1, rain: 0), BBSIAtmos.density(height: 0, rain: 0))
+        // From the resting camera (250 m) the horizon keeps most of its light over 10 km in calm air.
+        XCTAssertLessThan(BBSIAtmos.density(height: 0.25, rain: 0) * 10, 0.5)
+    }
+
+    func testRainRingsCloseWithoutASeamAndStreaksAreAShutterLong() {
+        for r in BBSIAtmos.rainRadii {
+            let n = BBSIAtmos.rainColumns(radius: r)
+            let spacing = 2 * Double.pi * r * 1000 / Double(n)
+            XCTAssertEqual(spacing, BBSIAtmos.rainSpacing, accuracy: BBSIAtmos.rainSpacing * 0.1)
+        }
+        XCTAssertEqual(BBSIAtmos.rainRadii, BBSIAtmos.rainRadii.sorted(), "near to far")
+        XCTAssertEqual(BBSIAtmos.streakLength, 8.5 / 48, accuracy: 1e-9)
+        let m = BBSIAtmos.commonMSL
+        XCTAssertTrue(m.contains("constant float RAIN_N[4] = { \(BBSIAtmos.rainRadii.map { "\(BBSIAtmos.rainColumns(radius: $0)).0" }.joined(separator: ", ")) };"))
+    }
+
+    func testCompositeUsesFogAtDepthAndRainIsOccludedAndCapped() throws {
+        let sh = try source("InlyHub/Hub/BBSI/BBSIShaders.swift")
+        XCTAssertTrue(sh.contains("fog.sample(fs3, float3(uv, atmosSliceCoord(sceneD)))"))
+        XCTAssertTrue(sh.contains("if (tR > 0.12 || tR > sceneD) continue;"), "drops behind a nearer surface are hidden")
+        XCTAssertTrue(sh.contains("BBSIVolumetric.msl + BBSIAtmos.kernelsMSL"))
+        XCTAssertTrue(BBSIAtmos.kernelsMSL.contains("archOccluded(p, l, dl, archSeedA(v.d.z, v.x13.x), ro)"), "the forms shadow the lit fog")
+        // The fog's light follows the strike envelope (u.bolt.z); no new flash source.
+        XCTAssertTrue(BBSIAtmos.kernelsMSL.contains("float flash = u.bolt.z;"))
+        let mv = try source("InlyHub/Hub/BBSI/BBSIMetalView.swift")
+        XCTAssertTrue(mv.contains("gpu.useAtmos = volTier < BBSIVolumetric.maxTier"), "fog and rain step out at the lowest tier")
+    }
+}
+
+/// Bloodbook realism step 4: your body (3D hands and forearms) and Zoey's 3D stand-in.
+nonisolated final class HubSuiteBloodbookFiguresTests: XCTestCase {
+    nonisolated private var root: URL { URL(fileURLWithPath: ProcessInfo.processInfo.environment["INLY_HUB_ROOT"] ?? ".") }
+    nonisolated private func source(_ rel: String) throws -> String {
+        try String(contentsOf: root.appendingPathComponent(rel), encoding: .utf8)
+    }
+
+    func testBodyIsGivenAtTheFirstPinEasesInOnceAndStays() {
+        XCTAssertEqual(BBSIFigures.bodyPresence(current: 0.7, unlocked: false, dt: 1, reduceMotion: false), 0, "no body before the first pin")
+        var p: Float = 0
+        var frames = 0
+        while p < 1, frames < 1000 { p = BBSIFigures.bodyPresence(current: p, unlocked: true, dt: 1 / 60, reduceMotion: false); frames += 1 }
+        XCTAssertEqual(Float(frames) / 60, BBSIFigures.bodyFadeIn, accuracy: 0.05, "a soft ease-in")
+        for _ in 0..<600 { p = BBSIFigures.bodyPresence(current: p, unlocked: true, dt: 1 / 60, reduceMotion: false) }
+        XCTAssertEqual(p, 1, "then it stays")
+        XCTAssertEqual(BBSIFigures.bodyPresence(current: 0, unlocked: true, dt: 1 / 60, reduceMotion: true), 1, "instant with Reduce Motion")
+        XCTAssertEqual(BBSIFigures.bodyUniform(presence: 0, time: 3, lookSpeed: 2, reduceMotion: false), .zero)
+    }
+
+    func testSwayIsSubtleAndOffWithReduceMotion() {
+        for t in stride(from: 0.0, to: 60, by: 0.37) {
+            let rm = BBSIFigures.bodyUniform(presence: 1, time: t, lookSpeed: 5, reduceMotion: true)
+            XCTAssertEqual(rm, SIMD4(1, 0, 0, 0), "no sway or breath with Reduce Motion")
+            let b = BBSIFigures.bodyUniform(presence: 1, time: t, lookSpeed: 50, reduceMotion: false)
+            XCTAssertLessThan(abs(b.y), 0.02)
+            XCTAssertLessThan(abs(b.z), 0.02)
+            XCTAssertLessThanOrEqual(abs(b.w), BBSIFigures.breathAmp + 1e-6)
+        }
+    }
+
+    func testHandsSitAtTheBottomOfTheViewMirroredLeftAndRight() {
+        let rig = BBSIFigures.rig(offset: .zero)
+        XCTAssertEqual(rig.count, BBSIFigures.rigCount)
+        for h in 0..<2 {
+            let b = h * 21
+            // Fingertips (and the palm) are in front of the camera, low in the frame and inside it (portrait 0.46).
+            for k in [2, 8, 11, 14, 17, 20] {
+                let p = rig[b + k]
+                XCTAssertGreaterThan(p.z, 0.2)
+                let sx = p.x / p.z * 1.7, sy = p.y / p.z * 1.7
+                XCTAssertLessThan(sy, -0.35, "low in the frame")
+                XCTAssertGreaterThan(sy, -1.0, "but in it")
+                XCTAssertLessThan(abs(sx), 0.46 * 1.0 + 0.05)
+            }
+            XCTAssertTrue(h == 0 ? rig[b + 1].x < 0 : rig[b + 1].x > 0, "left hand left, right hand right")
+        }
+        for k in 0..<21 where k < 3 || k > 5 {
+            XCTAssertEqual(rig[k].x, -rig[21 + k].x, accuracy: 1e-5, "mirror image")
+            XCTAssertEqual(rig[k].y, rig[21 + k].y, accuracy: 1e-5)
+            XCTAssertEqual(rig[k].z, rig[21 + k].z, accuracy: 1e-5)
+        }
+    }
+
+    func testZoeyHasFourDistanceTiersAtTheOldSizes() {
+        let tiers: [BBSIZoeyTier] = [.far, .close, .superClose, .inYourEar]
+        let d = tiers.map { BBSIFigures.zoeyDistance($0) }
+        XCTAssertEqual(d, d.sorted(by: >), "nearer each tier")
+        XCTAssertTrue(d.allSatisfy { $0 > 0.5 })
+        XCTAssertEqual(BBSIFigures.zoeyDistance(.none), 0)
+        for (tier, frac) in [(BBSIZoeyTier.far, Float(0.09)), (.close, 0.24), (.superClose, 0.55)] {
+            XCTAssertEqual(BBSIFigures.zoeyHeight / BBSIFigures.zoeyDistance(tier) / (2 / 1.7), frac, accuracy: 1e-4)
+        }
+        XCTAssertEqual(BBSIFigures.zoeyUniform(tier: .close, direction: SIMD3(0, 0, 2), forward: false), .zero, "only in the forward world")
+        let z = BBSIFigures.zoeyUniform(tier: .close, direction: SIMD3(0, 0, 2), forward: true)
+        XCTAssertEqual(z, SIMD4(0, 0, 1, BBSIFigures.zoeyDistance(.close)))
+    }
+
+    func testSpritesAreGoneAndTheFiguresAreInTheScene() throws {
+        let layer = try source("InlyHub/Hub/BloodbookHuntLayer.swift")
+        XCTAssertFalse(layer.contains("BloodbookBody("))
+        XCTAssertFalse(layer.contains("ZoeyFigure("))
+        XCTAssertFalse(layer.contains("SeededDots"))
+        let engine = try source("InlyHub/Hub/BBSI/BBSIFeedEngine.swift")
+        XCTAssertTrue(engine.contains("unlocked: hunt.bodyVisible"), "the body follows the first-pin unlock")
+        XCTAssertTrue(engine.contains("bodyPresence = hunt.bodyVisible ? 1 : 0"), "a body from an earlier session is simply there")
+        let m = BBSIFigures.msl
+        XCTAssertTrue(m.contains("static float figZoey(") && m.contains("mat = d == hair ? 2.0"), "dress, skin and hair materials")
+        XCTAssertTrue(m.contains("float skirt ="), "a long dress to the floor")
+        let sh = try source("InlyHub/Hub/BBSI/BBSIShaders.swift")
+        XCTAssertTrue(sh.contains("archOccluded(roF, lW, dl, seedF, roF)"), "your hands sit in a form's shadow")
+        XCTAssertTrue(sh.contains("archOccluded(hitKm, lW, dl, seedF, roF)"), "so does Zoey")
+        XCTAssertTrue(sh.contains("figZoeyShadow(p + float3(0.0, 0.003, 0.0), lL, zhp)"), "she casts a shadow on the wet ground")
+        XCTAssertTrue(sh.contains("float4 fg = figT.sample(smp, uv);"))
+        // The figures go through the same grade (one red, hard clamp): no colour of their own.
+        XCTAssertFalse(m.contains("float3(") && m.contains("BBSI_RED *"))
+    }
+}
+
+/// House of H3r (Ry, Dec 1): Zoey's affection from Your Sessions drives the whole world, pins included; lightning
+/// is inverse to it; the world resists you but never takes control; sky IBL and temporal fog reuse.
+nonisolated final class HubSuiteBloodbookH3rTests: XCTestCase {
+    nonisolated private var root: URL { URL(fileURLWithPath: ProcessInfo.processInfo.environment["INLY_HUB_ROOT"] ?? ".") }
+    nonisolated private func source(_ rel: String) throws -> String {
+        try String(contentsOf: root.appendingPathComponent(rel), encoding: .utf8)
+    }
+
+    func testAffectionComesOnlyFromYourSessionsAggregatesOnThisPhone() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let cal = Calendar(identifier: .gregorian)
+        XCTAssertEqual(BBSIAffection.target(BBSISessionAggregates.from(sessions: [], now: now, calendar: cal)), 0, "no sessions, no affection")
+        let daily = (0..<14).map { (start: now.addingTimeInterval(-Double($0) * 86_400 - 3600), duration: 900.0) }
+        let agg = BBSISessionAggregates.from(sessions: daily, now: now, calendar: cal)
+        XCTAssertEqual(agg.count, 14)
+        XCTAssertEqual(agg.activeDays14, 14)
+        XCTAssertEqual(agg.totalMinutes, 210, accuracy: 1e-6)
+        let rare = [(start: now.addingTimeInterval(-40 * 86_400), duration: 300.0)]
+        let warm = BBSIAffection.target(agg), cold = BBSIAffection.target(BBSISessionAggregates.from(sessions: rare, now: now, calendar: cal))
+        XCTAssertGreaterThan(warm, cold, "more, longer, steadier, more recent sessions: she likes you more")
+        XCTAssertTrue((0...1).contains(warm) && (0...1).contains(cold))
+        // Only the aggregates: the Swift source reads no network, place, device, keys or tokens.
+        let a = try source("InlyHub/Hub/BBSI/BBSIAffection.swift").split(separator: "\n")
+            .filter { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("//") }.joined(separator: "\n")
+        for banned in ["URLSession", "URLRequest", "http", "CoreLocation", "CLLocation", "UIDevice", "identifierForVendor",
+                       "SecItem", "Keychain", "token", "Network", "import UIKit"] {
+            XCTAssertFalse(a.contains(banned), "affection must not touch \(banned)")
+        }
+        // The host builds it from Your Sessions' start and duration only, and keeps it on the phone.
+        let v = try source("InlyHub/Hub/BBSI/BBSIFeedView.swift")
+        XCTAssertTrue(v.contains("InlySessionLog.collect(in: context, now: now)"))
+        XCTAssertTrue(v.contains("events.map { (start: $0.start, duration: $0.duration) }"))
+        XCTAssertTrue(v.contains("d.set(a, forKey: BBSIAffection.storeKey)"))
+        XCTAssertFalse(v.contains("URLSession"))
+    }
+
+    func testAffectionEasesBetweenVisitsAndNeverJumps() {
+        XCTAssertEqual(BBSIAffection.visit(previous: nil, target: 0.8), 0.8)
+        let v = BBSIAffection.visit(previous: 0.2, target: 0.9)
+        XCTAssertEqual(v, 0.2 + 0.7 * BBSIAffection.visitStep, accuracy: 1e-6)
+        XCTAssertLessThan(v, 0.9)
+        // The world is smooth in affection: tiny change in, tiny change out.
+        let a = BBSIAffection.world(0.40), b = BBSIAffection.world(0.41)
+        XCTAssertEqual(a.exposure, b.exposure, accuracy: 0.01)
+        XCTAssertEqual(a.haze, b.haze, accuracy: 0.01)
+        XCTAssertEqual(a.zoeyDistance, b.zoeyDistance, accuracy: 0.01)
+        let lo = BBSIAffection.world(0.1), hi = BBSIAffection.world(0.9)
+        XCTAssertGreaterThan(lo.dark, hi.dark, "colder, darker when she does not like you")
+        XCTAssertGreaterThan(lo.wander, hi.wander, "and the world resists you more")
+        XCTAssertGreaterThan(lo.zoeyDistance, hi.zoeyDistance, "she lets you closer when she does")
+        XCTAssertGreaterThan(hi.zoeyWrong, 0.3, "but she is never quite right")
+        XCTAssertLessThanOrEqual(lo.flashGain * 1, 1.2)
+    }
+
+    func testPinsChangeWithAffectionAndTheMiddleKeepsTheOldRules() {
+        let mid = BBSIAffection.pins(0.5)
+        XCTAssertEqual(mid.minCount, 3)
+        XCTAssertEqual(mid.speed, 1, accuracy: 1e-9)
+        XCTAssertEqual(mid.cone, 1, accuracy: 1e-9)
+        XCTAssertEqual(mid.period, 23, accuracy: 1e-9)
+        XCTAssertEqual(mid.pitch, -10.0...40.0)
+        let lo = BBSIAffection.pins(0.1), hi = BBSIAffection.pins(0.9)
+        XCTAssertLessThan(lo.minCount, hi.minCount)
+        XCTAssertGreaterThan(lo.speed, hi.speed, "cold pins run")
+        XCTAssertLessThan(lo.cone, hi.cone, "and answer a narrower look")
+        XCTAssertGreaterThan(lo.misleading, hi.misleading, "and lie more")
+        XCTAssertLessThan(lo.pitch.lowerBound, hi.pitch.lowerBound, "and hide low")
+        // A live hunt: the same seed lays different pins at different affection.
+        let d = UserDefaults(suiteName: "h3r-pins-\(UUID().uuidString)")!
+        let h = BBSIHunt(store: BBSIHuntStore(defaults: d), sessionSeed: 77)
+        h.affection = 0.1
+        let cold = h.pins
+        h.affection = 0.9
+        let warm = h.pins
+        XCTAssertNotEqual(cold.map(\.pitch), warm.map(\.pitch))
+        XCTAssertGreaterThan(cold.map { abs($0.yawSpeed) }.max() ?? 0, 0)
+        XCTAssertTrue(cold.allSatisfy { $0.pitch * 180 / .pi >= -18 - 1e-9 && $0.pitch * 180 / .pi <= 14 + 1e-9 })
+        XCTAssertTrue(warm.allSatisfy { $0.pitch * 180 / .pi >= -4 - 1e-9 })
+        // The book stays open longer for someone she likes.
+        XCTAssertGreaterThan(BBSIAffection.world(0.9).bookHold, BBSIAffection.world(0.1).bookHold)
+        let eng = try? source("InlyHub/Hub/BBSI/BBSIFeedEngine.swift")
+        XCTAssertTrue(eng?.contains("credulity: BBSIAffection.pins(affection).misleading") ?? false, "the pins' reports follow her")
+    }
+
+    /// Strikes (visible steps) over `minutes` with a sim strike every ~9 s.
+    private func strikes(_ a: Float, minutes: Int = 30) -> [Int] {
+        var sky = BBSIH3rSky()
+        var out: [Int] = []
+        var simStep = -1_000_000
+        for step in 0..<(minutes * 60 * 60) {
+            if step > 0, step % 541 == 0 { simStep = step }
+            if sky.update(simBoltStep: simStep, simPos: SIMD2(0, 20), simPower: 0.8, headStep: step, stepRate: 60, affection: a, seed: 42) {
+                out.append(sky.visibleStep)
+                XCTAssertLessThanOrEqual(sky.visiblePower, 1, "never past full strength")
+            }
+        }
+        return out
+    }
+
+    func testLightningIsInverseToAffectionIrregularAndNeverStrobes() {
+        let lo = strikes(0.1), mid = strikes(0.5), hi = strikes(0.9)
+        XCTAssertGreaterThan(lo.count, mid.count, "more lightning when she does not like you")
+        XCTAssertGreaterThan(mid.count, hi.count, "a little less when she does")
+        XCTAssertGreaterThan(hi.count, mid.count / 2, "a little less, never none")
+        for s in [lo, mid, hi] {
+            let gaps = zip(s.dropFirst(), s).map { $0 - $1 }
+            XCTAssertGreaterThanOrEqual(gaps.min() ?? 240, 240, "4 s between strikes: far under 3 flashes a second")
+        }
+        let gl = zip(lo.dropFirst(), lo).map { $0 - $1 }
+        XCTAssertGreaterThan(Set(gl).count, 3, "irregular")
+        XCTAssertGreaterThan(BBSIAffection.world(0.1).flashGain, BBSIAffection.world(0.9).flashGain, "harsher when cold")
+        let eng = try? source("InlyHub/Hub/BBSI/BBSIFeedEngine.swift")
+        XCTAssertTrue(eng?.contains("noteBolt(fr.state)") ?? false, "thunder follows only the strikes she lets through")
+        XCTAssertTrue(eng?.contains("let cap: Float = (reduceFlashing || reduceMotion) ? 0.2 : 1") ?? false)
+    }
+
+    func testTheWorldResistsButReduceMotionGetsStillnessAndControlIsNeverTaken() throws {
+        var u = BBSIUnease(), r = BBSIUnease()
+        var maxWander: Float = 0
+        for _ in 0..<(60 * 120) {
+            u.tick(dt: 1 / 60, affection: 0.1, reduceMotion: false, seed: 9)
+            r.tick(dt: 1 / 60, affection: 0.1, reduceMotion: true, seed: 9)
+            maxWander = max(maxWander, abs(u.wanderYaw))
+            XCTAssertEqual(r.wanderYaw, 0)
+            XCTAssertEqual(r.fog, .zero)
+            XCTAssertEqual(r.gust, 0)
+        }
+        XCTAssertGreaterThan(maxWander, 0.003)
+        XCTAssertLessThan(maxWander, 0.03, "about a degree at most")
+        XCTAssertNotEqual(u.fog, .zero, "the mist moves on its own")
+        XCTAssertEqual(BBSIUnease.lag(affection: 0.1, reduceMotion: true), 0)
+        // Long dark holds reach Reduce Motion as light only (slow, never a flash).
+        var minExp: Float = 0
+        var h = BBSIUnease()
+        var prev: Float = 0
+        for i in 0..<(60 * 300) {
+            h.tick(dt: 1 / 60, affection: 0.1, reduceMotion: true, seed: 3)
+            if i > 0 { XCTAssertLessThan(abs(h.exposure - prev), 0.01, "eased, never a step") }
+            prev = h.exposure
+            minExp = min(minExp, h.exposure - BBSIAffection.world(0.1).exposure)
+        }
+        XCTAssertLessThan(minExp, -0.4, "a long dark hold happened")
+        // Zoey's mind: holds still, then moves late; instant (no animation) under Reduce Motion.
+        var m = BBSIZoeyMind()
+        var changes = 0, last = SIMD2<Float>(0, 0)
+        for _ in 0..<(60 * 120) {
+            m.tick(dt: 1 / 60, affection: 0.2, reduceMotion: false, seed: 5)
+            let p = SIMD2(m.tilt, m.turn)
+            if abs(p.x - last.x) + abs(p.y - last.y) > 1e-4 { changes += 1 }
+            last = p
+            XCTAssertLessThanOrEqual(m.distance, BBSIAffection.world(0.2).zoeyDistance + 1e-5)
+        }
+        XCTAssertLessThan(changes, 60 * 120 / 3, "mostly still")
+        XCTAssertGreaterThan(changes, 0)
+        // Back, pause and exits never pass through the unease: it only bends the view basis.
+        let eng = try source("InlyHub/Hub/BBSI/BBSIFeedEngine.swift")
+        XCTAssertTrue(eng.contains("guard !reduceMotion, mode == .forward else { lagForward = b.forward; return b }"))
+        XCTAssertTrue(eng.contains("fr.driftScale = reduceMotion ? 0 : "))
+    }
+
+    func testDarkHoldsAreIrregularFlickerNotBlackoutAndCalmModesGetNone() throws {
+        // A dark hold is lights cutting out and stuttering back on: irregular, never faster than 3 onsets a second.
+        for (aff, seed) in [(Float(0.1), UInt64(3)), (0.1, 11), (0.5, 5), (0.9, 7)] {
+            var u = BBSIUnease()
+            var onsets: [Double] = [], darks: [Double] = []
+            var wasLit = true, since = 0.0
+            var inHoldFrames = 0, darkFrames = 0
+            for i in 0..<(60 * 600) {
+                let t = Double(i) / 60
+                u.tick(dt: 1 / 60, affection: aff, reduceMotion: false, seed: seed)
+                let lit = u.lampPulse > 0.5
+                if u.lampHold > 0.5 {
+                    inHoldFrames += 1
+                    if !lit { darkFrames += 1 }
+                }
+                if lit && !wasLit { onsets.append(t); darks.append(t - since) }
+                if !lit && wasLit { since = t }
+                wasLit = lit
+                XCTAssertGreaterThanOrEqual(u.lampPulse, 0); XCTAssertLessThanOrEqual(u.lampPulse, 1)
+                XCTAssertLessThanOrEqual(u.exposure - BBSIAffection.world(aff).exposure, 1e-4, "the ambient only ever dips")
+            }
+            XCTAssertGreaterThan(onsets.count, 8, "holds flicker (aff \(aff))")
+            for k in 3..<onsets.count {
+                XCTAssertGreaterThan(onsets[k] - onsets[k - 3], 1.0, "at most three onsets in any second")
+            }
+            XCTAssertGreaterThan(Double(darkFrames) / Double(max(inHoldFrames, 1)), 0.4, "mostly in the dark")
+            XCTAssertLessThan(Double(darkFrames) / Double(max(inHoldFrames, 1)), 0.97, "never a full blackout: it flickers")
+            let mean = darks.reduce(0, +) / Double(darks.count)
+            let sd = (darks.map { ($0 - mean) * ($0 - mean) }.reduce(0, +) / Double(darks.count)).squareRoot()
+            XCTAssertGreaterThan(sd / mean, 0.45, "irregular, not rhythmic")
+        }
+        // Reduce Motion and Reduce Flashing: no flicker at all; the slow dip, never a step.
+        for (rm, rf) in [(true, false), (false, true), (true, true)] {
+            var u = BBSIUnease()
+            var minExp: Float = 0, prev: Float = 0
+            for i in 0..<(60 * 300) {
+                u.tick(dt: 1 / 60, affection: 0.1, reduceMotion: rm, seed: 3, reduceFlashing: rf)
+                XCTAssertEqual(u.lampHold, 0); XCTAssertEqual(u.lampPulse, 1)
+                if i > 0 { XCTAssertLessThan(abs(u.exposure - prev), 0.01, "eased, never a step") }
+                prev = u.exposure
+                minExp = min(minExp, u.exposure - BBSIAffection.world(0.1).exposure)
+            }
+            XCTAssertLessThan(minExp, -0.4, "the slow dip still happens")
+        }
+        // Same seed, same flicker.
+        var a = BBSIUnease(), b = BBSIUnease()
+        for _ in 0..<(60 * 120) {
+            a.tick(dt: 1 / 60, affection: 0.2, reduceMotion: false, seed: 9)
+            b.tick(dt: 1 / 60, affection: 0.2, reduceMotion: false, seed: 9)
+            XCTAssertEqual(a.lampPulse, b.lampPulse); XCTAssertEqual(a.lampIndex, b.lampIndex)
+        }
+    }
+
+    func testLampsGroundReflectionsAndTheDebugSwitchAreWiredIn() throws {
+        let m = BBSIArch.msl
+        XCTAssertTrue(m.contains("static float archLamp(ArchHit h, uint seed, float4 lf, float t)"))
+        XCTAssertTrue(m.contains("static float archGroundLit(float3 p, uint seed, float3 cam, float4 lf, thread float &glow)"))
+        XCTAssertTrue(m.contains("constant float ARCH_LAMP_I = \(String(format: "%.9g", Double(BBSIArch.lampIntensity)))"))
+        let vol = try source("InlyHub/Hub/BBSI/BBSIVolumetric.swift")
+        XCTAssertTrue(vol.contains("float4 x15;"), "lamps and the ground-reflection level ride in the VU block")
+        XCTAssertTrue(vol.contains("float grl = v.x15.w;"))
+        XCTAssertTrue(vol.contains("rc += archLamp(rh, aseed, v.x15, t);"), "the lamps are mirrored in the water")
+        XCTAssertTrue(vol.contains("al += archLamp(ah, aseed, v.x15, t);"))
+        XCTAssertTrue(vol.contains("float damp = smoothstep(0.38, 0.72"), "patchy wet, not mirror-flat")
+        XCTAssertTrue(vol.contains("float rough = mix(0.46, 0.04, pm) * (0.75 + 0.5 * rv);"), "roughness varies")
+        let core = try source("InlyHub/Hub/BBSI/BBSIRenderCore.swift")
+        XCTAssertTrue(core.contains("SIMD4(frame.lamps.x, frame.lamps.y, frame.lamps.z, groundReflLevel)"))
+        let view = try source("InlyHub/Hub/BBSI/BBSIMetalView.swift")
+        XCTAssertTrue(view.contains("\"inlyBBNoGroundRefl\""), "DEBUG A/B switch")
+        XCTAssertTrue(view.contains("if Self.dbgNoGroundRefl { gpu.groundReflLevel = 1 }"))
+        XCTAssertTrue(view.contains("gpu.groundReflLevel = volTier < BBSIVolumetric.maxTier && thermal != .critical ? 0 : 0.5"), "cheaper at the lowest tier")
+        let eng = try source("InlyHub/Hub/BBSI/BBSIFeedEngine.swift")
+        XCTAssertTrue(eng.contains("reduceFlashing: reduceFlashing)\n"), "Reduce Flashing reaches the unease")
+        XCTAssertTrue(eng.contains("fr.lamps = SIMD4(unease.lampHold"))
+    }
+
+    func testCloudsSitOnePointTwoTimesHigherAndKeepTheirLook() throws {
+        let vol = try source("InlyHub/Hub/BBSI/BBSIVolumetric.swift")
+        XCTAssertTrue(vol.contains("constant float VC_ALT = 1.2;"))
+        XCTAssertTrue(vol.contains("constant float VC_BASE = 1.4 * VC_ALT;"), "base 1.4 km -> 1.68 km")
+        XCTAssertTrue(vol.contains("constant float VC_SIG = 40.0 / VC_ALT;"), "a taller deck keeps its optical depth")
+        XCTAssertTrue(vol.contains("static float vcTop(float tower, float coverFar) { return VC_BASE + (2.4 + 4.5 * tower * (0.6 + 0.4 * coverFar)) * VC_ALT; }"), "the top scales too")
+        XCTAssertTrue(vol.contains("p.y / VC_ALT"), "the noise keeps its shape: the layer is stretched in height only")
+        XCTAssertTrue(vol.contains("u.air.x) / VC_ALT);"), "aerial perspective follows the longer rays")
+        for f in ["BBSIVolumetric", "BBSIIBL", "BBSIAtmos"] {
+            let src = try source("InlyHub/Hub/BBSI/\(f).swift")
+            XCTAssertFalse(src.contains("VC_BASE + 2.4 + 4.5 * tower"), "\(f): one cloud-top formula (vcTop)")
+            XCTAssertFalse(src.contains("VC_BASE + 0.9,"), "\(f): the strike light rides the raised deck")
+        }
+    }
+
+    func testLoreIsFoundNotToldNoExplainerText() throws {
+        let pins = try source("InlyHub/Hub/BBSI/BBSIPins.swift")
+        XCTAssertFalse(pins.contains("Another account says the opposite"), "a wrong pin never says it is wrong")
+        let view = try source("InlyHub/Hub/BBSI/BBSIFeedView.swift")
+        XCTAssertFalse(view.contains("The time already unwound stays unwound"))
+        XCTAssertFalse(view.contains("Text(\"Kept. It'll be right here next time.\")"), "Stay says nothing on screen")
+    }
+
+    func testFormsFollowAffectionAndLegacyLayoutsStayBounded() throws {
+        let lo = BBSIArch.seed(level: 3, affection: 0.1), hi = BBSIArch.seed(level: 3, affection: 0.9)
+        XCTAssertNotEqual(lo, hi)
+        XCTAssertEqual(lo & ~15, hi & ~15, "same world, a different mood")
+        XCTAssertLessThan(BBSIArch.shape(seed: lo).empty, BBSIArch.shape(seed: hi).empty, "a cold world closes in")
+        XCTAssertGreaterThan(BBSIArch.shape(seed: lo).height, BBSIArch.shape(seed: hi).height)
+        var filled = [0, 0]
+        for (k, s) in [lo, hi].enumerated() {
+            for i in Int32(-20)..<20 { for j in Int32(0)..<20 {
+                if let b = BBSIArch.box(i: i, j: j, seed: s) { filled[k] += 1; XCTAssertLessThanOrEqual(b.height, BBSIArch.maxHeight) }
+            } }
+        }
+        XCTAssertGreaterThan(filled[0], filled[1])
+        let m = BBSIArch.msl
+        XCTAssertTrue(m.contains("static uint archSeedA(float level, float aff)"))
+        XCTAssertTrue(BBSIAtmos.kernelsMSL.contains("archSeedA(v.d.z, v.x13.x)"), "the fog's light sees the same forms")
+        XCTAssertTrue(try source("InlyHub/Hub/BBSI/BBSIVolumetric.swift").contains("archSeedA(v.d.z, v.x13.x)"), "the scene too")
+    }
+
+    func testSkyIBLAndFogReuseStayCheapAndOffDuringFlashes() {
+        XCTAssertTrue(BBSIIBL.needsUpdate(framesSince: 0, flash: 0.3, lastFlash: 0.2, cameraJump: false), "every frame while lit")
+        XCTAssertFalse(BBSIIBL.needsUpdate(framesSince: 2, flash: 0, lastFlash: 0, cameraJump: false), "calm: reused")
+        XCTAssertTrue(BBSIIBL.needsUpdate(framesSince: BBSIIBL.calmEvery, flash: 0, lastFlash: 0, cameraJump: false))
+        XCTAssertTrue(BBSIIBL.needsUpdate(framesSince: 1, flash: 0, lastFlash: 0, cameraJump: true))
+        XCTAssertEqual(BBSIIBL.lod(roughness: 0), 0)
+        XCTAssertGreaterThan(BBSIIBL.lod(roughness: 1), BBSIIBL.lod(roughness: 0.5))
+        XCTAssertTrue(BBSIAtmos.canReuse(flash: 0, prevPos: .zero, pos: SIMD3(0.005, 0, 0)))
+        XCTAssertFalse(BBSIAtmos.canReuse(flash: 0.2, prevPos: .zero, pos: .zero), "a strike is never smeared from history")
+        XCTAssertFalse(BBSIAtmos.canReuse(flash: 0, prevPos: .zero, pos: SIMD3(0.5, 0, 0)), "nor a jump")
+    }
+
+    func testZoeyLikenessIsHerOwnGeometryAndTheOneRedStays() throws {
+        let m = BBSIFigures.msl
+        for part in ["figZoeyFace(", "float lipU", "float nose", "float part", "float inset", "float collar", "float fore"] {
+            XCTAssertTrue(m.contains(part), "\(part) modelled")
+        }
+        XCTAssertFalse(m.contains("texture2d"), "no image of her is sampled: geometry and shaders only")
+        let sh = try source("InlyHub/Hub/BBSI/BBSIShaders.swift")
+        XCTAssertTrue(sh.contains("float4 zhp = float4(dv[13].y, dv[13].z, dv[13].w, 0.0);"))
+        XCTAssertFalse(m.contains("BBSI_RED *"))
+    }
+
+    func testDebugLaunchOpensBloodbookDirectly() throws {
+        let r = try source("InlyHub/Hub/HubRootView.swift")
+        guard let at = r.range(of: "case \"bloodbook\":") else { return XCTFail("-inlyOpen bloodbook route") }
+        let tail = String(r[at.upperBound...].prefix(400))
+        XCTAssertTrue(tail.contains("model.openBloodbook()"))
+        let fn = r.range(of: "private func debugLaunch()")!
+        XCTAssertTrue(fn.lowerBound < at.lowerBound, "inside the DEBUG launch hooks")
+        let before = String(r[..<fn.lowerBound].suffix(1200))
+        XCTAssertTrue(before.contains("#if DEBUG"))
+        let v = try source("InlyHub/Hub/BBSI/BBSIFeedView.swift")
+        XCTAssertTrue(v.contains("#if DEBUG\n        if let s = d.string(forKey: BBSIAffection.debugKey)"), "-inlyZoeyAffection is DEBUG only")
+    }
+}

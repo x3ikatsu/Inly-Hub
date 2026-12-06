@@ -1,0 +1,25 @@
+{
+  "entries": [
+    {
+      "id": "inter-tight",
+      "title": "Inter Tight",
+      "licenseName": "SIL Open Font License 1.1",
+      "resource": "OFL-InterTight",
+      "ext": "txt"
+    },
+    {
+      "id": "aboreto",
+      "title": "Aboreto",
+      "licenseName": "SIL Open Font License 1.1",
+      "resource": "OFL-Aboreto",
+      "ext": "txt"
+    },
+    {
+      "id": "phonon-zoey",
+      "title": "Phonon 31M Zoey",
+      "licenseName": "Apache License 2.0",
+      "resource": "TINY-VOCA-LICENSE",
+      "ext": "txt"
+    }
+  ]
+}

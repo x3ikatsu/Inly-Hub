@@ -1,0 +1,58 @@
+{
+ "open": {
+  "text": "Hey, I'm here. Just breathe with me.",
+  "seconds": 2.902
+ },
+ "in1": {
+  "text": "Okay, breathe in, slow.",
+  "seconds": 2.394
+ },
+ "in2": {
+  "text": "In through your nose.",
+  "seconds": 1.297
+ },
+ "in3": {
+  "text": "Let the air fill you up.",
+  "seconds": 1.634
+ },
+ "hold1": {
+  "text": "And hold it, softly.",
+  "seconds": 1.69
+ },
+ "hold2": {
+  "text": "Just a second.",
+  "seconds": 1.122
+ },
+ "out1": {
+  "text": "And let it go.",
+  "seconds": 1.212
+ },
+ "out2": {
+  "text": "Out, nice and slow.",
+  "seconds": 1.75
+ },
+ "out3": {
+  "text": "Let your shoulders drop.",
+  "seconds": 1.538
+ },
+ "rain": {
+  "text": "Just listen to the rain.",
+  "seconds": 1.562
+ },
+ "nofix": {
+  "text": "Nothing to fix right now.",
+  "seconds": 1.643
+ },
+ "fine": {
+  "text": "You're doing so good.",
+  "seconds": 1.401
+ },
+ "thunder": {
+  "text": "Let the thunder roll by.",
+  "seconds": 1.669
+ },
+ "close": {
+  "text": "Okay, that's it. Come back whenever.",
+  "seconds": 3.036
+ }
+}
