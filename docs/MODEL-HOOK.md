@@ -76,7 +76,11 @@ decides otherwise and the privacy wording changes.
   "jazzy" vs "jazz") is left alone. The same rule applies to titles, chat lines, summaries and notes. A very short
   memory (one token under 4 characters, such as "hi" or "cat") matches only a whole line or whole title, after
   stripping a leading remember/forget cue so the user's own "remember that hi" line is still deleted. It never
-  retitles or deletes a chat that merely mentions the word. A chat title is otherwise the first line cut at 80
+  retitles or deletes a chat that merely mentions the word. An emoji- or symbol-only memory (for example "😊" or
+  "★"; also ZWJ sequences and skin tones) has no letter or number tokens, so it falls back to exact normalized
+  equality after the same cue strip: "remember that 😊" is deleted, and a longer line that merely contains the
+  symbol is not. An empty or whitespace-only needle never matches. Mixed text such as "I love 😊 cake" still
+  matches via its letter tokens, unchanged. A chat title is otherwise the first line cut at 80
   characters: it is retitled when it holds all of the words as tokens, or when it was cut at that limit and is the
   start of the memory's first line or of "remember that " plus that line. A chat that merely opens with the same few
   words is left alone. (A long title cut after a different cue, such as "remember this:", is not caught by the cut

@@ -4056,6 +4056,51 @@ nonisolated final class HubSuiteMindMemoryPurgeTests: XCTestCase {
                           body.range(of: "fetchRecord()")!.lowerBound, "purge-first, before any CloudKit fetch or apply")
     }
 
+    func testEmojiAndSymbolOnlyMemoriesMatchOnlyTheExactLineAfterACueStrip() {
+        XCTAssertTrue(InlyMindMemoryErase.tokens("😊").isEmpty)
+        XCTAssertTrue(InlyMindMemoryErase.tokens("★").isEmpty)
+        XCTAssertTrue(InlyMindMemoryErase.tokens("👨‍👩‍👧").isEmpty, "ZWJ family has no letter tokens")
+        XCTAssertTrue(InlyMindMemoryErase.tokens("👍🏻").isEmpty, "thumbs-up with a skin tone")
+        XCTAssertEqual(InlyMindMemoryErase.normalize("😊"), "😊")
+        // Exact line, and the user's own remember/forget line.
+        XCTAssertTrue(InlyMindMemoryErase.contains("😊", "😊"))
+        XCTAssertTrue(InlyMindMemoryErase.contains("remember that 😊", "😊"))
+        XCTAssertTrue(InlyMindMemoryErase.contains("Forget 😊", "😊"))
+        XCTAssertTrue(InlyMindMemoryErase.titleMatches("😊", "😊"))
+        XCTAssertTrue(InlyMindMemoryErase.titleMatches("remember that 😊", "😊"))
+        XCTAssertTrue(InlyMindMemoryErase.contains("★", "★"))
+        XCTAssertTrue(InlyMindMemoryErase.contains("remember that ★", "★"))
+        XCTAssertTrue(InlyMindMemoryErase.contains("👨‍👩‍👧", "👨‍👩‍👧"))
+        XCTAssertTrue(InlyMindMemoryErase.contains("remember that 👨‍👩‍👧", "👨‍👩‍👧"))
+        XCTAssertTrue(InlyMindMemoryErase.contains("👍🏻", "👍🏻"))
+        XCTAssertTrue(InlyMindMemoryErase.contains("remember that 👍🏻", "👍🏻"))
+        // A longer line that merely contains the symbol is not a match, nor is a close variant.
+        XCTAssertFalse(InlyMindMemoryErase.contains("I love 😊 cake", "😊"))
+        XCTAssertFalse(InlyMindMemoryErase.contains("😊😊", "😊"))
+        XCTAssertFalse(InlyMindMemoryErase.titleMatches("I love 😊", "😊"))
+        XCTAssertFalse(InlyMindMemoryErase.contains("a ★ today", "★"))
+        XCTAssertFalse(InlyMindMemoryErase.contains("I miss 👨‍👩‍👧 today", "👨‍👩‍👧"))
+        XCTAssertFalse(InlyMindMemoryErase.contains("👍", "👍🏻"), "a bare thumbs-up is not the skin-tone memory")
+        XCTAssertFalse(InlyMindMemoryErase.contains("👍🏻", "👍"))
+        XCTAssertFalse(InlyMindMemoryErase.contains("I like 👍🏻 a lot", "👍🏻"))
+        XCTAssertEqual(InlyMindMemoryErase.dropSentences("Rain. I love 😊 cake. Music.", matching: ["😊"]), "Rain. I love 😊 cake. Music.")
+        // Empty or whitespace-only never matches anything, including an empty line.
+        XCTAssertFalse(InlyMindMemoryErase.contains("😊", ""))
+        XCTAssertFalse(InlyMindMemoryErase.contains("😊", "   "))
+        XCTAssertFalse(InlyMindMemoryErase.contains("   ", "   "))
+        XCTAssertFalse(InlyMindMemoryErase.contains("", "😊"))
+        XCTAssertFalse(InlyMindMemoryErase.contains("anything", "\n\t"))
+        XCTAssertFalse(InlyMindMemoryErase.titleMatches("😊", "   "))
+        // Mixed text is unchanged: letter tokens still match, including around an emoji.
+        let mixed = "I love 😊 cake"
+        XCTAssertEqual(InlyMindMemoryErase.tokens(mixed), ["i", "love", "cake"])
+        XCTAssertTrue(InlyMindMemoryErase.contains(mixed, mixed))
+        XCTAssertTrue(InlyMindMemoryErase.contains("remember that I love 😊 cake", mixed))
+        XCTAssertTrue(InlyMindMemoryErase.contains("I love 😊 cake a lot", mixed))
+        XCTAssertTrue(InlyMindMemoryErase.contains("I love cake", mixed), "unchanged: mixed memories still match via letter tokens; the emoji is not itself a token")
+        XCTAssertTrue(InlyMindMemoryErase.contains("I  LOVE\n😊  cake!", mixed))
+    }
+
     func testPurgeFilesHaveNoNetworkLoggingOrTextHandling() throws {
         let f = try source("InlyHub/Hub/InlyMindMemory/InlyMindMemoryPurge.swift")
         for banned in ["UserDefaults", "print(", "os_log", "NSLog", "Logger(", "URLSession", "URLRequest", "CKContainer", ".text", "forgottenAt", "Granite", "MLX"] {

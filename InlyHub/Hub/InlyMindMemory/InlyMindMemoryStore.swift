@@ -344,6 +344,7 @@ nonisolated enum InlyMindMemoryErase {
     ].sorted { $0.count > $1.count }
 
     /// Maximal runs of letters, numbers or apostrophes, after normalize. "café", "don't" and "你好" are each one token.
+    /// Emoji and symbols are not tokens: an emoji-only memory is handled by exact equality in `contains`.
     static func tokens(_ s: String) -> [String] {
         normalize(s).split(whereSeparator: { !$0.isLetter && !$0.isNumber && $0 != "'" }).map(String.init)
     }
@@ -369,9 +370,14 @@ nonisolated enum InlyMindMemoryErase {
 
     /// True when `haystack` holds `needle` as a contiguous token sequence, not as a substring of a longer word.
     /// A short memory (one token under 4 characters) matches only a whole line or whole title (after a leading cue).
+    /// An emoji- or symbol-only memory (no letter/number tokens) matches only by exact normalized equality after the
+    /// same cue strip, so "remember that 😊" is deleted and a longer line that merely contains the symbol is not.
+    /// An empty or whitespace-only needle never matches.
     static func contains(_ haystack: String, _ needle: String) -> Bool {
+        let n = normalize(needle)
+        guard !n.isEmpty else { return false }
         let nTok = tokens(needle)
-        guard !nTok.isEmpty else { return false }
+        if nTok.isEmpty { return strippingLeadingCue(haystack) == n }
         if isShortMemory(needle) { return tokens(strippingLeadingCue(haystack)) == nTok }
         return hasTokenSequence(tokens(haystack), nTok)
     }
