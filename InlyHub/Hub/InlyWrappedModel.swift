@@ -491,7 +491,7 @@ nonisolated enum InlyWrappedCopy {
     /// Every line this file can produce, for the content rules test.
     static func samples() -> [String] {
         [opening(year: 2026), houses(topShare: 0.9, count: 3), houses(topShare: 0.4, count: 3), houses(topShare: 1, count: 1),
-         h3rNight(night: "2026-10-31"), bloodbookHours(sessions: 1), bloodbookHours(sessions: 9), pins(1), pins(4),
+         h3rNight(night: "2026-09-18"), bloodbookHours(sessions: 1), bloodbookHours(sessions: 9), pins(1), pins(4),
          worldsWalked(1), worldsWalked(3), stayed(), tapeNearMiss(left: 600), twoSuns(nights: 1), twoSuns(nights: 3),
          luvLooks(1), luvLooks(5), zoeySessions(1), zoeySessions(30), worldsBuilt(1), worldsBuilt(3), ruinedTitle(), ruinedLongest(), ruinedReturns(2), ruinedTape(),
          farthest(meters: 420), farthest(meters: 2400), mannequin(label: "the tall one", moves: 12), InlyWrappedStory.closingLine]

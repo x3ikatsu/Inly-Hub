@@ -4,6 +4,7 @@
 // the only red; houses are their own logos (never a name beside them); every card exports at Stories 9:16 and X 1:1 and
 // 16:9, 1080 px on the short side, from points at 3x. Built on the phone. Share and Save Image send only the picture.
 
+#if !INLY_ADMIN
 import SwiftData
 import SwiftUI
 
@@ -532,4 +533,5 @@ struct InlyWrappedView: View {
         }
     }
 }
+#endif
 #endif

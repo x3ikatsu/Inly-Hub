@@ -2619,7 +2619,7 @@ nonisolated final class HubSuiteWrappedTests: XCTestCase {
 
     func testEveryRecordedCounterBringsItsCard() {
         var l = InlyWrappedLedger()
-        let d = at(10, 31, 23)
+        let d = at(9, 18, 23)
         l.addStay(house: .h3r, start: d, end: d.addingTimeInterval(3 * 3600), calendar: cal)
         l.addStay(house: .luv, start: at(5, 1), end: at(5, 1, 12, 45), calendar: cal)
         l.recordWorldBuilt(at: d, calendar: cal); l.recordWorldBuilt(at: d, calendar: cal)
@@ -2864,7 +2864,7 @@ nonisolated final class HubSuiteWrappedTests: XCTestCase {
         XCTAssertEqual(InlyWrappedFormat.duration(7500), "2 h 5 m")
         XCTAssertEqual(InlyWrappedFormat.distance(420), "420 m")
         XCTAssertEqual(InlyWrappedFormat.distance(2400), "2.4 km")
-        XCTAssertEqual(InlyWrappedFormat.nightText("2026-10-31"), "October 31")
+        XCTAssertEqual(InlyWrappedFormat.nightText("2026-09-18"), "September 18")
     }
 
     // MARK: Worlds that ruined me
@@ -3028,6 +3028,26 @@ nonisolated final class HubSuiteWrappedTests: XCTestCase {
                 XCTAssertFalse(s.contains(bad), "\(path) must not touch \(bad)")
             }
         }
+    }
+
+
+    func testAdminNeverCompilesTheWrappedInterface() throws {
+        let v = try source("InlyHub/Hub/InlyWrappedViews.swift")
+        XCTAssertTrue(v.contains("#if !INLY_ADMIN"), "the cards and the share sheet are public Hub only")
+        XCTAssertTrue(v.trimmingCharacters(in: .whitespacesAndNewlines).hasSuffix("#endif"))
+        let first = v.range(of: "#if !INLY_ADMIN")!
+        let before = String(v[..<first.lowerBound])
+        XCTAssertFalse(before.contains("struct InlyWrappedView") || before.contains("enum InlyWrappedRenderer"))
+        XCTAssertTrue(String(v[first.lowerBound...]).contains("struct InlyWrappedView"))
+        let sess = try source("InlyHub/Hub/InlySessionsView.swift")
+        XCTAssertTrue(sess.contains("#if !INLY_ADMIN\n    @State private var wrappedOpen = false"))
+        // The row lives in nativeBody, which is already under #if !INLY_ADMIN.
+        let native = sess.range(of: "#if !INLY_ADMIN\n    // pub-nav-back-header")!
+        XCTAssertTrue(String(sess[native.lowerBound...]).contains("wrappedRow"))
+        XCTAssertTrue(sess.contains("legacyBody"), "Admin keeps the existing sessions screen")
+        // Admin still compiles the counters and the wipe, so a delete in Admin clears Wrapped data too.
+        let st = try source("InlyHub/Hub/InlyWrappedStore.swift")
+        XCTAssertFalse(st.contains("#if !INLY_ADMIN"), "the sealed counters are shared, so delete-all still wipes them")
     }
 
     func testHousesCardShowsOnlyHousesWithRealTime() {

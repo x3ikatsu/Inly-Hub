@@ -52,7 +52,9 @@ struct InlySessionsView: View {
     @State private var loaded = false
     @State private var selected: SwarmDot?
     @State private var shown = false
+    #if !INLY_ADMIN
     @State private var wrappedOpen = false
+    #endif
 
     private static let hull = Inly.Color.surface(admin: Color(red: 0.149, green: 0.149, blue: 0.149))   // whole-hub: #262626 -> #000000 (public)
     private static let line = Color(white: 0.30)
