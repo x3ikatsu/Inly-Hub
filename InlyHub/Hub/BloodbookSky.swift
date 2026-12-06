@@ -46,12 +46,19 @@ struct BloodbookView: View {
     var isActive: Bool = true
     /// Extra space under the status bar for H3r's top BB/RR switch.
     var titleTopExtra: CGFloat = 0
+    /// The intro tape plays once while this view stays mounted (BB/RR switches keep it).
+    @State private var tapeFinished = false
 
     var body: some View {
-        if BloodbookSky.useLegacy {
-            BloodbookLegacyView(onClose: onClose)
-        } else {
-            BloodbookSkyView(onClose: onClose, isActive: isActive, titleTopExtra: titleTopExtra)
+        ZStack {
+            if BloodbookSky.useLegacy {
+                BloodbookLegacyView(onClose: onClose)
+            } else {
+                BloodbookSkyView(onClose: onClose, isActive: isActive, titleTopExtra: titleTopExtra)
+            }
+            if isActive, !tapeFinished {
+                BloodbookTapeScreen(onFinished: { tapeFinished = true })
+            }
         }
     }
 }
