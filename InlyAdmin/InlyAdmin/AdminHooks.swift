@@ -15,18 +15,21 @@ import SwiftUI
 
 /// Puts the Inly SI · Admin chip over the public hub (top-left), only while the home feed is showing,
 /// so it never covers a pane's close button (Settings, Profile, About) or the companion.
+/// The entry (and its launch dashboard cover) stays mounted even when the chip is hidden, so Admin
+/// can open on the dashboard first and the cover is not torn down when Home is not on screen.
 struct InlyAdminOverlay: ViewModifier {
     var visible: Bool
     func body(content: Content) -> some View {
         content.overlay(alignment: .topLeading) {
-            if visible {
-                AdminPipelineEntry()
-                    // Centered on the same line as the home logo (InlyHeaderLayout).
-                    .frame(height: InlyHeaderLayout.markHeight)
-                    .padding(.leading, 16)
-                    .padding(.top, InlyHeaderLayout.rowTop)
-                    .transition(.opacity)
-            }
+            AdminPipelineEntry()
+                // Centered on the same line as the home logo (InlyHeaderLayout).
+                .frame(height: InlyHeaderLayout.markHeight)
+                .padding(.leading, 16)
+                .padding(.top, InlyHeaderLayout.rowTop)
+                .opacity(visible ? 1 : 0)
+                .allowsHitTesting(visible)
+                .accessibilityHidden(!visible)
+                .transition(.opacity)
         }
         .animation(.easeOut(duration: 0.2), value: visible)
     }
