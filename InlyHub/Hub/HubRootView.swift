@@ -313,6 +313,7 @@ struct HubRootView: View {
         }
         .onAppear {
             publishSiriScreen(); applySceneMoment(scenePhase, locked: false)
+            InlyWrappedFiles.clearTemp()   // a rendered Wrapped picture never outlives its share
             if scenePhase == .active { InlyHouseTracker.shared.show(model.tab, herSplit: model.herSplit) }
         }
         .onChange(of: model.tab) { _, tab in

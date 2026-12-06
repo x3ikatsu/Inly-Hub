@@ -696,3 +696,60 @@ nonisolated final class HubSuiteIOSSessionsShareRenderTests: XCTestCase {
         }
     }
 }
+
+// MARK: - Section: Hub Wrapped protection (Ry, 6 Dec 2026: "Wrapped data also gets protected")
+// Real file attributes on the sealed counters and the temp pictures, and the real wipe. The simulator reports Data
+// Protection attributes, so these read what is set; a device enforces them.
+
+nonisolated final class HubSuiteWrappedIOSTests: XCTestCase {
+    @MainActor
+    func testCountersAreSealedCompleteProtectedAndKeptOutOfBackups() throws {
+        InlyWrappedStore.clear()
+        defer { InlyWrappedStore.clear() }
+        var ledger = InlyWrappedLedger()
+        ledger.recordLuvLookSaved()
+        XCTAssertTrue(InlyWrappedStore.save(ledger))
+        let url = InlySealedStore.fileURL(.wrapped)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: url.path))
+        let attrs = try FileManager.default.attributesOfItem(atPath: url.path)
+        if let level = attrs[.protectionKey] as? FileProtectionType {
+            XCTAssertEqual(level, .complete, "NSFileProtectionComplete")
+        }
+        XCTAssertTrue(InlyWrappedFiles.isExcludedFromBackup(url), "no iCloud / device backup")
+        let raw = try Data(contentsOf: url)
+        XCTAssertNil(String(data: raw, encoding: .utf8)?.range(of: "luvLooksSaved"), "the file is encrypted, not JSON")
+        XCTAssertEqual(InlyWrappedStore.load(), ledger)
+    }
+
+    @MainActor
+    func testRenderedPicturesLiveOnlyInTheProtectedTempFolderAndAreDeleted() throws {
+        InlyWrappedFiles.clearTemp()
+        let card = InlyWrappedCard(kind: .closing, lines: [InlyWrappedStory.closingLine], figure: nil)
+        let image = try XCTUnwrap(InlyWrappedRenderer.image(card, year: 2026, size: .story))
+        let url = try InlyWrappedFiles.writeTemp(try XCTUnwrap(image.pngData()), name: InlyWrappedSize.story.fileName(card: card.id))
+        XCTAssertTrue(url.path.hasPrefix(FileManager.default.temporaryDirectory.path))
+        XCTAssertEqual(url.deletingLastPathComponent().lastPathComponent, InlyWrappedFiles.tempFolderName)
+        if let complete = InlyWrappedFiles.isCompleteProtected(url) { XCTAssertTrue(complete) }
+        XCTAssertTrue(InlyWrappedFiles.isExcludedFromBackup(url))
+        XCTAssertTrue(InlyWrappedFiles.isExcludedFromBackup(InlyWrappedFiles.tempDirectory()))
+        InlyWrappedFiles.clearTemp()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: url.path), "deleted after the share or the save")
+        XCTAssertTrue(InlyWrappedFiles.tempFiles().isEmpty)
+    }
+
+    @MainActor
+    func testDeleteAllMyDataWipesTheCountersAndThePictures() throws {
+        var ledger = InlyWrappedLedger()
+        ledger.recordWorldBuilt()
+        XCTAssertTrue(InlyWrappedStore.save(ledger))
+        _ = try InlyWrappedFiles.writeTemp(Data([1, 2, 3]), name: "Inly-wrapped-x-story.png")
+        InlySessionLog.clear()   // what every erase path calls
+        XCTAssertFalse(InlySealedStore.stillHas(.wrapped))
+        XCTAssertTrue(InlyWrappedFiles.tempFiles().isEmpty)
+        XCTAssertEqual(InlyWrappedStore.load(), InlyWrappedLedger())
+
+        XCTAssertTrue(InlyWrappedStore.save(ledger))
+        XCTAssertTrue(InlySealedStore.removeAllFiles(), "the preferences erase")
+        XCTAssertFalse(InlySealedStore.stillHas(.wrapped))
+    }
+}

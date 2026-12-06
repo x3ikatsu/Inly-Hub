@@ -2823,7 +2823,7 @@ nonisolated final class HubSuiteWrappedTests: XCTestCase {
     }
 
     func testBuiltOnThePhoneNeverUploadedNoAudio() throws {
-        for path in ["InlyHub/Hub/InlyWrappedViews.swift", "InlyHub/Hub/InlyWrappedStore.swift", "InlyHub/Hub/InlyWrappedModel.swift"] {
+        for path in ["InlyHub/Hub/InlyWrappedViews.swift", "InlyHub/Hub/InlyWrappedStore.swift", "InlyHub/Hub/InlyWrappedModel.swift", "InlyHub/Hub/InlyWrappedFiles.swift"] {
             let s = try source(path)
             for bad in ["URLSession", "URLRequest", "Network", "http://", "https://", "CLLocation", "CoreLocation", "identifierForVendor",
                         "AVAudio", "AVSpeech", "AVFoundation", "UIDevice", "ASIdentifier", "RAGE", "Rockstar", "GTA"] {
@@ -2832,7 +2832,7 @@ nonisolated final class HubSuiteWrappedTests: XCTestCase {
         }
         let v = try source("InlyHub/Hub/InlyWrappedViews.swift")
         XCTAssertTrue(v.contains("InlyActivitySheet(items:"), "Share goes through the one Hub share component's sheet")
-        XCTAssertTrue(v.contains("InlyShareImageSource(image: img, item: item)"))
+        XCTAssertTrue(v.contains("activityItems = [url, InlyShareCaptionSource(InlyWrappedShare.caption)]"), "the picture file and a caption")
         XCTAssertFalse(v.contains("ShareLink("))
         XCTAssertTrue(v.contains("saver.save(img)"), "Save Image")
         XCTAssertTrue(v.contains("renderer.scale = CGFloat(InlyWrappedSize.renderScale)"), "ImageRenderer at 3x")
@@ -2940,6 +2940,94 @@ nonisolated final class HubSuiteWrappedTests: XCTestCase {
         XCTAssertTrue(st.contains("case .bb?: return .bloodbook") && st.contains("case .rr?: return .redroom"))
         let r = try source("InlyHub/Hub/HubRootView.swift")
         XCTAssertTrue(r.contains("InlyHouseTracker.shared.show(model.tab, herSplit: split)"), "a world change inside the H3r slot restarts the stay")
+    }
+
+    // MARK: Protection (Ry: "Wrapped data also gets protected")
+
+    func testTempPicturesAreWrittenOnlyInsideTheWrappedFolderAndClearedAway() throws {
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent("wrapped-test-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: base) }
+        try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        let a = try InlyWrappedFiles.writeTemp(Data([1, 2, 3]), name: "Inly-wrapped-pins-story.png", base: base)
+        let b = try InlyWrappedFiles.writeTemp(Data([4]), name: "../../escape.png", base: base)
+        XCTAssertEqual(a.deletingLastPathComponent().lastPathComponent, "InlyWrapped")
+        XCTAssertEqual(b.deletingLastPathComponent(), a.deletingLastPathComponent(), "a name can not climb out of the folder")
+        XCTAssertEqual(b.lastPathComponent, "escape.png")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: base.deletingLastPathComponent().appendingPathComponent("escape.png").path))
+        XCTAssertEqual(InlyWrappedFiles.tempFiles(base: base).count, 2)
+        #if canImport(Darwin)
+        XCTAssertTrue(InlyWrappedFiles.isExcludedFromBackup(a), "kept out of backups")
+        XCTAssertTrue(InlyWrappedFiles.isExcludedFromBackup(InlyWrappedFiles.tempDirectory(base: base)))
+        #endif
+        XCTAssertTrue(InlyWrappedFiles.clearTemp(base: base))
+        XCTAssertTrue(InlyWrappedFiles.tempFiles(base: base).isEmpty)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: a.path))
+        XCTAssertTrue(InlyWrappedFiles.clearTemp(base: base), "clearing nothing is fine")
+    }
+
+    func testWrappedFilesAreCompleteProtectedAndExcludedFromBackupInSource() throws {
+        let f = try source("InlyHub/Hub/InlyWrappedFiles.swift")
+        XCTAssertTrue(f.contains("FileProtectionType.complete"))
+        XCTAssertTrue(f.contains(".completeFileProtection"), "temp pictures are written Complete")
+        XCTAssertTrue(f.contains("isExcludedFromBackup = true"))
+        XCTAssertFalse(f.contains("completeUntilFirstUserAuthentication") || f.contains("CompleteUnlessOpen") || f.contains(".none"), "no weaker level")
+        let st = try source("InlyHub/Hub/InlyWrappedStore.swift")
+        XCTAssertTrue(st.contains("InlyWrappedFiles.protect(InlySealedStore.fileURL(.wrapped))"), "the counters file is hardened after every write")
+        let vault = try source("InlyHub/Hub/InlyVault.swift")
+        XCTAssertTrue(vault.contains("options: [.atomic, .completeFileProtection]"), "the sealed store itself writes Complete")
+        XCTAssertTrue(vault.contains("static func fileURL(_ name: Name) -> URL"))
+    }
+
+    func testCountersAreOnlyReadAndWrittenWhileHubIsOnScreen() throws {
+        let st = try source("InlyHub/Hub/InlyWrappedStore.swift")
+        for bad in ["BGTask", "BackgroundTasks", "beginBackgroundTask", "Task.detached", "DispatchQueue.global", "UNNotification", "WidgetCenter"] {
+            XCTAssertFalse(st.contains(bad), "no background work: \(bad)")
+        }
+        // A locked phone is never read as an empty ledger, so nothing is overwritten; a write that can not happen waits.
+        XCTAssertTrue(st.contains("case .unavailable: return .unavailable"))
+        XCTAssertTrue(st.contains("guard case .ledger(let l) = InlyWrappedStore.loadResult() else { return nil }"))
+        XCTAssertTrue(st.contains("guard case .ledger(var ledger) = loadResult() else { return }"))
+        XCTAssertTrue(st.contains("pending = !InlyWrappedStore.save(l)"))
+        let root = try source("InlyHub/Hub/HubRootView.swift")
+        // The tracker is only fed while the scene is active (or to end a stay as it leaves).
+        XCTAssertEqual(root.components(separatedBy: "if scenePhase == .active { InlyHouseTracker.shared.show(").count - 1, 3)
+        XCTAssertTrue(root.contains("if phase == .active { InlyHouseTracker.shared.show(model.tab, herSplit: model.herSplit) } else { InlyHouseTracker.shared.leave() }"))
+    }
+
+    func testRenderedPicturesAreDeletedAfterShareSaveAndClosing() throws {
+        let v = try source("InlyHub/Hub/InlyWrappedViews.swift")
+        XCTAssertTrue(v.contains("InlyWrappedFiles.writeTemp(data, name: size.fileName(card: card.id))"), "pictures go to the protected temp folder")
+        XCTAssertTrue(v.contains("onDismiss: { discardExport() }"), "after the share sheet closes")
+        XCTAssertTrue(v.contains("                discardExport()\n                if ok { HubHaptics.success() }"), "after the save finishes")
+        XCTAssertTrue(v.contains("Button(\"Done\") { discardExport(); onClose() }"))
+        XCTAssertTrue(v.contains(".onDisappear { discardExport() }"))
+        XCTAssertFalse(v.contains("temporaryDirectory"), "the views never pick their own folder")
+        XCTAssertFalse(v.contains("NSTemporaryDirectory"))
+        let root = try source("InlyHub/Hub/HubRootView.swift")
+        XCTAssertTrue(root.contains("InlyWrappedFiles.clearTemp()"), "a crash can not leave a picture behind past the next launch")
+    }
+
+    func testEveryEraseWipesWrappedCountersAndPictures() throws {
+        let st = try source("InlyHub/Hub/InlyWrappedStore.swift")
+        let clear = st.range(of: "static func clear()")!
+        let body = String(st[clear.lowerBound...].prefix(200))
+        XCTAssertTrue(body.contains("InlySealedStore.remove(.wrapped)") && body.contains("InlyWrappedFiles.clearTemp()"))
+        let log = try source("InlyHub/Hub/InlySessionLog.swift")
+        XCTAssertTrue(String(log[log.range(of: "static func clear()")!.lowerBound...].prefix(400)).contains("InlyWrappedStore.clear()"))
+        XCTAssertTrue(String(log[log.range(of: "static func clear()")!.lowerBound...].prefix(400)).contains("InlyHouseTracker.shared.reset()"), "the in-memory ledger is dropped too")
+        // The delete-all paths: sessions log clear in each, and the sealed folder is emptied of every file (wrapped included).
+        let wipe = try source("InlyHub/Hub/InlyLocalWipe.swift")
+        XCTAssertGreaterThanOrEqual(wipe.components(separatedBy: "InlySessionLog.clear()").count - 1, 2)
+        XCTAssertTrue(wipe.contains("InlySealedStore.removeAllFiles()"))
+        let journal = try source("InlyHub/Hub/JournalStore.swift")
+        XCTAssertGreaterThanOrEqual(journal.components(separatedBy: "InlySessionLog.clear()").count - 1, 2)
+        // Never synced: no iCloud / CloudKit / key-value store in any Wrapped file.
+        for path in ["InlyHub/Hub/InlyWrappedStore.swift", "InlyHub/Hub/InlyWrappedFiles.swift", "InlyHub/Hub/InlyWrappedViews.swift", "InlyHub/Hub/InlyWrappedModel.swift"] {
+            let s = try source(path)
+            for bad in ["CloudKit", "NSUbiquitousKeyValueStore", "ubiquity", "iCloud", "UserDefaults"] {
+                XCTAssertFalse(s.contains(bad), "\(path) must not touch \(bad)")
+            }
+        }
     }
 
     func testHousesCardShowsOnlyHousesWithRealTime() {

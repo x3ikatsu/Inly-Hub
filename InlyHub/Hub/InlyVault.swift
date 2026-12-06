@@ -312,6 +312,9 @@ enum InlySealedStore {
         return true
     }
 
+    /// Where a sealed file lives, for hardening and tests. Does not read or write it.
+    static func fileURL(_ name: Name) -> URL { directory.appendingPathComponent(name.rawValue + ".sealed") }
+
     /// Data, or nil for missing / unavailable / quarantined. Use `readResult` when the difference matters.
     static func read(_ name: Name) -> Data? {
         if case .data(let d) = readResult(name) { return d }

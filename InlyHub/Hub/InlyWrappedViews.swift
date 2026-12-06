@@ -4,6 +4,7 @@
 // the only red; houses are their own logos (never a name beside them); every card exports at Stories 9:16 and X 1:1 and
 // 16:9, 1080 px on the short side, from points at 3x. Built on the phone. Share and Save Image send only the picture.
 
+import SwiftData
 import SwiftUI
 
 #if canImport(UIKit)
@@ -303,13 +304,6 @@ enum InlyWrappedRenderer {
         renderer.isOpaque = true
         return renderer.uiImage
     }
-
-    @MainActor
-    static func file(_ image: UIImage, name: String) -> URL? {
-        guard let data = image.pngData() else { return nil }
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
-        do { try data.write(to: url, options: .atomic); return url } catch { return nil }
-    }
 }
 
 // MARK: - The sheet
@@ -318,6 +312,8 @@ struct InlyWrappedView: View {
     var onClose: () -> Void
     /// Test and proof hook: a story to show instead of reading this phone. Never set in the app.
     var override: (year: Int, cards: [InlyWrappedCard])? = nil
+    /// Proof hook, never set in the app: open on this card and size, and open the share sheet at once.
+    var proofStart: (page: Int, size: InlyWrappedSize, share: Bool)? = nil
 
     @Environment(\.modelContext) private var context
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -326,7 +322,8 @@ struct InlyWrappedView: View {
     @State private var loaded = false
     @State private var page = 0
     @State private var size: InlyWrappedSize = .story
-    @State private var shareImage: UIImage?
+    /// The picture just rendered, in the protected temp folder. Deleted after the share, the save, or closing.
+    @State private var exportURL: URL?
     @State private var activityItems: [Any]?
     @State private var notice: String?
     @State private var saver = InlyPhotoSaver()
@@ -350,10 +347,15 @@ struct InlyWrappedView: View {
         .background(Color.black.ignoresSafeArea())
         .preferredColorScheme(.dark)
         .tint(InlyCrimson.brand)
-        .task { load() }
-        .task(id: "\(page)-\(size.rawValue)-\(cards.count)") { prepare() }
-        // The one Hub share component's system sheet (InlyShare.swift): the picture and a plain caption, no link.
-        .sheet(isPresented: Binding(get: { activityItems != nil }, set: { if !$0 { activityItems = nil } })) {
+        .task {
+            InlyWrappedFiles.clearTemp()   // anything a crash left behind
+            await load()
+        }
+        .onDisappear { discardExport() }
+        // The one Hub share component's system sheet (InlyShare.swift): the picture file and a plain caption, no link.
+        // The picture is deleted the moment the sheet closes, whether it was shared or not.
+        .sheet(isPresented: Binding(get: { activityItems != nil }, set: { if !$0 { activityItems = nil } }),
+               onDismiss: { discardExport() }) {
             InlyActivitySheet(items: activityItems ?? []).ignoresSafeArea()
         }
     }
@@ -364,7 +366,7 @@ struct InlyWrappedView: View {
                 .font(.inly(17, weight: .semibold)).foregroundStyle(HubTheme.fg)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
-            Button("Done", action: onClose)
+            Button("Done") { discardExport(); onClose() }
                 .font(.inly(16, weight: .medium)).foregroundStyle(HubTheme.fg)
                 .frame(minWidth: 44, minHeight: 44)
                 .accessibilityIdentifier("wrapped.done")
@@ -467,9 +469,17 @@ struct InlyWrappedView: View {
 
     // MARK: Actions
 
-    private func load() {
+    private func load() async {
         if let override {
-            year = override.year; cards = override.cards; loaded = true; return
+            year = override.year; cards = override.cards; loaded = true
+            if let p = proofStart {
+                page = min(max(p.page, 0), max(cards.count - 1, 0)); size = p.size
+                if p.share {
+                    try? await Task.sleep(for: .milliseconds(700))
+                    shareNow()
+                }
+            }
+            return
         }
         guard !loaded else { return }
         let facts = InlyWrappedStore.facts(in: context)
@@ -478,27 +488,36 @@ struct InlyWrappedView: View {
         loaded = true
     }
 
-    /// Draw the shown card once at export size, so Share and Save Image send exactly this picture.
-    private func prepare() {
-        guard cards.indices.contains(page) else { return }
+    /// Draws the shown card at export size into the protected temp folder, so Share and Save Image send exactly this
+    /// picture. Only one picture exists at a time.
+    private func ensureExport() -> URL? {
+        guard cards.indices.contains(page) else { return nil }
         let card = cards[page]
-        guard let img = InlyWrappedRenderer.image(card, year: year, size: size) else { return }
-        shareImage = img
+        discardExport()
+        guard let img = InlyWrappedRenderer.image(card, year: year, size: size),
+              let data = img.pngData(),
+              let url = try? InlyWrappedFiles.writeTemp(data, name: size.fileName(card: card.id)) else { return nil }
+        exportURL = url
+        return url
+    }
+
+    private func discardExport() {
+        InlyWrappedFiles.clearTemp()
+        exportURL = nil
     }
 
     private func shareNow() {
-        guard cards.indices.contains(page) else { return }
-        prepare()
-        guard let img = shareImage else { say("Couldn't make the card."); return }
-        let item = InlyShareItem(kind: .yourSessions, publicID: "wrapped-\(cards[page].id)", title: "Inly · Wrapped",
-                                 caption: InlyWrappedShare.caption)
-        activityItems = [InlyShareImageSource(image: img, item: item), InlyShareCaptionSource(item.caption)]
+        guard let url = ensureExport() else { say("Couldn't make the card."); return }
+        activityItems = [url, InlyShareCaptionSource(InlyWrappedShare.caption)]
     }
 
     private func save() {
-        guard let img = shareImage else { say("Couldn't make the card."); return }
+        guard let url = ensureExport(), let data = try? Data(contentsOf: url), let img = UIImage(data: data) else {
+            say("Couldn't make the card."); return
+        }
         saver.save(img) { ok in
             DispatchQueue.main.async {
+                discardExport()
                 if ok { HubHaptics.success() }
                 say(ok ? "Saved to Photos." : "Couldn't save. Allow Photos in Settings.")
             }
