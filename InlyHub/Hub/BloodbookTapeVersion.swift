@@ -12,8 +12,8 @@ nonisolated enum BloodbookTapeVersion: String, Equatable, Sendable {
     case v1
     case v2
 
-    /// Shipped default. The one-line change that would make v2 the default is: `= .v2`.
-    static let current: BloodbookTapeVersion = .v1
+    /// Shipped default (v2 per Ry, Dec 6 2026). v1 stays available via the DEBUG flag.
+    static let current: BloodbookTapeVersion = .v2
 
     /// DEBUG launch argument (`-inlyBloodbookTape v1|v2`). Same string as `InlySettingsKey.bloodbookTape`.
     static let launchArgumentKey = "inlyBloodbookTape"
