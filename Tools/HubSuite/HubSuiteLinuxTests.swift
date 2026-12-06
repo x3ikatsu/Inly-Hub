@@ -3553,9 +3553,14 @@ private final class MMFlag: InlyMindMemoryPendingMarker {
 private final class MMFakeCloud: InlyMindMemoryBackupCloud {
     var backupIsOn = true
     var writeOK = true
+    var serverNewer = false
     var deleteOK = true
     private(set) var calls: [String] = []
-    func writeFreshCopy() async -> Bool { calls.append("write"); return writeOK }
+    func writeFreshCopy() async -> InlyMindMemoryWriteOutcome {
+        calls.append("write")
+        if serverNewer { return .serverHasNewer }
+        return writeOK ? .written : .notWritten
+    }
     func deletePreviousCopy() async -> Bool { calls.append("delete"); return deleteOK }
 }
 
@@ -3783,7 +3788,7 @@ nonisolated final class HubSuiteMindMemoryPurgeTests: XCTestCase {
         let block = String(backup[start.lowerBound..<end.upperBound])
         XCTAssertTrue(block.contains("static func noteMemoryForgotten() {\n        runID += 1\n        pendingMemoryPurge = true"), "an in-flight upload is dropped and the purge owed")
         XCTAssertTrue(block.contains("InlyMindMemoryBackupPurge.run(marker: PendingMemoryPurgeMarker()"))
-        XCTAssertTrue(block.contains("guard !snapshot.isEmpty else { return false }"), "never an empty upload; the old copy is deleted instead")
+        XCTAssertTrue(block.contains("guard !snapshot.isEmpty else { return .notWritten }"), "never an empty upload; the old copy is deleted instead")
         XCTAssertTrue(block.contains("await deleteRecord()"))
         XCTAssertTrue(block.contains("UserDefaults.standard.set(newValue, forKey: pendingMemoryPurgeKey)"), "a bool, no text")
         XCTAssertFalse(block.contains("InlyMindMemoryItem") || block.contains(".text"), "the backup side never sees memory text")
@@ -3804,7 +3809,8 @@ nonisolated final class HubSuiteMindMemoryPurgeTests: XCTestCase {
         XCTAssertTrue(vault.contains("InlyStore.container.configurations.first?.url.path"))
         XCTAssertFalse(vault.contains("print(") || vault.contains("NSLog"))
         let app = try source("InlyHub/InlyHubApp.swift")
-        XCTAssertTrue(app.contains("#if INLY_ZOEY_CHAT\n                    InlyMindMemoryVault.finishPending()"), "finished on launch")
+        XCTAssertTrue(app.contains("#if INLY_ZOEY_CHAT\n                    // A forget owed to SQLite or the iCloud copy finishes first, awaited"), "finished on launch, before the restore")
+        XCTAssertTrue(app.contains("if phase == .active { InlyMindMemoryVault.finishPending() }"), "Admin: SQLite follow-up on launch (no iCloud code in Admin)")
         let notes = try source("InlyHub/Hub/MemoryNoteStore.swift") + (try source("InlyHub/Hub/CompanionNotes.swift"))
         XCTAssertEqual(notes.components(separatedBy: "#if INLY_ADMIN || INLY_ZOEY_CHAT\n        // Hard delete: finish the SQLite").count - 1, 2, "Settings Memory delete finishes the same follow-up")
         let pbx = try source("InlyHub.xcodeproj/project.pbxproj")
@@ -3882,6 +3888,96 @@ nonisolated final class HubSuiteMindMemoryPurgeTests: XCTestCase {
         let ios = try source("InlyHubTests/InlyMindMemoryPurgeTests.swift")
         XCTAssertTrue(ios.contains("isStoredInMemoryOnly: true") && ios.contains("InlyMindMemoryChatHistoryGuard(context:"), "the real purge runs in the iOS target")
         XCTAssertTrue(ios.contains("isCompleteProtected") && ios.contains("isExcludedFromBackup"))
+    }
+
+    // MARK: Security's second re-check (three fixes)
+
+    func testUnrelatedChatIsNotRetitledForSharingAnOpening() {
+        let memory = "I have been lying awake every night this week worrying about my brother and the money we owe him"
+        // Same opening, different chat (cut or not): not a match.
+        XCTAssertFalse(InlyMindMemoryErase.titleMatches("I have been lying in the sun at the beach all afternoon today and it was lovely", memory))
+        XCTAssertFalse(InlyMindMemoryErase.titleMatches("I have been lying awake", memory), "a short title that is only the start of it was not cut")
+        XCTAssertFalse(InlyMindMemoryErase.titleMatches("I have been lying awake every night", memory))
+        XCTAssertFalse(InlyMindMemoryErase.titleMatches("remember that I have been lying awake every night", memory), "not cut at the limit")
+        let longOther = String("I have been lying awake every night this week and I would like a recipe for soup that is quick".prefix(80))
+        XCTAssertEqual(longOther.count, 80)
+        XCTAssertFalse(InlyMindMemoryErase.titleMatches(longOther, memory), "cut at the limit but a different line")
+        // The two real shapes still match: cut first line of the memory, and cut "remember that " + memory.
+        let longMemory = memory + " and I keep thinking about it when I try to sleep"
+        XCTAssertTrue(InlyMindMemoryErase.titleMatches(String(longMemory.prefix(80)), longMemory), "cut first line of the memory")
+        XCTAssertTrue(InlyMindMemoryErase.titleMatches(String(("remember that " + memory).prefix(80)), memory), "cut cue + memory")
+        XCTAssertTrue(InlyMindMemoryErase.titleMatches("remember that  I sleep badly", "I sleep badly"), "a title holding every word")
+        XCTAssertTrue(InlyMindMemoryErase.titleMatches(String(("remember that " + "line one that is long enough to be cut " + String(repeating: "x", count: 60) + "\nline two").prefix(80)),
+                                                      "line one that is long enough to be cut " + String(repeating: "x", count: 60) + "\nline two"), "memory with a line break: first line only")
+    }
+
+    func testServerHoldingANewerCopyKeepsTheFlagAndNeverDeletes() async {
+        let m = MMFlag(); m.on = true
+        let c = MMFakeCloud(); c.serverNewer = true
+        let r = await InlyMindMemoryBackupPurge.run(marker: m, cloud: c)
+        XCTAssertEqual(r, .serverNewerKept)
+        XCTAssertEqual(c.calls, ["write"], "deletePreviousCopy is never called: it would wipe another device's newer backup")
+        XCTAssertTrue(m.on, "the flag stays set")
+        // A later run, once the server is no longer newer, finishes it.
+        c.serverNewer = false
+        let r2 = await InlyMindMemoryBackupPurge.run(marker: m, cloud: c)
+        XCTAssertEqual(r2, .freshCopyWritten)
+        XCTAssertFalse(m.on)
+        // Other failures still delete the previous copy, as before.
+        let m3 = MMFlag(); m3.on = true
+        let c3 = MMFakeCloud(); c3.writeOK = false
+        let r3 = await InlyMindMemoryBackupPurge.run(marker: m3, cloud: c3)
+        XCTAssertEqual(r3, .previousCopyDeleted)
+    }
+
+    func testKeptServerIsHandledSeparatelyInTheRealCloudAdapter() throws {
+        let b = try source("InlyHub/Hub/Backup/InlyHubBackup.swift")
+        let a = try XCTUnwrap(b.range(of: "func writeFreshCopy() async -> InlyMindMemoryWriteOutcome"))
+        let end = try XCTUnwrap(b.range(of: "func deletePreviousCopy() async -> Bool", range: a.upperBound..<b.endIndex))
+        let body = String(b[a.lowerBound..<end.lowerBound])
+        XCTAssertTrue(body.contains("catch let kept as KeptServer"))
+        XCTAssertTrue(body.contains("return .serverHasNewer"))
+        XCTAssertFalse(body.contains("deleteRecord"), "the write path never deletes")
+        let p = try source("InlyHub/Hub/InlyMindMemory/InlyMindMemoryPurge.swift")
+        XCTAssertTrue(p.contains("case .serverHasNewer: return .serverNewerKept"))
+    }
+
+    func testPendingPurgeFinishesBeforeRestoreAndRestoreIsHeldWhileOwed() async {
+        var order: [String] = []
+        var owed = true
+        // Purge finishes (async, takes a moment), then the restore runs.
+        let ran = await InlyMindMemoryLaunch.run(
+            purge: { try? await Task.sleep(nanoseconds: 30_000_000); order.append("purge-done"); owed = false },
+            purgeStillOwed: { owed },
+            restore: { order.append("restore") })
+        XCTAssertTrue(ran)
+        XCTAssertEqual(order, ["purge-done", "restore"], "the restore never starts before the purge has finished")
+        // A purge that could not finish (offline, newer server copy): the restore is skipped.
+        order = []; owed = true
+        let ran2 = await InlyMindMemoryLaunch.run(
+            purge: { order.append("purge-tried") },
+            purgeStillOwed: { owed },
+            restore: { order.append("restore") })
+        XCTAssertFalse(ran2)
+        XCTAssertEqual(order, ["purge-tried"], "no stale copy comes back while a purge is owed")
+    }
+
+    func testLaunchWiringAwaitsThePurgeAndTheRealRestoreIsGated() throws {
+        let app = try source("InlyHub/InlyHubApp.swift")
+        let a = try XCTUnwrap(app.range(of: "await InlyMindMemoryLaunch.run("))
+        let tail = String(app[a.lowerBound...].prefix(500))
+        XCTAssertTrue(tail.contains("purge: { await InlyMindMemoryVault.finishPendingAndWait() }"))
+        XCTAssertTrue(tail.contains("restore: { await InlyHubBackup.restoreIfNeeded(in: context) }"))
+        let before = String(app[..<a.lowerBound].suffix(900))
+        XCTAssertTrue(before.contains("#if INLY_ZOEY_CHAT"))
+        XCTAssertFalse(app.contains("InlyMindMemoryVault.finishPending()   // a forget owed to SQLite or the iCloud copy finishes on launch"),
+                       "no fire-and-forget purge in front of the restore")
+        let v = try source("InlyHub/Hub/InlyMindMemory/InlyMindMemoryVault.swift")
+        XCTAssertTrue(v.contains("static func finishPendingAndWait() async"))
+        XCTAssertTrue(v.contains("await InlyHubBackup.purgeStaleCopy(in: InlyStore.container.mainContext)"))
+        let b = try source("InlyHub/Hub/Backup/InlyHubBackup.swift")
+        let r = try XCTUnwrap(b.range(of: "static func restoreIfNeeded(in context: ModelContext) async {"))
+        XCTAssertTrue(String(b[r.upperBound...].prefix(500)).contains("guard !pendingMemoryPurge else { return }"), "restore refuses while a purge is owed")
     }
 
     func testPurgeFilesHaveNoNetworkLoggingOrTextHandling() throws {

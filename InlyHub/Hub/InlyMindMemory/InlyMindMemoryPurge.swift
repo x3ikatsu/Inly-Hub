@@ -24,11 +24,19 @@ protocol InlyMindMemoryBackupCloud {
     /// iCloud backup is on and this build can use it. Off means there is no copy of ours to purge.
     var backupIsOn: Bool { get }
     /// Captures a snapshot now (the forgotten words are already gone from the phone), seals it and saves it over the
-    /// previous copy, which replaces it. False when nothing was written (offline, locked, not signed in, an empty
-    /// snapshot, the server kept a newer copy): the caller then deletes the previous copy instead.
-    func writeFreshCopy() async -> Bool
+    /// previous copy, which replaces it. `.notWritten` (offline, locked, not signed in, an empty snapshot): the caller
+    /// deletes the previous copy instead. `.serverHasNewer`: CloudKit holds a newer copy, which may be another
+    /// device's backup: it is never deleted from here, the flag stays and nothing else happens.
+    func writeFreshCopy() async -> InlyMindMemoryWriteOutcome
     /// Deletes the previous encrypted copy. True once it is gone (or was never there).
     func deletePreviousCopy() async -> Bool
+}
+
+nonisolated enum InlyMindMemoryWriteOutcome: Equatable, Sendable {
+    case written
+    case notWritten
+    /// CloudKit reported a newer server copy (KeptServer).
+    case serverHasNewer
 }
 
 nonisolated enum InlyMindMemoryBackupPurgeResult: Equatable, Sendable {
@@ -40,6 +48,9 @@ nonisolated enum InlyMindMemoryBackupPurgeResult: Equatable, Sendable {
     case previousCopyDeleted
     /// Neither worked (offline, signed out): the flag stays, and the next launch tries again.
     case pending
+    /// The server holds a newer copy than this phone's: it was left alone (it may be another device's backup) and the
+    /// flag stays set. A restore is also held back while the flag is set, so a stale copy is never brought back.
+    case serverNewerKept
 }
 
 enum InlyMindMemoryBackupPurge {
@@ -48,9 +59,28 @@ enum InlyMindMemoryBackupPurge {
     static func run(marker: InlyMindMemoryPendingMarker, cloud: InlyMindMemoryBackupCloud) async -> InlyMindMemoryBackupPurgeResult {
         guard marker.isSet() else { return .nothingPending }
         guard cloud.backupIsOn else { marker.set(false); return .notNeeded }
-        if await cloud.writeFreshCopy() { marker.set(false); return .freshCopyWritten }
+        switch await cloud.writeFreshCopy() {
+        case .written: marker.set(false); return .freshCopyWritten
+        case .serverHasNewer: return .serverNewerKept
+        case .notWritten: break
+        }
         if await cloud.deletePreviousCopy() { marker.set(false); return .previousCopyDeleted }
         return .pending
+    }
+}
+
+// MARK: - 1b. Launch order
+
+enum InlyMindMemoryLaunch {
+    /// On launch the pending iCloud purge finishes (awaited, not started and forgotten) BEFORE a restore may run, and a
+    /// restore is skipped while a purge is still owed, so a first-run restore can never bring the stale copy back.
+    /// Returns true when the restore ran.
+    @discardableResult
+    static func run(purge: () async -> Void, purgeStillOwed: () -> Bool, restore: () async -> Void) async -> Bool {
+        await purge()
+        if purgeStillOwed() { return false }
+        await restore()
+        return true
     }
 }
 

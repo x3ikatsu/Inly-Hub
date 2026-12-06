@@ -108,9 +108,16 @@ struct InlyHubApp: App {
                     let context = InlyStore.container.mainContext
                     InlyForgottenPurge.run(in: context)
                     #if INLY_ZOEY_CHAT
-                    InlyMindMemoryVault.finishPending()   // a forget owed to SQLite or the iCloud copy finishes on launch
-                    #endif
+                    // A forget owed to SQLite or the iCloud copy finishes first, awaited, and a restore is held back while
+                    // the iCloud purge is still owed: a first-run restore must never bring the stale copy back.
+                    await InlyMindMemoryLaunch.run(
+                        purge: { await InlyMindMemoryVault.finishPendingAndWait() },
+                        purgeStillOwed: { InlyHubBackup.pendingMemoryPurge },
+                        restore: { await InlyHubBackup.restoreIfNeeded(in: context) }
+                    )
+                    #else
                     await InlyHubBackup.restoreIfNeeded(in: context)
+                    #endif
                     InlyBackupUI.shared.refresh()
                 }
             }

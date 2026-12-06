@@ -185,14 +185,31 @@ enum InlyMindMemoryVault {
         if markFirst { InlyHubBackup.noteMemoryForgotten() }
         Task { @MainActor in await InlyHubBackup.purgeStaleCopy(in: InlyStore.container.mainContext) }
         #endif
+        startScrubIfOwed()
+        #endif
+    }
+
+    /// Launch: starts the SQLite scrub and AWAITS the iCloud purge. The caller restores only after this returns.
+    @MainActor
+    static func finishPendingAndWait() async {
+        #if INLY_ADMIN || INLY_ZOEY_CHAT
+        startScrubIfOwed()
+        #if !INLY_ADMIN && INLY_ZOEY_CHAT
+        await InlyHubBackup.purgeStaleCopy(in: InlyStore.container.mainContext)
+        #endif
+        #endif
+    }
+
+    #if INLY_ADMIN || INLY_ZOEY_CHAT
+    private static func startScrubIfOwed() {
         guard scrubMarker.isSet() else { return }
         let path = InlyStore.container.configurations.first?.url.path
         Task.detached(priority: .utility) {
             guard let path, let conn = InlyMindMemorySQLiteLive(path: path) else { return }
             if InlyMindMemorySQLiteScrub.run(conn).isDone { InlyMindMemoryScrubMarker().set(false) }
         }
-        #endif
     }
+    #endif
     private static let spotlight = InlyMindMemorySpotlightGuard()
     private static let history = InlyMindMemoryChatHistoryGuard()
 

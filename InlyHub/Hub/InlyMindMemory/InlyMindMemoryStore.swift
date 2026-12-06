@@ -337,21 +337,21 @@ nonisolated enum InlyMindMemoryErase {
         return normalize(haystack).contains(n)
     }
 
-    /// A chat title is only the first 80 characters of the first message, so it can cut the words off. It matches when it
-    /// holds the words, or when it ends with the start of them (at least 12 characters, or all of a shorter memory).
+    /// What `ChatSession.title(from:)` keeps: the first line, cut at this many characters.
+    static let titleLimit = 80
+
+    /// A chat title is the first line of the first message, cut at 80 characters. It matches only when
+    ///  - it holds all of the words, or
+    ///  - it was cut at the limit and is the start of the memory's first line, or of "remember that " + that line.
+    /// A chat that merely opens with the same few words is NOT a match, and neither is a short title that happens to
+    /// be the start of the memory (it was not cut, so it is not that line).
     static func titleMatches(_ title: String, _ needle: String) -> Bool {
         let n = normalize(needle), t = normalize(title)
         guard !n.isEmpty, !t.isEmpty else { return false }
         if t.contains(n) { return true }
-        let minimum = min(n.count, 12)
-        var start = t.startIndex
-        while start < t.endIndex {
-            let tail = t[start...]
-            if tail.count < minimum { break }
-            if n.hasPrefix(tail) { return true }
-            start = t.index(after: start)
-        }
-        return false
+        guard title.count >= titleLimit else { return false }
+        let firstLine = normalize(needle.components(separatedBy: .newlines).first(where: { !normalize($0).isEmpty }) ?? needle)
+        return firstLine.hasPrefix(t) || ("remember that " + firstLine).hasPrefix(t)
     }
 
     /// Removes every sentence that holds any of the needles (whitespace and case tolerant). Other sentences stay as they were.

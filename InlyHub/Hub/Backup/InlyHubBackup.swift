@@ -319,6 +319,10 @@ enum InlyHubBackup {
 
     static func restoreIfNeeded(in context: ModelContext) async {
         guard isEnabled, noticeSeen, !UserDefaults.standard.bool(forKey: didTryRestore) else { return }
+        #if INLY_ZOEY_CHAT
+        // A forget is still owed to the iCloud copy: that copy may hold forgotten words, so it is not restored.
+        guard !pendingMemoryPurge else { return }
+        #endif
         guard await InlyHubCloudGate.current() == .ready else { return }
         let journal = (try? context.fetchCount(FetchDescriptor<JournalEntry>())) ?? 0
         let chats = (try? context.fetchCount(FetchDescriptor<ChatSession>())) ?? 0
@@ -530,27 +534,32 @@ enum InlyHubBackup {
 
         var backupIsOn: Bool { isEnabled && noticeSeen && InlyHubCloudGate.plistAllows }
 
-        func writeFreshCopy() async -> Bool {
+        func writeFreshCopy() async -> InlyMindMemoryWriteOutcome {
             runID += 1
             let mine = runID
-            guard await InlyHubCloudGate.current() == .ready else { return false }
-            guard let key = await ensureKey() else { return false }
-            guard mine == runID, isEnabled, !pendingDelete, !pendingErase else { return false }
-            guard let prefs = InlyVault.exportOpenedPrefs() else { return false }
+            guard await InlyHubCloudGate.current() == .ready else { return .notWritten }
+            guard let key = await ensureKey() else { return .notWritten }
+            guard mine == runID, isEnabled, !pendingDelete, !pendingErase else { return .notWritten }
+            guard let prefs = InlyVault.exportOpenedPrefs() else { return .notWritten }
             let revision = InlyBackupCrypto.nextRevision(highWater: highWater)
             let snapshot = capture(in: context, revision: revision, prefs: prefs)
             // An empty copy is never uploaded (the backup rules); the caller deletes the previous copy instead.
-            guard !snapshot.isEmpty else { return false }
+            guard !snapshot.isEmpty else { return .notWritten }
             let wrap = readItem(account: wrapAccount, synchronizable: true).data
             let sealed = await Task.detached(priority: .utility) { InlyBackupCrypto.seal(snapshot, key: key) }.value
-            guard let sealed, mine == runID, isEnabled, !pendingDelete, !pendingErase else { return false }
+            guard let sealed, mine == runID, isEnabled, !pendingDelete, !pendingErase else { return .notWritten }
             do {
-                guard try await save(box: sealed, wrap: wrap, revision: revision, mine: mine) else { return false }
+                guard try await save(box: sealed, wrap: wrap, revision: revision, mine: mine) else { return .notWritten }
                 highWater = revision
                 phase = .saved
-                return true
+                return .written
+            } catch let kept as KeptServer {
+                // The server holds a newer copy (maybe another device's). Never delete it from here: the flag stays.
+                if kept.revision > highWater { highWater = kept.revision }
+                phase = .serverNewer
+                return .serverHasNewer
             } catch {
-                return false
+                return .notWritten
             }
         }
 

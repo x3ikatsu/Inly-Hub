@@ -71,10 +71,15 @@ decides otherwise and the privacy wording changes.
   (the fold in `prepareContext` skips them). `mine.id` and `mine.date` are read before the hook, because a forget can
   delete that very message.
 - **Matching** in the chat-history purge ignores case, runs of whitespace (including line breaks and no-break spaces)
-  and curly apostrophes. A chat title is cut at 80 characters, so it also matches when its end is the start of the
-  forgotten words (12 characters or more).
+  and curly apostrophes. A chat title is the first line cut at 80 characters. It is retitled only when it holds all of
+  the words, or when it was cut at that limit and is the start of the memory's first line or of "remember that " plus
+  that line. A chat that merely opens with the same few words is left alone. (A long title cut after a different cue,
+  such as "remember this:", is not caught by the cut rule.)
 - **iCloud copy**: every forget schedules a fresh backup (or deletes the previous copy when nothing is left to back
-  up). If that cannot finish, a flag with no memory text is kept and the next launch finishes it. A restore from a
+  up). If that cannot finish, a flag with no memory text is kept and the next launch finishes it. If CloudKit reports a
+  newer server copy (it may be another device's backup), nothing is deleted from here: the flag stays set. On launch
+  the purge is awaited before a restore may run, and a restore is skipped while a purge is still owed, so a first-run
+  restore cannot bring the stale copy back. A restore from a
   copy that was never replaced could still bring old lines back; that gap is the offline window only.
 - **User-facing wording** is "deleted from this iPhone". Nothing says "unrecoverable" or "for good".
 - **Tests**: the Linux suite covers the rules; `InlyHubTests/InlyMindMemoryPurgeTests.swift` runs the real purge on an
