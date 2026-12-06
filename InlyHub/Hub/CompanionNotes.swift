@@ -97,7 +97,7 @@ enum NoteKeeper {
     }
 
     static func delete(_ note: CompanionNote, in context: ModelContext) {
-        #if INLY_ADMIN
+        #if INLY_ADMIN || INLY_ZOEY_CHAT
         context.delete(note)
         #else
         note.forgottenAt = .now

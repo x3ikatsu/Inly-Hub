@@ -431,6 +431,18 @@ final class CompanionSession {
             return mine.id
         }
 
+        #if INLY_ADMIN || INLY_ZOEY_CHAT
+        // Zoey's sealed memory (planned, privacy spec 2026-11-29): "what do you remember about me", "forget that",
+        // "forget everything" (always confirmed). The user's own words only. The reply never repeats memory text,
+        // so this chat (SwiftData) never holds a copy; the card under it reads the sealed store live.
+        if !untrusted, let line = InlyMindMemoryVault.reply(to: shown) {
+            context.insert(ChatMessage(date: mine.date.addingTimeInterval(0.001), role: .inly, text: line, session: chat.id))
+            try? context.save()
+            onReply?()
+            return mine.id
+        }
+        #endif
+
         // Music requests (opt-in, user's own words only). Gated by MusicGate; library writes wait for a yes.
         if !untrusted, let line = InlyMusic.shared.reply(to: shown) {
             context.insert(ChatMessage(date: mine.date.addingTimeInterval(0.001), role: .inly, text: line, session: chat.id))

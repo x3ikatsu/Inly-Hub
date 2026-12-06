@@ -160,7 +160,11 @@ nonisolated enum InlyDataErase {
     ]
 
     /// Shown beside a single-note Delete. Clear learning notes does not use this.
+    #if INLY_ADMIN || INLY_ZOEY_CHAT
+    static let forgetHint = "Deleted from this iPhone now."
+    #else
     static let forgetHint = "Kept for 30 days."
+    #endif
 
     static func seeded() -> Phone {
         Phone(

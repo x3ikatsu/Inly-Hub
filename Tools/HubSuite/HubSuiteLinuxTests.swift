@@ -3058,3 +3058,483 @@ nonisolated final class HubSuiteWrappedTests: XCTestCase {
         XCTAssertEqual(card.houseTimes.map(\.house), [.inly, .h3r], "LUV under a minute is not a stay")
     }
 }
+
+// MARK: - Section: Zoey's sealed memory ("what do you remember about me" / "forget that")
+// Planned per /workspace/inly/security/ZOEY-MEMORY-PRIVACY-SPEC-2026-11-29.md. Store, hard forget and the six-label
+// hook (remember, list, forget_last, forget_specific, forget_all, other) on Linux; app wiring by source scan.
+
+private final class MMPlainSealer: InlyMindMemorySealer {
+    // Plaintext on purpose: if the words were still on disk, a byte search would find them.
+    func seal(_ plain: Data) -> Data? { plain }
+    func open(_ box: Data) -> Data? { box }
+}
+
+private final class MMLockedSealer: InlyMindMemorySealer {
+    func seal(_ plain: Data) -> Data? { nil }
+    func open(_ box: Data) -> Data? { nil }
+}
+
+private final class MMXorSealer: InlyMindMemorySealer {
+    let key: [UInt8] = [0x5A, 0xC3, 0x11, 0x7E]
+    func seal(_ plain: Data) -> Data? { Data([0x49] + plain.enumerated().map { $0.element ^ key[$0.offset % key.count] }) }
+    func open(_ box: Data) -> Data? {
+        guard box.first == 0x49 else { return nil }
+        return Data(box.dropFirst().enumerated().map { $0.element ^ key[$0.offset % key.count] })
+    }
+}
+
+private final class MMRecordingGuard: InlyMindMemoryFileGuard {
+    var hardened: [URL] = []
+    func harden(_ url: URL) {
+        hardened.append(url)
+        InlyMindMemoryFileProtection().harden(url)
+    }
+}
+
+/// Stands in for every derived surface Security listed: a search / embedding index, Spotlight, and SwiftData rows
+/// (chat lines, summaries, notes). Seeded with copies so the test proves forget really reaches them.
+private final class MMDerived: InlyMindMemoryDerivedCopy {
+    let surfaceName: String
+    var ids: Set<UUID> = []
+    var texts: [String] = []
+    var purgeAllCount = 0
+    init(_ name: String) { surfaceName = name }
+    func seed(_ item: InlyMindMemoryItem, extra: String? = nil) {
+        ids.insert(item.id)
+        texts.append(extra ?? item.text)
+    }
+    func purge(_ items: [InlyMindMemoryItem]) {
+        for item in items {
+            ids.remove(item.id)
+            texts = texts.filter { $0.range(of: item.text, options: [.caseInsensitive]) == nil }
+                .map { InlyMindMemoryErase.dropSentences($0, matching: [item.text]) }
+        }
+    }
+    func purgeAll() { purgeAllCount += 1 }
+    func retains(_ item: InlyMindMemoryItem) -> Bool {
+        ids.contains(item.id) || texts.contains { $0.range(of: item.text, options: [.caseInsensitive]) != nil }
+    }
+}
+
+private struct MMFixedClassifier: InlyMindMemoryClassifier {
+    let label: InlyMindMemoryLabel
+    let confidence: Double
+    func classify(_ text: String) -> InlyMindMemoryClassification { .init(label, confidence: confidence) }
+}
+
+nonisolated final class HubSuiteMindMemoryTests: XCTestCase {
+    nonisolated private var root: URL { URL(fileURLWithPath: ProcessInfo.processInfo.environment["INLY_HUB_ROOT"] ?? ".") }
+    nonisolated private func source(_ path: String) throws -> String {
+        try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+    }
+
+    private var dirs: [URL] = []
+    override func tearDown() {
+        for d in dirs { try? FileManager.default.removeItem(at: d) }
+        dirs = []
+        super.tearDown()
+    }
+
+    private struct Rig {
+        let dir: URL
+        let backend: InlyMindMemoryFileBackend
+        let store: InlyMindMemoryStore
+        let chat: InlyMindMemoryChat
+        let index: MMDerived
+        let spotlight: MMDerived
+        let swiftData: MMDerived
+        let guardRec: MMRecordingGuard
+    }
+
+    private func rig(_ sealer: InlyMindMemorySealer = MMPlainSealer(),
+                     classifier: InlyMindMemoryClassifier = InlyMindMemoryRulesClassifier()) -> Rig {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("mind-memory-\(UUID().uuidString)/InlySealed")
+        dirs.append(dir.deletingLastPathComponent())
+        let g = MMRecordingGuard()
+        let backend = InlyMindMemoryFileBackend(directory: dir, sealer: sealer, fileGuard: g)
+        let store = InlyMindMemoryStore(backend: backend)
+        let index = MMDerived("search / embedding index"), spot = MMDerived("Spotlight"), sd = MMDerived("SwiftData")
+        store.register(index); store.register(spot); store.register(sd)
+        let chat = InlyMindMemoryChat(store: store, classifier: classifier)
+        return Rig(dir: dir, backend: backend, store: store, chat: chat, index: index, spotlight: spot, swiftData: sd, guardRec: g)
+    }
+
+    private func items(_ r: Rig) -> [InlyMindMemoryItem] {
+        guard case .items(let all) = r.store.list() else { XCTFail("store unavailable"); return [] }
+        return all
+    }
+
+    /// Seeds every derived surface with a copy of the item, the way an index, Spotlight or a chat line would hold it.
+    private func seedEverywhere(_ r: Rig, _ item: InlyMindMemoryItem) {
+        r.index.seed(item)
+        r.spotlight.seed(item)
+        r.swiftData.seed(item, extra: "remember that \(item.text)")
+        r.swiftData.texts.append("We talked about rain. \(item.text). Then music.")
+    }
+
+    private func rawBytes(_ r: Rig) -> Data {
+        r.backend.ownedFiles().reduce(into: Data()) { $0.append((try? Data(contentsOf: $1)) ?? Data()) }
+    }
+
+    private func assertErasedEverywhere(_ r: Rig, _ item: InlyMindMemoryItem, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(r.store.audit(item), [], "still found after forget", file: file, line: line)
+        XCTAssertFalse(items(r).contains { $0.id == item.id }, "record", file: file, line: line)
+        XCTAssertNil(rawBytes(r).range(of: Data(item.text.utf8)), "bytes on disk", file: file, line: line)
+        XCTAssertNil(rawBytes(r).range(of: Data(item.id.uuidString.utf8)), "id on disk", file: file, line: line)
+        XCTAssertFalse(r.index.retains(item), "search / embedding index", file: file, line: line)
+        XCTAssertFalse(r.spotlight.retains(item), "Spotlight", file: file, line: line)
+        XCTAssertFalse(r.swiftData.retains(item), "SwiftData rows and summaries", file: file, line: line)
+        XCTAssertFalse(r.chat.retains(item), "conversation referent / pending confirm (cache)", file: file, line: line)
+        // No index or side file: the only file this store may own is the sealed file itself.
+        XCTAssertTrue(r.backend.ownedFiles().allSatisfy { $0.lastPathComponent == "mindMemory.sealed" }, file: file, line: line)
+    }
+
+    private func remember(_ r: Rig, _ text: String) -> InlyMindMemoryItem {
+        guard case .remembered(let item) = r.chat.handle(text) else { XCTFail("not remembered: \(text)"); return InlyMindMemoryItem(text: "") }
+        return item
+    }
+
+    // MARK: Store
+
+    func testRoundTripListsExactlyWhatIsStoredInOrder() {
+        let r = rig(MMXorSealer())
+        XCTAssertEqual(r.chat.handle("What do you remember about me?"), .listed([]))
+        XCTAssertEqual(InlyMindMemoryOutcome.listed([]).line, "I don't have anything stored about you.")
+        let a = remember(r, "Remember that I sleep badly before exams.")
+        let b = remember(r, "remember that money stresses me out")
+        XCTAssertEqual(a.text, "I sleep badly before exams")
+        XCTAssertEqual(items(r).map(\.text), ["I sleep badly before exams", "money stresses me out"])
+        XCTAssertEqual(r.chat.handle("what do you remember about me"), .listed([a, b]))
+        XCTAssertEqual(r.chat.handle("remember that I sleep badly before exams"), .alreadyKept(a), "no duplicate")
+        XCTAssertNil(rawBytes(r).range(of: Data("money".utf8)), "sealed on disk")
+    }
+
+    func testFileProtectionAndBackupExclusionOnEveryWrite() throws {
+        let r = rig()
+        _ = remember(r, "remember that I hate mornings")
+        _ = remember(r, "remember that I run at night")
+        let file = r.backend.fileURL
+        XCTAssertEqual(r.guardRec.hardened.filter { $0 == file }.count, 2, "the sealed file is hardened after each write")
+        XCTAssertTrue(r.guardRec.hardened.contains(r.dir), "and its folder")
+        #if canImport(Darwin)
+        XCTAssertEqual(InlyMindMemoryFileProtection.isCompleteProtected(file), true)
+        XCTAssertTrue(InlyMindMemoryFileProtection.isExcludedFromBackup(file))
+        XCTAssertTrue(InlyMindMemoryFileProtection.isExcludedFromBackup(r.dir))
+        #endif
+        let core = try source("InlyHub/Hub/InlyMindMemory/InlyMindMemoryStore.swift")
+        XCTAssertTrue(core.contains("FileProtectionType.complete"))
+        XCTAssertTrue(core.contains("[.atomic, .completeFileProtection]"))
+        XCTAssertTrue(core.contains("values.isExcludedFromBackup = true"))
+        let vault = try source("InlyHub/Hub/InlyMindMemory/InlyMindMemoryVault.swift")
+        XCTAssertTrue(vault.contains("InlySealedStore.write(.mindMemory, data: plain)"), "writes only through the sealed store")
+        XCTAssertTrue(vault.contains("InlyMindMemoryFileProtection().harden(InlySealedStore.fileURL(.mindMemory))"), "re-hardened after every write")
+        XCTAssertTrue(vault.contains("InlySealedStore.readResult(.mindMemory)") && vault.contains("InlySealedStore.remove(.mindMemory)"))
+        for f in [core, vault] {
+            XCTAssertFalse(f.contains("isExcludedFromBackup = false"))
+            XCTAssertFalse(f.contains("completeUntilFirstUserAuthentication") || f.contains("completeUnlessOpen"), "no weaker level")
+        }
+    }
+
+    // MARK: The three forget labels erase everywhere
+
+    func testForgetLastErasesEverywhere() {
+        let r = rig()
+        let keep = remember(r, "remember that I sleep badly")
+        let gone = remember(r, "remember that money stresses me out")
+        seedEverywhere(r, gone); seedEverywhere(r, keep)
+        XCTAssertEqual(Set(r.store.audit(gone)), ["sealed store", "file mindMemory.sealed", "search / embedding index", "Spotlight",
+                                                  "SwiftData", "conversation referent"], "every surface holds it before the forget")
+        XCTAssertEqual(r.chat.classify("Forget that."), .forgetLast)
+        XCTAssertEqual(r.chat.handle("Forget that."), .forgot([gone]), "the last mentioned item, immediately")
+        assertErasedEverywhere(r, gone)
+        XCTAssertEqual(items(r), [keep])
+        XCTAssertTrue(r.index.retains(keep) && r.swiftData.retains(keep), "the other memory is untouched")
+        XCTAssertEqual(r.chat.handle("what do you remember about me"), .listed([keep]))
+    }
+
+    func testForgetSpecificErasesEverywhere() {
+        let r = rig()
+        let gone = remember(r, "remember that I sleep badly before exams")
+        let keep = remember(r, "remember that money stresses me out")
+        seedEverywhere(r, gone); seedEverywhere(r, keep)
+        XCTAssertEqual(r.chat.classify("forget the thing about my sleep"), .forgetSpecific)
+        XCTAssertEqual(r.chat.handle("forget the thing about my sleep"), .forgot([gone]), "one match: deleted now, no confirm")
+        assertErasedEverywhere(r, gone)
+        XCTAssertEqual(items(r), [keep])
+        XCTAssertEqual(r.chat.handle("forget that I like jazz"), .nothingToForget, "nothing invented, nothing deleted")
+        XCTAssertEqual(items(r), [keep])
+    }
+
+    func testForgetAllAlwaysConfirmsThenErasesEverything() {
+        let r = rig()
+        let a = remember(r, "remember that I sleep badly")
+        let b = remember(r, "remember that money stresses me out")
+        seedEverywhere(r, a); seedEverywhere(r, b)
+        XCTAssertEqual(r.chat.classify("Forget everything you know about me"), .forgetAll)
+        XCTAssertEqual(r.chat.handle("Forget everything you know about me"), .confirmForgetAll(count: 2))
+        XCTAssertEqual(items(r), [a, b], "nothing deleted before the confirm")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: r.backend.fileURL.path))
+        XCTAssertTrue(InlyMindMemoryOutcome.isForgetAllQuestion(InlyMindMemoryOutcome.confirmForgetAll(count: 2).line!))
+        XCTAssertEqual(r.chat.handle("yes"), .forgotEverything(count: 2))
+        assertErasedEverywhere(r, a)
+        assertErasedEverywhere(r, b)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: r.backend.fileURL.path), "the sealed file is removed")
+        XCTAssertTrue(r.backend.ownedFiles().isEmpty)
+        XCTAssertGreaterThan(r.spotlight.purgeAllCount, 0, "Spotlight domain deindexed")
+        XCTAssertEqual(r.chat.handle("what do you remember about me"), .listed([]))
+    }
+
+    func testForgetAllWithoutAClearYesKeepsEverything() {
+        let r = rig()
+        let a = remember(r, "remember that I sleep badly")
+        XCTAssertEqual(r.chat.handle("wipe your memory"), .confirmForgetAll(count: 1))
+        XCTAssertEqual(r.chat.handle("no"), .cancelled)
+        XCTAssertEqual(items(r), [a])
+        XCTAssertEqual(r.chat.handle("forget everything"), .confirmForgetAll(count: 1))
+        XCTAssertEqual(r.chat.handle("tell me about the rain"), .notMemory, "another message drops the question")
+        XCTAssertEqual(r.chat.handle("yes"), .notMemory, "a late yes wipes nothing")
+        XCTAssertEqual(items(r), [a])
+        // A model that is very sure is still asked: the confirm is Hub's rule, not the classifier's.
+        let m = rig(classifier: MMFixedClassifier(label: .forgetAll, confidence: 0.99))
+        _ = m.store.remember("I sleep badly")
+        XCTAssertEqual(m.chat.handle("whatever the model saw"), .confirmForgetAll(count: 1))
+        XCTAssertEqual(items(m).count, 1)
+    }
+
+    func testThatAfterAListOfManyAsksWhichThenDeletesThePick() {
+        let r = rig()
+        let a = remember(r, "remember that I sleep badly")
+        let b = remember(r, "remember that money stresses me out")
+        _ = r.chat.handle("what do you remember about me")
+        XCTAssertEqual(r.chat.handle("forget that"), .chooseToForget([a, b]), "ambiguous: confirm step")
+        XCTAssertEqual(r.chat.pendingChoices(), [a, b])
+        XCTAssertEqual(items(r).count, 2, "nothing deleted while asking")
+        XCTAssertEqual(r.chat.handle("the second one"), .forgot([b]))
+        assertErasedEverywhere(r, b)
+        XCTAssertEqual(r.chat.pending, .none)
+        // A one-item list makes "that" clear.
+        _ = r.chat.handle("what do you remember about me")
+        XCTAssertEqual(r.chat.handle("forget it"), .forgot([a]))
+    }
+
+    func testForgetSpecificWithTwoMatchesAsksAndCardPickDeletes() {
+        let r = rig()
+        let a = remember(r, "remember that I sleep badly on Sundays")
+        let b = remember(r, "remember that I sleep better after running")
+        XCTAssertEqual(r.chat.handle("forget what I said about sleep"), .chooseToForget([a, b]))
+        XCTAssertEqual(r.chat.choose(a.id), .forgot([a]), "the card's Forget button")
+        assertErasedEverywhere(r, a)
+        XCTAssertEqual(items(r), [b])
+        XCTAssertEqual(r.chat.handle("forget that"), .forgot([b]), "\"that\" is still the last thing mentioned")
+    }
+
+    func testForgetThatWithNothingStoredSaysSo() {
+        let r = rig()
+        XCTAssertEqual(r.chat.handle("forget that"), .nothingToForget)
+        XCTAssertEqual(r.chat.handle("forget everything"), .nothingToForget)
+    }
+
+    func testQuarantinedAndStrayCopiesDoNotSurviveAForget() throws {
+        let r = rig()
+        _ = remember(r, "remember that I sleep badly")
+        let gone = remember(r, "remember that I owe my brother money")
+        let q = r.dir.appendingPathComponent("quarantine-mindMemory-2026-12-06T12-00-00Z", isDirectory: true)
+        try FileManager.default.createDirectory(at: q, withIntermediateDirectories: true)
+        try Data("{\"items\":[{\"text\":\"I owe my brother money\"}]}".utf8).write(to: q.appendingPathComponent("mindMemory.sealed"))
+        XCTAssertTrue(r.store.audit(gone).contains { $0.hasPrefix("file ") })
+        XCTAssertEqual(r.store.forget(ids: [gone.id]), .forgot([gone]))
+        assertErasedEverywhere(r, gone)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: q.path))
+    }
+
+    func testLockedStoreIsNeverOverwrittenOrTreatedAsEmpty() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("mind-memory-locked-\(UUID().uuidString)")
+        dirs.append(dir)
+        let open = InlyMindMemoryFileBackend(directory: dir, sealer: MMXorSealer(), fileGuard: MMRecordingGuard())
+        _ = InlyMindMemoryStore(backend: open).remember("I sleep badly")
+        let before = try Data(contentsOf: open.fileURL)
+        let locked = InlyMindMemoryStore(backend: InlyMindMemoryFileBackend(directory: dir, sealer: MMLockedSealer(), fileGuard: MMRecordingGuard()))
+        let chat = InlyMindMemoryChat(store: locked)
+        XCTAssertEqual(locked.list(), .unavailable)
+        XCTAssertEqual(chat.handle("what do you remember about me"), .locked)
+        XCTAssertEqual(chat.handle("remember that I like rain"), .locked)
+        XCTAssertEqual(chat.handle("forget everything"), .locked)
+        XCTAssertEqual(try Data(contentsOf: open.fileURL), before, "bytes unchanged")
+    }
+
+    func testWipeOnAccountDeleteRemovesEvenAnUnreadableFile() throws {
+        let r = rig()
+        let a = remember(r, "remember that I sleep badly")
+        seedEverywhere(r, a)
+        try Data("garbage".utf8).write(to: r.backend.fileURL)
+        XCTAssertEqual(r.store.list(), .unavailable)
+        XCTAssertTrue(r.store.wipe())
+        XCTAssertFalse(FileManager.default.fileExists(atPath: r.backend.fileURL.path))
+        XCTAssertTrue(r.backend.ownedFiles().isEmpty)
+        XCTAssertEqual(r.store.list(), .items([]))
+        XCTAssertGreaterThan(r.index.purgeAllCount, 0)
+        XCTAssertGreaterThan(r.swiftData.purgeAllCount, 0)
+        let journal = try source("InlyHub/Hub/JournalStore.swift")
+        let del = try XCTUnwrap(journal.range(of: "static func deleteAllUserData(in context: ModelContext) {"))
+        let body = String(journal[del.upperBound...].prefix(600))
+        XCTAssertTrue(body.contains("InlyMindMemoryVault.wipe()"), "account delete wipes Zoey's memory")
+        let wipe = try source("InlyHub/Hub/InlyLocalWipe.swift")
+        XCTAssertTrue(wipe.contains("InlySealedStore.removeAllFiles()"), "phone erase removes every sealed file, this one included")
+    }
+
+    // MARK: Phrases and the model hook
+
+    func testRulesClassifierSixLabels() {
+        let c = InlyMindMemoryRulesClassifier()
+        let table: [(String, InlyMindMemoryLabel)] = [
+            ("remember that I sleep badly", .remember),
+            ("Don't forget that I hate mornings", .remember),
+            ("dont forget that my mom is sick", .remember),
+            ("hey zoey, please remember that I run at night", .remember),
+            ("What do you remember about me?", .list),
+            ("what do you know about me", .list),
+            ("Zoey, what do you remember", .list),
+            ("show me what you remember", .list),
+            ("forget that", .forgetLast),
+            ("Forget it.", .forgetLast),
+            ("can you forget that please", .forgetLast),
+            ("forget what I just said", .forgetLast),
+            ("actually, forget the last thing I told you", .forgetLast),
+            ("delete that memory", .forgetLast),
+            ("forget it, let's talk about rain", .forgetLast),
+            ("forget that I sleep badly", .forgetSpecific),
+            ("forget about my sleep", .forgetSpecific),
+            ("stop remembering my brother", .forgetSpecific),
+            ("delete the memory about my job", .forgetSpecific),
+            ("forget everything", .forgetAll),
+            ("Forget everything you know about me", .forgetAll),
+            ("please forget all my memories", .forgetAll),
+            ("wipe your memory", .forgetAll),
+            ("clear your memories", .forgetAll),
+            ("forget about me", .forgetAll),
+            ("I forget things all the time", .other),
+            ("do you forget stuff?", .other),
+            ("I forgot my keys", .other),
+            ("delete that", .other),
+            ("delete the photo", .other),
+            ("I remember when we met", .other),
+            ("how are you", .other),
+            ("", .other),
+        ]
+        for (text, want) in table {
+            XCTAssertEqual(c.classify(text).label, want, "\"\(text)\"")
+        }
+        XCTAssertEqual(Set(InlyMindMemoryLabel.allCases.map(\.rawValue)),
+                       ["remember", "list", "forget_last", "forget_specific", "forget_all", "other"], "Research's six labels, exactly")
+        XCTAssertEqual(InlyMindMemoryClassification(.list, confidence: 7).confidence, 1)
+        XCTAssertEqual(InlyMindMemoryClassification(.list, confidence: .nan).confidence, 0)
+    }
+
+    func testModelHookDropsInWithNoHubChanges() {
+        let r = rig(classifier: MMFixedClassifier(label: .forgetLast, confidence: 0.4))
+        _ = r.store.remember("I sleep badly")
+        XCTAssertEqual(r.chat.handle("forget that"), .notMemory, "below \(InlyMindMemoryChat.minimumConfidence): the normal chat answers")
+        XCTAssertEqual(items(r).count, 1)
+        r.chat.classifier = MMFixedClassifier(label: .list, confidence: 0.8)
+        XCTAssertEqual(r.chat.handle("anything"), .listed(items(r)))
+        let only = items(r)[0]
+        r.chat.classifier = MMFixedClassifier(label: .forgetLast, confidence: 0.8)
+        XCTAssertEqual(r.chat.handle("anything"), .forgot([only]))
+        XCTAssertEqual(items(r), [])
+        r.chat.classifier = MMFixedClassifier(label: .remember, confidence: 0.9)
+        guard case .remembered(let item) = r.chat.handle("remember that I like rain") else { return XCTFail() }
+        XCTAssertEqual(item.text, "I like rain", "Hub extracts the words; the model only labels")
+    }
+
+    func testRepliesNeverRepeatMemoryText() {
+        let r = rig()
+        let secret = "my rent is late again"
+        _ = r.chat.handle("remember that \(secret)")
+        var lines: [String] = []
+        for msg in ["what do you remember about me", "forget that", "remember that \(secret)", "forget everything", "yes"] {
+            if let l = r.chat.handle(msg).line { lines.append(l) }
+        }
+        XCTAssertFalse(lines.isEmpty)
+        for l in lines { XCTAssertFalse(l.localizedCaseInsensitiveContains("rent"), l) }
+    }
+
+    func testDropSentencesRemovesOnlyTheForgottenOnes() {
+        XCTAssertEqual(InlyMindMemoryErase.dropSentences("We talked about rain. I sleep badly. Then music.", matching: ["i sleep badly"]),
+                       "We talked about rain. Then music.")
+        XCTAssertEqual(InlyMindMemoryErase.dropSentences("Nothing here.", matching: []), "Nothing here.")
+    }
+
+    // MARK: App wiring, by source (Security's greps)
+
+    func testNewMemoryFilesUseNoLoggingNetworkSpotlightOrSoftDelete() throws {
+        let names = ["InlyMindMemoryStore.swift", "InlyMindMemoryIntent.swift", "InlyMindMemoryVault.swift", "InlyMindMemoryCard.swift"]
+        for n in names {
+            let f = try source("InlyHub/Hub/InlyMindMemory/\(n)")
+            for banned in ["UserDefaults", "print(", "os_log", "NSLog", "Logger(", "MediaLog", "NoteLog", "URLSession", "URLRequest",
+                           "CKContainer", "CKRecord", "CSSearchableItem(", "isEligibleForSearch", "forgottenAt", "InlyForgotten",
+                           "RecentlyForgottenView", "@Model", "isExcludedFromBackup = false", "Granite", "MLX"] {
+                XCTAssertFalse(f.contains(banned), "\(n) contains \(banned)")
+            }
+        }
+        let vault = try source("InlyHub/Hub/InlyMindMemory/InlyMindMemoryVault.swift")
+        XCTAssertTrue(vault.contains("deleteSearchableItems(withDomainIdentifiers: [Self.domain])"), "Spotlight: never indexed, deindexed on forget")
+        XCTAssertTrue(vault.contains("s.register(spotlight)") && vault.contains("s.register(history)"))
+        XCTAssertTrue(vault.contains("FetchDescriptor<ChatMessage>") && vault.contains("ctx.delete(m)"), "the user's own line is deleted, not hidden")
+        XCTAssertTrue(vault.contains("c.summary = Self.dropSentences"), "rolling summaries are rewritten")
+        XCTAssertTrue(vault.contains("FetchDescriptor<CompanionNote>") && vault.contains("FetchDescriptor<MemoryNote>"))
+        XCTAssertTrue(vault.contains("try? ctx.save()"))
+    }
+
+    func testMindMemoryNeverLeavesThePhone() throws {
+        let v = try source("InlyHub/Hub/InlyVault.swift")
+        XCTAssertTrue(v.contains("case mindMemory"))
+        let export = try XCTUnwrap(v.range(of: "static func exportOpenedPrefs()"))
+        let list = String(v[export.upperBound...].prefix(400))
+        XCTAssertFalse(list.contains(".mindMemory"), "never exported into the iCloud backup prefs")
+        let b = try source("InlyHub/Hub/Backup/InlyHubBackup.swift")
+        XCTAssertTrue(b.contains("name != .mindMemory { InlySealedStore.write(name, data: blob.bytes) }"), "an old backup can not restore it")
+        let cap = try XCTUnwrap(b.range(of: "private static func capture("))
+        XCTAssertFalse(String(b[cap.upperBound...].prefix(1500)).contains("mindMemory"), "never captured")
+    }
+
+    func testGatedOffInPublicHubAndStyled() throws {
+        let card = try source("InlyHub/Hub/InlyMindMemory/InlyMindMemoryCard.swift")
+        XCTAssertTrue(card.contains("#if INLY_ADMIN || INLY_ZOEY_CHAT"))
+        XCTAssertTrue(card.contains("Color(red: 105.0 / 255.0, green: 0, blue: 8.0 / 255.0)   // #690008"))
+        for banned in [".blue", "Color.accentColor", ".accentColor", ".systemBlue", "(.red)", "Color.red", ".sheet(", "Settings"] {
+            XCTAssertFalse(card.contains(banned), "card contains \(banned)")
+        }
+        let session = try source("InlyHub/Hub/CompanionSession.swift")
+        let hook = try XCTUnwrap(session.range(of: "InlyMindMemoryVault.reply(to: shown)"))
+        let before = String(session[..<hook.lowerBound].suffix(500))
+        XCTAssertTrue(before.contains("#if INLY_ADMIN || INLY_ZOEY_CHAT"), "chat hook compiled only with the chat flags")
+        XCTAssertTrue(before.contains("if !untrusted"), "the user's own words only")
+        let view = try source("InlyHub/Hub/CompanionView.swift")
+        let use = try XCTUnwrap(view.range(of: "InlyMindMemoryCard(line: message.text)"))
+        XCTAssertTrue(String(view[..<use.lowerBound].suffix(400)).contains("#if INLY_ADMIN || INLY_ZOEY_CHAT"))
+        let presenter = try source("InlyHub/Hub/CompanionMotion.swift")
+        XCTAssertTrue(presenter.contains("#if INLY_ADMIN || INLY_ZOEY_CHAT"), "public chat gate unchanged")
+        let pbx = try source("InlyHub.xcodeproj/project.pbxproj")
+        XCTAssertFalse(pbx.contains("INLY_ZOEY_CHAT"), "public chat stays off")
+    }
+
+    func testSettingsDeleteIsHardWhereZoeysChatIsOnAndPublicIsUnchanged() throws {
+        let m = try source("InlyHub/Hub/MemoryNoteStore.swift")
+        let del = try XCTUnwrap(m.range(of: "static func delete(_ note: MemoryNote, in context: ModelContext) {"))
+        let body = String(m[del.upperBound...].prefix(220))
+        XCTAssertTrue(body.contains("#if INLY_ADMIN || INLY_ZOEY_CHAT\n        context.delete(note)\n        #else\n        note.forgottenAt = .now"))
+        let n = try source("InlyHub/Hub/CompanionNotes.swift")
+        XCTAssertTrue(n.contains("#if INLY_ADMIN || INLY_ZOEY_CHAT\n        context.delete(note)"))
+        let e = try source("InlyHub/Hub/InlyDataErase.swift")
+        XCTAssertTrue(e.contains("static let forgetHint = \"Deleted from this iPhone now.\"\n    #else\n    static let forgetHint = \"Kept for 30 days.\""))
+    }
+
+    func testModelHookNoteIsInTheBranch() throws {
+        let doc = try source("docs/MODEL-HOOK.md")
+        for label in ["remember", "list", "forget_last", "forget_specific", "forget_all", "other"] {
+            XCTAssertTrue(doc.contains("`\(label)`"), label)
+        }
+        XCTAssertTrue(doc.contains("InlyMindMemoryClassifier"))
+        XCTAssertTrue(doc.contains("confidence"))
+    }
+}

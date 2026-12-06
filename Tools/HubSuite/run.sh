@@ -47,6 +47,8 @@ cp "$root/InlyHub/Hub/BBSI/BBSIAtmos.swift" "$OUT/Sources/HubSuiteCore/"
 cp "$root/InlyHub/Hub/BBSI/BBSIFigures.swift" "$OUT/Sources/HubSuiteCore/"
 cp "$root/InlyHub/Hub/BBSI/BBSIAffection.swift" "$OUT/Sources/HubSuiteCore/"
 cp "$root/InlyHub/Hub/BBSI/BBSIIBL.swift" "$OUT/Sources/HubSuiteCore/"
+# Zoey's sealed memory: store, hard forget and the six-label model hook (pure Foundation).
+cp "$root/InlyHub/Hub/InlyMindMemory/InlyMindMemoryStore.swift" "$root/InlyHub/Hub/InlyMindMemory/InlyMindMemoryIntent.swift" "$OUT/Sources/HubSuiteCore/"
 extract "InlyHub/Hub/InlyOptIn/InlyOptInSharing.swift" "$OUT/Sources/HubSuiteCore/InlyOptInSharing.swift"
 extract "InlyHub/Hub/InlyLayer/InlyPaceVault.swift" "$OUT/Sources/HubSuiteCore/InlyPaceVault.swift"
 cp "$here/HubSuiteLinuxTests.swift" "$OUT/Tests/HubSuiteTests/"

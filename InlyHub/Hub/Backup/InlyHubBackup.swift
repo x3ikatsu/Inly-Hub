@@ -549,7 +549,8 @@ enum InlyHubBackup {
             context.insert(note)
         }
         for blob in snapshot.prefs {
-            if let name = InlySealedStore.Name(rawValue: blob.name) { InlySealedStore.write(name, data: blob.bytes) }
+            // Zoey's memory is never backed up, so an old or foreign backup can never bring a forgotten item back.
+            if let name = InlySealedStore.Name(rawValue: blob.name), name != .mindMemory { InlySealedStore.write(name, data: blob.bytes) }
         }
         try? context.save()
     }
