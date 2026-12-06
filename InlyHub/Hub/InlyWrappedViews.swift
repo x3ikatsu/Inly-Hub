@@ -28,26 +28,29 @@ nonisolated struct InlyWrappedRNG: Sendable {
 }
 
 /// Grain, dust, a scratch or two and a dark vignette. Heavy is the Ring (2002) tape look: coarser grain, drifting
-/// horizontal tracking lines, a cold bloom in the middle and a harder vignette. Only white on black.
+/// horizontal tracking lines, a cold bloom in the middle and a harder vignette. Only white on black. Time cards pass
+/// `grain: false` and draw their minutes as the texture instead; the vignette and scratches stay.
 struct InlyWrappedFilm: View {
     var seed: String
     var heavy: Bool
     /// The layer drawn over the words is thin, so the words stay readable.
     var overlay: Bool = false
+    /// Random speckle. Off on a time card, where the background is the minute field.
+    var grain: Bool = true
 
     var body: some View {
         Canvas { ctx, size in
             var rng = InlyWrappedRNG(seed: seed + (overlay ? "-over" : "-under"))
             let area = size.width * size.height
             let density = overlay ? 1.0 / 40 : (heavy ? 1.0 / 5 : 1.0 / 9)
-            let count = Int(area * density)
+            let count = grain ? Int(area * density) : 0
             let ceilingAlpha = overlay ? 0.10 : (heavy ? 0.42 : 0.24)
-            let grain = heavy ? 1.15 : 0.8
+            let grainSize = heavy ? 1.15 : 0.8
             var buckets = [Path](repeating: Path(), count: 4)
             for _ in 0..<count {
                 let x = rng.next() * size.width, y = rng.next() * size.height
                 let b = min(3, Int(rng.next() * 4))
-                let g = grain * (0.6 + rng.next() * 0.9)
+                let g = grainSize * (0.6 + rng.next() * 0.9)
                 buckets[b].addRect(CGRect(x: x, y: y, width: g, height: g))
             }
             for (i, path) in buckets.enumerated() {
@@ -55,15 +58,15 @@ struct InlyWrappedFilm: View {
             }
             if overlay { return }
 
-            // Dust and film scratches (thin vertical lines).
-            let scratches = heavy ? 5 : 2
+            // Dust and film scratches (thin vertical lines). Off with the speckle, so they cannot be read as minutes.
+            let scratches = grain ? (heavy ? 5 : 2) : 0
             for _ in 0..<scratches {
                 let x = rng.next() * size.width
                 let y0 = rng.next() * size.height * 0.5, len = size.height * (0.2 + rng.next() * 0.5)
                 var p = Path(); p.move(to: CGPoint(x: x, y: y0)); p.addLine(to: CGPoint(x: x + (rng.next() - 0.5) * 4, y: y0 + len))
                 ctx.stroke(p, with: .color(.white.opacity(0.05 + rng.next() * 0.09)), lineWidth: 0.4)
             }
-            if heavy {
+            if heavy && grain {
                 // Tracking lines: faint, wide, drifting bands like a worn tape.
                 for _ in 0..<9 {
                     let y = rng.next() * size.height
@@ -90,64 +93,65 @@ struct InlyWrappedFilm: View {
 
 // MARK: - Minute dots
 
-/// Draws a grid of minute dots: white dots, and the one #690008 dot. `progress` below 1 draws only the first dots in reading
-/// order (the fill-in); the exported picture is always 1.
-struct InlyWrappedDotGrid: View, Animatable {
-    var layout: InlyWrappedDots.Layout
-    var progress: CGFloat = 1
+/// The card's background: exactly the minutes, as white dots, and the one #690008 last minute. `opacity` below 1 is the
+/// quiet fade-in; the exported picture is always 1.
+struct InlyWrappedMinuteField: View, Animatable {
+    var field: InlyWrappedDots.Field
+    var opacity: CGFloat = 1
     var animatableData: CGFloat {
-        get { progress }
-        set { progress = newValue }
+        get { opacity }
+        set { opacity = newValue }
     }
 
     var body: some View {
         Canvas { ctx, _ in
-            let total = layout.dots.count
-            let shown = min(total, Int((Double(total) * Double(min(max(progress, 0), 1))).rounded(.up)))
-            let d = CGFloat(layout.diameter)
-            var whites = Path()
+            let d = CGFloat(field.diameter)
+            let a = Double(min(max(opacity, 0), 1))
+            guard a > 0 else { return }
             var accent = Path()
-            for dot in layout.dots.prefix(shown) {
-                let r = CGRect(x: CGFloat(dot.x), y: CGFloat(dot.y), width: d, height: d)
-                if dot.accent { accent.addEllipse(in: r) } else { whites.addEllipse(in: r) }
+            // Four brightness buckets, so the field has the same quiet variation the old grain had, without a fill per dot.
+            var buckets = [Path](repeating: Path(), count: 4)
+            var tones = [Double](repeating: 0, count: 4)
+            var seen = [Int](repeating: 0, count: 4)
+            for dot in field.dots {
+                let r = CGRect(x: CGFloat(dot.x) - d / 2, y: CGFloat(dot.y) - d / 2, width: d, height: d)
+                if dot.accent {
+                    accent.addEllipse(in: r)
+                } else {
+                    let b = min(3, max(0, Int(dot.white * 4)))
+                    buckets[b].addEllipse(in: r)
+                    tones[b] += dot.white
+                    seen[b] += 1
+                }
             }
-            ctx.fill(whites, with: .color(.white.opacity(0.94)))
-            ctx.fill(accent, with: .color(InlyCrimson.brand))
+            for i in 0..<4 where seen[i] > 0 {
+                ctx.fill(buckets[i], with: .color(.white.opacity(tones[i] / Double(seen[i]) * a)))
+            }
+            ctx.fill(accent, with: .color(InlyCrimson.brand.opacity(a)))
         }
-        .frame(width: CGFloat(layout.width), height: CGFloat(layout.height))
+        .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 }
 
-/// A quiet black plate behind a chart, a little larger than the chart, so the dots read cleanly over the grain. It adds no
-/// layout space (it is a background) and no colour: black at 70%.
-struct InlyWrappedDotPlate: View {
-    var body: some View {
-        RoundedRectangle(cornerRadius: 6, style: .continuous)
-            .fill(Color.black.opacity(0.7))
-            .padding(-10)
-            .accessibilityHidden(true)
-    }
-}
-
-/// A dot grid that fills in once when it appears, only when asked to (Reduce Motion off, on screen). Otherwise it is
-/// simply the finished grid.
-struct InlyWrappedDotChart: View {
-    var layout: InlyWrappedDots.Layout
+/// Fades the minute field in once when it appears, only when asked to (Reduce Motion off, on screen). Otherwise every
+/// dot is drawn at once. The exported picture never animates.
+struct InlyWrappedMinuteFieldView: View {
+    var field: InlyWrappedDots.Field
     var animate: Bool
-    @State private var progress: CGFloat
+    @State private var opacity: CGFloat
 
-    init(layout: InlyWrappedDots.Layout, animate: Bool) {
-        self.layout = layout
+    init(field: InlyWrappedDots.Field, animate: Bool) {
+        self.field = field
         self.animate = animate
-        _progress = State(initialValue: animate ? 0 : 1)
+        _opacity = State(initialValue: animate ? 0 : 1)
     }
 
     var body: some View {
-        InlyWrappedDotGrid(layout: layout, progress: progress)
+        InlyWrappedMinuteField(field: field, opacity: opacity)
             .onAppear {
-                guard animate, progress < 1 else { return }
-                withAnimation(.easeOut(duration: min(2.2, 0.8 + Double(layout.dots.count) / 900))) { progress = 1 }
+                guard animate, opacity < 1 else { return }
+                withAnimation(.easeOut(duration: 1.1)) { opacity = 1 }
             }
     }
 }
@@ -158,7 +162,7 @@ struct InlyWrappedCardView: View {
     var card: InlyWrappedCard
     var year: Int
     var size: InlyWrappedSize
-    /// Fills the minute dots in once when the card appears. Only the on-screen pager sets it, and only with Reduce Motion
+    /// Fades the minute field in once when the card appears. Only the on-screen pager sets it, and only with Reduce Motion
     /// off. The exported picture is always the finished card.
     var animate: Bool = false
 
@@ -169,13 +173,19 @@ struct InlyWrappedCardView: View {
     private var lineSize: CGFloat { story ? 20 : 17 }
 
     var body: some View {
-        ZStack {
+        let field = card.minuteField(size)
+        return ZStack {
             Color.black
-            InlyWrappedFilm(seed: card.id, heavy: card.uncanny)
+            InlyWrappedFilm(seed: card.id, heavy: card.uncanny, grain: field == nil)
+            if let field {
+                InlyWrappedMinuteFieldView(field: field, animate: animate)
+            }
             content
                 .padding(.horizontal, pad)
                 .padding(.vertical, pad + CGFloat(size.safeVertical))
-            InlyWrappedFilm(seed: card.id, heavy: card.uncanny, overlay: true)
+            if field == nil {
+                InlyWrappedFilm(seed: card.id, heavy: card.uncanny, overlay: true)
+            }
         }
         .frame(width: CGFloat(size.pointWidth), height: CGFloat(size.pointHeight))
         .clipped()
@@ -270,24 +280,6 @@ struct InlyWrappedCardView: View {
         }
     }
 
-    /// Time cards (a duration is the big number): the minutes drawn as dots, one dot per minute, and the legend line.
-    private var showsDots: Bool { card.dotsFit(size) && card.kind != .houses }
-
-    private var timeDots: some View {
-        let g = card.dotGroups[0]
-        let box = InlyWrappedDots.box(card.kind, size)
-        let pitch = InlyWrappedDots.pitch(box: box, maxRows: InlyWrappedDots.rows(minutes: g.minutes))
-        return VStack(alignment: .leading, spacing: 8) {
-            InlyWrappedDotChart(layout: InlyWrappedDots.layout(minutes: g.minutes, accent: g.accent, pitch: pitch),
-                                animate: animate)
-            Text(InlyWrappedDots.key)
-                .font(.inly(11, weight: .regular))
-                .foregroundStyle(HubTheme.muted.opacity(0.8))
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .background { InlyWrappedDotPlate() }
-    }
-
     @ViewBuilder private var standard: some View {
         if wide {
             HStack(alignment: .center, spacing: 36) {
@@ -295,7 +287,6 @@ struct InlyWrappedCardView: View {
                     cornerLogo
                     Spacer(minLength: 0)
                     if card.figure != nil { figureText }
-                    if showsDots { timeDots }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 VStack(alignment: .leading) { Spacer(minLength: 0); textBlock; Spacer(minLength: 0); footer }
@@ -305,8 +296,7 @@ struct InlyWrappedCardView: View {
             VStack(alignment: .leading, spacing: 0) {
                 cornerLogo
                 Spacer(minLength: 0)
-                if card.figure != nil { figureText.padding(.bottom, story ? 18 : 8) }
-                if showsDots { timeDots.padding(.bottom, story ? 28 : 18) }
+                if card.figure != nil { figureText.padding(.bottom, story ? 18 : 10) }
                 textBlock
                 Spacer(minLength: 0)
                 footer
@@ -346,77 +336,9 @@ struct InlyWrappedCardView: View {
         }
     }
 
-    // Your year in houses: each house is its logo and its time. No names. The time is drawn as minute dots, one dot per
-    // minute, with the same space between dots for all three houses so they compare. A year too long to fit 1:1 keeps the bars.
-    @ViewBuilder private var houses: some View {
-        if card.dotsFit(size) { housesDots } else { housesBars }
-    }
-
-    private var housesDots: some View {
-        let groups = card.dotGroups
-        let box = InlyWrappedDots.box(.houses, size)
-        let pitch = InlyWrappedDots.pitch(box: box, maxRows: groups.map { InlyWrappedDots.rows(minutes: $0.minutes) }.max() ?? 1)
-        let logo: CGFloat = story ? 64 : (wide ? 52 : 44)
-        let timeFont: CGFloat = story ? 26 : (wide ? 22 : 20)
-        let rows = VStack(alignment: .leading, spacing: story ? 18 : (wide ? 14 : 8)) {
-            ForEach(Array(card.houseTimes.enumerated()), id: \.element.house) { i, t in
-                HStack(spacing: 16) {
-                    Image(t.house.logoAsset).resizable().interpolation(.high).scaledToFit()
-                        .frame(width: logo, height: logo)
-                    VStack(alignment: .leading, spacing: wide ? 6 : 4) {
-                        Text(InlyWrappedFormat.duration(t.seconds))
-                            .font(.inly(timeFont, weight: .regular))
-                            .foregroundStyle(.white)
-                        InlyWrappedDotChart(layout: InlyWrappedDots.layout(minutes: groups[i].minutes, accent: groups[i].accent,
-                                                                             pitch: pitch), animate: animate)
-                    }
-                }
-            }
-        }
-        .background { InlyWrappedDotPlate() }
-        let legend = HStack(alignment: .firstTextBaseline) {
-            Text(InlyWrappedDots.key)
-                .font(.inly(11, weight: .regular))
-                .foregroundStyle(HubTheme.muted.opacity(0.8))
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 12)
-            Text(String(year)).font(.inly(11, weight: .semibold)).tracking(3).foregroundStyle(HubTheme.muted)
-        }
-        if wide {
-            return AnyView(HStack(alignment: .center, spacing: 36) {
-                VStack(alignment: .leading, spacing: 16) {
-                    redRule
-                    Text(card.lines.first ?? "")
-                        .font(.inly(lineSize, weight: .regular))
-                        .foregroundStyle(HubTheme.fg)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer(minLength: 0)
-                    Text(InlyWrappedDots.key)
-                        .font(.inly(11, weight: .regular))
-                        .foregroundStyle(HubTheme.muted.opacity(0.8))
-                        .fixedSize(horizontal: false, vertical: true)
-                    footer
-                }
-                .frame(width: 200, alignment: .leading)
-                rows.frame(maxWidth: .infinity, alignment: .leading)
-            })
-        }
-        return AnyView(VStack(alignment: .leading, spacing: story ? 18 : 8) {
-            redRule
-            Text(card.lines.first ?? "")
-                .font(.inly(lineSize, weight: .regular))
-                .foregroundStyle(HubTheme.fg)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-            rows
-            Spacer(minLength: 0)
-            legend
-        })
-    }
-
-    // The original houses card (bars), kept for a year too long for the dots to fit 1:1.
-    private var housesBars: some View {
-        let top = card.houseTimes.map(\.seconds).max() ?? 1
+    // Your year in houses: each house is its logo and its time. No names. The minutes live in the background, one
+    // zone per house; there is no chart bar.
+    private var houses: some View {
         let logo: CGFloat = story ? 64 : (wide ? 52 : 56)
         return VStack(alignment: .leading, spacing: story ? 30 : 16) {
             redRule
@@ -429,16 +351,9 @@ struct InlyWrappedCardView: View {
                 HStack(spacing: 16) {
                     Image(t.house.logoAsset).resizable().interpolation(.high).scaledToFit()
                         .frame(width: logo, height: logo)
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(InlyWrappedFormat.duration(t.seconds))
-                            .font(.inly(story ? 26 : 22, weight: .regular))
-                            .foregroundStyle(.white)
-                        GeometryReader { g in
-                            Capsule().fill(t.seconds == top ? InlyCrimson.brand : Color.white.opacity(0.22))
-                                .frame(width: max(6, g.size.width * CGFloat(t.seconds / top)), height: 3)
-                        }
-                        .frame(height: 3)
-                    }
+                    Text(InlyWrappedFormat.duration(t.seconds))
+                        .font(.inly(story ? 26 : 22, weight: .regular))
+                        .foregroundStyle(.white)
                 }
             }
             Spacer(minLength: 0)
