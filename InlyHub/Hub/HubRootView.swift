@@ -313,10 +313,13 @@ struct HubRootView: View {
         }
         .onAppear {
             publishSiriScreen(); applySceneMoment(scenePhase, locked: false)
-            if scenePhase == .active { InlyHouseTracker.shared.show(model.tab) }
+            if scenePhase == .active { InlyHouseTracker.shared.show(model.tab, herSplit: model.herSplit) }
         }
         .onChange(of: model.tab) { _, tab in
-            if scenePhase == .active { InlyHouseTracker.shared.show(tab) }
+            if scenePhase == .active { InlyHouseTracker.shared.show(tab, herSplit: model.herSplit) }
+        }
+        .onChange(of: model.herSplit) { _, split in
+            if scenePhase == .active { InlyHouseTracker.shared.show(model.tab, herSplit: split) }
         }
         #if !INLY_ADMIN
         .task {
@@ -351,7 +354,7 @@ struct HubRootView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             // Hub Wrapped: time in each house is counted only while the app is on screen. Local seconds, nothing else.
-            if phase == .active { InlyHouseTracker.shared.show(model.tab) } else { InlyHouseTracker.shared.leave() }
+            if phase == .active { InlyHouseTracker.shared.show(model.tab, herSplit: model.herSplit) } else { InlyHouseTracker.shared.leave() }
             applySceneMoment(phase, locked: false)
             if phase == .background { companion.learnNow() }
             if phase == .active {

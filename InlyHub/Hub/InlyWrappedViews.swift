@@ -120,6 +120,9 @@ struct InlyWrappedCardView: View {
         case .houses:
             return card.lines.joined(separator: " ") + " "
                 + card.houseTimes.map { "\($0.house.spokenName), \(InlyWrappedFormat.duration($0.seconds))" }.joined(separator: ". ")
+        case .ruined:
+            return card.lines.joined(separator: " ") + " "
+                + card.worldRows.map { "\($0.world.spokenName), \($0.figure). \($0.line)" }.joined(separator: " ")
         default:
             return ([card.figure].compactMap { $0 } + card.lines).joined(separator: " ")
         }
@@ -129,6 +132,7 @@ struct InlyWrappedCardView: View {
         switch card.kind {
         case .opening, .closing: centered
         case .houses: houses
+        case .ruined: ruined
         default: standard
         }
     }
@@ -218,6 +222,38 @@ struct InlyWrappedCardView: View {
                 Spacer(minLength: 0)
                 footer
             }
+        }
+    }
+
+    // Worlds that ruined me: each row is a world's logo, one real number and one line. No world is ever named.
+    private var ruined: some View {
+        let logo: CGFloat = story ? 60 : (wide ? 46 : 50)
+        return VStack(alignment: .leading, spacing: story ? 26 : 14) {
+            redRule
+            Text(card.lines.first ?? "")
+                .font(.inly(lineSize, weight: .regular))
+                .foregroundStyle(HubTheme.fg)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            ForEach(Array(card.worldRows.enumerated()), id: \.offset) { _, row in
+                HStack(alignment: .center, spacing: 16) {
+                    Image(row.world.logoAsset).resizable().interpolation(.high).scaledToFit()
+                        .frame(width: logo, height: logo)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(row.figure)
+                            .font(.inly(story ? 30 : 24, weight: .regular))
+                            .foregroundStyle(.white)
+                            .lineLimit(1).minimumScaleFactor(0.6)
+                        Text(row.line)
+                            .font(.inly(story ? 14 : 12.5, weight: .regular))
+                            .foregroundStyle(HubTheme.muted)
+                            .lineSpacing(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            Spacer(minLength: 0)
+            footer
         }
     }
 

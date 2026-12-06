@@ -37,12 +37,48 @@ nonisolated enum InlyWrappedHouse: String, Codable, CaseIterable, Sendable {
     }
 }
 
+/// The worlds a person can really walk in Hub: the three behind the H3r slot, and LUV. Each is shown as its own shipped
+/// logo (the H3r wing worlds use their v2 logos), never by name.
+nonisolated enum InlyWrappedWorld: String, Codable, CaseIterable, Sendable {
+    case h3r, bloodbook, redroom, luv
+
+    var house: InlyWrappedHouse { self == .luv ? .luv : .h3r }
+
+    var logoAsset: String {
+        switch self {
+        case .h3r: return "LogoH3rv2"
+        case .bloodbook: return "LogoBloodbookv2"
+        case .redroom: return "LogoREDROOMv2"
+        case .luv: return "LogoLUVv2"
+        }
+    }
+
+    /// VoiceOver only. Never drawn on a card.
+    var spokenName: String {
+        switch self {
+        case .h3r: return "H3r"
+        case .bloodbook: return "Bloodbook"
+        case .redroom: return "REDROOM"
+        case .luv: return "LUV"
+        }
+    }
+}
+
+/// What was really counted in one world: seconds on screen, separate visits, and the longest unbroken stay.
+nonisolated struct InlyWrappedWorldStat: Codable, Equatable, Sendable {
+    var seconds: Double = 0
+    var visits: Int = 0
+    var longestStay: Double = 0
+}
+
 // MARK: - The ledger (what is really counted on the phone)
 
 /// One calendar year of counters. Seconds and counts, nothing else.
 nonisolated struct InlyWrappedYear: Codable, Equatable, Sendable {
     /// Seconds with the app open and on screen, per house.
     var houseSeconds: [String: Double] = [:]
+    /// Per world (see InlyWrappedWorld): the worlds this person actually walked. No entry means never walked.
+    var worlds: [String: InlyWrappedWorldStat] = [:]
     /// Seconds in H3r between 6 pm and 6 am, per local night (key "yyyy-MM-dd" of the evening the night began).
     var h3rNights: [String: Double] = [:]
 
@@ -101,18 +137,34 @@ nonisolated struct InlyWrappedLedger: Codable, Equatable, Sendable {
     }
 
     /// Time really spent in a house. Called when a stay ends (house changed, app left the screen).
-    mutating func addStay(house: InlyWrappedHouse, start: Date, end: Date, calendar: Calendar = .current) {
+    mutating func addStay(house: InlyWrappedHouse, world: InlyWrappedWorld? = nil, start: Date, end: Date,
+                          calendar: Calendar = .current) {
         let raw = end.timeIntervalSince(start)
         guard raw.isFinite, raw >= 1 else { return }
         let seconds = min(raw, Self.maxSegment)
         edit(start, calendar: calendar) { y in
             y.houseSeconds[house.rawValue, default: 0] += seconds
+            if let world {
+                var w = y.worlds[world.rawValue] ?? InlyWrappedWorldStat()
+                w.seconds += seconds
+                w.longestStay = max(w.longestStay, seconds)
+                y.worlds[world.rawValue] = w
+            }
             if house == .h3r, let night = Self.night(of: start, calendar: calendar) {
                 y.h3rNights[night, default: 0] += seconds
                 if y.h3rNights.count > Self.maxNights {
                     for key in y.h3rNights.keys.sorted().prefix(y.h3rNights.count - Self.maxNights) { y.h3rNights[key] = nil }
                 }
             }
+        }
+    }
+
+    /// One more separate visit to a world (walking in, or coming back after a real gap).
+    mutating func recordWorldVisit(_ world: InlyWrappedWorld, at date: Date = Date(), calendar: Calendar = .current) {
+        edit(date, calendar: calendar) { y in
+            var w = y.worlds[world.rawValue] ?? InlyWrappedWorldStat()
+            w.visits += 1
+            y.worlds[world.rawValue] = w
         }
     }
 
@@ -155,31 +207,41 @@ nonisolated struct InlyWrappedLedger: Codable, Equatable, Sendable {
     }
 }
 
-/// Tracks which house is on screen and turns each stay into ledger seconds. The caller persists the ledger.
+/// Tracks which house and world are on screen and turns each stay into ledger seconds. The caller persists the ledger.
 nonisolated struct InlyHouseClock: Sendable {
-    private(set) var house: InlyWrappedHouse?
-    private(set) var since: Date?
+    /// Away from a world at least this long (seconds), coming back is a new visit.
+    static let returnGap: Double = 600
 
-    /// The house on screen changed (or the app came back). Returns the ledger edit for the stay that just ended.
-    mutating func enter(_ next: InlyWrappedHouse, at now: Date, into ledger: inout InlyWrappedLedger,
-                        calendar: Calendar = .current) {
-        if house == next, since != nil { return }
+    private(set) var house: InlyWrappedHouse?
+    private(set) var world: InlyWrappedWorld?
+    private(set) var since: Date?
+    private var pausedAt: Date?
+
+    /// The house or world on screen changed (or the app came back). Ends the stay before it and starts the new one.
+    mutating func enter(_ next: InlyWrappedHouse, world nextWorld: InlyWrappedWorld? = nil, at now: Date,
+                        into ledger: inout InlyWrappedLedger, calendar: Calendar = .current) {
+        if house == next, world == nextWorld, since != nil { return }
+        let same = house == next && world == nextWorld
         close(at: now, into: &ledger, calendar: calendar)
         house = next
+        world = nextWorld
         since = now
+        if let w = nextWorld {
+            let away = pausedAt.map { now.timeIntervalSince($0) } ?? .infinity
+            if !same || away >= Self.returnGap { ledger.recordWorldVisit(w, at: now, calendar: calendar) }
+        }
+        pausedAt = nil
     }
 
-    /// The app left the screen. The stay ends; the house is remembered so `resume` can restart it.
+    /// The app left the screen. The stay ends; the house and world are remembered for a return.
     mutating func pause(at now: Date, into ledger: inout InlyWrappedLedger, calendar: Calendar = .current) {
+        guard since != nil else { return }
         close(at: now, into: &ledger, calendar: calendar)
-    }
-
-    mutating func resume(at now: Date) {
-        if house != nil, since == nil { since = now }
+        pausedAt = now
     }
 
     private mutating func close(at now: Date, into ledger: inout InlyWrappedLedger, calendar: Calendar) {
-        if let h = house, let s = since { ledger.addStay(house: h, start: s, end: now, calendar: calendar) }
+        if let h = house, let s = since { ledger.addStay(house: h, world: world, start: s, end: now, calendar: calendar) }
         since = nil
     }
 }
@@ -206,12 +268,19 @@ nonisolated struct InlyWrappedFacts: Equatable, Sendable {
 nonisolated struct InlyWrappedCard: Equatable, Identifiable, Sendable {
     nonisolated enum Kind: String, Sendable, CaseIterable {
         case opening, houses, h3rNight, bloodbookHours, pins, worldsWalked, stayed, tapeNearMiss, twoSuns, luvLooks
-        case zoeySessions, bloodbookYear, closing
+        case zoeySessions, bloodbookYear, ruined, closing
     }
 
     nonisolated struct HouseTime: Equatable, Sendable {
         var house: InlyWrappedHouse
         var seconds: Double
+    }
+
+    /// One line of "Worlds that ruined me": a world's logo and what it did to you.
+    nonisolated struct WorldRow: Equatable, Sendable {
+        var world: InlyWrappedWorld
+        var figure: String
+        var line: String
     }
 
     var kind: Kind
@@ -220,6 +289,7 @@ nonisolated struct InlyWrappedCard: Equatable, Identifiable, Sendable {
     /// The one big number or phrase, already formatted from a real count ("14 h", "212").
     var figure: String?
     var houseTimes: [HouseTime] = []
+    var worldRows: [WorldRow] = []
     /// Which house logo (if any) sits on the card.
     var logo: InlyWrappedHouse?
     /// H3r cards get the heavier Ring-style film.
@@ -308,6 +378,27 @@ nonisolated enum InlyWrappedStory {
             cards.append(.init(kind: .bloodbookYear, lines: bbLines, figure: nil))
         }
 
+        // Worlds that ruined me: the worlds that hit hardest, from the worlds really walked. Each row is a real counter.
+        var rows: [InlyWrappedCard.WorldRow] = []
+        let walked = y.worlds.compactMap { key, stat in InlyWrappedWorld(rawValue: key).map { ($0, stat) } }
+        func best(_ score: (InlyWrappedWorldStat) -> Double) -> (InlyWrappedWorld, InlyWrappedWorldStat)? {
+            walked.max { (a, b) in (score(a.1), b.0.rawValue) < (score(b.1), a.0.rawValue) }
+        }
+        if let (w, st) = best({ $0.longestStay }), st.longestStay >= minSeconds {
+            rows.append(.init(world: w, figure: InlyWrappedFormat.duration(st.longestStay),
+                              line: InlyWrappedCopy.ruinedLongest()))
+        }
+        if let (w, st) = best({ Double($0.visits) }), st.visits >= 2 {
+            rows.append(.init(world: w, figure: "\(st.visits)\u{00D7}", line: InlyWrappedCopy.ruinedReturns(st.visits)))
+        }
+        if y.tapeNearMissSeconds >= minSeconds {
+            let left = max(0, InlyWrappedLedger.tapeLength - y.tapeNearMissSeconds)
+            rows.append(.init(world: .h3r, figure: InlyWrappedFormat.duration(left), line: InlyWrappedCopy.ruinedTape()))
+        }
+        if !rows.isEmpty {
+            cards.append(.init(kind: .ruined, lines: [InlyWrappedCopy.ruinedTitle()], figure: nil, worldRows: rows, uncanny: true))
+        }
+
         // Frame the story only when there is a story: an opening and the closing card.
         guard !cards.isEmpty else { return [] }
         cards.insert(.init(kind: .opening, lines: [InlyWrappedCopy.opening(year: f.year)], figure: nil), at: 0)
@@ -386,6 +477,11 @@ nonisolated enum InlyWrappedCopy {
         n == 1 ? "time you came to talk to me." : "times you came to talk to me. I was always here."
     }
 
+    static func ruinedTitle() -> String { "These are the ones that ruined you. I watched." }
+    static func ruinedLongest() -> String { "The longest you stayed in one place. You didn't look up." }
+    static func ruinedReturns(_ n: Int) -> String { "You came back \(n) times. I never asked why." }
+    static func ruinedTape() -> String { "short of the end of the tape. You still think about it." }
+
     static func worldsBuilt(_ n: Int) -> String { n == 1 ? "You built 1 world." : "You built \(n) worlds." }
     static func farthest(meters: Double) -> String { "I led you \(InlyWrappedFormat.distance(meters)) from where it began." }
     static func mannequin(label: String, moves: Int) -> String {
@@ -397,7 +493,7 @@ nonisolated enum InlyWrappedCopy {
         [opening(year: 2026), houses(topShare: 0.9, count: 3), houses(topShare: 0.4, count: 3), houses(topShare: 1, count: 1),
          h3rNight(night: "2026-10-31"), bloodbookHours(sessions: 1), bloodbookHours(sessions: 9), pins(1), pins(4),
          worldsWalked(1), worldsWalked(3), stayed(), tapeNearMiss(left: 600), twoSuns(nights: 1), twoSuns(nights: 3),
-         luvLooks(1), luvLooks(5), zoeySessions(1), zoeySessions(30), worldsBuilt(1), worldsBuilt(3),
+         luvLooks(1), luvLooks(5), zoeySessions(1), zoeySessions(30), worldsBuilt(1), worldsBuilt(3), ruinedTitle(), ruinedLongest(), ruinedReturns(2), ruinedTape(),
          farthest(meters: 420), farthest(meters: 2400), mannequin(label: "the tall one", moves: 12), InlyWrappedStory.closingLine]
     }
 }

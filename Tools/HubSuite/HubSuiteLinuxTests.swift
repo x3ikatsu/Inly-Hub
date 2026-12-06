@@ -2612,7 +2612,7 @@ nonisolated final class HubSuiteWrappedTests: XCTestCase {
                                  pinsFound: 3, ledger: y)
         let k = kinds(InlyWrappedStory.make(f, calendar: cal))
         XCTAssertEqual(k, [.opening, .houses, .bloodbookHours, .pins, .stayed, .zoeySessions, .closing])
-        for hidden in [InlyWrappedCard.Kind.worldsWalked, .tapeNearMiss, .twoSuns, .luvLooks, .bloodbookYear, .h3rNight] {
+        for hidden in [InlyWrappedCard.Kind.ruined, .worldsWalked, .tapeNearMiss, .twoSuns, .luvLooks, .bloodbookYear, .h3rNight] {
             XCTAssertFalse(k.contains(hidden), "\(hidden) has no real counter yet, so no card")
         }
     }
@@ -2629,13 +2629,16 @@ nonisolated final class HubSuiteWrappedTests: XCTestCase {
         l.recordTwoSuns(at: d, calendar: cal)
         l.recordLuvLookSaved(at: d, calendar: cal)
         l.recordTapeWatch(seconds: 9000, at: d, calendar: cal)
+        l.addStay(house: .h3r, world: .bloodbook, start: d, end: d.addingTimeInterval(7200), calendar: cal)
+        l.recordWorldVisit(.bloodbook, at: d, calendar: cal); l.recordWorldVisit(.bloodbook, at: d, calendar: cal)
         let f = InlyWrappedFacts(year: 2026, sessions: [session(.bloodbook, d, 40), session(.chat, d, 3)], pinsFound: 2,
                                  ledger: l.year(2026))
         let cards = InlyWrappedStory.make(f, calendar: cal)
-        XCTAssertEqual(Set(kinds(cards)), Set(InlyWrappedCard.Kind.allCases), "all thirteen cards, each from a real counter")
+        XCTAssertEqual(Set(kinds(cards)), Set(InlyWrappedCard.Kind.allCases), "all fourteen cards, each from a real counter")
         XCTAssertEqual(cards.first?.kind, .opening)
         XCTAssertEqual(cards.last?.kind, .closing)
         XCTAssertEqual(cards.last?.lines, ["Inly is a lab for the mind."])
+        XCTAssertEqual(cards.first { $0.kind == .ruined }?.worldRows.map(\.world), [.bloodbook, .bloodbook, .h3r])
         let bb = cards.first { $0.kind == .bloodbookYear }!
         XCTAssertEqual(bb.lines.count, 3, "worlds built, farthest place, mannequin moved most")
     }
@@ -2653,12 +2656,11 @@ nonisolated final class HubSuiteWrappedTests: XCTestCase {
         c.enter(.inly, at: at(6, 1, 9, 0), into: &l, calendar: cal)
         c.enter(.h3r, at: at(6, 1, 9, 10), into: &l, calendar: cal)      // 10 min in Inly
         c.pause(at: at(6, 1, 9, 40), into: &l, calendar: cal)             // 30 min in H3r
-        c.resume(at: at(6, 1, 10, 0))                                      // the 20 min away counts for nothing
-        c.enter(.luv, at: at(6, 1, 10, 5), into: &l, calendar: cal)       // 5 more min in H3r
+        c.enter(.luv, at: at(6, 1, 10, 5), into: &l, calendar: cal)       // back, in LUV this time
         c.pause(at: at(6, 1, 10, 15), into: &l, calendar: cal)            // 10 min in LUV
         let y = l.year(2026)
         XCTAssertEqual(y.houseSeconds["inly"], 600)
-        XCTAssertEqual(y.houseSeconds["h3r"], 2100)
+        XCTAssertEqual(y.houseSeconds["h3r"], 1800, "the time with the app closed counts for nothing")
         XCTAssertEqual(y.houseSeconds["luv"], 600)
     }
 
@@ -2845,7 +2847,7 @@ nonisolated final class HubSuiteWrappedTests: XCTestCase {
         XCTAssertTrue(sessions.contains("InlyWrappedView { wrappedOpen = false }"))
         XCTAssertTrue(sessions.contains("wrappedRow"))
         let rootView = try source("InlyHub/Hub/HubRootView.swift")
-        XCTAssertTrue(rootView.contains("InlyHouseTracker.shared.show(model.tab)"))
+        XCTAssertTrue(rootView.contains("InlyHouseTracker.shared.show(model.tab, herSplit: model.herSplit)"))
         XCTAssertTrue(rootView.contains("InlyHouseTracker.shared.leave()"))
         let log = try source("InlyHub/Hub/InlySessionLog.swift")
         let clear = log.range(of: "static func clear()")!
@@ -2863,6 +2865,81 @@ nonisolated final class HubSuiteWrappedTests: XCTestCase {
         XCTAssertEqual(InlyWrappedFormat.distance(420), "420 m")
         XCTAssertEqual(InlyWrappedFormat.distance(2400), "2.4 km")
         XCTAssertEqual(InlyWrappedFormat.nightText("2026-10-31"), "October 31")
+    }
+
+    // MARK: Worlds that ruined me
+
+    func testWorldClockCountsSecondsVisitsAndTheLongestStayPerWorld() {
+        var l = InlyWrappedLedger(); var c = InlyHouseClock()
+        c.enter(.h3r, world: .bloodbook, at: at(6, 1, 20, 0), into: &l, calendar: cal)
+        c.enter(.h3r, world: .redroom, at: at(6, 1, 20, 30), into: &l, calendar: cal)      // 30 min in the book
+        c.enter(.h3r, world: .bloodbook, at: at(6, 1, 20, 40), into: &l, calendar: cal)    // 10 min in the other; back again
+        c.pause(at: at(6, 1, 21, 40), into: &l, calendar: cal)                               // 60 more min
+        let y = l.year(2026)
+        XCTAssertEqual(y.worlds["bloodbook"]?.seconds, 5400)
+        XCTAssertEqual(y.worlds["bloodbook"]?.visits, 2)
+        XCTAssertEqual(y.worlds["bloodbook"]?.longestStay, 3600)
+        XCTAssertEqual(y.worlds["redroom"]?.visits, 1)
+        XCTAssertNil(y.worlds["luv"], "never walked, never listed")
+        XCTAssertEqual(y.houseSeconds["h3r"], 6000, "world changes inside a house still add up to the house")
+    }
+
+    func testComingBackFromTheBackgroundCountsAsAReturnOnlyAfterARealGap() {
+        var l = InlyWrappedLedger(); var c = InlyHouseClock()
+        c.enter(.luv, world: .luv, at: at(3, 1, 9), into: &l, calendar: cal)
+        c.pause(at: at(3, 1, 9, 5), into: &l, calendar: cal)
+        c.enter(.luv, world: .luv, at: at(3, 1, 9, 8), into: &l, calendar: cal)             // 3 min away: same visit
+        c.pause(at: at(3, 1, 9, 20), into: &l, calendar: cal)
+        c.pause(at: at(3, 1, 9, 21), into: &l, calendar: cal)                                // a second pause changes nothing
+        c.enter(.luv, world: .luv, at: at(3, 1, 11), into: &l, calendar: cal)               // 100 min away: a return
+        c.pause(at: at(3, 1, 11, 10), into: &l, calendar: cal)
+        XCTAssertEqual(l.year(2026).worlds["luv"]?.visits, 2)
+        XCTAssertEqual(l.year(2026).worlds["luv"]?.seconds, 300 + 720 + 600)
+        XCTAssertEqual(l.year(2026).worlds["luv"]?.longestStay, 720)
+    }
+
+    func testInlysHomeIsAHouseButNotAWorld() {
+        var l = InlyWrappedLedger(); var c = InlyHouseClock()
+        c.enter(.inly, at: at(3, 1, 9), into: &l, calendar: cal)
+        c.pause(at: at(3, 1, 10), into: &l, calendar: cal)
+        XCTAssertEqual(l.year(2026).houseSeconds["inly"], 3600)
+        XCTAssertTrue(l.year(2026).worlds.isEmpty)
+    }
+
+    func testRuinedCardRowsAreOnlyRealAndHideWithoutData() {
+        func story(_ y: InlyWrappedYear) -> InlyWrappedCard? {
+            InlyWrappedStory.make(InlyWrappedFacts(year: 2026, sessions: [session(.chat, at(1, 1), 5)], pinsFound: 0, ledger: y), calendar: cal)
+                .first { $0.kind == .ruined }
+        }
+        XCTAssertNil(story(InlyWrappedYear()))
+        var y = InlyWrappedYear()
+        y.worlds["bloodbook"] = InlyWrappedWorldStat(seconds: 30, visits: 1, longestStay: 30)       // under a minute, one visit
+        XCTAssertNil(story(y), "a half-minute and one visit ruined nobody")
+        y.worlds["redroom"] = InlyWrappedWorldStat(seconds: 9000, visits: 5, longestStay: 5400)
+        y.worlds["luv"] = InlyWrappedWorldStat(seconds: 4000, visits: 9, longestStay: 600)
+        let card = story(y)!
+        XCTAssertEqual(card.worldRows.map(\.world), [.redroom, .luv], "longest stay: the redroom; most returns: LUV")
+        XCTAssertEqual(card.worldRows.map(\.figure), ["1 h 30 m", "9\u{00D7}"])
+        XCTAssertTrue(card.uncanny)
+        y.tapeNearMissSeconds = 3 * 3600 - 300
+        XCTAssertEqual(story(y)?.worldRows.last?.world, .h3r, "the tape lives in H3r")
+        XCTAssertEqual(story(y)?.worldRows.last?.figure, "5 m")
+    }
+
+    func testWorldLogosAreTheShippedOnesAndNeverNamed() throws {
+        XCTAssertEqual(InlyWrappedWorld.allCases.map(\.logoAsset), ["LogoH3rv2", "LogoBloodbookv2", "LogoREDROOMv2", "LogoLUVv2"])
+        for w in InlyWrappedWorld.allCases {
+            let dir = root.appendingPathComponent("InlyHub/Assets.xcassets/\(w.logoAsset).imageset/Contents.json")
+            XCTAssertTrue(FileManager.default.fileExists(atPath: dir.path))
+        }
+        let v = try source("InlyHub/Hub/InlyWrappedViews.swift")
+        XCTAssertTrue(v.contains("Image(row.world.logoAsset)"))
+        XCTAssertFalse(v.contains("Text(row.world"), "no world name drawn")
+        XCTAssertFalse(v.contains("Text(card.worldRows"))
+        let st = try source("InlyHub/Hub/InlyWrappedStore.swift")
+        XCTAssertTrue(st.contains("case .bb?: return .bloodbook") && st.contains("case .rr?: return .redroom"))
+        let r = try source("InlyHub/Hub/HubRootView.swift")
+        XCTAssertTrue(r.contains("InlyHouseTracker.shared.show(model.tab, herSplit: split)"), "a world change inside the H3r slot restarts the stay")
     }
 
     func testHousesCardShowsOnlyHousesWithRealTime() {
