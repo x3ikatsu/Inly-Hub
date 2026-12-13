@@ -71,9 +71,9 @@ struct InlyMiniTabBar: View {
         #if !INLY_ADMIN
         // Public: X-like pill. Hides with a downward slide + fade on scroll down; springs back
         // on scroll up. Stays on screen during the LUV hold menu and while VoiceOver is running.
-        bar
+        publicBar
             .opacity(publicBarVisible ? 1 : 0)
-            .offset(y: publicBarVisible ? 0 : NavGlass.height + NavGlass.bottomInset + 8)
+            .offset(y: publicBarVisible ? 0 : hiddenOffset)
             .animation(reduceMotion ? .easeOut(duration: 0.09) : HubTheme.navSpring, value: publicBarVisible)
             .allowsHitTesting(publicBarVisible)
             .accessibilityHidden(!publicBarVisible)
@@ -187,6 +187,115 @@ struct InlyMiniTabBar: View {
         .frame(maxWidth: .infinity)
         .frame(height: NavGlass.height)
         .onDisappear { Self.navLog("bar disappear"); holdTask?.cancel() }
+    }
+
+    /// CONCEPT (liquid glass feed nav, 13 Dec 2026): DEBUG -inlyConcentricNav YES shows the concentric glass panel;
+    /// otherwise today's nav A pill. Release builds never read the flag, so nothing changes until Ry approves frames.
+    @ViewBuilder
+    private var publicBar: some View {
+        if ConcentricNav.enabled { conceptBar } else { bar }
+    }
+
+    private var hiddenOffset: CGFloat {
+        ConcentricNav.enabled
+            ? CGFloat(ConcentricNavGeometry.height + ConcentricNavGeometry.inset) + 8
+            : NavGlass.height + NavGlass.bottomInset + 8
+    }
+
+    /// CONCEPT: one floating glass panel across the bottom of the screen, the same inset from the left, right and
+    /// bottom edges. Its bottom corners are a ConcentricRectangle, so iOS gives them the display's own radius minus the
+    /// inset (16 pt; concentric with the screen on every iPhone; a 22 pt minimum on square SE screens). The selection lens is
+    /// a glass pill that follows the same curve (panel radius minus the 6 pt padding) and slides between three equal
+    /// slots. #690008 appears only as the lens's 1 pt active rim; the glass itself stays neutral and dark (a red-tinted
+    /// glass lens lifts #690008 to another red). Same icons, touch, holds, haptics and VoiceOver as nav A.
+    private var conceptBar: some View {
+        let g = ConcentricNav.geometry
+        let sw = Double(ConcentricNav.screenWidth)
+        let w = CGFloat(g.panelWidth(screenWidth: sw))
+        let h = CGFloat(ConcentricNavGeometry.height)
+        let slot = CGFloat(g.slotWidth(screenWidth: sw))
+        let pad = CGFloat(ConcentricNavGeometry.innerPadding)
+        let pillH = CGFloat(g.pillHeight)
+        let pill = ConcentricNav.pillShape(g)
+        let lensX = pad + CGFloat(Self.tabs.firstIndex(of: shown) ?? 1) * slot
+        let lensScale: CGFloat = pressed != nil && pressed == shown ? 0.97 : 1
+        return GlassEffectContainer(spacing: 0) {
+            ZStack(alignment: .leading) {
+                ConcentricNav.panelShape(g)
+                    .fill(Color.clear)
+                    .frame(width: w, height: h)
+                    .glassEffect(.regular.tint(Color.black.opacity(ConcentricNav.panelTint)), in: ConcentricNav.panelShape(g))
+                    .glassEffectID("concept-panel", in: glassSpace)
+                pill
+                    .fill(Color.clear)
+                    .frame(width: slot, height: pillH)
+                    .glassEffect(.regular.interactive(), in: pill)
+                    .glassEffectID("concept-lens", in: glassSpace)
+                    .scaleEffect(lensScale)
+                    .offset(x: lensX)
+                    .animation(reduceMotion ? nil : HubTheme.navSnappy, value: shown)
+                    .animation(.spring(response: 0.1, dampingFraction: 0.7), value: pressed)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            .frame(width: w, height: h)
+        }
+        // The active rim sits above the glass so its pixels stay exactly #690008.
+        .overlay(alignment: .leading) {
+            pill
+                .stroke(InlyCrimson.brand, lineWidth: 1)
+                .frame(width: slot - 1, height: pillH - 1)
+                .scaleEffect(lensScale)
+                .offset(x: lensX + 0.5)
+                .animation(reduceMotion ? nil : HubTheme.navSnappy, value: shown)
+                .animation(.spring(response: 0.1, dampingFraction: 0.7), value: pressed)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+        .overlay(alignment: .leading) {
+            HStack(spacing: 0) {
+                ForEach(Self.tabs, id: \.self) { t in
+                    conceptCell(t)
+                        .frame(width: slot, height: h)
+                }
+            }
+            .padding(.horizontal, pad)
+        }
+        .frame(width: w, height: h)
+        .padding(.vertical, Self.touchExtra)
+        .contentShape(Rectangle())
+        .highPriorityGesture(touch)
+        .padding(.vertical, -Self.touchExtra)
+        .frame(maxWidth: .infinity)
+        .frame(height: h)
+        .onDisappear { Self.navLog("concept bar disappear"); holdTask?.cancel() }
+    }
+
+    /// One concept slot: nav A's icon and its VoiceOver, unchanged.
+    private func conceptCell(_ t: HubTab) -> some View {
+        item(t, selected: shown == t)
+            .scaleEffect(pressed == t ? 0.92 : 1)
+            .animation(.spring(response: 0.1, dampingFraction: 0.7), value: pressed)
+            .animation(reduceMotion ? nil : HubTheme.navSnappy, value: shown)
+            .contentShape(Rectangle())
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Self.name(t))
+            .accessibilityValue(t == .her && model.world != .h3r ? model.world.spokenName : "")
+            .accessibilityAddTraits(model.tab == t ? [.isButton, .isSelected] : .isButton)
+            .accessibilityIdentifier("tab-\(Self.name(t))")
+            .accessibilityAction { choose(t) }
+            .modifier(LuvHoldAccess(enabled: t == .luv) {
+                HubHaptics.play(.holdRecognized)
+                openHold(.luv)
+            })
+            .modifier(HerHoldAccess(enabled: t == .her, name: holdActionName(.her)) {
+                HubHaptics.play(.holdRecognized)
+                openHold(.her)
+            })
+            .modifier(HerHoldAccess(enabled: t == .home, name: "Profile menu") {
+                HubHaptics.play(.holdRecognized)
+                openHold(.home)
+            })
     }
 
     /// A tab item, icons only. Home is the official InlyLogo master, untouched, blended plus-lighter so its own light
@@ -317,12 +426,17 @@ struct InlyMiniTabBar: View {
         #if INLY_ADMIN
         Self.size.width
         #else
-        NavGlass.width
+        ConcentricNav.enabled ? CGFloat(ConcentricNav.geometry.panelWidth(screenWidth: Double(ConcentricNav.screenWidth))) : NavGlass.width
         #endif
     }
     private var itemPitch: CGFloat { (currentWidth - 2 * Self.sidePad) / 3 }
     private func tabAt(_ x: CGFloat) -> HubTab {
-        Self.tabs[min(2, max(0, Int(floor((x - Self.sidePad) / itemPitch))))]
+        #if !INLY_ADMIN
+        if ConcentricNav.enabled {
+            return Self.tabs[ConcentricNav.geometry.slot(atPanelX: Double(x), screenWidth: Double(ConcentricNav.screenWidth))]
+        }
+        #endif
+        return Self.tabs[min(2, max(0, Int(floor((x - Self.sidePad) / itemPitch))))]
     }
 
     @ViewBuilder
@@ -474,6 +588,12 @@ struct InlyMiniTabBar: View {
     /// The bar's local touch point (the touch gesture's .local space: the pill plus `touchExtra` above and below) in
     /// window coordinates, from the same geometry as `frameGlobal`.
     private func globalPoint(_ p: CGPoint) -> CGPoint {
+        if ConcentricNav.enabled {
+            let b = UIScreen.main.bounds
+            let g = ConcentricNav.geometry
+            return CGPoint(x: b.minX + CGFloat(ConcentricNavGeometry.inset) + p.x,
+                           y: b.maxY - CGFloat(g.topFromScreenBottom) - Self.touchExtra + p.y)
+        }
         let home = frameGlobal(.home)
         return CGPoint(x: home.minX - Self.sidePad + p.x, y: home.minY - Self.touchExtra + p.y)
     }
@@ -487,6 +607,13 @@ struct InlyMiniTabBar: View {
         if minimized { return CGRect(x: b.midX - 24, y: cy - 24, width: 48, height: 48) }
         return CGRect(x: cx - Self.pitch / 2, y: cy - Self.size.height / 2, width: Self.pitch, height: Self.size.height)
         #else
+        if ConcentricNav.enabled {
+            let g = ConcentricNav.geometry
+            let slot = CGFloat(g.slotWidth(screenWidth: Double(b.width)))
+            let x = b.minX + CGFloat(ConcentricNavGeometry.inset + ConcentricNavGeometry.innerPadding)
+                + CGFloat(Self.tabs.firstIndex(of: t) ?? 1) * slot
+            return CGRect(x: x, y: b.maxY - CGFloat(g.topFromScreenBottom), width: slot, height: CGFloat(ConcentricNavGeometry.height))
+        }
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
         let safeBottom = scene?.windows.first(where: \.isKeyWindow)?.safeAreaInsets.bottom ?? 34
         let w = currentWidth
@@ -610,6 +737,69 @@ enum NavGlass {
         .frame(maxHeight: .infinity, alignment: .bottom)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+/// CONCEPT (liquid glass feed nav, 13 Dec 2026): the concentric panel's shapes and switches. Math lives in
+/// InlyDisplayCorners.swift (ConcentricNavGeometry), which HubSuite checks on Linux.
+enum ConcentricNav {
+    /// DEBUG -inlyConcentricNav YES only. Release builds never read it, so the shipping nav stays nav A.
+    static var enabled: Bool {
+        #if DEBUG
+        return UserDefaults.standard.bool(forKey: InlySettingsKey.concentricNav.rawValue)
+        #else
+        return false
+        #endif
+    }
+
+    /// DEBUG -inlyConcentricFallback YES: draw the panel from the per-model table instead of ConcentricRectangle,
+    /// to A/B the table against what iOS resolves on each simulator.
+    static var useTableFallback: Bool {
+        #if DEBUG
+        return UserDefaults.standard.bool(forKey: InlySettingsKey.concentricFallback.rawValue)
+        #else
+        return false
+        #endif
+    }
+
+    /// Dark glass: neutral, never a white blowout on #000000 pages.
+    static let panelTint: Double = 0.35
+
+    /// The hardware model (the simulated one on the simulator).
+    static var modelIdentifier: String {
+        if let sim = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] { return sim }
+        var info = utsname()
+        uname(&info)
+        return withUnsafeBytes(of: &info.machine) { raw in
+            String(decoding: raw.prefix { $0 != 0 }, as: UTF8.self)
+        }
+    }
+
+    @MainActor static var screenWidth: CGFloat { UIScreen.main.bounds.width }
+
+    @MainActor static var geometry: ConcentricNavGeometry {
+        ConcentricNavGeometry(displayRadius: InlyDisplayCorners.radius(
+            model: modelIdentifier, nativeHeightPixels: Double(UIScreen.main.nativeBounds.height)))
+    }
+
+    /// The panel: fixed top corners, bottom corners concentric with the display (iOS resolves the real radius).
+    static func panelShape(_ g: ConcentricNavGeometry) -> AnyShape {
+        let top = CGFloat(ConcentricNavGeometry.topRadius)
+        if useTableFallback {
+            let bottom = CGFloat(g.panelBottomRadius)
+            return AnyShape(UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: bottom,
+                                                   bottomTrailingRadius: bottom, topTrailingRadius: top, style: .continuous))
+        }
+        return AnyShape(ConcentricRectangle(
+            uniformTopCorners: .fixed(top),
+            uniformBottomCorners: .concentric(minimum: .fixed(CGFloat(ConcentricNavGeometry.minimumBottomRadius)))))
+    }
+
+    /// The lens: the same curve, one padding further in (panel bottom radius - 6 pt), continuous corners.
+    static func pillShape(_ g: ConcentricNavGeometry) -> UnevenRoundedRectangle {
+        let top = CGFloat(g.pillTopRadius), bottom = CGFloat(g.pillBottomRadius)
+        return UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: bottom,
+                                      bottomTrailingRadius: bottom, topTrailingRadius: top, style: .continuous)
     }
 }
 
