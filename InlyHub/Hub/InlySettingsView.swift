@@ -578,6 +578,9 @@ struct InlySettingsView: View {
             }
 
             Section("Erase") {
+                // Clear chat and its "Saved to History" note follow the chat switch (ChatPresenter.publicChatEnabled):
+                // hidden in public Hub while the Inly SI chat is hidden; Admin and INLY_ZOEY_CHAT builds keep them.
+                #if INLY_ADMIN || INLY_ZOEY_CHAT
                 Button("Clear chat") { clearChatWithUndo() }
                     .foregroundStyle(HubTheme.mark)
                 if cleared {
@@ -585,6 +588,7 @@ struct InlySettingsView: View {
                         .font(.inly(13))
                         .foregroundStyle(HubTheme.muted)
                 }
+                #endif
                 Button("Clear learning notes") { clearNotesWithUndo() }
                     .foregroundStyle(HubTheme.mark)
                 #if !INLY_ADMIN
@@ -774,6 +778,9 @@ struct InlySettingsView: View {
                 .listRowBackground(Self.card)
 
                 Section {
+                    // Clear chat and its "Saved to History" note follow the chat switch (ChatPresenter.publicChatEnabled):
+                    // hidden in public Hub while the Inly SI chat is hidden; Admin and INLY_ZOEY_CHAT builds keep them.
+                    #if INLY_ADMIN || INLY_ZOEY_CHAT
                     Button("Clear chat") { clearChatWithUndo() }
                         .foregroundStyle(HubTheme.mark)
                     if cleared {
@@ -781,6 +788,7 @@ struct InlySettingsView: View {
                             .font(.inly(13))
                             .foregroundStyle(HubTheme.muted)
                     }
+                    #endif
                     Button("Clear learning notes") { clearNotesWithUndo() }
                         .foregroundStyle(HubTheme.mark)
                     #if !INLY_ADMIN
