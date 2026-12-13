@@ -27,7 +27,8 @@ nonisolated enum InlyKeyExchangeSuite: String, Sendable, CaseIterable {
 
 nonisolated enum InlyPQRoute {
     /// Inly-owned hosts. Traffic to these must use Security's hybrid channel; none are called by Hub yet.
-    static let inlyHostSuffixes = ["inly-si.com"]
+    /// inlysi.us is Inly's public domain (Ry confirmed 9 Dec 2026); inly-si.com stays listed during the transition.
+    static let inlyHostSuffixes = ["inlysi.us", "inly-si.com"]
 
     /// Security rule: the first Hub build that speaks to an Inly server refuses classical fallback (requireV2).
     static let requireHybrid = true

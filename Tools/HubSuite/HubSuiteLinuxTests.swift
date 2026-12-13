@@ -1820,6 +1820,18 @@ nonisolated final class HubSuitePQRouteTests: XCTestCase {
         XCTAssertFalse(InlyPQRoute.requiresPQ(host: "inly-si.com.evil.example"))
     }
 
+    func testInlysiUsHostsRequireTheHybridChannel() {
+        // inlysi.us is Inly's public domain (Ry confirmed 9 Dec 2026); inly-si.com stays covered during the transition.
+        XCTAssertTrue(InlyPQRoute.requiresPQ(host: "inlysi.us"))
+        XCTAssertTrue(InlyPQRoute.requiresPQ(host: "api.inlysi.us"))
+        XCTAssertTrue(InlyPQRoute.requiresPQ(host: "API.InlySI.us."))
+        XCTAssertFalse(InlyPQRoute.requiresPQ(host: "notinlysi.us"))
+        XCTAssertFalse(InlyPQRoute.requiresPQ(host: "inlysi.us.evil.example"))
+        XCTAssertTrue(InlyPQRoute.accepts(.hybridX25519MLKEM768, host: "api.inlysi.us"))
+        XCTAssertFalse(InlyPQRoute.accepts(.classicalX25519, host: "api.inlysi.us"))
+        XCTAssertFalse(InlyPQRoute.accepts(.systemTLS, host: "inlysi.us"))
+    }
+
     func testClassicalSuiteToAnInlyHostIsADowngrade() {
         XCTAssertTrue(InlyPQRoute.accepts(.hybridX25519MLKEM768, host: "api.inly-si.com"))
         XCTAssertFalse(InlyPQRoute.accepts(.classicalX25519, host: "api.inly-si.com"))
