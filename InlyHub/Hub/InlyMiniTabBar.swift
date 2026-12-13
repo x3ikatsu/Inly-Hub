@@ -261,6 +261,17 @@ struct InlyMiniTabBar: View {
             }
             .padding(.horizontal, pad)
         }
+        // Soft scroll edge under the panel (screen-wide, to the bottom edge), so feed text never reads through the gap.
+        .background(alignment: .bottom) {
+            LinearGradient(stops: [.init(color: .black.opacity(0), location: 0),
+                                   .init(color: .black.opacity(0.62), location: 0.45),
+                                   .init(color: .black.opacity(0.95), location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+                .frame(width: ConcentricNav.screenWidth, height: h + CGFloat(ConcentricNavGeometry.inset) + 40)
+                .offset(y: CGFloat(ConcentricNavGeometry.inset))
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
         .frame(width: w, height: h)
         .padding(.vertical, Self.touchExtra)
         .contentShape(Rectangle())
