@@ -259,7 +259,7 @@ struct CompanionView: View {
             } label: {
                 // A titled Label, so the system bar button that wraps this Menu has a spoken
                 // name. An image-only label left that wrapper unlabelled for VoiceOver.
-                InlyNavIcon(systemName: "ellipsis", label: "More")
+                InlyNavIcon(systemName: "ellipsis", label: String(localized: "More"))
             }
             .accessibilityLabel("More")
             .accessibilityIdentifier("inlysi.more")
@@ -1472,11 +1472,11 @@ struct CompanionProfileView: View {
                 VStack(spacing: 0) {
                     profileLink(MemoryName.pick("What I remember"), system: "brain") { session.memoriesShown = true }
                     divider
-                    profileLink("History", system: "clock.arrow.circlepath", action: onHistory)
+                    profileLink(String(localized: "History"), system: "clock.arrow.circlepath", action: onHistory)
                     divider
-                    profileLink("Your sessions", system: "point.3.connected.trianglepath.dotted") { session.sessionsShown = true }
+                    profileLink(String(localized: "Your sessions"), system: "point.3.connected.trianglepath.dotted") { session.sessionsShown = true }
                     divider
-                    profileLink("Future Self", system: "sun.horizon") { session.futureSelfShown = true }
+                    profileLink(String(localized: "Future Self"), system: "sun.horizon") { session.futureSelfShown = true }
                 }
                 .hubGlass(.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .padding(.horizontal, 20)

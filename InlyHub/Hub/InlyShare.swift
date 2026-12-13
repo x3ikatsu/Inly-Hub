@@ -222,14 +222,14 @@ struct InlyShareSheet: View {
     }
 
     private func share() {
-        guard let img = current() else { say("Couldn't make the card."); return }
+        guard let img = current() else { say(String(localized: "Couldn't make the card.")); return }
         var items: [Any] = [InlyShareImageSource(image: img, item: item), InlyShareCaptionSource(item.caption)]
         if let url = item.link { items.append(url) }
         activityItems = items
     }
 
     private func save() {
-        guard let img = current() else { say("Couldn't make the card."); return }
+        guard let img = current() else { say(String(localized: "Couldn't make the card.")); return }
         saver.save(img) { ok in
             DispatchQueue.main.async {
                 if ok { HubHaptics.success() }
@@ -242,7 +242,7 @@ struct InlyShareSheet: View {
         guard let url = item.link else { return }
         UIPasteboard.general.url = url
         HubHaptics.success()
-        say("Link copied.")
+        say(String(localized: "Link copied."))
     }
 
     private func say(_ text: String) {

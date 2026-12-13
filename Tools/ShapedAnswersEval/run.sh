@@ -7,6 +7,7 @@ HUB="$IOS/InlyHub/Hub"
 BIN="${TMPDIR:-/tmp}/inly-shaped-eval"
 xcrun swiftc -sdk "$(xcrun --sdk macosx --show-sdk-path)" -parse-as-library -O -D INLY_EVAL -o "$BIN" \
   "$HUB/CompanionCrisis.swift" \
+  "$HUB/InlyRussianSafety.swift" \
   "$HUB/CompanionRacism.swift" \
   "$HUB/CompanionPractical.swift" \
   "$HUB/CompanionTravel.swift" \

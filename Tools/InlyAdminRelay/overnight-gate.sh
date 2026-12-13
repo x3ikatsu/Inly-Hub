@@ -17,6 +17,7 @@ HUB="$W/InlyHub/Hub"
 BIN="$OUT/inly-launch-eval"
 if xcrun swiftc -sdk "$(xcrun --sdk macosx --show-sdk-path)" -parse-as-library -O -D INLY_EVAL -o "$BIN" \
      "$HUB/CompanionCrisis.swift" \
+     "$HUB/InlyRussianSafety.swift" \
      "$HUB/CompanionRacism.swift" \
      "$HUB/InlyLaunchRules.swift" \
      "$CHECKS/LaunchEval/main.swift" > "$OUT/launch-eval-build.log" 2>&1 \

@@ -24,14 +24,14 @@ enum CompanionChatStyle {
     /// Muted grey for placeholders, status lines and timestamps. About 7:1 on black.
     static let mutedGrey = 0.62
 
-    static let placeholder = "Message Inly SI"
+    static let placeholder = String(localized: "Message Inly SI")
     static let sideMargin: CGFloat = 16
     /// Gap between the pill and the home indicator (the safe area already clears the indicator).
     static let bottomGap: CGFloat = 10
 
     /// Camera, Photos, Files. Scan stays out of this menu; the document scanner has no row here.
-    static let popoverItems = ["Camera", "Photos", "Files"]
-    static let hiddenItems = ["Scan"]
+    static let popoverItems = [String(localized: "Camera"), String(localized: "Photos"), String(localized: "Files")]
+    static let hiddenItems = [String(localized: "Scan")]
 
     static let reactionKey = InlySettingsKey.chatReaction.rawValue
     static let timestampGap: TimeInterval = 5 * 60

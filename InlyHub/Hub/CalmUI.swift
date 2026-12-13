@@ -204,7 +204,7 @@ struct CalmPolicySummary: View {
             ForEach(Self.rows, id: \.1) { row in
                 CalmRow(symbol: row.0, text: row.1)
             }
-            CalmRow(symbol: "stethoscope", text: "Not medical advice. For health concerns, talk to a clinician.")
+            CalmRow(symbol: "stethoscope", text: String(localized: "Not medical advice. For health concerns, talk to a clinician."))
                 .opacity(0.86)
             Button {
                 HubHaptics.select()
@@ -364,7 +364,7 @@ enum WeeklyCheckInMood {
     static let key = InlySettingsKey.weeklyCheckInMoodV1.rawValue
     private static var memory: [String: Int] = [:]
 
-    static let labels = ["Heavy", "Low", "Okay", "Good", "Bright"]
+    static let labels = [String(localized: "Heavy"), String(localized: "Low"), String(localized: "Okay"), String(localized: "Good"), String(localized: "Bright")]
 
     private static func dayKey(_ monday: Date) -> String {
         let c = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: monday)
@@ -636,7 +636,7 @@ struct CalmBreathScreen: View {
 
     static func minutesLeft(_ end: Date) -> String {
         let m = max(0, Int((end.timeIntervalSinceNow / 60).rounded(.up)))
-        return m == 1 ? "1 minute left" : "\(m) minutes left"
+        return m == 1 ? String(localized: "1 minute left") : String(localized: "\(m) minutes left", comment: "Calm timer. Plural: needs one/few/many/other in Russian.")
     }
 }
 #endif

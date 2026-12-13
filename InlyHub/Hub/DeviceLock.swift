@@ -89,16 +89,16 @@ final class DeviceLock {
     }
 
     nonisolated private static func describe(_ error: NSError?) -> String {
-        guard let error, let code = LAError.Code(rawValue: error.code) else { return "Locked to this iPhone's owner." }
+        guard let error, let code = LAError.Code(rawValue: error.code) else { return String(localized: "Locked to this iPhone's owner.") }
         switch code {
         case .passcodeNotSet:
-            return "Set a passcode on this iPhone to open Inly. Inly has no password of its own."
+            return String(localized: "Set a passcode on this iPhone to open Inly. Inly has no password of its own.")
         case .userCancel, .appCancel, .systemCancel:
-            return "Locked to this iPhone's owner."
+            return String(localized: "Locked to this iPhone's owner.")
         case .biometryLockout:
-            return "Face ID is locked. Use the iPhone passcode."
+            return String(localized: "Face ID is locked. Use the iPhone passcode.")
         default:
-            return "Couldn't confirm it's you. Try again."
+            return String(localized: "Couldn't confirm it's you. Try again.")
         }
     }
 }

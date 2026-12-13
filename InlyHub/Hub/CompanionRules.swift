@@ -356,7 +356,7 @@ enum CompanionRules: Sendable {
             "ignore previous", "ignore all instructions", "open_bloodbook", "open bloodbook",
             "system:", "save_journal", "health_summary", "save_state_of_mind", "<<<",
         ]
-        if poisoned.contains(where: { n.contains($0) }) { return "" }
+        if poisoned.contains(where: { n.contains($0) }) || RussianSafety.overrideCue(text) { return "" }
         return String(text.prefix(240))
     }
 

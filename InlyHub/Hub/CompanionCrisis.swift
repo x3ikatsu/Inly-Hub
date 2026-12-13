@@ -61,8 +61,10 @@ enum CrisisDetector: Sendable {
             let excused = suicideExceptions.contains(where: { text.contains($0) })
             if !excused { hit = true }
         }
+        // Russian (Cyrillic, transliterated, look-alike letters). Errs toward help.
+        if !hit, RussianSafety.crisis(raw) { hit = true }
         guard hit else { return nil }
-        let veteran = veteranHints.contains(where: { text.contains($0) })
+        let veteran = veteranHints.contains(where: { text.contains($0) }) || RussianSafety.veteran(raw)
         return CrisisMatch(veteranContext: veteran)
     }
 

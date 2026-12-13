@@ -116,6 +116,11 @@ nonisolated enum DailyCalendar {
 
     /// Formats a short uppercase date, e.g. "16 NOV 26", matching Inly feed dates.
     static func feedDateText(for date: Date, calendar: Calendar) -> String {
+        if !InlyLanguage.uiIsEnglish {
+            // Same fields in the screen language's own order and month names ("13 дек. 26").
+            let f = InlyLanguage.dateFormatter(english: "d MMM yy", template: "dMMMyy", calendar: calendar, timeZone: calendar.timeZone)
+            return f.string(from: date).uppercased()
+        }
         let day = calendar.component(.day, from: date)
         let monthIndex = calendar.component(.month, from: date)
         let year = calendar.component(.year, from: date)

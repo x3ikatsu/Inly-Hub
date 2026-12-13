@@ -105,13 +105,13 @@ struct TabHoldMenuOverlay: View {
         case .home:
             #if !INLY_ADMIN
             return [
-                Item(id: "home.sessions", title: "Your Sessions", on: false,
+                Item(id: "home.sessions", title: String(localized: "Your Sessions"), on: false,
                      glyph: AnyView(Image(systemName: "point.3.connected.trianglepath.dotted").font(.inly(CGFloat(HubNavPolicy.holdCardIconSize)))),
                      choose: { [model] in model.showSessions() }),
                 Item(id: "home.memories", title: MemoryName.pick("What Inly SI remembers"), on: false,
                      glyph: AnyView(Image(systemName: "text.book.closed").font(.inly(CGFloat(HubNavPolicy.holdCardIconSize)))),
                      choose: { [model] in model.memoriesToken += 1 }),
-                Item(id: "home.settings", title: "Settings", on: false,
+                Item(id: "home.settings", title: String(localized: "Settings"), on: false,
                      glyph: AnyView(Image(systemName: "gearshape").font(.inly(CGFloat(HubNavPolicy.holdCardIconSize)))),
                      choose: { [model] in model.showSettings() })
             ]
@@ -166,7 +166,7 @@ struct TabHoldMenuOverlay: View {
         #if INLY_ADMIN
         return nil
         #else
-        switch p { case .a: return "LUV's collections"; case .b: return "Looks, page by page"; case .c: return "Limited releases" }
+        switch p { case .a: return String(localized: "LUV's collections"); case .b: return String(localized: "Looks, page by page"); case .c: return String(localized: "Limited releases") }
         #endif
     }
 
@@ -330,7 +330,7 @@ struct TabHoldMenuOverlay: View {
 
     private var profileName: String {
         let n = model.username.trimmingCharacters(in: .whitespacesAndNewlines)
-        return n.isEmpty ? "You" : n
+        return n.isEmpty ? String(localized: "You") : n
     }
 
     private var profileSubtitle: String {

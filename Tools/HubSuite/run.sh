@@ -69,7 +69,10 @@ if { [ -f "$root/InlyHub/Hub/InlyOptIn/InlyOptInSharing.swift" ] && [ -f "$root/
 else
   echo "note: opt-in sharing sources not on this branch; running HubSuite without the opt-in section" >&2
 fi
+# Safety checks (English + Russian): crisis, racism, authority claims, memory-note directives.
+cp "$root/InlyHub/Hub/CompanionCrisis.swift" "$root/InlyHub/Hub/CompanionRacism.swift" "$root/InlyHub/Hub/CompanionUntrusted.swift" "$root/InlyHub/Hub/MemoryNoteRules.swift" "$root/InlyHub/Hub/InlyRussianSafety.swift" "$root/InlyHub/Hub/InlyLocalization.swift" "$OUT/Sources/HubSuiteCore/"
 cp "$here/HubSuiteLinuxTests.swift" "$OUT/Tests/HubSuiteTests/"
+cp "$here/HubSuiteRussianSafetyTests.swift" "$OUT/Tests/HubSuiteTests/"
 
 # Shadow hub root so source-scan tests see the real tree plus extracted opt-in files,
 # without writing those files into the working tree.

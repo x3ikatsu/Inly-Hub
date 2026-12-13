@@ -58,13 +58,13 @@ struct HistoryView: View {
                 .foregroundStyle(.white)
                 .accessibilityAddTraits(.isHeader)
             HStack {
-                InlyBackButton(label: "Back to chat", placement: .floating, action: onBack)
+                InlyBackButton(label: String(localized: "Back to chat"), placement: .floating, action: onBack)
                 Spacer()
                 HStack(spacing: 0) {
                     Button {
                         session.sessionsShown = true
                     } label: {
-                        InlyNavIcon(systemName: "point.3.connected.trianglepath.dotted", label: "Your sessions")
+                        InlyNavIcon(systemName: "point.3.connected.trianglepath.dotted", label: String(localized: "Your sessions"))
                             .frame(width: 44, height: InlyNavMetrics.circle)
                             .contentShape(Rectangle())
                     }
@@ -74,7 +74,7 @@ struct HistoryView: View {
                         session.startNewChat()
                         onOpen()
                     } label: {
-                        InlyNavIcon(systemName: "square.and.pencil", label: "New chat")
+                        InlyNavIcon(systemName: "square.and.pencil", label: String(localized: "New chat"))
                             .frame(width: 44, height: InlyNavMetrics.circle)
                             .contentShape(Rectangle())
                     }
@@ -191,7 +191,7 @@ struct HistoryView: View {
                 .accessibilityLabel("Back to chat")
                 #else
                 // pub-nav-back-header (Ry t921u): the one shared native back button, same as every public screen.
-                InlyBackButton(label: "Back to chat", placement: .floating, action: onBack)
+                InlyBackButton(label: String(localized: "Back to chat"), placement: .floating, action: onBack)
                 #endif
                 Spacer()
                 Button {

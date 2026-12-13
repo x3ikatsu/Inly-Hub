@@ -156,7 +156,7 @@ struct CompanionPublicComposer: View {
             }
 
             if canSend {
-                roundControl(system: "arrow.up", label: "Send", id: "chat.send", action: onSend)
+                roundControl(system: "arrow.up", label: String(localized: "Send"), id: "chat.send", action: onSend)
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale))
             } else {
                 roundControl(
@@ -239,10 +239,10 @@ struct CompanionPublicComposer: View {
     private var popover: some View {
         VStack(alignment: .leading, spacing: 0) {
             if cameraAvailable {
-                menuRow("Camera", system: "camera", id: "chat.attach.camera", action: onCamera)
+                menuRow(String(localized: "Camera"), system: "camera", id: "chat.attach.camera", action: onCamera)
             }
-            menuRow("Photos", system: "photo.on.rectangle", id: "chat.attach.photos", action: onPhotos)
-            menuRow("Files", system: "folder", id: "chat.attach.files", action: onFiles)
+            menuRow(String(localized: "Photos"), system: "photo.on.rectangle", id: "chat.attach.photos", action: onPhotos)
+            menuRow(String(localized: "Files"), system: "folder", id: "chat.attach.files", action: onFiles)
         }
         .padding(.vertical, 4)
         .frame(minWidth: 196, alignment: .leading)

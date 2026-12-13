@@ -27,7 +27,7 @@ struct InlySettingsView: View {
     @Environment(\.modelContext) private var context
     @State private var path = NavigationPath()
     @State private var cleared = false
-    @State private var healthLabel = "Not connected"
+    @State private var healthLabel = String(localized: "Not connected")
     @State private var learning = !NoteKeeper.isPaused
     @State private var siriAsk = InlySiriAskPolicy.isEnabled
     @State private var confirmClearNotes = false
@@ -363,26 +363,26 @@ struct InlySettingsView: View {
             }
             if any(Self.generalRows) {
                 Section("General") {
-                    if shows("Privacy", Self.generalRows[0].1) {
-                        SettingsNavRow(title: "Privacy", symbol: "hand.raised.fill", tint: Self.tintRed, value: "Strict") { go(.privacy) }
+                    if shows(String(localized: "Privacy"), Self.generalRows[0].1) {
+                        SettingsNavRow(title: String(localized: "Privacy"), symbol: "hand.raised.fill", tint: Self.tintRed, value: String(localized: "Strict")) { go(.privacy) }
                     }
-                    if shows("Storage", Self.generalRows[1].1) {
-                        SettingsNavRow(title: "Storage", symbol: "internaldrive.fill", tint: Self.tintGray,
+                    if shows(String(localized: "Storage"), Self.generalRows[1].1) {
+                        SettingsNavRow(title: String(localized: "Storage"), symbol: "internaldrive.fill", tint: Self.tintGray,
                                        value: storage.map { HubStorage.display($0.total) }) { go(.storage) }
                     }
-                    if shows("Music", Self.generalRows[2].1) {
-                        SettingsNavRow(title: "Music", symbol: "music.note", tint: Self.tintSlate) { go(.music) }
+                    if shows(String(localized: "Music"), Self.generalRows[2].1) {
+                        SettingsNavRow(title: String(localized: "Music"), symbol: "music.note", tint: Self.tintSlate) { go(.music) }
                     }
-                    if shows("Appearance", Self.generalRows[3].1) {
-                        SettingsValueRow(title: "Appearance", symbol: "circle.lefthalf.filled", tint: Self.tintDark, value: "Always dark")
+                    if shows(String(localized: "Appearance"), Self.generalRows[3].1) {
+                        SettingsValueRow(title: String(localized: "Appearance"), symbol: "circle.lefthalf.filled", tint: Self.tintDark, value: String(localized: "Always dark"))
                     }
-                    if shows("Security", Self.generalRows[4].1) {
-                        SettingsNavRow(title: "Security", symbol: "lock.fill", tint: Self.tintInk) { go(.security) }
+                    if shows(String(localized: "Security"), Self.generalRows[4].1) {
+                        SettingsNavRow(title: String(localized: "Security"), symbol: "lock.fill", tint: Self.tintInk) { go(.security) }
                             .accessibilityIdentifier("settings.security")
                     }
-                    if shows("Bedtime reminder", Self.generalRows[5].1) {
+                    if shows(String(localized: "Bedtime reminder"), Self.generalRows[5].1) {
                         Toggle(isOn: $bedtimeReminder) {
-                            SettingsLabel(title: "Bedtime reminder", symbol: "moon.fill", tint: Self.tintInk)
+                            SettingsLabel(title: String(localized: "Bedtime reminder"), symbol: "moon.fill", tint: Self.tintInk)
                         }
                         .tint(Self.tintRed)
                         .onChange(of: bedtimeReminder) { _, on in
@@ -420,25 +420,25 @@ struct InlySettingsView: View {
                         SettingsNavRow(title: MemoryName.pick("What I remember"), symbol: "brain.head.profile", tint: Self.tintSlate) { go(.memories) }
                             .accessibilityIdentifier("settings.memories")
                     }
-                    if shows("Future Self", Self.siRows[2].1) {
-                        SettingsNavRow(title: "Future Self", symbol: "sun.horizon.fill", tint: Self.tintInk) { go(.futureSelf) }
+                    if shows(String(localized: "Future Self"), Self.siRows[2].1) {
+                        SettingsNavRow(title: String(localized: "Future Self"), symbol: "sun.horizon.fill", tint: Self.tintInk) { go(.futureSelf) }
                             .accessibilityIdentifier("settings.futureSelf")
                     }
-                    if shows("Apple Maps travel times and places", Self.siRows[3].1) {
+                    if shows(String(localized: "Apple Maps travel times and places"), Self.siRows[3].1) {
                         HStack(alignment: .top, spacing: 14) {
                             SettingsIcon(symbol: "map.fill", tint: Self.tintGray)
                                 .padding(.top, 2)
                             InlyMapsToggle()
                         }
                     }
-                    if shows("Places and travel", Self.siRows[4].1) {
-                        SettingsNavRow(title: "Places and travel", symbol: "mappin.and.ellipse", tint: Self.tintDark) { go(.places) }
+                    if shows(String(localized: "Places and travel"), Self.siRows[4].1) {
+                        SettingsNavRow(title: String(localized: "Places and travel"), symbol: "mappin.and.ellipse", tint: Self.tintDark) { go(.places) }
                     }
-                    if shows("For you", Self.siRows[5].1) {
-                        SettingsNavRow(title: "For you", symbol: "square.stack.fill", tint: Self.tintSlate) { go(.forYou) }
+                    if shows(String(localized: "For you"), Self.siRows[5].1) {
+                        SettingsNavRow(title: String(localized: "For you"), symbol: "square.stack.fill", tint: Self.tintSlate) { go(.forYou) }
                     }
-                    if shows("Voice", Self.siRows[6].1) {
-                        SettingsNavRow(title: "Voice", symbol: "waveform", tint: Self.tintInk) { go(.voice) }
+                    if shows(String(localized: "Voice"), Self.siRows[6].1) {
+                        SettingsNavRow(title: String(localized: "Voice"), symbol: "waveform", tint: Self.tintInk) { go(.voice) }
                     }
                 } header: {
                     Text("Inly SI")
@@ -448,14 +448,14 @@ struct InlySettingsView: View {
             }
             if any(Self.aboutRows) {
                 Section {
-                    if shows("Build", "version") {
-                        SettingsValueRow(title: "Build", symbol: "hammer.fill", tint: Self.tintGray, value: Self.build)
+                    if shows(String(localized: "Build"), "version") {
+                        SettingsValueRow(title: String(localized: "Build"), symbol: "hammer.fill", tint: Self.tintGray, value: Self.build)
                     }
-                    if shows("Inly SI version", "version") {
-                        SettingsValueRow(title: "Inly SI version", symbol: "info", tint: Self.tintDark, value: Self.inlySIVersion)
+                    if shows(String(localized: "Inly SI version"), "version") {
+                        SettingsValueRow(title: String(localized: "Inly SI version"), symbol: "info", tint: Self.tintDark, value: Self.inlySIVersion)
                     }
-                    if shows("Acknowledgements", "license legal credits fonts apache ofl") {
-                        SettingsNavRow(title: "Acknowledgements", symbol: "doc.text.fill", tint: Self.tintInk) { go(.acknowledgements) }
+                    if shows(String(localized: "Acknowledgements"), "license legal credits fonts apache ofl") {
+                        SettingsNavRow(title: String(localized: "Acknowledgements"), symbol: "doc.text.fill", tint: Self.tintInk) { go(.acknowledgements) }
                             .accessibilityIdentifier("settings.acknowledgements")
                     }
                 } header: {
@@ -529,10 +529,10 @@ struct InlySettingsView: View {
                     .onChange(of: siriAsk) { _, on in
                         InlySiriAskPolicy.isEnabled = on
                     }
-                destLink("What Inly SI has learned", .lessons)
-                destLink("Access log", .accessLog)
-                destLink("What left your phone", .whatLeft)
-                destLink("Diagnostics", .diagnostics)
+                destLink(String(localized: "What Inly SI has learned"), .lessons)
+                destLink(String(localized: "Access log"), .accessLog)
+                destLink(String(localized: "What left your phone"), .whatLeft)
+                destLink(String(localized: "Diagnostics"), .diagnostics)
             } header: {
                 Text("Memory")
             } footer: {
@@ -574,7 +574,7 @@ struct InlySettingsView: View {
             #endif
 
             Section("Policy") {
-                destLink("Privacy Policy", .policy)
+                destLink(String(localized: "Privacy Policy"), .policy)
             }
 
             Section("Erase") {
@@ -703,7 +703,7 @@ struct InlySettingsView: View {
                 iCloudRows
                 whatLeftRow
                 Toggle(isOn: $learning) {
-                    SettingsLabel(title: "Learn from chats", symbol: "sparkles", tint: Self.tintInk)
+                    SettingsLabel(title: String(localized: "Learn from chats"), symbol: "sparkles", tint: Self.tintInk)
                 }
                 .tint(HubTheme.mark)
                 .onChange(of: learning) { _, on in
@@ -724,7 +724,7 @@ struct InlySettingsView: View {
                 .onChange(of: siriAsk) { _, on in
                     InlySiriAskPolicy.isEnabled = on
                 }
-                SettingsNavRow(title: "Privacy policy", symbol: "doc.text", tint: Self.tintDark) { go(.policy) }
+                SettingsNavRow(title: String(localized: "Privacy policy"), symbol: "doc.text", tint: Self.tintDark) { go(.policy) }
                     .accessibilityIdentifier("privacy.policy")
                 Button {
                     HubHaptics.select()
@@ -748,9 +748,9 @@ struct InlySettingsView: View {
                 Section {
                     LabeledContent("Privacy", value: "Strict")
                     LabeledContent("Inly SI", value: companionBackend.label)
-                    destLink("What Inly SI has learned", .lessons)
-                    destLink("Access log", .accessLog)
-                    destLink("Diagnostics", .diagnostics)
+                    destLink(String(localized: "What Inly SI has learned"), .lessons)
+                    destLink(String(localized: "Access log"), .accessLog)
+                    destLink(String(localized: "Diagnostics"), .diagnostics)
                 } footer: {
                     Text("Let Siri ask Inly SI about this screen is off until you turn it on. Siri only receives the name of the screen you are on. Journal and Health stay off unless you have allowed them. Inly SI runs on your iPhone, with no usage limits.")
                 }
@@ -897,7 +897,7 @@ struct InlySettingsView: View {
                     get: { DeviceLock.isEnabled },
                     set: { DeviceLock.isEnabled = $0 }
                 )) {
-                    SettingsLabel(title: "App unlock with Face ID", symbol: "lock.fill", tint: Self.tintInk)
+                    SettingsLabel(title: String(localized: "App unlock with Face ID"), symbol: "lock.fill", tint: Self.tintInk)
                 }
                 .tint(Self.tintRed)
                 .accessibilityIdentifier("settings.appUnlock")
@@ -936,7 +936,7 @@ struct InlySettingsView: View {
                         // Flag is on, but the shared DeviceCheck endpoint is still nil until Security
                         // finishes the server check. Do not claim a key was added.
                     } label: {
-                        SettingsLabel(title: "Add", symbol: "plus", tint: Self.tintGray)
+                        SettingsLabel(title: String(localized: "Add"), symbol: "plus", tint: Self.tintGray)
                     }
                     .buttonStyle(.plain)
                     .disabled(InlyPasskeyConfig.endpoint == nil)
@@ -1120,7 +1120,7 @@ struct SettingsProfileCard: View {
     @State private var photo = IntroMemory.loadPhoto()
     private var name: String {
         let n = IntroMemory.savedName.trimmingCharacters(in: .whitespacesAndNewlines)
-        return n.isEmpty ? "Inly profile" : n
+        return n.isEmpty ? String(localized: "Inly profile") : n
     }
     var body: some View {
         HStack(spacing: 14) {

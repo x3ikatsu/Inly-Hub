@@ -513,13 +513,13 @@ struct InlyWrappedView: View {
             Button {
                 HubHaptics.select()
                 shareNow()
-            } label: { actionLabel("Share", "square.and.arrow.up", prominent: true) }
+            } label: { actionLabel(String(localized: "Share"), "square.and.arrow.up", prominent: true) }
             .buttonStyle(.plain)
             .accessibilityIdentifier("wrapped.share")
             Button {
                 HubHaptics.select()
                 save()
-            } label: { actionLabel("Save Image", "arrow.down.to.line", prominent: false) }
+            } label: { actionLabel(String(localized: "Save Image"), "arrow.down.to.line", prominent: false) }
             .buttonStyle(.plain)
             .accessibilityIdentifier("wrapped.save")
         }
@@ -578,13 +578,13 @@ struct InlyWrappedView: View {
     }
 
     private func shareNow() {
-        guard let url = ensureExport() else { say("Couldn't make the card."); return }
+        guard let url = ensureExport() else { say(String(localized: "Couldn't make the card.")); return }
         activityItems = [url, InlyShareCaptionSource(InlyWrappedShare.caption)]
     }
 
     private func save() {
         guard let url = ensureExport(), let data = try? Data(contentsOf: url), let img = UIImage(data: data) else {
-            say("Couldn't make the card."); return
+            say(String(localized: "Couldn't make the card.")); return
         }
         saver.save(img) { ok in
             DispatchQueue.main.async {

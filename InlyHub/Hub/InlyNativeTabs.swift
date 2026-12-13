@@ -493,7 +493,7 @@ private struct HomeTabHold: UIViewRepresentable {
         }
 
         private func addVoiceOverAction() {
-            guard tries < 20, let w = window, let bar = Self.find(UITabBar.self, in: w), let home = Self.labelled("Home", in: bar) else {
+            guard tries < 20, let w = window, let bar = Self.find(UITabBar.self, in: w), let home = Self.labelled(String(localized: "Home"), in: bar) else {
                 if tries < 20, window != nil { tries += 1; DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.addVoiceOverAction() } }
                 return
             }
@@ -505,7 +505,7 @@ private struct HomeTabHold: UIViewRepresentable {
 
         /// The Home tab's frame in window coordinates.
         private func homeFrame(in bar: UIView) -> CGRect? {
-            if let home = Self.labelled("Home", in: bar) { return home.convert(home.bounds, to: nil) }
+            if let home = Self.labelled(String(localized: "Home"), in: bar) { return home.convert(home.bounds, to: nil) }
             // Fallback: the middle third of the glass platter (the widest visible child of the bar).
             let plate = bar.subviews.filter { !$0.isHidden && $0.alpha > 0.01 }.max { $0.bounds.width < $1.bounds.width } ?? bar
             let r = plate.convert(plate.bounds, to: nil)

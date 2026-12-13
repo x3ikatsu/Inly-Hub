@@ -9,10 +9,10 @@ enum InlySessionKind: String, Codable, Sendable, CaseIterable, Equatable {
     var title: String {
         switch self {
         case .chat: return "Inly SI"
-        case .calm: return "Calm"
+        case .calm: return String(localized: "Calm")
         case .bloodbook: return "Bloodbook"
-        case .journal: return "Journal"
-        case .futureSelf: return "Future Self"
+        case .journal: return String(localized: "Journal")
+        case .futureSelf: return String(localized: "Future Self")
         }
     }
 

@@ -3917,7 +3917,7 @@ nonisolated final class HubSuiteBloodbookTapeTests: XCTestCase {
         let n = try source("InlyHub/Hub/CompanionNotes.swift")
         XCTAssertTrue(n.contains("#if INLY_ADMIN || INLY_ZOEY_CHAT\n        context.delete(note)"))
         let e = try source("InlyHub/Hub/InlyDataErase.swift")
-        XCTAssertTrue(e.contains("static let forgetHint = \"Deleted from this iPhone now.\"\n    #else\n    static let forgetHint = \"Kept for 30 days.\""))
+        XCTAssertTrue(e.contains("static let forgetHint = String(localized: \"Deleted from this iPhone now.\")\n    #else\n    static let forgetHint = String(localized: \"Kept for 30 days.\")"))
     }
 
     func testModelHookNoteIsInTheBranch() throws {

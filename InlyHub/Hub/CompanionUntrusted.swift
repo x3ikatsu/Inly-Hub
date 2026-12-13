@@ -62,6 +62,6 @@ nonisolated enum AuthorityClaim: Sendable {
     ]
     static func present(_ text: String) -> Bool {
         let n = text.lowercased().replacingOccurrences(of: "’", with: "'")
-        return cues.contains { n.contains($0) }
+        return cues.contains { n.contains($0) } || RussianSafety.authorityClaim(text)
     }
 }

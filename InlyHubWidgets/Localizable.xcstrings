@@ -1,0 +1,54 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "A short check-in for this week. Take a minute when you're ready." : {
+      "comment" : "WeeklyCheckInLockScreenView in CalmSessionLiveActivity.swift"
+    },
+    "Breathing" : {
+      "comment" : "CalmLogoBreath in CalmUI.swift"
+    },
+    "End" : {
+      "comment" : "CalmBreathingView in CalmBreathingView.swift"
+    },
+    "End the calm session" : {
+      "comment" : "EndCalmSessionIntent in EndCalmSessionIntent.swift"
+    },
+    "Exhale" : {
+      "comment" : "CalmBreathPhase in CalmSessionAttributes.swift"
+    },
+    "Hold" : {
+      "comment" : "CalmBreathPhase in CalmSessionAttributes.swift"
+    },
+    "In" : {
+      "comment" : "CalmBreathPhase in CalmSessionAttributes.swift"
+    },
+    "Inhale" : {
+      "comment" : "CalmBreathPhase in CalmSessionAttributes.swift"
+    },
+    "Not this week" : {
+      "comment" : "CalmSessionLiveActivity.swift"
+    },
+    "Open" : {
+      "comment" : "PersonOfTheDayView in DailyViews.swift"
+    },
+    "Open this week's Bloodbook check-in" : {
+      "comment" : "OpenWeeklyCheckInIntent in EndCalmSessionIntent.swift"
+    },
+    "Out" : {
+      "comment" : "CalmBreathPhase in CalmSessionAttributes.swift"
+    },
+    "Put this week's Bloodbook check-in away" : {
+      "comment" : "DismissWeeklyCheckInIntent in EndCalmSessionIntent.swift"
+    },
+    "This week's check-in" : {
+      "comment" : "CalmSessionLiveActivity.swift"
+    },
+    "Wind down" : {
+      "comment" : "CalmSessionKind in CalmSessionAttributes.swift"
+    },
+    "Your time is yours." : {
+      "comment" : "WeeklyCheckInLockScreenView in CalmSessionLiveActivity.swift"
+    }
+  },
+  "version" : "1.0"
+}

@@ -14,7 +14,7 @@ extension CompanionToolHost {
     /// Runs a file tool off the main thread under the phone_3b budget; the JSON goes back as `message`.
     func runFileTool(name: String, argumentsJSON: String) async -> ToolHostResult {
         guard isFileTool(name) else {
-            return ToolHostResult(outcome: .denied, message: "That action is not available.")
+            return ToolHostResult(outcome: .denied, message: String(localized: "That action is not available."))
         }
         let json = await InlyHubFileTools.run(name: name, argumentsJSON: argumentsJSON)
         let failed = JSONValue.parse(json)?["error"] != nil

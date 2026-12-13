@@ -141,7 +141,7 @@ struct ProfilePopoverCard: View {
 
     private var name: String {
         let n = model.username.trimmingCharacters(in: .whitespacesAndNewlines)
-        return n.isEmpty ? "Your profile" : n
+        return n.isEmpty ? String(localized: "Your profile") : n
     }
 
     // Ry, 19 Nov 2026 00:07 ET (t747u): "have everything in this menu centered, with the users pfp, above the
@@ -179,11 +179,11 @@ struct ProfilePopoverCard: View {
             divider
             row(id: "about", label: "About", action: onAbout) {
                 Image(systemName: "info.circle")
-            } text: { title("About") }
+            } text: { title(String(localized: "About")) }
             divider
             row(id: "settings", label: "Settings", action: onSettings) {
                 Image(systemName: "gearshape")
-            } text: { title("Settings") }
+            } text: { title(String(localized: "Settings")) }
         }
         .padding(.vertical, 4)
     }

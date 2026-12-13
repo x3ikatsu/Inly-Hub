@@ -12,25 +12,25 @@ import SwiftUI
 import UserNotifications
 
 nonisolated enum WorkFocusCopy {
-    static let statusOn = "Work Focus is on"
-    static let statusOff = "Work Focus is off"
-    static let afterHoursTitle = "After hours"
-    static let afterHoursBody = "Bloodbook will be here when Work Focus ends."
-    static let afterHoursDetail = "Until then, Inly SI can help with planning, timing, or a short reset between tasks."
-    static let talk = "Talk to Inly SI"
-    static let settingsTitle = "Work Focus"
-    static let settingsFooter = "Add Inly to your Work Focus in the Settings app. While that Focus is on, Inly SI stays practical, Bloodbook waits until after hours, and the Monday Bloodbook check-in is held until Work Focus ends."
-    static let filterTitle = "Work Focus"
-    static let filterSubtitle = "Inly SI stays practical. Bloodbook waits until after hours."
-    static let filterDescription = "While this Focus is on, Inly SI helps with planning, timing, and a short reset between tasks. Bloodbook and other horror worlds stay hidden until after hours, and the Monday Bloodbook check-in waits until Work Focus ends."
-    static let focusStatusUsage = "Inly uses Focus status only to tell when Work Focus has ended, so Bloodbook and the Monday check-in can come back after hours. This stays on this iPhone."
+    static let statusOn = String(localized: "Work Focus is on")
+    static let statusOff = String(localized: "Work Focus is off")
+    static let afterHoursTitle = String(localized: "After hours")
+    static let afterHoursBody = String(localized: "Bloodbook will be here when Work Focus ends.")
+    static let afterHoursDetail = String(localized: "Until then, Inly SI can help with planning, timing, or a short reset between tasks.")
+    static let talk = String(localized: "Talk to Inly SI")
+    static let settingsTitle = String(localized: "Work Focus")
+    static let settingsFooter = String(localized: "Add Inly to your Work Focus in the Settings app. While that Focus is on, Inly SI stays practical, Bloodbook waits until after hours, and the Monday Bloodbook check-in is held until Work Focus ends.")
+    static let filterTitle = String(localized: "Work Focus")
+    static let filterSubtitle = String(localized: "Inly SI stays practical. Bloodbook waits until after hours.")
+    static let filterDescription = String(localized: "While this Focus is on, Inly SI helps with planning, timing, and a short reset between tasks. Bloodbook and other horror worlds stay hidden until after hours, and the Monday Bloodbook check-in waits until Work Focus ends.")
+    static let focusStatusUsage = String(localized: "Inly uses Focus status only to tell when Work Focus has ended, so Bloodbook and the Monday check-in can come back after hours. This stays on this iPhone.")
     static let modelGuidance = "Work Focus is on. Stay practical: help with planning, timing questions, and a short reset between tasks. Do not bring up Bloodbook, RR, or other horror worlds, and do not offer a scare or a story from those worlds, until after hours."
     static let contextText = "Work Focus is on. Stay practical: planning, timing, and a short reset between tasks. Bloodbook waits until after hours."
-    static let eventOn = "Work Focus turned on"
-    static let eventOff = "Work Focus turned off"
-    static let eventHeld = "Monday Bloodbook check-in held until Work Focus ends"
-    static let sourceName = "Work Focus filter"
-    static let sourceLine = "Work Focus filter · Sure"
+    static let eventOn = String(localized: "Work Focus turned on")
+    static let eventOff = String(localized: "Work Focus turned off")
+    static let eventHeld = String(localized: "Monday Bloodbook check-in held until Work Focus ends")
+    static let sourceName = String(localized: "Work Focus filter")
+    static let sourceLine = String(localized: "Work Focus filter · Sure")
 
     static let allUserFacing: [String] = [
         statusOn, statusOff, afterHoursTitle, afterHoursBody, afterHoursDetail, talk,

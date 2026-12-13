@@ -118,18 +118,18 @@ enum InlyHubBackup {
 
     static var statusLine: String {
         switch phase {
-        case .off: return "Off. Nothing new is copied to iCloud."
-        case .saved: return "On. An encrypted copy is in your iCloud."
-        case .needsSignIn: return "Sign in to iCloud on this iPhone to keep the encrypted copy."
-        case .unavailable: return "This install can't use iCloud backup until it's signed for it."
-        case .offline: return "On. The copy will update when you're back online."
-        case .full: return "On. iCloud doesn't have room for a new copy."
-        case .waiting: return "On. The encrypted copy updates on its own."
-        case .deleting: return "Deleting the encrypted copy…"
-        case .deleteFailed: return "The copy is still in iCloud. We'll try again."
-        case .needsRecovery: return "Enter your Recovery Key to bring the encrypted copy back."
-        case .needsNotice: return "Off. Nothing is copied until you turn it on."
-        case .serverNewer: return "A newer encrypted copy from another device is in iCloud. This iPhone did not overwrite it. iCloud keeps one copy, and a newer save replaces the older one."
+        case .off: return String(localized: "Off. Nothing new is copied to iCloud.")
+        case .saved: return String(localized: "On. An encrypted copy is in your iCloud.")
+        case .needsSignIn: return String(localized: "Sign in to iCloud on this iPhone to keep the encrypted copy.")
+        case .unavailable: return String(localized: "This install can't use iCloud backup until it's signed for it.")
+        case .offline: return String(localized: "On. The copy will update when you're back online.")
+        case .full: return String(localized: "On. iCloud doesn't have room for a new copy.")
+        case .waiting: return String(localized: "On. The encrypted copy updates on its own.")
+        case .deleting: return String(localized: "Deleting the encrypted copy…")
+        case .deleteFailed: return String(localized: "The copy is still in iCloud. We'll try again.")
+        case .needsRecovery: return String(localized: "Enter your Recovery Key to bring the encrypted copy back.")
+        case .needsNotice: return String(localized: "Off. Nothing is copied until you turn it on.")
+        case .serverNewer: return String(localized: "A newer encrypted copy from another device is in iCloud. This iPhone did not overwrite it. iCloud keeps one copy, and a newer save replaces the older one.")
         }
     }
 
@@ -210,7 +210,7 @@ enum InlyHubBackup {
         phase = .saved
         InlyBackupUI.shared.sheet = nil
         #if !INLY_ADMIN
-        InlyOutboundLog.record(capability: "icloud", purpose: "Bringing the encrypted copy back", host: "icloud.com", allowed: true)
+        InlyOutboundLog.record(capability: "icloud", purpose: String(localized: "Bringing the encrypted copy back"), host: "icloud.com", allowed: true)
         #endif
         return true
     }
@@ -358,7 +358,7 @@ enum InlyHubBackup {
                 markTried()
                 phase = .saved
                 #if !INLY_ADMIN
-                InlyOutboundLog.record(capability: "icloud", purpose: "Bringing the encrypted copy back", host: "icloud.com", allowed: true)
+                InlyOutboundLog.record(capability: "icloud", purpose: String(localized: "Bringing the encrypted copy back"), host: "icloud.com", allowed: true)
                 #endif
             }
         default:
@@ -459,7 +459,7 @@ enum InlyHubBackup {
             return false
         }
         _ = try await db.save(record)
-        InlyOutboundLog.record(capability: "icloud", purpose: "Syncing to iCloud", host: "icloud.com", allowed: true)
+        InlyOutboundLog.record(capability: "icloud", purpose: String(localized: "Syncing to iCloud"), host: "icloud.com", allowed: true)
         return true
     }
 
@@ -492,7 +492,7 @@ enum InlyHubBackup {
         do {
             try await db.deleteRecord(withID: CKRecord.ID(recordName: InlyBackupCrypto.recordName))
             #if !INLY_ADMIN
-            InlyOutboundLog.record(capability: "icloud", purpose: "Deleting the encrypted copy", host: "icloud.com", allowed: true)
+            InlyOutboundLog.record(capability: "icloud", purpose: String(localized: "Deleting the encrypted copy"), host: "icloud.com", allowed: true)
             #endif
             return true
         } catch let error as CKError where error.code == .unknownItem {

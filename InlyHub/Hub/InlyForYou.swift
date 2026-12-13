@@ -214,7 +214,7 @@ enum ForYouEngine {
             id: "cal:\(ev.id)",
             kind: .calendar,
             title: ev.isAllDay ? title : "\(title) at \(when)",
-            reason: "Because it's on your calendar today.",
+            reason: String(localized: "Because it's on your calendar today."),
             action: .calendar(id: ev.id, start: ev.start)
         )
     }
@@ -237,7 +237,7 @@ enum ForYouEngine {
             id: "rem:\(rem.id)",
             kind: .reminder,
             title: title,
-            reason: "Because this reminder is flagged on this iPhone.",
+            reason: String(localized: "Because this reminder is flagged on this iPhone."),
             action: .reminder(rem.id)
         )
     }
@@ -312,10 +312,12 @@ enum ForYouEngine {
     static func timeString(_ date: Date, calendar: Calendar) -> String {
         let hour = calendar.component(.hour, from: date)
         let minute = calendar.component(.minute, from: date)
-        let h = hour % 12 == 0 ? 12 : hour % 12
-        let suffix = hour < 12 ? "AM" : "PM"
-        if minute == 0 { return "\(h) \(suffix)" }
-        return String(format: "%d:%02d \(suffix)", h, minute)
+        return InlyLanguage.clock(hour: hour, minute: minute) {
+            let h = hour % 12 == 0 ? 12 : hour % 12
+            let suffix = hour < 12 ? "AM" : "PM"
+            if minute == 0 { return "\(h) \(suffix)" }
+            return String(format: "%d:%02d \(suffix)", h, minute)
+        }
     }
 
     static func cleanedTitle(_ raw: String) -> String {
@@ -336,11 +338,11 @@ enum ForYouEngine {
     }
 
     static func minutesLine(_ minutes: Int) -> String {
-        if minutes < 60 { return "\(minutes) minutes" }
+        if minutes < 60 { return String(localized: "\(minutes) minutes", comment: "Plural: needs one/few/many/other in Russian.") }
         let h = minutes / 60
         let m = minutes % 60
-        if m == 0 { return h == 1 ? "1 hour" : "\(h) hours" }
-        if h == 1 { return "1 hour \(m) minutes" }
-        return "\(h) hours \(m) minutes"
+        if m == 0 { return h == 1 ? String(localized: "1 hour") : String(localized: "\(h) hours", comment: "Plural: needs one/few/many/other in Russian.") }
+        if h == 1 { return String(localized: "1 hour \(m) minutes", comment: "Plural: needs one/few/many/other in Russian.") }
+        return String(localized: "\(h) hours \(m) minutes", comment: "Two numbers; each needs its own Russian plural form.")
     }
 }

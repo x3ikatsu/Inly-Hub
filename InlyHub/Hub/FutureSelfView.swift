@@ -91,7 +91,7 @@ struct FutureSelfView: View {
                 .listRowInsets(EdgeInsets())
             }
             Section {
-                SettingsNavRow(title: "Wind down with this", symbol: "moon.stars.fill",
+                SettingsNavRow(title: String(localized: "Wind down with this"), symbol: "moon.stars.fill",
                                tint: Color(red: 0.17, green: 0.18, blue: 0.24), action: onWindDown)
                     .accessibilityHint("Starts a wind-down session with this Future Self")
             } footer: {
@@ -143,8 +143,8 @@ struct FutureSelfView: View {
                     .accessibilityElement()
                     .accessibilityLabel("Progress")
                     .accessibilityValue(glow >= 1 ? "Both written" : (glow > 0.5 ? "One of two written" : "Not started"))
-                calmField(symbol: "sunrise", prompt: "Who you're becoming", text: $becoming, lines: 1...5, tag: 0, id: "futureSelf.becoming")
-                calmField(symbol: "figure.walk", prompt: "Tomorrow's one step", text: $step, lines: 1...3, tag: 1, id: "futureSelf.step")
+                calmField(symbol: "sunrise", prompt: String(localized: "Who you're becoming"), text: $becoming, lines: 1...5, tag: 0, id: "futureSelf.becoming")
+                calmField(symbol: "figure.walk", prompt: String(localized: "Tomorrow's one step"), text: $step, lines: 1...3, tag: 1, id: "futureSelf.step")
                 HStack(spacing: 12) {
                     Button(action: save) {
                         Text(saved ? "Saved on this iPhone" : "Save")

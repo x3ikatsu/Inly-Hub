@@ -14,9 +14,9 @@ nonisolated enum CalmSessionKind: String, Codable, Hashable, Sendable {
 
     var title: String {
         switch self {
-        case .breathing: return "Breathing"
+        case .breathing: return String(localized: "Breathing")
         case .bloodbook: return "Bloodbook"
-        case .windDown: return "Wind down"
+        case .windDown: return String(localized: "Wind down")
         case .weeklyCheckIn: return "Bloodbook"
         }
     }
@@ -33,17 +33,17 @@ nonisolated enum CalmBreathPhase: String, Codable, Hashable, Sendable {
 
     var label: String {
         switch self {
-        case .inhale: return "Inhale"
-        case .hold: return "Hold"
-        case .exhale: return "Exhale"
+        case .inhale: return String(localized: "Inhale")
+        case .hold: return String(localized: "Hold")
+        case .exhale: return String(localized: "Exhale")
         }
     }
 
     var short: String {
         switch self {
-        case .inhale: return "In"
-        case .hold: return "Hold"
-        case .exhale: return "Out"
+        case .inhale: return String(localized: "In")
+        case .hold: return String(localized: "Hold")
+        case .exhale: return String(localized: "Out")
         }
     }
 

@@ -15,7 +15,7 @@ import SwiftUI
 
 enum InlyMapsPrefs {
     static let optInKey = InlySettingsKey.mapsTravelTimes.rawValue
-    static let disclosure = "Route start and destination, and the address of a place you save, go to Apple. Nearby place searches send what you type, like \"park\", and your rough location. Nothing else leaves this iPhone."
+    static let disclosure = String(localized: "Route start and destination, and the address of a place you save, go to Apple. Nearby place searches send what you type, like \"park\", and your rough location. Nothing else leaves this iPhone.")
 
     static var isOn: Bool {
         get { UserDefaults.standard.bool(forKey: optInKey) }
@@ -417,7 +417,7 @@ struct InlyPlacesView: View {
 
 struct InlyAddPlaceView: View {
     @Environment(\.dismiss) private var dismiss
-    @State private var name = "Work"
+    @State private var name = String(localized: "Work")
     @State private var address = ""
     @State private var working = false
     @State private var note = ""
@@ -477,7 +477,7 @@ struct InlyAddPlaceView: View {
             note = "Location is off for Inly, so I can't save where you are."
             return
         }
-        guard SavedPlaces.upsert(SavedPlace(name: name.trimmingCharacters(in: .whitespaces), detail: "Saved from where you were",
+        guard SavedPlaces.upsert(SavedPlace(name: name.trimmingCharacters(in: .whitespaces), detail: String(localized: "Saved from where you were"),
                                             latitude: here.coordinate.latitude, longitude: here.coordinate.longitude)) else {
             HubHaptics.warning()
             return

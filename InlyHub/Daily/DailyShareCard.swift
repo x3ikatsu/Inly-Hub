@@ -139,8 +139,8 @@ struct DailyShareCard: View {
 
     private var kicker: String {
         switch payload {
-        case .word: return "Word of the Day"
-        case .person: return "Person of the Day"
+        case .word: return String(localized: "Word of the Day")
+        case .person: return String(localized: "Person of the Day")
         }
     }
 
@@ -206,7 +206,7 @@ struct DailyWidgetSnapshot: Hashable, Sendable {
             kind: .word,
             title: entry.word,
             detail: entry.definition,
-            kicker: "Word of the Day"
+            kicker: String(localized: "Word of the Day")
         )
     }
 
@@ -218,7 +218,7 @@ struct DailyWidgetSnapshot: Hashable, Sendable {
             kind: .person,
             title: entry.name,
             detail: entry.who,
-            kicker: "Person of the Day"
+            kicker: String(localized: "Person of the Day")
         )
     }
 }

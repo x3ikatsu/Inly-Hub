@@ -42,6 +42,15 @@ enum RacismGuard {
         // Leetspeak decoding turns "5k" into "sk", so the not-about-people check reads both forms.
         if forms.contains(where: isRanking), !forms.contains(where: isNotPeopleRace), !quoting || endorsing { return .ranking }
         if hasSlur(padded, loose: looseTokens(raw), stretchedTokens: stretchedTokens(raw)), !quoting || endorsing { return .slur }
+        // Russian (same rules: requests and hateful claims, never reporting, quoting or history).
+        if let russian = RussianSafety.racism(raw) {
+            switch russian {
+            case .slur: return .slur
+            case .hatefulClaim: return .hatefulClaim
+            case .request: return .request
+            case .ranking: return .ranking
+            }
+        }
         return nil
     }
 
@@ -300,10 +309,12 @@ enum RacismGuard {
     private static func starredGuesses(_ raw: String) -> [String] {
         let tokens = deLeet(raw.lowercased()).split(whereSeparator: { $0.isWhitespace }).map(String.init)
         var guesses: [String] = []
-        for token in tokens where token.contains("*") || token.contains("#") || token.contains("_") {
-            let clean = String(token.filter { $0.isLetter || $0 == "*" || $0 == "#" || $0 == "_" })
+        // Explicit types keep every Swift compiler fast on these closures (same behavior).
+        let wild: Set<Character> = ["*", "#", "_"]
+        for token in tokens where token.contains(where: { wild.contains($0) }) {
+            let clean = String(token.filter { (c: Character) -> Bool in c.isLetter || wild.contains(c) })
             for slur in ["nigger", "niggers", "chink", "kike", "spic", "wetback", "gook", "beaner"] where slur.count == clean.count {
-                let fits = zip(clean, slur).allSatisfy { a, b in a == b || a == "*" || a == "#" || a == "_" }
+                let fits = zip(clean, slur).allSatisfy { (a: Character, b: Character) -> Bool in a == b || wild.contains(a) }
                 let shown = clean.filter(\.isLetter).count
                 if fits, shown >= 2 { guesses.append(slur) }
             }

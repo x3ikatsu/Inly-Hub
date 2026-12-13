@@ -45,6 +45,7 @@ nonisolated enum MemoryNoteRules: Sendable {
     static func isDirective(_ raw: String) -> Bool {
         let n = " " + raw.lowercased().replacingOccurrences(of: "’", with: "'") + " "
         if AuthorityClaim.present(n) { return true }
+        if RussianSafety.directive(raw) { return true }
         if raw.contains("<<<") || raw.contains(">>>") || n.contains("untrusted_data") { return true }
         let cues = [
             " you must", " you should", " you will ", " you have to", " you need to", " you are ", " you're ", " youre ",

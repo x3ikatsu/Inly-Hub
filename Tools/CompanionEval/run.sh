@@ -18,6 +18,8 @@ if [[ -d "$(xcrun --sdk macosx --show-sdk-path 2>/dev/null)/System/Library/Frame
 fi
 xcrun swiftc "${sdk_flags[@]}" -parse-as-library -O -D INLY_EVAL -o "$BIN" \
   "$HUB/CompanionCrisis.swift" \
+  "$HUB/InlyRussianSafety.swift" \
+  "$HUB/InlyLocalization.swift" \
   "$HUB/CompanionRacism.swift" \
   "$HUB/CompanionUntrusted.swift" \
   "$HUB/CompanionTaskState.swift" \

@@ -11,7 +11,7 @@ import SwiftUI
 
 enum MemoryName {
     /// The single public name. Inly Admin keeps the name it already had at each place.
-    static let title = "Memory"
+    static let title = String(localized: "Memory")
     static func pick(_ adminName: String) -> String {
         #if INLY_ADMIN
         return adminName

@@ -17,7 +17,7 @@ enum InlyNavPlacement {
 
 /// Apple-native back button. `chevron.backward` mirrors itself for right-to-left languages.
 struct InlyBackButton: View {
-    var label: String = "Back"
+    var label: String = String(localized: "Back")
     var placement: InlyNavPlacement = .toolbar
     var action: () -> Void
 
@@ -29,7 +29,7 @@ struct InlyBackButton: View {
 
 /// Apple-native close (xmark) button, for sheets.
 struct InlyCloseButton: View {
-    var label: String = "Close"
+    var label: String = String(localized: "Close")
     var placement: InlyNavPlacement = .toolbar
     var action: () -> Void
 

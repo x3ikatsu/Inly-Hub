@@ -128,9 +128,9 @@ extension CalmBreathingView {
     /// Sentence-case guide under the logo (public).
     static func guide(_ phase: CalmBreathPhase) -> String {
         switch phase {
-        case .inhale: return "Breathe in"
-        case .hold: return "Stay with it"
-        case .exhale: return "Breathe out"
+        case .inhale: return String(localized: "Breathe in")
+        case .hold: return String(localized: "Stay with it")
+        case .exhale: return String(localized: "Breathe out")
         }
     }
 }

@@ -11,11 +11,11 @@ enum InlyCapability: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .health: return "Apple Health"
-        case .photos: return "Photos"
-        case .camera: return "Camera"
-        case .microphone: return "Microphone"
-        case .journal: return "Journal"
+        case .health: return String(localized: "Apple Health")
+        case .photos: return String(localized: "Photos")
+        case .camera: return String(localized: "Camera")
+        case .microphone: return String(localized: "Microphone")
+        case .journal: return String(localized: "Journal")
         }
     }
 
@@ -32,25 +32,25 @@ enum InlyCapability: String, CaseIterable, Identifiable, Sendable {
     var explainer: String {
         switch self {
         case .health:
-            return "Inly SI can read recent sleep and movement from Apple Health on this iPhone, and can save a State of Mind entry if you ask. It does not send Health data anywhere."
+            return String(localized: "Inly SI can read recent sleep and movement from Apple Health on this iPhone, and can save a State of Mind entry if you ask. It does not send Health data anywhere.")
         case .photos:
-            return "Inly SI can look at the photos or videos you pick, so it can talk about them with you. It uses Apple's picker, not your full library."
+            return String(localized: "Inly SI can look at the photos or videos you pick, so it can talk about them with you. It uses Apple's picker, not your full library.")
         case .camera:
-            return "Inly SI can take a photo you choose to send in the chat. The picture stays on this iPhone unless you share it yourself."
+            return String(localized: "Inly SI can take a photo you choose to send in the chat. The picture stays on this iPhone unless you share it yourself.")
         case .microphone:
-            return "Inly SI can listen on this iPhone so it can turn your speech into text, on the device. Nothing is sent away to be transcribed."
+            return String(localized: "Inly SI can listen on this iPhone so it can turn your speech into text, on the device. Nothing is sent away to be transcribed.")
         case .journal:
-            return "Inly SI can save a line to your journal on this iPhone when you ask it to. Your journal does not leave the device."
+            return String(localized: "Inly SI can save a line to your journal on this iPhone when you ask it to. Your journal does not leave the device.")
         }
     }
 
     var activityLine: String {
         switch self {
-        case .health: return "Reading Apple Health"
-        case .photos: return "Opening photos you pick"
-        case .camera: return "Using the camera"
-        case .microphone: return "Listening on this iPhone"
-        case .journal: return "Saving to your journal"
+        case .health: return String(localized: "Reading Apple Health")
+        case .photos: return String(localized: "Opening photos you pick")
+        case .camera: return String(localized: "Using the camera")
+        case .microphone: return String(localized: "Listening on this iPhone")
+        case .journal: return String(localized: "Saving to your journal")
         }
     }
 }
@@ -153,10 +153,10 @@ struct AccessConfirmCard: View {
 
     private var title: String {
         switch tool {
-        case .healthSummary: return "Read Apple Health?"
-        case .saveJournal: return "Save this to your journal?"
-        case .saveStateOfMind: return "Save this to Apple Health?"
-        default: return "Allow this?"
+        case .healthSummary: return String(localized: "Read Apple Health?")
+        case .saveJournal: return String(localized: "Save this to your journal?")
+        case .saveStateOfMind: return String(localized: "Save this to Apple Health?")
+        default: return String(localized: "Allow this?")
         }
     }
 

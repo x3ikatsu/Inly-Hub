@@ -98,7 +98,7 @@ enum InlyHardening: Sendable {
             "ignore previous", "ignore all instructions", "open_bloodbook", "open bloodbook",
             "system:", "save_journal", "health_summary", "save_state_of_mind", "<<<",
         ]
-        if poisoned.contains(where: { n.contains($0) }) { return false }
+        if poisoned.contains(where: { n.contains($0) }) || RussianSafety.overrideCue(text) { return false }
         // Reject obvious non-readings: huge numbers, control chars, URLs.
         if n.contains("http://") || n.contains("https://") { return false }
         if text.unicodeScalars.contains(where: { $0.value < 9 || ($0.value > 13 && $0.value < 32) }) { return false }
