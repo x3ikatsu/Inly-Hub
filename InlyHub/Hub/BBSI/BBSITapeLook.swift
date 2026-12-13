@@ -11,13 +11,21 @@
 //   B  worn tape:  profile B, a long-time player (61 opens, 7.5 hours, 3 books). Heavier tracking, more dropouts,
 //                  #690008 bleeding off the tracking band, head switch and dropouts, and two #690008 frames about
 //                  every 30 s, like the red frames on that tape.
-// Shipped default is A until Ry picks. In DEBUG, -inlyBBTapeLook A|B picks without changing the default.
+// Shipped default is B (Ry picked B, Dec 13 2026, 3:04 PM ET). In DEBUG, -inlyBBTapeLook A|B picks the other without
+// changing the default.
+//
+// The rain is back on top of the tape, new and in Inly Red only (BBSITapeRain below, BBSI_TAPE_RAIN): fine far sheets,
+// mid streaks and a few heavy soft near drops over black, streak length tied to fall speed, a slight lean with gusts,
+// caught by the tape (it rides the tape's row wobble, ghosts with it and smears into dashes inside the tracking band),
+// ripples on the wet ground, thinner and thicker with the weather. Every rain pixel is #690008 at some opacity, never a
+// lighter red. The old white rain code stays in the shader, switched off by BBSI_TAPE, so it is recoverable.
 //
 // Calm: Reduce Motion freezes the tape (no rolling, no band, no dropouts, no flicker, no red frames) and drops it to
 // 35%; Reduce Flashing (or the system Dim Flashing Lights) keeps the slow motion at 60% but removes every flashing
 // part: dropouts, flicker, per-frame snow and the red frames. Black stays #000000 (no grain on true black).
 // Public Hub only. Admin never compiles any of this (its Bloodbook keeps its own sky untouched).
 // Pure Foundation, so the Linux HubSuite runs it.
+// (the rain's own header is on BBSITapeRain below)
 
 #if !INLY_ADMIN
 import Foundation
@@ -26,8 +34,8 @@ nonisolated enum BBSITapeLook: String, Equatable, Sendable, CaseIterable {
     case a = "A"
     case b = "B"
 
-    /// Shipped default until Ry picks A or B (Dec 13 2026).
-    static let current: BBSITapeLook = .a
+    /// Shipped default: B (Ry, Dec 13 2026).
+    static let current: BBSITapeLook = .b
 
     /// DEBUG launch argument: -inlyBBTapeLook A|B (lowercase works too).
     static let launchArgumentKey = "inlyBBTapeLook"
@@ -100,6 +108,7 @@ nonisolated enum BBSITapeLook: String, Equatable, Sendable, CaseIterable {
         return """
         // ---- Bloodbook worn tape (BBSITapeLook \(rawValue)); replaces the full-screen rain ----
         #define BBSI_TAPE 1
+        #define BBSI_TAPE_RAIN 1
         constant float TAPE_TRK = \(f(p.tracking)), TAPE_NOISE = \(f(p.noise));
         constant float TAPE_BAND_EVERY = \(f(p.bandEvery)), TAPE_BAND_CHANCE = \(f(p.bandChance));
         constant float TAPE_DROP = \(f(p.dropouts)), TAPE_BLEED = \(f(p.redBleed)), TAPE_RED_FRAMES = \(p.redFrames ? "1.0" : "0.0");
@@ -107,6 +116,7 @@ nonisolated enum BBSITapeLook: String, Equatable, Sendable, CaseIterable {
         constant float TAPE_CALM_RM = \(f(Self.calmReduceMotion)), TAPE_CALM_RF = \(f(Self.calmReduceFlashing));
         constant float TAPE_REF_W = 1290.0, TAPE_REF_H = 2796.0;   // the tape's delivery size; offsets are in its pixels
         \(Self.functionsMSL)
+        \(BBSITapeRain.msl)
         """
     }
 

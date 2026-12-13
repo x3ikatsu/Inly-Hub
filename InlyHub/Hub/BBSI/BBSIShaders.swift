@@ -5,7 +5,7 @@ import Foundation
 /// Scene pass: sky, short raymarched cloud slab (cumulus to cumulonimbus
 /// anvils), lightning glow, horizon silhouette. Composite pass: light
 /// shafts, rain streaks at full res, bloom, grain, vignette. Public Bloodbook: the rain streaks
-/// (screen and 3D) are replaced by the worn tape (BBSITapeLook, BBSI_TAPE; Ry, Dec 13 2026).
+/// (screen and 3D) are replaced by the worn tape (BBSITapeLook, BBSI_TAPE; Ry, Dec 13 2026). Its new red rain (BBSITapeRain, BBSI_TAPE_RAIN) is drawn over the graded picture.
 nonisolated enum BBSIShaders {
     static let source = #"""
 #include <metal_stdlib>
@@ -1116,7 +1116,34 @@ fragment float4 bbsi_composite(VOut in [[stage_in]],
         float d1 = fract(52.9829189 * fract(dot(float2(dq), float2(0.06711056, 0.00583715))));
         float d2 = fract(52.9829189 * fract(dot(float2(dq) + 17.0, float2(0.00583715, 0.06711056))));
         float dith = (d1 + d2 - 1.0) * step(1e-6, L);
+#ifdef BBSI_TAPE_RAIN
+        float3 graded = filmGradeBW(L, washW, accF, dith);
+        {
+            // Bloodbook rain v2 (BBSITapeRain): Inly Red only, over the graded picture, caught by the worn tape.
+            // The old white rain above stays switched off by BBSI_TAPE (recoverable). 'uv' is the picture position after
+            // the tape's row wobble and the handheld camera.
+            float rainT = u.air.x;
+            if (dv[7].w > 0.5) rainT *= 1.0 - smoothstep(0.35, 0.9, abs(dv[6].y));
+            if (rainT > 0.01) {
+                bool fullR = dv[8].w > 0.5;
+                float3 rdR = float3(0.0, 1.0, 0.0);
+                if (fullR) {
+                    float aspR2 = u.resTime.x / max(u.resTime.y, 1.0);
+                    float lensR2 = max(u.living.x, 1.0);
+                    if (dv[7].w > 0.5) {
+                        float2 scR = float2((uv.x - 0.5) * aspR2 * 2.0, (0.5 - uv.y) * 2.0) / lensR2;
+                        rdR = normalize(dv[4].xyz * scR.x + dv[5].xyz * scR.y + dv[6].xyz * 1.7);
+                    } else {
+                        rdR = normalize(float3((uv.x - 0.5) * aspR2 * 2.0, (HORIZON - uv.y) * 2.0, 1.7));
+                    }
+                }
+                graded = tapeRain(graded, uv, in.uv, aspect, t, rainT, u.windv.z, u.air.w, u.windv.w, u.bolt.w, u.bolt.z, fullR, rdR);
+            }
+        }
+        return float4(graded, 1.0);
+#else
         return float4(filmGradeBW(L, washW, accF, dith), 1.0);
+#endif
     }
 #else
     c = bbsiGrade(max(c, 0.0));

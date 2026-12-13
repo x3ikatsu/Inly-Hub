@@ -4864,7 +4864,7 @@ nonisolated final class HubSuiteBloodbookTapeLookTests: XCTestCase {
             XCTAssertFalse(adminLines[i + 1].hasPrefix("\(name) = 0.0;"))
         }
         let admin = adminLines.joined(separator: "\n")
-        for fn in ["tapeWarpX(", "tapeSoft(", "tapeLuma("] { XCTAssertFalse(admin.contains(fn)) }
+        for fn in ["tapeWarpX(", "tapeSoft(", "tapeLuma(", "tapeRain("] { XCTAssertFalse(admin.contains(fn)) }
         XCTAssertTrue(admin.contains("rainLayer("))
     }
 
@@ -4890,13 +4890,16 @@ nonisolated final class HubSuiteBloodbookTapeLookTests: XCTestCase {
     }
 
     func testLookDefaultAndDebugFlag() {
-        XCTAssertEqual(BBSITapeLook.current, .a)
+        // Ry picked B (Dec 13 2026, 3:04 PM ET): B is the release default; A stays behind the DEBUG flag.
+        XCTAssertEqual(BBSITapeLook.current, .b)
+        XCTAssertEqual(BBSITapeLook.resolved(launchValue: nil), .b)
         XCTAssertEqual(BBSITapeLook.launchArgumentKey, "inlyBBTapeLook")
         XCTAssertEqual(BBSITapeLook.resolved(launchValue: "A"), .a)
         XCTAssertEqual(BBSITapeLook.resolved(launchValue: "B"), .b)
         XCTAssertEqual(BBSITapeLook.resolved(launchValue: "b"), .b)
-        XCTAssertEqual(BBSITapeLook.resolved(launchValue: ""), .a)
-        XCTAssertEqual(BBSITapeLook.resolved(launchValue: "rain"), .a)
+        XCTAssertEqual(BBSITapeLook.resolved(launchValue: "a"), .a)
+        XCTAssertEqual(BBSITapeLook.resolved(launchValue: ""), .b)
+        XCTAssertEqual(BBSITapeLook.resolved(launchValue: "rain"), .b)
     }
 
     func testAIsGreyAndBIsTheWornTape() {
@@ -4941,5 +4944,152 @@ nonisolated final class HubSuiteBloodbookTapeLookTests: XCTestCase {
         XCTAssertTrue(f.contains("acc = max(acc,"))
         // True black stays #000000: grain is gated on the lit amount and the result on L.
         XCTAssertTrue(f.contains("float lit = smoothstep(0.0, 0.04, L);"))
+    }
+}
+
+
+// MARK: - Section: Bloodbook red rain on the worn tape B (Ry, Dec 13 2026, 3:04 PM ET)
+// "B but add the rain back in but make it Inly Red and better"
+
+nonisolated final class HubSuiteBloodbookRedRainTests: XCTestCase {
+    nonisolated private var root: URL { URL(fileURLWithPath: ProcessInfo.processInfo.environment["INLY_HUB_ROOT"] ?? ".") }
+    nonisolated private func source(_ path: String) throws -> String {
+        try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+    }
+
+    func testBIsTheDefaultAndBothLooksCarryTheRain() {
+        XCTAssertEqual(BBSITapeLook.current, .b)
+        XCTAssertEqual(BBSITapeLook.resolved(launchValue: nil), .b)
+        XCTAssertEqual(BBSITapeLook.resolved(launchValue: "A"), .a)   // the DEBUG flag still picks A
+        XCTAssertTrue(BBSITapeLook.b.params.redFrames, "B keeps its two #690008 frames")
+        for look in BBSITapeLook.allCases {
+            XCTAssertTrue(look.msl.contains("#define BBSI_TAPE_RAIN 1"))
+            XCTAssertTrue(look.msl.contains("static float3 tapeRain("))
+        }
+    }
+
+    /// The rain's own colour is #690008 and nothing else: no colour literals, only BBSI_RED, only through its opacity.
+    func testRainColourIsInlyRedOnly() {
+        XCTAssertEqual(BBSITapeRain.red.r, 105.0 / 255, accuracy: 1e-12)
+        XCTAssertEqual(BBSITapeRain.red.g, 0)
+        XCTAssertEqual(BBSITapeRain.red.b, 8.0 / 255, accuracy: 1e-12)
+        let f = BBSITapeRain.functionsMSL
+        XCTAssertFalse(f.contains("float3("))
+        XCTAssertFalse(f.contains("/ 255"))
+        XCTAssertTrue(f.contains("o.x = g.x * dim * (1.0 - al) + BBSI_RED.x * al;"))
+        XCTAssertTrue(f.contains("o.y = g.y * dim * fade + BBSI_RED.y * al;"))
+        XCTAssertTrue(f.contains("o.z = g.z * dim * fade + BBSI_RED.z * al;"))
+        XCTAssertTrue(f.contains("al = saturate(al);"))
+        XCTAssertTrue(f.contains("return saturate(o);"))
+        XCTAssertTrue(f.contains("return tapeRainBlend(g, a * calm);"))
+    }
+
+    /// Over any world, at any opacity, the rain never adds a lighter red, never adds green, and never turns pink.
+    func testRainNeverExceedsInlyRed() {
+        let red = BBSITapeRain.red
+        // Over true black: at most #690008 times the opacity, and black where there is no rain.
+        var a = 0.0
+        while a <= 1.0001 {
+            let o = BBSITapeRain.blend(world: (0, 0, 0), opacity: a)
+            XCTAssertLessThanOrEqual(o.r, red.r + 1e-12)
+            XCTAssertEqual(o.g, 0)
+            XCTAssertLessThanOrEqual(o.b, red.b + 1e-12)
+            a += 0.01
+        }
+        let none = BBSITapeRain.blend(world: (0, 0, 0), opacity: 0)
+        XCTAssertEqual(none.r + none.g + none.b, 0, "black stays #000000 where it does not rain")
+        let full = BBSITapeRain.blend(world: (0, 0, 0), opacity: 1)
+        XCTAssertEqual(full.r, red.r, accuracy: 1e-12)
+        XCTAssertEqual(full.b, red.b, accuracy: 1e-12)
+        // Over every grey, at every opacity (and past the 0...1 range or NaN): never brighter than the world or #690008.
+        for wv in stride(from: 0.0, through: 1.0, by: 0.05) {
+            for av in [-1.0, 0.0, 0.1, 0.25, 0.5, 0.75, 0.9, 1.0, 2.0, Double.nan, Double.infinity] {
+                let o = BBSITapeRain.blend(world: (wv, wv, wv), opacity: av)
+                XCTAssertLessThanOrEqual(o.r, max(wv, red.r) + 1e-12, "r world \(wv) opacity \(av)")
+                XCTAssertLessThanOrEqual(o.g, wv + 1e-12, "g world \(wv) opacity \(av)")
+                XCTAssertLessThanOrEqual(o.b, max(wv, red.b) + 1e-12, "b world \(wv) opacity \(av)")
+                XCTAssertGreaterThanOrEqual(min(o.r, o.g, o.b), 0)
+                let clean = av.isFinite ? min(max(av, 0), 1) : 0
+                if clean >= 0.5 { XCTAssertLessThanOrEqual(o.g, 0.5 * o.r + 1e-12, "pink at world \(wv) opacity \(av)") }
+            }
+        }
+    }
+
+    func testRainLayersGiveDepthByStreakLengthSpeedLeanAndOpacity() {
+        let far = BBSITapeRain.far, mid = BBSITapeRain.mid, near = BBSITapeRain.near
+        for l in [far, mid, near] {
+            XCTAssertLessThanOrEqual(l.opacity, 1)
+            XCTAssertGreaterThan(l.opacity, 0)
+            XCTAssertLessThanOrEqual(l.length, 0.9)
+        }
+        // Streak length (in screen heights) is fall speed times the shutter, so faster layers smear longer.
+        func heights(_ l: BBSITapeRain.Layer) -> Double { l.speed * BBSITapeRain.shutter }
+        XCTAssertLessThan(heights(far), heights(mid))
+        XCTAssertLessThan(heights(mid), heights(near))
+        for l in [far, mid, near] { XCTAssertEqual(l.length / l.rows, heights(l), accuracy: 1e-9) }
+        // Closer layers fall faster, lean more (parallax), have fewer, bigger, softer drops.
+        XCTAssertLessThan(far.speed, mid.speed); XCTAssertLessThan(mid.speed, near.speed)
+        XCTAssertLessThan(far.lean, mid.lean); XCTAssertLessThan(mid.lean, near.lean)
+        XCTAssertGreaterThan(far.cols, mid.cols); XCTAssertGreaterThan(mid.cols, near.cols)
+        XCTAssertLessThan(near.density, mid.density)
+        XCTAssertLessThan(near.opacity, 0.8, "near drops are translucent, never solid blobs")
+        XCTAssertEqual(BBSITapeRain.red.g, 0)
+    }
+
+    func testRainFollowsTheWeatherTheWindAndTheTape() {
+        let f = BBSITapeRain.functionsMSL
+        XCTAssertTrue(f.contains("float wk = smoothstep(0.02, 0.6, rain);"))
+        XCTAssertTrue(f.contains("float nk = smoothstep(0.35, 0.9, rain);"))            // near drops only in a real storm
+        XCTAssertTrue(f.contains("cos(windAng) * 0.20 * windAmt"))                       // the weather's wind
+        XCTAssertTrue(f.contains("gust * 0.05"))                                         // gusts lean every layer together
+        XCTAssertTrue(f.contains("float ghostK = 0.00143;"))                             // the tape's 4 px ghost
+        XCTAssertTrue(f.contains("float b = tapeBand(uvScreen.y, tsim, s, amp);"))       // caught by the tracking band
+        XCTAssertTrue(f.contains("rd.xz * dsc"))                                         // ripples from the ground ray
+    }
+
+    func testRainIsCalmUnderReduceMotionAndReduceFlashing() {
+        XCTAssertEqual(BBSITapeRain.calmReduceMotion, 0.30)
+        XCTAssertEqual(BBSITapeRain.calmReduceFlashing, 0.60)
+        let f = BBSITapeRain.functionsMSL
+        XCTAssertTrue(f.contains("float calm = rm > 0.5 ? RAIN_CALM_RM : (rf > 0.5 ? RAIN_CALM_RF : 1.0);"))
+        XCTAssertTrue(f.contains("float tt = rm > 0.5 ? 0.0 : tsim * (rf > 0.5 ? 0.6 : 1.0);"))   // frozen / slowed
+        XCTAssertTrue(f.contains("if (rm < 0.5 && rd.y < -0.003) {"))                              // no ripples when still
+        XCTAssertTrue(f.contains("float core = rf > 0.5 ? 0.0 : 1.0;"))                            // no impact flash
+        XCTAssertTrue(f.contains("if (rf < 0.5) a = min(a * (1.0 + 0.5 * saturate(bolt)), 1.0);")) // no lightning lift
+        XCTAssertTrue(f.contains("s.calmFlash ? 0u : uint(s.fi) / 3u"))                            // band dashes hold still
+        XCTAssertTrue(BBSITapeLook.b.msl.contains("RAIN_CALM_RM = 0.3, RAIN_CALM_RF = 0.6"))
+    }
+
+    /// Wired through the tape's switch only: the old white rain stays zeroed and recoverable, Admin never sees any of it,
+    /// and slower phones draw only the far and mid layers (the ripples and near drops are inside 'if (full)').
+    func testRainIsWiredThroughTheSwitchAndHasTheSlowPhoneFallback() throws {
+        let s = try source("InlyHub/Hub/BBSI/BBSIShaders.swift")
+        guard let start = s.range(of: "fragment float4 bbsi_composite("),
+              let end = s.range(of: "\\#(BBSIShaderPalette.extraMSL)", range: start.upperBound..<s.endIndex) else { return XCTFail("composite") }
+        let comp = String(s[start.lowerBound..<end.lowerBound])
+        XCTAssertTrue(comp.contains("#ifdef BBSI_TAPE_RAIN"))
+        XCTAssertTrue(comp.contains("float3 graded = filmGradeBW(L, washW, accF, dith);"))
+        XCTAssertTrue(comp.contains("graded = tapeRain(graded, uv, in.uv, aspect, t, rainT, u.windv.z, u.air.w, u.windv.w, u.bolt.w, u.bolt.z, fullR, rdR);"))
+        XCTAssertTrue(comp.contains("bool fullR = dv[8].w > 0.5;"))
+        XCTAssertTrue(comp.contains("if (dv[7].w > 0.5) rainT *= 1.0 - smoothstep(0.35, 0.9, abs(dv[6].y));"))
+        // The old rain is still there, still zeroed by BBSI_TAPE, and its code is not deleted.
+        XCTAssertTrue(comp.contains("rain = 0.0;"))
+        XCTAssertTrue(comp.contains("rainLayer("))
+        XCTAssertTrue(s.contains("static float rainLayer("))
+        let f = BBSITapeRain.functionsMSL
+        guard let full = f.range(of: "if (full) {"), let band = f.range(of: "// The tracking band catches the drops") else { return XCTFail("full") }
+        let inside = String(f[full.lowerBound..<band.lowerBound])
+        XCTAssertTrue(inside.contains("tapeRainLayer(x, uv.y, tt, tanA * RAIN_NEAR_LEAN"))
+        XCTAssertTrue(inside.contains("tapeRipple("))
+        let outside = String(f[f.startIndex..<full.lowerBound])
+        XCTAssertTrue(outside.contains("RAIN_FAR_COLS") && outside.contains("RAIN_MID_COLS"))
+        XCTAssertFalse(outside.contains("tapeRipple(P"))
+        XCTAssertFalse(outside.contains("RAIN_NEAR_COLS, RAIN_NEAR_ROWS"))
+        // Admin: its palette never gets the tape or the rain, and a build without BBSI_TAPE_RAIN has no tapeRain call.
+        let palette = String(s[s.range(of: "nonisolated enum BBSIShaderPalette {")!.lowerBound...])
+        XCTAssertFalse(palette.components(separatedBy: "#else")[0].contains("BBSITapeRain"))
+        XCTAssertFalse(try source("InlyHub/Hub/BBSI/BBSITapeRain.swift").isEmpty)
+        XCTAssertTrue(try source("InlyHub/Hub/BBSI/BBSITapeRain.swift").hasPrefix("// Inly, LUV"))
+        XCTAssertTrue(try source("InlyHub/Hub/BBSI/BBSITapeRain.swift").contains("#if !INLY_ADMIN"))
     }
 }
