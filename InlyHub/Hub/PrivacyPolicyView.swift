@@ -92,7 +92,7 @@ struct PrivacyPolicyView: View {
             paragraphs: [
                 "This policy describes how the Inly Hub iOS app (bundle identifier com.inly.hub) handles information. The app is offered by Inly, Inc., a Virginia stock corporation (formation pending). In this policy, “Inly,” “we,” and “us” mean Inly, Inc. and the Inly Hub app.",
                 "Rylan O'Neal Smith personally founded, created, and solely owns Inly, LUV, H3r and BLOODBOOK.",
-                "If you have questions about this policy or the app, email privacy@inlysi.us."
+                "If you have questions about this policy or the app, email Ry@inlysi.us."
             ]
         ),
         Section(
@@ -195,7 +195,7 @@ struct PrivacyPolicyView: View {
         Section(
             title: "Children",
             paragraphs: [
-                "The app is not directed at children under 13, and we do not knowingly collect personal information from children under 13. If you believe a child under 13 has used the app, email us at privacy@inlysi.us and we will help you remove the app’s data on the device."
+                "The app is not directed at children under 13, and we do not knowingly collect personal information from children under 13. If you believe a child under 13 has used the app, email us at Ry@inlysi.us and we will help you remove the app’s data on the device."
             ]
         ),
         Section(
@@ -213,7 +213,7 @@ struct PrivacyPolicyView: View {
         Section(
             title: "Contact",
             paragraphs: [
-                "Inly, Inc.\nEmail: privacy@inlysi.us",
+                "Inly, Inc.\nEmail: Ry@inlysi.us",
                 "Rylan O'Neal Smith personally founded, created, and solely owns Inly, LUV, H3r and BLOODBOOK."
             ]
         ),
