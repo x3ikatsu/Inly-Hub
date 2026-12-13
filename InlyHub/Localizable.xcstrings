@@ -538,6 +538,9 @@
     "Deleted" : {
       "comment" : "InlyDataErase in InlyDataErase.swift"
     },
+    "Deleted from this iPhone now." : {
+      "comment" : "InlyDataErase in InlyDataErase.swift (Admin and chat builds)"
+    },
     "Deleted on this iPhone. The copy is still in iCloud. We'll try again." : {
       "comment" : "InlyDataErase in InlyDataErase.swift"
     },
