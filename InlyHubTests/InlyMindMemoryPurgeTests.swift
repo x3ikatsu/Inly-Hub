@@ -120,7 +120,7 @@ final class InlyMindMemoryPurgeTests: XCTestCase {
         guard let conn = InlyMindMemorySQLiteLive(path: url.path) else { return XCTFail("could not open the store") }
         let result = InlyMindMemorySQLiteScrub.run(conn)
         XCTAssertTrue(result.isDone, "got \(result)")
-        for suffix in ["", "-wal"] {
+        for suffix in ["", "-wal", "-shm"] {
             let file = URL(fileURLWithPath: url.path + suffix)
             let bytes = (try? Data(contentsOf: file)) ?? Data()
             XCTAssertNil(bytes.range(of: Data(secret.utf8)), "the words are not in \(file.lastPathComponent)")
