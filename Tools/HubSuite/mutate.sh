@@ -146,6 +146,28 @@ p.write_text(text.replace(old, """    func recordLocalTextingPace(ms: Int) {
         // MUTATED: no off check""", 1))
 PY
 
+run_mut "mind-memory-soft-forget" <<'PY'
+from pathlib import Path
+import os
+p = Path(os.environ["OUT"]) / "Sources/HubSuiteCore/InlyMindMemoryStore.swift"
+text = p.read_text()
+old = """        ledger.items.removeAll { ids.contains($0.id) }
+        guard persist(ledger) else { return .failed }"""
+assert old in text, "anchor missing: hard forget"
+p.write_text(text.replace(old, """        // MUTATED: hidden from the answer, but the sealed file keeps the item""", 1))
+PY
+
+run_mut "mind-memory-forget-all-no-confirm" <<'PY'
+from pathlib import Path
+import os
+p = Path(os.environ["OUT"]) / "Sources/HubSuiteCore/InlyMindMemoryIntent.swift"
+text = p.read_text()
+old = """            pending = .forgetAll
+            return .confirmForgetAll(count: items.count)"""
+assert old in text, "anchor missing: forget_all confirm"
+p.write_text(text.replace(old, """            return confirmForgetAll()  // MUTATED: wipes without asking""", 1))
+PY
+
 echo
 echo "Mutations caught: $passed_ok"
 echo "Mutations missed or unclear: $failed"

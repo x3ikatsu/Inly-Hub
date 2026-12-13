@@ -31,6 +31,9 @@ nonisolated enum InlySettingsKey: String, CaseIterable, Sendable {
     case hubBackupNoticeSeen = "inly.hub.backup.noticeSeen"
     case hubBackupPendingDelete = "inly.hub.backup.pendingDelete"
     case hubBackupPendingErase = "inly.hub.backup.pendingErase"
+    /// Zoey's memory (INLY_ADMIN / INLY_ZOEY_CHAT): a purge is owed. One bool, no memory text.
+    case mindMemoryPendingBackupPurge = "inly.hub.backup.pendingMemoryPurge"
+    case mindMemoryPendingScrub = "inly.hub.mindMemory.pendingScrub"
     case networkLiveAlerts = "inly.networkLiveAlerts"
     case outboundUses = "inly.outboundUses"
     case pendingStartCalm = "inly.pendingStartCalm"

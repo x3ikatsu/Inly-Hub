@@ -97,12 +97,16 @@ enum NoteKeeper {
     }
 
     static func delete(_ note: CompanionNote, in context: ModelContext) {
-        #if INLY_ADMIN
+        #if INLY_ADMIN || INLY_ZOEY_CHAT
         context.delete(note)
         #else
         note.forgottenAt = .now
         #endif
         try? context.save()
+        #if INLY_ADMIN || INLY_ZOEY_CHAT
+        // Hard delete: finish the SQLite checkpoint / vacuum and the iCloud copy, same as "forget that".
+        InlyMindMemoryVault.noteDeletedElsewhere()
+        #endif
     }
 
     /// Public: the notes are deleted now, including ones already marked forgotten.

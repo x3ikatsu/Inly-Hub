@@ -143,6 +143,8 @@ nonisolated enum InlyDataErase {
         "inly.hub.backup.highWater",
         "inly.hub.backup.pendingDelete",
         "inly.hub.backup.pendingErase",
+        "inly.hub.backup.pendingMemoryPurge",
+        "inly.hub.mindMemory.pendingScrub",
         "inly.siriAskAboutScreen",
         "inly.networkLiveAlerts",
         "inly.relay.enabled",
@@ -160,7 +162,11 @@ nonisolated enum InlyDataErase {
     ]
 
     /// Shown beside a single-note Delete. Clear learning notes does not use this.
+    #if INLY_ADMIN || INLY_ZOEY_CHAT
+    static let forgetHint = "Deleted from this iPhone now."
+    #else
     static let forgetHint = "Kept for 30 days."
+    #endif
 
     static func seeded() -> Phone {
         Phone(

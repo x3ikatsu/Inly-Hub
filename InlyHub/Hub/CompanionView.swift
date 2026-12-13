@@ -286,6 +286,19 @@ struct CompanionView: View {
                             #endif
                             row(message)
                                 .id(message.id)
+                            #if INLY_ADMIN || INLY_ZOEY_CHAT
+                            // Zoey's sealed memory (planned): live card under the newest list / choice / confirm line only.
+                            if message.role == .inly, message.id == messages.last(where: { $0.role == .inly })?.id {
+                                if InlyMindMemoryCard.shows(message.text) {
+                                    InlyMindMemoryCard(line: message.text)
+                                        .padding(.top, 6)
+                                } else if InlyMindMemoryOutcome.isForgetAllQuestion(message.text) {
+                                    InlyMindMemoryForgetAllConfirm()
+                                        .padding(.top, 6)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                }
+                            }
+                            #endif
                         }
                         if session.isReplying || session.media != nil {
                             thinkingRow

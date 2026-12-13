@@ -89,12 +89,18 @@ enum MemoryNoteStore {
         try? context.save()
     }
 
+    /// Public Hub keeps the 30-day restore window (live privacy copy and Recently forgotten describe it). Builds with
+    /// Zoey's chat (INLY_ADMIN or INLY_ZOEY_CHAT) use the same immediate hard delete as "forget that".
     static func delete(_ note: MemoryNote, in context: ModelContext) {
-        #if INLY_ADMIN
+        #if INLY_ADMIN || INLY_ZOEY_CHAT
         context.delete(note)
         #else
         note.forgottenAt = .now
         #endif
         try? context.save()
+        #if INLY_ADMIN || INLY_ZOEY_CHAT
+        // Hard delete: finish the SQLite checkpoint / vacuum and the iCloud copy, same as "forget that".
+        InlyMindMemoryVault.noteDeletedElsewhere()
+        #endif
     }
 }

@@ -107,7 +107,17 @@ struct InlyHubApp: App {
                 Task { @MainActor in
                     let context = InlyStore.container.mainContext
                     InlyForgottenPurge.run(in: context)
+                    #if INLY_ZOEY_CHAT
+                    // A forget owed to SQLite or the iCloud copy finishes first, awaited, and a restore is held back while
+                    // the iCloud purge is still owed: a first-run restore must never bring the stale copy back.
+                    await InlyMindMemoryLaunch.run(
+                        purge: { await InlyMindMemoryVault.finishPendingAndWait() },
+                        purgeStillOwed: { InlyHubBackup.pendingMemoryPurge },
+                        restore: { await InlyHubBackup.restoreIfNeeded(in: context) }
+                    )
+                    #else
                     await InlyHubBackup.restoreIfNeeded(in: context)
+                    #endif
                     InlyBackupUI.shared.refresh()
                 }
             }
@@ -115,6 +125,7 @@ struct InlyHubApp: App {
             #if INLY_ADMIN
             // Heavy-run Live Activity: any foreground is a chance to start or renew it (HeavyRunKeeper).
             if phase == .active { TestRunLiveController.shared.kick() }
+            if phase == .active { InlyMindMemoryVault.finishPending() }   // a forget owed to SQLite finishes on launch
             #endif
         }
         #if DEBUG

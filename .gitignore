@@ -38,6 +38,9 @@ artifacts/
 *.mlx
 *.gguf
 *.bin
+# On-phone Mind memory classifier (app-bundled; inference is local).
+!InlyHub/Hub/InlyMindMemory/Resources/
+!InlyHub/Hub/InlyMindMemory/Resources/*.bin
 *.pcm
 InlySIModel.bundle/
 models/

@@ -47,8 +47,25 @@ cp "$root/InlyHub/Hub/BBSI/BBSIAtmos.swift" "$OUT/Sources/HubSuiteCore/"
 cp "$root/InlyHub/Hub/BBSI/BBSIFigures.swift" "$OUT/Sources/HubSuiteCore/"
 cp "$root/InlyHub/Hub/BBSI/BBSIAffection.swift" "$OUT/Sources/HubSuiteCore/"
 cp "$root/InlyHub/Hub/BBSI/BBSIIBL.swift" "$OUT/Sources/HubSuiteCore/"
-extract "InlyHub/Hub/InlyOptIn/InlyOptInSharing.swift" "$OUT/Sources/HubSuiteCore/InlyOptInSharing.swift"
-extract "InlyHub/Hub/InlyLayer/InlyPaceVault.swift" "$OUT/Sources/HubSuiteCore/InlyPaceVault.swift"
+# Zoey's sealed memory: store, hard forget and the six-label model hook (pure Foundation).
+cp "$root/InlyHub/Hub/InlyMindMemory/InlyMindMemoryStore.swift" "$root/InlyHub/Hub/InlyMindMemory/InlyMindMemoryIntent.swift" "$root/InlyHub/Hub/InlyMindMemory/InlyMindMemoryPurge.swift" "$root/InlyHub/Hub/InlyMindMemory/InlyMindMemoryLR.swift" "$OUT/Sources/HubSuiteCore/"
+# Mind fluid (v6 native port, CONCEPT, not wired into Home): Mind's dot colours. Ry, 13 Dec 2026.
+if [ -f "$root/InlyHub/Hub/Mind/InlyMindFluidSim.swift" ]; then
+  cp "$root/InlyHub/Hub/Mind/InlyMindFluidSim.swift" "$OUT/Sources/HubSuiteCore/"
+fi
+# Opt-in sharing is optional here. When its two sources exist (merged, or on cursor/hub-opt-in-sharing) the opt-in
+# tests run too (HUBSUITE_OPTIN); on a branch without them the suite still builds and runs on its own, and those
+# tests are left out rather than faked. Nothing from another branch is ever written into the working tree.
+OPTIN=0
+if { [ -f "$root/InlyHub/Hub/InlyOptIn/InlyOptInSharing.swift" ] && [ -f "$root/InlyHub/Hub/InlyLayer/InlyPaceVault.swift" ]; } || \
+   { git -C "$root" cat-file -e "cursor/hub-opt-in-sharing:InlyHub/Hub/InlyOptIn/InlyOptInSharing.swift" 2>/dev/null && \
+     git -C "$root" cat-file -e "cursor/hub-opt-in-sharing:InlyHub/Hub/InlyLayer/InlyPaceVault.swift" 2>/dev/null; }; then
+  extract "InlyHub/Hub/InlyOptIn/InlyOptInSharing.swift" "$OUT/Sources/HubSuiteCore/InlyOptInSharing.swift"
+  extract "InlyHub/Hub/InlyLayer/InlyPaceVault.swift" "$OUT/Sources/HubSuiteCore/InlyPaceVault.swift"
+  OPTIN=1
+else
+  echo "note: opt-in sharing sources not on this branch; running HubSuite without the opt-in section" >&2
+fi
 cp "$here/HubSuiteLinuxTests.swift" "$OUT/Tests/HubSuiteTests/"
 
 # Shadow hub root so source-scan tests see the real tree plus extracted opt-in files,
@@ -89,18 +106,22 @@ if [ -d "$root/InlyHub/Hub/InlyLayer" ]; then
 else
   mkdir -p "$OUT/hub-root/InlyHub/Hub/InlyLayer"
 fi
-cp "$OUT/Sources/HubSuiteCore/InlyOptInSharing.swift" "$OUT/hub-root/InlyHub/Hub/InlyOptIn/InlyOptInSharing.swift"
-cp "$OUT/Sources/HubSuiteCore/InlyPaceVault.swift" "$OUT/hub-root/InlyHub/Hub/InlyLayer/InlyPaceVault.swift"
+if [ "$OPTIN" = 1 ]; then
+  cp "$OUT/Sources/HubSuiteCore/InlyOptInSharing.swift" "$OUT/hub-root/InlyHub/Hub/InlyOptIn/InlyOptInSharing.swift"
+  cp "$OUT/Sources/HubSuiteCore/InlyPaceVault.swift" "$OUT/hub-root/InlyHub/Hub/InlyLayer/InlyPaceVault.swift"
+fi
 
 # Optional mutation hook used by mutate.sh (applied to copied sources only, never the repo).
 if [ -n "${HUBSUITE_MUTATE_PY:-}" ]; then
   python3 "$HUBSUITE_MUTATE_PY"
 fi
 
-cat > "$OUT/Package.swift" <<'PKG'
+OPTIN_DEFINE=""
+[ "$OPTIN" = 1 ] && OPTIN_DEFINE=', .define("HUBSUITE_OPTIN")'
+cat > "$OUT/Package.swift" <<PKG
 // swift-tools-version:6.2
 import PackageDescription
-let settings: [SwiftSetting] = [.swiftLanguageMode(.v6)]
+let settings: [SwiftSetting] = [.swiftLanguageMode(.v6)$OPTIN_DEFINE]
 let package = Package(
     name: "HubSuite",
     targets: [

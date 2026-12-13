@@ -157,6 +157,7 @@ enum InlyStore {
         try? context.delete(model: MemoryNote.self)
         try? context.save()
         InlySessionLog.clear()
+        InlyMindMemoryVault.wipe()
     }
 
     /// Clears app-local preferences. Leaves debug-only skip flags alone.
