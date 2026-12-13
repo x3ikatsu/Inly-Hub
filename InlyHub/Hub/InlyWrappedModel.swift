@@ -294,8 +294,40 @@ nonisolated struct InlyWrappedCard: Equatable, Identifiable, Sendable {
     var logo: InlyWrappedHouse?
     /// H3r cards get the heavier Ring-style film.
     var uncanny: Bool = false
+    /// The real seconds behind a time card's big number (h3rNight, bloodbookHours, stayed, tapeNearMiss). The minute dots
+    /// are drawn from this, so the dots and the number always agree.
+    var seconds: Double? = nil
 
     var id: String { kind.rawValue }
+
+    /// The minutes behind this time card, one group per house on the houses card. Empty if the card is not a time card.
+    /// The accent group carries the single #690008 dot: the last minute of the longest block.
+    var dotGroups: [InlyWrappedDotGroup] {
+        switch kind {
+        case .h3rNight, .bloodbookHours, .stayed, .tapeNearMiss:
+            let m = InlyWrappedDots.minutes(seconds ?? 0)
+            return m > 0 ? [InlyWrappedDotGroup(minutes: m, accent: true)] : []
+        case .houses:
+            let top = houseTimes.map(\.seconds).max() ?? 0
+            var marked = false
+            return houseTimes.map { t in
+                let isTop = !marked && t.seconds == top
+                if isTop { marked = true }
+                return InlyWrappedDotGroup(minutes: InlyWrappedDots.minutes(t.seconds), accent: isTop)
+            }
+        default:
+            return []
+        }
+    }
+
+    /// The background field for this card at this size: exactly one dot per minute, or nil when the card is not a time
+    /// card, or when a year is so long the dots would not fit at a readable size (see InlyWrappedDots.maxMinutes). The
+    /// count is never rounded, sampled or faked; a nil field keeps the original film grain.
+    func minuteField(_ size: InlyWrappedSize) -> InlyWrappedDots.Field? {
+        InlyWrappedDots.field(groups: dotGroups, size: size, seed: id, splitZones: kind == .houses)
+    }
+
+    func dotsFit(_ size: InlyWrappedSize) -> Bool { minuteField(size) != nil }
 }
 
 nonisolated enum InlyWrappedStory {
@@ -327,7 +359,7 @@ nonisolated enum InlyWrappedStory {
         // Longest night in H3r.
         if let (night, secs) = y.h3rNights.max(by: { $0.value < $1.value }), secs >= minSeconds {
             cards.append(.init(kind: .h3rNight, lines: [InlyWrappedCopy.h3rNight(night: night)],
-                               figure: InlyWrappedFormat.duration(secs), logo: .h3r, uncanny: true))
+                               figure: InlyWrappedFormat.duration(secs), logo: .h3r, uncanny: true, seconds: secs))
         }
 
         // Hours in Bloodbook, and the longest stay (both from the session log).
@@ -335,7 +367,7 @@ nonisolated enum InlyWrappedStory {
         let bbTotal = bb.reduce(0) { $0 + $1.duration }
         if bbTotal >= minSeconds {
             cards.append(.init(kind: .bloodbookHours, lines: [InlyWrappedCopy.bloodbookHours(sessions: bb.count)],
-                               figure: InlyWrappedFormat.duration(bbTotal), logo: nil))
+                               figure: InlyWrappedFormat.duration(bbTotal), logo: nil, seconds: bbTotal))
         }
         if f.pinsFound > 0 {
             cards.append(.init(kind: .pins, lines: [InlyWrappedCopy.pins(f.pinsFound)],
@@ -347,12 +379,12 @@ nonisolated enum InlyWrappedStory {
         }
         if let longest = bb.map(\.duration).max(), longest >= minSeconds {
             cards.append(.init(kind: .stayed, lines: [InlyWrappedCopy.stayed()],
-                               figure: InlyWrappedFormat.duration(longest)))
+                               figure: InlyWrappedFormat.duration(longest), seconds: longest))
         }
         if y.tapeNearMissSeconds >= minSeconds {
             let left = max(0, InlyWrappedLedger.tapeLength - y.tapeNearMissSeconds)
             cards.append(.init(kind: .tapeNearMiss, lines: [InlyWrappedCopy.tapeNearMiss(left: left)],
-                               figure: InlyWrappedFormat.duration(left), logo: .h3r, uncanny: true))
+                               figure: InlyWrappedFormat.duration(left), logo: .h3r, uncanny: true, seconds: left))
         }
         if !y.twoSunsNights.isEmpty {
             cards.append(.init(kind: .twoSuns, lines: [InlyWrappedCopy.twoSuns(nights: y.twoSunsNights.count)],
@@ -407,13 +439,202 @@ nonisolated enum InlyWrappedStory {
     }
 }
 
+// MARK: - Minute dots (the card's background is the count: one dot is one minute)
+
+/// One house's (or one card's) minutes. `accent` marks the group whose last minute is the one #690008 dot.
+nonisolated struct InlyWrappedDotGroup: Equatable, Sendable {
+    var minutes: Int
+    var accent: Bool = false
+}
+
+/// A deterministic field of exactly N dots spread across the card (or across one zone of the houses card). Pure
+/// geometry, so the count is tested on Linux and the same numbers draw the card. The placement is a seeded blue-noise field (Mitchell best-candidate), so the texture feels like grain rather than a chart, and every
+/// dot is still countable. Dots are snapped to whole export pixels. A field is never sampled: if N cannot fit at
+/// the smallest readable size (a 2 px dot and a 3 px pitch), the card keeps its original film grain.
+nonisolated enum InlyWrappedDots {
+
+    /// Smallest space between dot centres, in export pixels.
+    static let minPitchPixels = 3.0
+    /// Largest a dot may be, in points, so a sparse field (11 minutes) stays quiet rather than becoming 11 large discs.
+    static let maxDiameter: Double = 2
+    /// Inset from the edge of the card (and of each house zone), in points.
+    static let margin: Double = 8
+    /// Empty band between house zones, in points, so the three fields read as three, not one.
+    static let gutter: Double = 10
+
+    /// The minutes behind a duration, rounded the way the big number is, so the dots always match it.
+    static func minutes(_ seconds: Double) -> Int {
+        guard seconds.isFinite, seconds >= 60 else { return 0 }
+        return Int((seconds / 60).rounded())
+    }
+
+    /// How many 3 px-pitched dots fit in a rectangle of this point size. A year longer than this cannot be shown 1:1.
+    /// Story and wide hold 230,400 minutes (3,840 h); square holds 129,600 (2,160 h), before the margin. House zones
+    /// each hold about a third of that, minus the gutters.
+    static func maxMinutes(width: Double, height: Double, scale: Double = InlyWrappedSize.renderScale) -> Int {
+        let cols = Int((width * scale) / minPitchPixels)
+        let rows = Int((height * scale) / minPitchPixels)
+        return max(0, cols * rows)
+    }
+
+    nonisolated struct Zone: Equatable, Sendable {
+        var x: Double
+        var y: Double
+        var width: Double
+        var height: Double
+    }
+
+    nonisolated struct Dot: Equatable, Sendable {
+        /// Centre of the dot, in points, in the card's own coordinates.
+        var x: Double
+        var y: Double
+        /// White-dot brightness, 0...1. Ignored when `accent` is true (that dot is #690008).
+        var white: Double
+        var accent: Bool
+    }
+
+    nonisolated struct Field: Equatable, Sendable {
+        var dots: [Dot]
+        var diameter: Double
+        var zones: [Zone]
+    }
+
+    /// The rectangles the dots are placed in. A single time card is one zone, the full card inset by `margin`. The
+    /// houses card is three equal horizontal bands, one per house, in the same order as `groups`.
+    static func zones(count: Int, size: InlyWrappedSize, split: Bool) -> [Zone] {
+        let inner = Zone(x: margin, y: margin,
+                         width: size.pointWidth - 2 * margin, height: size.pointHeight - 2 * margin)
+        guard split, count > 1 else { return [inner] }
+        let band = (inner.height - gutter * Double(count - 1)) / Double(count)
+        return (0..<count).map { i in
+            Zone(x: inner.x, y: inner.y + Double(i) * (band + gutter), width: inner.width, height: band)
+        }
+    }
+
+    /// Exactly one dot per minute, or nil when there is nothing to draw or a group will not fit 1:1.
+    static func field(groups: [InlyWrappedDotGroup], size: InlyWrappedSize, seed: String,
+                      splitZones: Bool, scale: Double = InlyWrappedSize.renderScale) -> Field? {
+        let groups = groups.filter { $0.minutes > 0 }
+        guard !groups.isEmpty else { return nil }
+        let zs = zones(count: groups.count, size: size, split: splitZones)
+        guard zs.count == groups.count else { return nil }
+        for (g, z) in zip(groups, zs) {
+            if g.minutes > maxMinutes(width: z.width, height: z.height, scale: scale) { return nil }
+        }
+        var dots: [Dot] = []
+        var diameter: Double = maxDiameter
+        for (i, g) in groups.enumerated() {
+            let placed = place(minutes: g.minutes, in: zs[i], accent: g.accent, seed: seed + "-\(i)-\(size.rawValue)",
+                               scale: scale)
+            diameter = placed.diameter
+            dots.append(contentsOf: placed.dots)
+        }
+        return Field(dots: dots, diameter: diameter, zones: zs)
+    }
+
+    private struct Placed {
+        var dots: [Dot]
+        var diameter: Double
+    }
+
+    /// Blue-noise field of exactly `minutes` dots inside `zone` (Mitchell's best-candidate, seeded, with a spatial
+    /// hash so a long year stays cheap to test). The last dot of an accent group is the one #690008 minute.
+    private static func place(minutes n: Int, in zone: Zone, accent: Bool, seed: String, scale: Double) -> Placed {
+        let spacing = n <= 0 ? 8.0 : (max(1, zone.width * zone.height) / Double(max(1, n))).squareRoot()
+        let diameter = max(2, min(maxDiameter * scale, (spacing * 0.22 * scale).rounded())) / scale
+        guard n > 0 else { return Placed(dots: [], diameter: diameter) }
+        let inset = diameter / 2
+        let x0 = zone.x + inset, y0 = zone.y + inset
+        let w = max(0, zone.width - diameter), h = max(0, zone.height - diameter)
+        var rng = RNG(seed: seed)
+        var xs: [Double] = [], ys: [Double] = []
+        xs.reserveCapacity(n); ys.reserveCapacity(n)
+        let minDist = 0.70 * spacing
+        let minDist2 = minDist * minDist
+        let cell = max(minDist, 1e-6)
+        var grid: [Int64: [Int]] = [:]
+        func cellKey(_ x: Double, _ y: Double) -> Int64 {
+            Int64(floor(x / cell)) &* 1_000_003 &+ Int64(floor(y / cell))
+        }
+        func nearDist2(_ x: Double, _ y: Double, beat: Double) -> Double {
+            let gx = Int64(floor(x / cell)), gy = Int64(floor(y / cell))
+            var d = Double.greatestFiniteMagnitude
+            var yy: Int64 = gy - 2
+            while yy <= gy + 2 {
+                var xx: Int64 = gx - 2
+                while xx <= gx + 2 {
+                    if let arr = grid[xx &* 1_000_003 &+ yy] {
+                        for j in arr {
+                            let dx = x - xs[j], dy = y - ys[j]
+                            d = min(d, dx * dx + dy * dy)
+                            if d < beat { return d }
+                        }
+                    }
+                    xx += 1
+                }
+                yy += 1
+            }
+            return d
+        }
+        let tries = min(36, 12 + n / 40)
+        var used = Set<Int64>()
+        func pixelKey(_ x: Double, _ y: Double) -> Int64 {
+            Int64((x * scale).rounded()) &* 4_000_000 &+ Int64((y * scale).rounded())
+        }
+        for i in 0..<n {
+            var bestX = x0 + rng.next() * w, bestY = y0 + rng.next() * h, bestD = -1.0
+            let rounds = i == 0 ? 1 : tries
+            for _ in 0..<rounds {
+                let cx = x0 + rng.next() * w, cy = y0 + rng.next() * h
+                let d = i == 0 ? Double.greatestFiniteMagnitude : nearDist2(cx, cy, beat: bestD)
+                if d > bestD { bestD = d; bestX = cx; bestY = cy }
+                if i > 0 && d >= minDist2 { break }
+            }
+            var x = (bestX * scale).rounded() / scale
+            var y = (bestY * scale).rounded() / scale
+            var k = pixelKey(x, y), step = 0
+            while used.contains(k) && step < 16 {
+                step += 1
+                x = min(max(x + (1 / scale) * (step % 2 == 0 ? 1 : -1), zone.x + inset),
+                        zone.x + zone.width - inset)
+                x = (x * scale).rounded() / scale
+                k = pixelKey(x, y)
+            }
+            used.insert(k)
+            grid[cellKey(x, y), default: []].append(xs.count)
+            xs.append(x); ys.append(y)
+        }
+        var dots: [Dot] = []
+        dots.reserveCapacity(n)
+        for i in 0..<n {
+            dots.append(Dot(x: xs[i], y: ys[i], white: 0.50 + rng.next() * 0.38, accent: false))
+        }
+        if accent, let last = dots.indices.last { dots[last].accent = true }
+        return Placed(dots: dots, diameter: diameter)
+    }
+
+    /// Same family of seeded generator the film grain uses, kept here so the field can be built on Linux with no UIKit.
+    nonisolated struct RNG: Sendable {
+        private var state: UInt64
+        init(seed: String) {
+            var h: UInt64 = 1469598103934665603
+            for b in seed.utf8 { h = (h ^ UInt64(b)) &* 1099511628211 }
+            state = h | 1
+        }
+        mutating func next() -> Double {
+            state ^= state << 13; state ^= state >> 7; state ^= state << 17
+            return Double(state % 1_000_000) / 1_000_000
+        }
+    }
+}
+
 // MARK: - Zoey's words (text only)
 
 nonisolated enum InlyWrappedFormat {
     /// "14 h 20 m", "42 m", "under 1 m". Same shape as the Your Sessions card.
     static func duration(_ seconds: Double) -> String {
         if seconds < 60 { return "under 1 m" }
-        let total = Int((seconds / 60).rounded())
+        let total = InlyWrappedDots.minutes(seconds)
         let h = total / 60, m = total % 60
         if h == 0 { return "\(m) m" }
         if m == 0 { return "\(h) h" }

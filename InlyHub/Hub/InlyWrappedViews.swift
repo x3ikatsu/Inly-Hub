@@ -28,26 +28,29 @@ nonisolated struct InlyWrappedRNG: Sendable {
 }
 
 /// Grain, dust, a scratch or two and a dark vignette. Heavy is the Ring (2002) tape look: coarser grain, drifting
-/// horizontal tracking lines, a cold bloom in the middle and a harder vignette. Only white on black.
+/// horizontal tracking lines, a cold bloom in the middle and a harder vignette. Only white on black. Time cards pass
+/// `grain: false` and draw their minutes as the texture instead; the vignette and scratches stay.
 struct InlyWrappedFilm: View {
     var seed: String
     var heavy: Bool
     /// The layer drawn over the words is thin, so the words stay readable.
     var overlay: Bool = false
+    /// Random speckle. Off on a time card, where the background is the minute field.
+    var grain: Bool = true
 
     var body: some View {
         Canvas { ctx, size in
             var rng = InlyWrappedRNG(seed: seed + (overlay ? "-over" : "-under"))
             let area = size.width * size.height
             let density = overlay ? 1.0 / 40 : (heavy ? 1.0 / 5 : 1.0 / 9)
-            let count = Int(area * density)
+            let count = grain ? Int(area * density) : 0
             let ceilingAlpha = overlay ? 0.10 : (heavy ? 0.42 : 0.24)
-            let grain = heavy ? 1.15 : 0.8
+            let grainSize = heavy ? 1.15 : 0.8
             var buckets = [Path](repeating: Path(), count: 4)
             for _ in 0..<count {
                 let x = rng.next() * size.width, y = rng.next() * size.height
                 let b = min(3, Int(rng.next() * 4))
-                let g = grain * (0.6 + rng.next() * 0.9)
+                let g = grainSize * (0.6 + rng.next() * 0.9)
                 buckets[b].addRect(CGRect(x: x, y: y, width: g, height: g))
             }
             for (i, path) in buckets.enumerated() {
@@ -55,15 +58,15 @@ struct InlyWrappedFilm: View {
             }
             if overlay { return }
 
-            // Dust and film scratches (thin vertical lines).
-            let scratches = heavy ? 5 : 2
+            // Dust and film scratches (thin vertical lines). Off with the speckle, so they cannot be read as minutes.
+            let scratches = grain ? (heavy ? 5 : 2) : 0
             for _ in 0..<scratches {
                 let x = rng.next() * size.width
                 let y0 = rng.next() * size.height * 0.5, len = size.height * (0.2 + rng.next() * 0.5)
                 var p = Path(); p.move(to: CGPoint(x: x, y: y0)); p.addLine(to: CGPoint(x: x + (rng.next() - 0.5) * 4, y: y0 + len))
                 ctx.stroke(p, with: .color(.white.opacity(0.05 + rng.next() * 0.09)), lineWidth: 0.4)
             }
-            if heavy {
+            if heavy && grain {
                 // Tracking lines: faint, wide, drifting bands like a worn tape.
                 for _ in 0..<9 {
                     let y = rng.next() * size.height
@@ -88,12 +91,80 @@ struct InlyWrappedFilm: View {
     }
 }
 
+// MARK: - Minute dots
+
+/// The card's background: exactly the minutes, as white dots, and the one #690008 last minute. `opacity` below 1 is the
+/// quiet fade-in; the exported picture is always 1.
+struct InlyWrappedMinuteField: View, Animatable {
+    var field: InlyWrappedDots.Field
+    var opacity: CGFloat = 1
+    var animatableData: CGFloat {
+        get { opacity }
+        set { opacity = newValue }
+    }
+
+    var body: some View {
+        Canvas { ctx, _ in
+            let d = CGFloat(field.diameter)
+            let a = Double(min(max(opacity, 0), 1))
+            guard a > 0 else { return }
+            var accent = Path()
+            // Four brightness buckets, so the field has the same quiet variation the old grain had, without a fill per dot.
+            var buckets = [Path](repeating: Path(), count: 4)
+            var tones = [Double](repeating: 0, count: 4)
+            var seen = [Int](repeating: 0, count: 4)
+            for dot in field.dots {
+                let r = CGRect(x: CGFloat(dot.x) - d / 2, y: CGFloat(dot.y) - d / 2, width: d, height: d)
+                if dot.accent {
+                    accent.addEllipse(in: r)
+                } else {
+                    let b = min(3, max(0, Int(dot.white * 4)))
+                    buckets[b].addEllipse(in: r)
+                    tones[b] += dot.white
+                    seen[b] += 1
+                }
+            }
+            for i in 0..<4 where seen[i] > 0 {
+                ctx.fill(buckets[i], with: .color(.white.opacity(tones[i] / Double(seen[i]) * a)))
+            }
+            ctx.fill(accent, with: .color(InlyCrimson.brand.opacity(a)))
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Fades the minute field in once when it appears, only when asked to (Reduce Motion off, on screen). Otherwise every
+/// dot is drawn at once. The exported picture never animates.
+struct InlyWrappedMinuteFieldView: View {
+    var field: InlyWrappedDots.Field
+    var animate: Bool
+    @State private var opacity: CGFloat
+
+    init(field: InlyWrappedDots.Field, animate: Bool) {
+        self.field = field
+        self.animate = animate
+        _opacity = State(initialValue: animate ? 0 : 1)
+    }
+
+    var body: some View {
+        InlyWrappedMinuteField(field: field, opacity: opacity)
+            .onAppear {
+                guard animate, opacity < 1 else { return }
+                withAnimation(.easeOut(duration: 1.1)) { opacity = 1 }
+            }
+    }
+}
+
 // MARK: - A card
 
 struct InlyWrappedCardView: View {
     var card: InlyWrappedCard
     var year: Int
     var size: InlyWrappedSize
+    /// Fades the minute field in once when the card appears. Only the on-screen pager sets it, and only with Reduce Motion
+    /// off. The exported picture is always the finished card.
+    var animate: Bool = false
 
     private var wide: Bool { size == .wide }
     private var story: Bool { size == .story }
@@ -102,13 +173,19 @@ struct InlyWrappedCardView: View {
     private var lineSize: CGFloat { story ? 20 : 17 }
 
     var body: some View {
-        ZStack {
+        let field = card.minuteField(size)
+        return ZStack {
             Color.black
-            InlyWrappedFilm(seed: card.id, heavy: card.uncanny)
+            InlyWrappedFilm(seed: card.id, heavy: card.uncanny, grain: field == nil)
+            if let field {
+                InlyWrappedMinuteFieldView(field: field, animate: animate)
+            }
             content
                 .padding(.horizontal, pad)
                 .padding(.vertical, pad + CGFloat(size.safeVertical))
-            InlyWrappedFilm(seed: card.id, heavy: card.uncanny, overlay: true)
+            if field == nil {
+                InlyWrappedFilm(seed: card.id, heavy: card.uncanny, overlay: true)
+            }
         }
         .frame(width: CGFloat(size.pointWidth), height: CGFloat(size.pointHeight))
         .clipped()
@@ -259,9 +336,9 @@ struct InlyWrappedCardView: View {
         }
     }
 
-    // Your year in houses: each house is its logo and its time. No names.
+    // Your year in houses: each house is its logo and its time. No names. The minutes live in the background, one
+    // zone per house; there is no chart bar.
     private var houses: some View {
-        let top = card.houseTimes.map(\.seconds).max() ?? 1
         let logo: CGFloat = story ? 64 : (wide ? 52 : 56)
         return VStack(alignment: .leading, spacing: story ? 30 : 16) {
             redRule
@@ -274,16 +351,9 @@ struct InlyWrappedCardView: View {
                 HStack(spacing: 16) {
                     Image(t.house.logoAsset).resizable().interpolation(.high).scaledToFit()
                         .frame(width: logo, height: logo)
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(InlyWrappedFormat.duration(t.seconds))
-                            .font(.inly(story ? 26 : 22, weight: .regular))
-                            .foregroundStyle(.white)
-                        GeometryReader { g in
-                            Capsule().fill(t.seconds == top ? InlyCrimson.brand : Color.white.opacity(0.22))
-                                .frame(width: max(6, g.size.width * CGFloat(t.seconds / top)), height: 3)
-                        }
-                        .frame(height: 3)
-                    }
+                    Text(InlyWrappedFormat.duration(t.seconds))
+                        .font(.inly(story ? 26 : 22, weight: .regular))
+                        .foregroundStyle(.white)
                 }
             }
             Spacer(minLength: 0)
@@ -394,7 +464,7 @@ struct InlyWrappedView: View {
             ForEach(Array(cards.enumerated()), id: \.element.id) { i, card in
                 GeometryReader { g in
                     let s = min((g.size.width - 40) / CGFloat(size.pointWidth), g.size.height / CGFloat(size.pointHeight))
-                    InlyWrappedCardView(card: card, year: year, size: size)
+                    InlyWrappedCardView(card: card, year: year, size: size, animate: !reduceMotion)
                         .scaleEffect(s)
                         .frame(width: CGFloat(size.pointWidth) * s, height: CGFloat(size.pointHeight) * s)
                         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
