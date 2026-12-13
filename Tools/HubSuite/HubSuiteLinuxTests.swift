@@ -3112,3 +3112,47 @@ nonisolated final class HubSuiteAdminLaunchTests: XCTestCase {
         XCTAssertTrue(model.contains("var tab: HubTab = .home"), "the Home tab is still the default tab under the dashboard")
     }
 }
+
+// MARK: - Section: Bloodbook intro tape v1 / v2 (Ry approved v2 11:50 AM ET; made v2 the default 12:10 PM ET Dec 6 2026)
+
+nonisolated final class HubSuiteBloodbookTapeTests: XCTestCase {
+    nonisolated private var root: URL { URL(fileURLWithPath: ProcessInfo.processInfo.environment["INLY_HUB_ROOT"] ?? ".") }
+
+    func testDefaultTapeVersionIsV2() {
+        XCTAssertEqual(BloodbookTapeVersion.current, .v2)
+        XCTAssertEqual(BloodbookTapeVersion.resolved(launchValue: nil), .v2)
+        XCTAssertEqual(BloodbookTapeVersion.resolved(launchValue: ""), .v2)
+        XCTAssertEqual(BloodbookTapeVersion.resolved(launchValue: "nope"), .v2)
+        XCTAssertEqual(BloodbookTapeVersion.resolved(launchValue: "v1"), .v1)
+    }
+
+    func testV2AssetResolvesAndTheLaunchArgSelectsIt() throws {
+        let url = root.appendingPathComponent(BloodbookTapeVersion.v2.relativePath)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: url.path), BloodbookTapeVersion.v2.relativePath)
+        XCTAssertEqual(BloodbookTapeVersion.v2.resourceName, "h3r-tape-bb-v2")
+        XCTAssertEqual(BloodbookTapeVersion.resolved(launchValue: "v2"), .v2)
+        // v2 is the shipped default; v1 stays selectable through the DEBUG launch value.
+        XCTAssertEqual(BloodbookTapeVersion.current, .v2)
+        let v1 = root.appendingPathComponent(BloodbookTapeVersion.v1.relativePath)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: v1.path), BloodbookTapeVersion.v1.relativePath)
+    }
+
+    func testTapeDurationIs30Seconds() {
+        XCTAssertEqual(BloodbookTapeVersion.duration, 30)
+        XCTAssertEqual(BloodbookTapeVersion.fileExtension, "mov")
+    }
+
+    func testLaunchArgIsDebugOnlyAndDefaultLineIsV2() throws {
+        let src = try String(contentsOf: root.appendingPathComponent("InlyHub/Hub/BloodbookTapeVersion.swift"), encoding: .utf8)
+        XCTAssertTrue(src.contains("static let current: BloodbookTapeVersion = .v2"))
+        XCTAssertFalse(src.contains("static let current: BloodbookTapeVersion = .v1"))
+        XCTAssertTrue(src.contains("#if DEBUG"))
+        XCTAssertTrue(src.contains("UserDefaults.standard.string(forKey: launchArgumentKey)"))
+        // The UserDefaults read sits inside the DEBUG branch, not in Release.
+        let after = src.components(separatedBy: "#if DEBUG")[1]
+        let branch = after.components(separatedBy: "#else")[0]
+        XCTAssertTrue(branch.contains("UserDefaults.standard.string(forKey: launchArgumentKey)"))
+        let release = after.components(separatedBy: "#else")[1].components(separatedBy: "#endif")[0]
+        XCTAssertTrue(release.contains("raw = nil"))
+    }
+}

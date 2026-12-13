@@ -644,6 +644,7 @@ struct HubRootView: View {
 
     #if DEBUG
     /// Simulator hooks: `-inlyOpen chat|settings|security|storage|about|bb|rr|menu|luv|her|person|word|home|holdHome|holdLUV|holdH3r|hideBar|memories|futureself|sessions|bbcheckin|weeklycheckin|workfocus|bloodbook`, `-inlySkipLaunch YES`, `-inlyWorkFocus YES`, `-inlyWeeklyCheckInNow YES`.
+    /// Bloodbook intro tape: `-inlyBloodbookTape v2` plays v2; the shipped default stays v1.
     /// Card hooks: `-inlyShowCrisis YES`, `-inlyShowBBOffer YES`, `-inlyShowHealthWait YES`, `-inlyShowMindConfirm YES`.
     /// Feature hooks: `-inlyShowWalk YES`, `-inlyShowRemember YES`, `-inlyShowStaleMemory YES`, `-inlyMorningFollowUp YES`, `-inlyShowWindDown YES`.
     /// RuleCompanion demo: `-inlyDemoRule YES` seeds a short conversation for screenshots.
