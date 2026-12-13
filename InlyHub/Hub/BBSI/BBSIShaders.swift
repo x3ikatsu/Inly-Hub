@@ -4,7 +4,8 @@ import Foundation
 /// renderers), so the module drops into the app without a metallib step.
 /// Scene pass: sky, short raymarched cloud slab (cumulus to cumulonimbus
 /// anvils), lightning glow, horizon silhouette. Composite pass: light
-/// shafts, rain streaks at full res, bloom, grain, vignette.
+/// shafts, rain streaks at full res, bloom, grain, vignette. Public Bloodbook: the rain streaks
+/// (screen and 3D) are replaced by the worn tape (BBSITapeLook, BBSI_TAPE; Ry, Dec 13 2026).
 nonisolated enum BBSIShaders {
     static let source = #"""
 #include <metal_stdlib>
@@ -793,6 +794,10 @@ fragment float4 bbsi_composite(VOut in [[stage_in]],
     bool reduceLive = u.windv.w > 0.5;
     float2 focus = livingFocus(u);
     float2 uv = livingSampleUV(uvRaw, u);
+#ifdef BBSI_TAPE
+    // Bloodbook worn tape (BBSITapeLook): every row is pulled sideways by the tape's time base.
+    uv.x -= tapeWarpX(in.uv, t, u.windv.w, u.bolt.w);
+#endif
     float aspect = u.resTime.x / u.resTime.y;
     float3 c;
     if (reduceLive && fade < 0.999 && abs(zLive - zFrom) > 0.01) {
@@ -802,6 +807,9 @@ fragment float4 bbsi_composite(VOut in [[stage_in]],
     } else {
         c = scene.sample(smp, uv).rgb;
     }
+#ifdef BBSI_TAPE
+    c = tapeSoft(scene, smp, uv, c, t, u.windv.w, u.bolt.w);
+#endif
     float2 px = 1.0 / float2(scene.get_width(), scene.get_height());
 #ifdef BBSI_FILM
     // Photoreal B&W pass: micro-contrast. A log-luminance high-pass against four neighbours (2 px), applied to the
@@ -847,6 +855,9 @@ fragment float4 bbsi_composite(VOut in [[stage_in]],
         if (all(isfinite(fo))) { c = c * saturate(fo.y) + max(fo.x, 0.0); accF *= saturate(fo.y); }
     }
     float rainA = u.air.x;
+#ifdef BBSI_TAPE
+    rainA = 0.0;   // Bloodbook: no rain over the screen; the worn tape replaces it (BBSITapeLook)
+#endif
     if (dv[8].w > 0.5 && rainA > 0.01) {
         // Step 3: lit 3D rain on nested cylinders around the camera, hidden behind nearer surfaces.
         float aspR = u.resTime.x / max(u.resTime.y, 1.0);
@@ -961,6 +972,9 @@ fragment float4 bbsi_composite(VOut in [[stage_in]],
     // Blood-red rain at full resolution. Falls with sim time, so in Enough it
     // rises back into the clouds.
     float rain = u.air.x;
+#ifdef BBSI_TAPE
+    rain = 0.0;    // Bloodbook: the full-screen rain streaks are gone; the worn tape replaces them (BBSITapeLook)
+#endif
 #ifdef BBSI_DEEP_FLIGHT
     // 360: the rain streaks are drawn upright on screen, so they fade out as you look far up or down.
     if (dv[7].w > 0.5) rain *= 1.0 - smoothstep(0.35, 0.9, abs(dv[6].y));
@@ -1083,6 +1097,10 @@ fragment float4 bbsi_composite(VOut in [[stage_in]],
 #ifdef BBSI_FILM
     {
         float L = max(c.r, max(c.g, c.b));
+#ifdef BBSI_TAPE
+        // The worn tape's damage (grain, band, bar, head switch, dropouts, scan rows), calm under Reduce Motion/Flashing.
+        L = tapeLuma(L, in.uv, in.pos.xy, t, u.windv.w, u.bolt.w, accF);
+#endif
         // The hunt's world flash (BBSIHuntRules.flashAmp / flashHz, same safety rates) is a lift toward #690008,
         // inside the grade, so it can never go past it. dv[8].y carries amp * (0.5 - 0.5 cos).
         float huntA = saturate(dv[8].y);
@@ -1127,7 +1145,8 @@ nonisolated enum BBSIShaderPalette {
     constant float3 HOT  = float3(105.0, 0.0, 8.0) / 255.0;
     """
     /// Public: live volumetric clouds and one-red grade (BBSIVolumetric, t1353u, t1357u).
-    static let gradeMSL = BBSIVolumetric.gradeMSL
+    /// Bloodbook's worn tape (BBSITapeLook) rides with it and replaces the full-screen rain.
+    static let gradeMSL = BBSIVolumetric.gradeMSL + "\n" + BBSITapeLook.resolved().msl
     static let extraMSL = BBSIVolumetric.msl + BBSIAtmos.kernelsMSL + BBSIIBL.kernelsMSL
     #endif
 }

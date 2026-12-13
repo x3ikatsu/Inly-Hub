@@ -4798,3 +4798,148 @@ nonisolated final class HubSuiteCardSealPublicKeyOnlyTests: XCTestCase {
     }
 }
 
+
+// MARK: - Section: Bloodbook worn tape replaces the full-screen rain (Ry, Dec 13 2026)
+// "remove the old, ugly rain effect thing that covers the whole screen in BB, and replace it with this one"
+
+nonisolated final class HubSuiteBloodbookTapeLookTests: XCTestCase {
+    nonisolated private var root: URL { URL(fileURLWithPath: ProcessInfo.processInfo.environment["INLY_HUB_ROOT"] ?? ".") }
+    nonisolated private func source(_ path: String) throws -> String {
+        try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+    }
+
+    /// The active lines of 'text' with these MSL macros defined (#ifdef / #ifndef / #else / #endif; any other #if is off).
+    nonisolated private func preprocess(_ text: String, defines: Set<String>) -> [String] {
+        var stack: [Bool] = []
+        var out: [String] = []
+        for raw in text.components(separatedBy: "\n") {
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            let on = stack.allSatisfy { $0 }
+            if line.hasPrefix("#ifdef ") { stack.append(defines.contains(String(line.dropFirst(7)).trimmingCharacters(in: .whitespaces))); continue }
+            if line.hasPrefix("#ifndef ") { stack.append(!defines.contains(String(line.dropFirst(8)).trimmingCharacters(in: .whitespaces))); continue }
+            if line.hasPrefix("#if ") { stack.append(false); continue }
+            if line.hasPrefix("#else") { if let last = stack.popLast() { stack.append(!last) }; continue }
+            if line.hasPrefix("#endif") { _ = stack.popLast(); continue }
+            if on { out.append(line) }
+        }
+        return out
+    }
+
+    nonisolated private func composite() throws -> String {
+        let s = try source("InlyHub/Hub/BBSI/BBSIShaders.swift")
+        guard let start = s.range(of: "fragment float4 bbsi_composite("),
+              let end = s.range(of: "\\#(BBSIShaderPalette.extraMSL)", range: start.upperBound..<s.endIndex) else {
+            XCTFail("bbsi_composite not found"); return ""
+        }
+        return String(s[start.lowerBound..<end.lowerBound])
+    }
+
+    static let publicDefines: Set<String> = ["BBSI_FILM", "BBSI_ATMOS", "BBSI_DEEP_FLIGHT", "BBSI_RAIN_STAGGER", "BBSI_GRAIN_PCG", "BBSI_FIGURES"]
+
+    /// Every rain streak in the composite (the full-screen layer, its far layers and the 3D drops) sits behind a
+    /// 'rain' / 'rainA' amount. In Bloodbook (BBSI_TAPE) both amounts are forced to 0 right where they are read.
+    func testBloodbookCompositeNoLongerDrawsTheRainOverlay() throws {
+        let comp = try composite()
+        let tape = preprocess(comp, defines: Self.publicDefines.union(["BBSI_TAPE"]))
+        for name in ["rain", "rainA"] {
+            guard let i = tape.firstIndex(of: "float \(name) = u.air.x;") else { XCTFail("\(name) read missing"); continue }
+            XCTAssertTrue(tape[i + 1].hasPrefix("\(name) = 0.0;"), "BB must zero \(name) right after reading it: \(tape[i + 1])")
+            // Nothing raises it again afterwards.
+            let later = tape[(i + 2)...].filter { $0.hasPrefix("\(name) =") || $0.hasPrefix("\(name) +=") || $0.hasPrefix("\(name) *=") }
+            XCTAssertTrue(later.allSatisfy { $0.hasPrefix("\(name) = 0.0") || $0.hasPrefix("\(name) *=") }, "\(name) raised again: \(later)")
+        }
+        // Each rain draw is gated on one of those amounts.
+        let joined = tape.joined(separator: "\n")
+        XCTAssertTrue(joined.contains("if (rain > 0.01) {"))
+        XCTAssertTrue(joined.contains("if (rain > 0.01 && dv[8].w > 0.5) {"))
+        XCTAssertTrue(joined.contains("if (dv[8].w > 0.5 && rainA > 0.01) {"))
+        // The worn tape is drawn instead: the row pull, the softness/ghost and the luma damage.
+        XCTAssertTrue(joined.contains("uv.x -= tapeWarpX(in.uv, t, u.windv.w, u.bolt.w);"))
+        XCTAssertTrue(joined.contains("c = tapeSoft(scene, smp, uv, c, t, u.windv.w, u.bolt.w);"))
+        XCTAssertTrue(joined.contains("L = tapeLuma(L, in.uv, in.pos.xy, t, u.windv.w, u.bolt.w, accF);"))
+        // Without BBSI_TAPE (Admin's sky) nothing changes: the rain is still drawn and no tape code runs.
+        let adminLines = preprocess(comp, defines: Self.publicDefines)
+        for name in ["rain", "rainA"] {
+            guard let i = adminLines.firstIndex(of: "float \(name) = u.air.x;") else { XCTFail("\(name) read missing"); continue }
+            XCTAssertFalse(adminLines[i + 1].hasPrefix("\(name) = 0.0;"))
+        }
+        let admin = adminLines.joined(separator: "\n")
+        for fn in ["tapeWarpX(", "tapeSoft(", "tapeLuma("] { XCTAssertFalse(admin.contains(fn)) }
+        XCTAssertTrue(admin.contains("rainLayer("))
+    }
+
+    func testOnlyPublicHubDefinesTheTapeAndAdminIsUntouched() throws {
+        let s = try source("InlyHub/Hub/BBSI/BBSIShaders.swift")
+        guard let pal = s.range(of: "nonisolated enum BBSIShaderPalette {") else { return XCTFail("palette missing") }
+        let palette = String(s[pal.lowerBound...])
+        let parts = palette.components(separatedBy: "#else")
+        XCTAssertGreaterThanOrEqual(parts.count, 2)
+        XCTAssertFalse(parts[0].contains("BBSITapeLook"), "Admin's palette must not get the tape")
+        XCTAssertTrue(parts[1].contains("static let gradeMSL = BBSIVolumetric.gradeMSL + \"\\n\" + BBSITapeLook.resolved().msl"))
+        let look = try source("InlyHub/Hub/BBSI/BBSITapeLook.swift")
+        XCTAssertTrue(look.contains("#if !INLY_ADMIN"))
+        for l in BBSITapeLook.allCases { XCTAssertTrue(l.msl.contains("#define BBSI_TAPE 1")) }
+    }
+
+    func testRainSourcesStayAndCalmKeepsItsOwnRain() throws {
+        // Nothing deleted: Calm's rain (CalmRain.swift) and the rain layer itself stay for Calm, Admin and recovery.
+        XCTAssertTrue(FileManager.default.fileExists(atPath: root.appendingPathComponent("InlyHub/Hub/CalmRain.swift").path))
+        XCTAssertTrue(try source("InlyHub/Hub/CalmWhisper.swift").contains("CalmRain.makeSource(rain, format: stereo)"))
+        XCTAssertTrue(try source("InlyHub/Hub/BBSI/BBSIShaders.swift").contains("static float rainLayer("))
+        XCTAssertTrue(try source("InlyHub/Hub/BBSI/BBSIAtmos.swift").contains("RAIN_FALL"))
+    }
+
+    func testLookDefaultAndDebugFlag() {
+        XCTAssertEqual(BBSITapeLook.current, .a)
+        XCTAssertEqual(BBSITapeLook.launchArgumentKey, "inlyBBTapeLook")
+        XCTAssertEqual(BBSITapeLook.resolved(launchValue: "A"), .a)
+        XCTAssertEqual(BBSITapeLook.resolved(launchValue: "B"), .b)
+        XCTAssertEqual(BBSITapeLook.resolved(launchValue: "b"), .b)
+        XCTAssertEqual(BBSITapeLook.resolved(launchValue: ""), .a)
+        XCTAssertEqual(BBSITapeLook.resolved(launchValue: "rain"), .a)
+    }
+
+    func testAIsGreyAndBIsTheWornTape() {
+        let a = BBSITapeLook.a.params, b = BBSITapeLook.b.params
+        XCTAssertEqual(a.redBleed, 0)
+        XCTAssertFalse(a.redFrames)
+        XCTAssertGreaterThan(b.redBleed, 0)
+        XCTAssertTrue(b.redFrames)
+        XCTAssertGreaterThan(b.tracking, a.tracking)
+        XCTAssertGreaterThan(b.dropouts, a.dropouts)
+        XCTAssertLessThan(b.bandEvery, a.bandEvery)
+        XCTAssertTrue(BBSITapeLook.a.msl.contains("TAPE_RED_FRAMES = 0.0"))
+        XCTAssertTrue(BBSITapeLook.b.msl.contains("TAPE_RED_FRAMES = 1.0"))
+    }
+
+    func testTheTapeCalmsUnderReduceMotionAndReduceFlashing() {
+        let full = BBSITapeLook.calm(reduceMotion: false, reduceFlashing: false)
+        let rm = BBSITapeLook.calm(reduceMotion: true, reduceFlashing: false)
+        let rf = BBSITapeLook.calm(reduceMotion: false, reduceFlashing: true)
+        let both = BBSITapeLook.calm(reduceMotion: true, reduceFlashing: true)
+        XCTAssertEqual(full, .init(scale: 1, moves: true, flashes: true))
+        XCTAssertEqual(rm, .init(scale: 0.35, moves: false, flashes: false))
+        XCTAssertEqual(rf, .init(scale: 0.6, moves: true, flashes: false))
+        XCTAssertEqual(both, rm)
+        // The MSL follows the same rules: frozen frame and no band under Reduce Motion; every flashing part
+        // (dropouts, flicker, per-frame snow, red frames) behind calmFlash.
+        let f = BBSITapeLook.functionsMSL
+        XCTAssertTrue(f.contains("s.fi = s.still ? 0.0 : floor(abs(t) * 30.0);"))
+        XCTAssertTrue(f.contains("if (s.still) return 0.0;"))
+        XCTAssertTrue(f.contains("if (!s.calmFlash && tapeHash(fi, 21u, 5u) < TAPE_DROP * TAPE_NOISE) {"))
+        XCTAssertTrue(f.contains("if (!s.calmFlash) lum *= 1.0 + tapeGauss(fi, 31u, 5u) * 0.018 * k;"))
+        XCTAssertTrue(f.contains("if (TAPE_RED_FRAMES > 0.5 && !s.calmFlash) {"))
+        XCTAssertTrue(f.contains("uint sf = s.calmFlash ? 0u : fi;"))
+        XCTAssertTrue(BBSITapeLook.a.msl.contains("TAPE_CALM_RM = 0.35, TAPE_CALM_RF = 0.6"))
+    }
+
+    func testTheTapeAddsNoColourOfItsOwn() {
+        // The tape only moves luminance and hands red to the film grade's accent (capped at #690008). No colour literals.
+        let f = BBSITapeLook.functionsMSL
+        XCTAssertFalse(f.contains("float3("))
+        XCTAssertFalse(f.contains("/ 255"))
+        XCTAssertTrue(f.contains("acc = max(acc,"))
+        // True black stays #000000: grain is gated on the lit amount and the result on L.
+        XCTAssertTrue(f.contains("float lit = smoothstep(0.0, 0.04, L);"))
+    }
+}
