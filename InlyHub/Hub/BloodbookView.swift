@@ -53,9 +53,9 @@ struct BloodbookLegacyView: View {
             }
 
             HStack(spacing: 22) {
-                stanceButton("Stay", .stay, action: stay)
-                stanceButton("Deeper", .deeper, action: deeper)
-                stanceButton("Enough", .enough, action: enough)
+                stanceButton(String(localized: "Stay"), .stay, action: stay)
+                stanceButton(String(localized: "Deeper"), .deeper, action: deeper)
+                stanceButton(String(localized: "Enough"), .enough, action: enough)
             }
             .opacity(phase == .stance ? 1 : 0)
             .offset(y: phase == .stance ? 0 : 12)

@@ -88,15 +88,15 @@ struct InlySessionsView: View {
                                 .padding(.top, 8)
                             wrappedRow
                             if shareStats.week.count > 0 {
-                                sectionHeader("Last 7 days")
+                                sectionHeader(String(localized: "Last 7 days"))
                                 groupCard { InlySessionsWeekChart(week: shareStats.week, height: 96) }
                             }
-                            sectionHeader("Timeline")
+                            sectionHeader(String(localized: "Timeline"))
                             groupCard { timeline.opacity(shown ? 1 : 0) }
                             if !swarm.empty {
-                                sectionHeader("Share of my sessions, by month")
+                                sectionHeader(String(localized: "Share of my sessions, by month"))
                                 groupCard { shareChartBody }
-                                sectionHeader("Messages to Inly SI per day, monthly average")
+                                sectionHeader(String(localized: "Messages to Inly SI per day, monthly average"))
                                 groupCard { messageChartBody }
                             }
                             Text("Circle area shows how long each session was. Everything here stays on this iPhone.")
@@ -159,7 +159,7 @@ struct InlySessionsView: View {
                 .foregroundStyle(.white)
                 .accessibilityAddTraits(.isHeader)
             HStack {
-                InlyBackButton(label: "Back", placement: .floating, action: onClose)
+                InlyBackButton(label: String(localized: "Back"), placement: .floating, action: onClose)
                 Spacer()
                 if !swarm.empty { shareButton }
             }
@@ -349,7 +349,7 @@ struct InlySessionsView: View {
                 .accessibilityLabel("Back")
                 #else
                 // pub-nav-back-header (Ry t921u): the one shared native back button, same as every public screen.
-                InlyBackButton(label: "Back", placement: .floating, action: onClose)
+                InlyBackButton(label: String(localized: "Back"), placement: .floating, action: onClose)
                 #endif
                 Spacer()
             }
@@ -397,9 +397,12 @@ struct InlySessionsView: View {
     private var summaryLine: String {
         let n = swarm.dots.count
         guard n > 0, let first = swarm.first else { return " " }
-        let f = DateFormatter()
-        f.dateFormat = "MMMM d, yyyy"
-        return "\(n) \(n == 1 ? "session" : "sessions") since \(f.string(from: first)). Each circle is one, sized by how long it ran."
+        let f = InlyLanguage.dateFormatter(english: "MMMM d, yyyy", template: "MMMMdyyyy")
+        let since = f.string(from: first)
+        return n == 1
+            ? String(localized: "1 session since \(since). Each circle is one, sized by how long it ran.")
+            : String(localized: "\(n) sessions since \(since). Each circle is one, sized by how long it ran.",
+                     comment: "Sessions screen summary. Plural: needs one/few/many/other in Russian.")
     }
 
     private var legend: some View {
@@ -633,12 +636,13 @@ struct InlySessionsView: View {
     // MARK: Card
 
     private func card(_ dot: SwarmDot) -> some View {
-        let f = DateFormatter()
-        f.dateFormat = "EEEE, MMM d · h:mm a"
+        let f = InlyLanguage.dateFormatter(english: "EEEE, MMM d · h:mm a", template: "EEEEMMMdjmm")
         let minutes = max(1, Int((dot.duration / 60).rounded()))
-        let detail: String = dot.house == .inlySI
-            ? "\(dot.messages) \(dot.messages == 1 ? "message" : "messages") · \(minutes) min"
-            : "\(minutes) min"
+        let length = String(localized: "\(minutes) min", comment: "Session length in minutes, abbreviated.")
+        let messages = dot.messages == 1
+            ? String(localized: "1 message")
+            : String(localized: "\(dot.messages) messages", comment: "Plural: needs one/few/many/other in Russian.")
+        let detail: String = dot.house == .inlySI ? messages + " · " + length : length
         return VStack {
             Spacer()
             VStack(alignment: .leading, spacing: 10) {

@@ -1,0 +1,2232 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    " Stays on this iPhone." : {
+      "comment" : "AccessChoiceView in InlySettingsView.swift"
+    },
+    " of the last  days had a session" : {
+      "comment" : "InlySessionsDots in InlySessionsShare.swift"
+    },
+    " ·  songs from your library" : {
+      "comment" : "MusicChatCards in MusicViews.swift"
+    },
+    "%lld hours" : {
+      "comment" : "Plural: needs one/few/many/other in Russian. [ru plural: one/few/many/other]"
+    },
+    "%lld hours %lld minutes" : {
+      "comment" : "Two numbers; each needs its own Russian plural form. [ru plural: one/few/many/other]"
+    },
+    "%lld messages" : {
+      "comment" : "Plural: needs one/few/many/other in Russian. [ru plural: one/few/many/other]"
+    },
+    "%lld min" : {
+      "comment" : "Session length in minutes, abbreviated."
+    },
+    "%lld minutes" : {
+      "comment" : "Plural: needs one/few/many/other in Russian. [ru plural: one/few/many/other]"
+    },
+    "%lld minutes left" : {
+      "comment" : "Calm timer. Plural: needs one/few/many/other in Russian. [ru plural: one/few/many/other]"
+    },
+    "%lld sessions since %@. Each circle is one, sized by how long it ran." : {
+      "comment" : "InlySessionsView.swift [ru plural: one/few/many/other]"
+    },
+    "%lld sessions, %@ in total" : {
+      "comment" : "Share caption and VoiceOver. Plural: needs one/few/many/other in Russian. [ru plural: one/few/many/other]"
+    },
+    ",  in total" : {
+      "comment" : "InlySessionsShareCard in InlySessionsShare.swift"
+    },
+    ", , . . Opens Apple Maps." : {
+      "comment" : "CalmMapCard in InlyCalmMap.swift"
+    },
+    ", Inly profile, privacy, and more" : {
+      "comment" : "SettingsProfileCard in InlySettingsView.swift"
+    },
+    ", a %lld-day streak" : {
+      "comment" : "Appended to the share caption. Plural: needs one/few/many/other in Russian. [ru plural: one/few/many/other]"
+    },
+    ", your profile" : {
+      "comment" : "ProfilePopoverCard in ProfilePopover.swift"
+    },
+    "-day streak" : {
+      "comment" : "InlySessionsShareCard in InlySessionsShare.swift"
+    },
+    "1 hour" : {
+      "comment" : "InlyForYou.swift"
+    },
+    "1 hour %lld minutes" : {
+      "comment" : "Plural: needs one/few/many/other in Russian. [ru plural: one/few/many/other]"
+    },
+    "1 message" : {
+      "comment" : "InlySessionsView.swift"
+    },
+    "1 minute left" : {
+      "comment" : "CalmBreathScreen in CalmUI.swift"
+    },
+    "1 session since %@. Each circle is one, sized by how long it ran." : {
+      "comment" : "InlySessionsView.swift"
+    },
+    "1 session, %@ in total" : {
+      "comment" : "InlySessionsShareModel.swift"
+    },
+    "988 Suicide & Crisis Lifeline" : {
+      "comment" : "CrisisResourceCard in CompanionCards.swift"
+    },
+    "A book lies open." : {
+      "comment" : "BloodbookWorldBook in BloodbookHuntLayer.swift"
+    },
+    "A few quiet words now and then, spoken on this iPhone." : {
+      "comment" : "CalmSoundSettings in CalmWhisper.swift"
+    },
+    "A minute, when you're ready." : {
+      "comment" : "WeeklyCheckIn.swift"
+    },
+    "A newer encrypted copy from another device is in iCloud. This iPhone did not overwrite it. iCloud keeps one copy, and a newer save replaces the older one." : {
+      "comment" : "InlyHubBackup in InlyHubBackup.swift"
+    },
+    "A sentence about who you're becoming" : {
+      "comment" : "FutureSelfView in FutureSelfView.swift"
+    },
+    "A short breathing session is ready, on this iPhone." : {
+      "comment" : "BreathingOfferCard in CalmBreathingView.swift"
+    },
+    "A short check-in for this week, when you have a minute." : {
+      "comment" : "WeeklyCheckInCopy in WeeklyCheckIn.swift"
+    },
+    "A short check-in for this week. Take a minute when you're ready." : {
+      "comment" : "WeeklyCheckInLockScreenView in CalmSessionLiveActivity.swift"
+    },
+    "A short poem" : {
+      "comment" : "MusicChatCards in MusicViews.swift"
+    },
+    "A short walk" : {
+      "comment" : "WalkNudgeCard in CompanionCards.swift"
+    },
+    "A short walk. " : {
+      "comment" : "WalkNudgeCard in CompanionCards.swift"
+    },
+    "About" : {
+      "comment" : "HubRootView.swift"
+    },
+    "About Inly SI" : {
+      "comment" : "InlySIFirstUseView in InlySIFirstUse.swift"
+    },
+    "About crisis help" : {
+      "comment" : "InlySIAboutSheet in InlySIFirstUse.swift"
+    },
+    "Access" : {
+      "comment" : "AccessChoiceView in InlySettingsView.swift"
+    },
+    "Access log" : {
+      "comment" : "AccessLogView in AccessControl.swift"
+    },
+    "Acknowledgements" : {
+      "comment" : "AcknowledgementsView in AcknowledgementsView.swift"
+    },
+    "Add" : {
+      "comment" : "InlyYourSessionsPage in InlyYourSessionsPage.swift"
+    },
+    "Add Inly to your Work Focus in the Settings app. While that Focus is on, Inly SI stays practical, Bloodbook waits until after hours, and the Monday Bloodbook check-in is held until Work Focus ends." : {
+      "comment" : "WorkFocusCopy in WorkFocusStore.swift"
+    },
+    "Add a place" : {
+      "comment" : "InlyPlacesView in InlyMaps.swift"
+    },
+    "Add a security key" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Add your name" : {
+      "comment" : "ProfileView in ProfileView.swift"
+    },
+    "Add your name." : {
+      "comment" : "ProfileView in ProfileView.swift"
+    },
+    "Address" : {
+      "comment" : "InlyAddPlaceView in InlyMaps.swift"
+    },
+    "Adds a passkey or security key." : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "After hours" : {
+      "comment" : "WorkFocusCopy in WorkFocusStore.swift"
+    },
+    "Allow" : {
+      "comment" : "AccessConfirmCard in AccessControl.swift"
+    },
+    "Allow this?" : {
+      "comment" : "AccessConfirmCard in AccessControl.swift"
+    },
+    "Allowed context" : {
+      "comment" : "ForYouSettingsView in InlyForYouView.swift"
+    },
+    "Always" : {
+      "comment" : "InlyAccessChoice in CompanionToolPolicy.swift"
+    },
+    "Always dark" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "App" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "App unlock with Face ID" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Appearance" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Apple Health" : {
+      "comment" : "PrivacyPolicyView in PrivacyPolicyView.swift"
+    },
+    "Apple Health is not available on this device." : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Apple Maps travel times and places" : {
+      "comment" : "InlyMapsToggle in InlyMaps.swift"
+    },
+    "Apple Music" : {
+      "comment" : "MusicSettingsView in MusicViews.swift"
+    },
+    "Approximate area of this session" : {
+      "comment" : "InlyYourSessionsPage in InlyYourSessionsPage.swift"
+    },
+    "Ask each time" : {
+      "comment" : "InlyAccessChoice in CompanionToolPolicy.swift"
+    },
+    "Asks before erasing what is on this iPhone. If an encrypted iCloud copy exists, it is deleted after iCloud confirms. If iCloud cannot confirm, Settings says the copy is still there. Data in the Health app stays." : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Attach" : {
+      "comment" : "CompanionPublicComposer in CompanionChatChrome.swift"
+    },
+    "Attachments" : {
+      "comment" : "CompanionPublicComposer in CompanionChatChrome.swift"
+    },
+    "Back" : {
+      "comment" : "InlyBackButton in InlyNavButtons.swift"
+    },
+    "Back to chat" : {
+      "comment" : "HistoryView in HistoryView.swift"
+    },
+    "Back to the beginning" : {
+      "comment" : "BBSIFeedView in BBSIFeedView.swift"
+    },
+    "Basic" : {
+      "comment" : "InlyOnboardingSwipe in InlyOnboarding.swift"
+    },
+    "Basic mode gives set replies. Zoey’s model isn’t loaded yet." : {
+      "comment" : "InlySIFirstUseView in InlySIFirstUse.swift"
+    },
+    "Basic mode: set replies on this iPhone." : {
+      "comment" : "InlySIOnDeviceCaption in InlySIFirstUse.swift"
+    },
+    "Because it's on your calendar today." : {
+      "comment" : "ForYouEngine in InlyForYou.swift"
+    },
+    "Because this reminder is flagged on this iPhone." : {
+      "comment" : "ForYouEngine in InlyForYou.swift"
+    },
+    "Bedtime reminder" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Begin breathing" : {
+      "comment" : "BreathingOfferCard in CalmBreathingView.swift"
+    },
+    "Bio, optional" : {
+      "comment" : "ProfileEditSheet in ProfileView.swift"
+    },
+    "Black" : {
+      "comment" : "SettingsView in Panes.swift"
+    },
+    "Bloodbook is here if you want a slower room." : {
+      "comment" : "BloodbookOfferCard in CompanionCards.swift"
+    },
+    "Bloodbook sky follows the song" : {
+      "comment" : "MusicSettingsView in MusicViews.swift"
+    },
+    "Bloodbook will be here when Work Focus ends." : {
+      "comment" : "WorkFocusCopy in WorkFocusStore.swift"
+    },
+    "Both written" : {
+      "comment" : "FutureSelfView in FutureSelfView.swift"
+    },
+    "Breathe in" : {
+      "comment" : "CalmBreathingView.swift"
+    },
+    "Breathe out" : {
+      "comment" : "CalmBreathingView.swift"
+    },
+    "Breathing" : {
+      "comment" : "CalmLogoBreath in CalmUI.swift"
+    },
+    "Breathing indicator, " : {
+      "comment" : "BreathingLogoIndicator in CalmBreathingView.swift"
+    },
+    "Bright" : {
+      "comment" : "WeeklyCheckInMood in CalmUI.swift"
+    },
+    "Bringing the encrypted copy back" : {
+      "comment" : "InlyHubBackup in InlyHubBackup.swift"
+    },
+    "Build" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Built by Inly. Runs entirely on your iPhone." : {
+      "comment" : "InlySIFirstUseView in InlySIFirstUse.swift"
+    },
+    "Buy" : {
+      "comment" : "H3rCopy in H3rTitleView.swift"
+    },
+    "Cache" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Calendar" : {
+      "comment" : "ForYouSettingsView in InlyForYouView.swift"
+    },
+    "Call" : {
+      "comment" : "CalmMapCard in InlyCalmMap.swift"
+    },
+    "Call 911" : {
+      "comment" : "CrisisResourceCard in CompanionCards.swift"
+    },
+    "Call 988" : {
+      "comment" : "CrisisResourceCard in CompanionCards.swift"
+    },
+    "Call emergency services" : {
+      "comment" : "CrisisResourceCard in CompanionCards.swift"
+    },
+    "Call or text 988, any time. In danger now, call 911." : {
+      "comment" : "CalmMapCard in InlyCalmMap.swift"
+    },
+    "Call the 988 Suicide and Crisis Lifeline" : {
+      "comment" : "CrisisResourceCard in CompanionCards.swift"
+    },
+    "Call the Military and Veterans Crisis Line at 988, then press 1" : {
+      "comment" : "CrisisResourceCard in CompanionCards.swift"
+    },
+    "Calm" : {
+      "comment" : "InlySessionKind in InlySessionLayout.swift"
+    },
+    "Calm breathing follows the music" : {
+      "comment" : "MusicSettingsView in MusicViews.swift"
+    },
+    "Calm with the music" : {
+      "comment" : "MusicChatCards in MusicViews.swift"
+    },
+    "Camera" : {
+      "comment" : "InlyCapability in AccessControl.swift"
+    },
+    "Cancel" : {
+      "comment" : "AccessLogView in AccessControl.swift"
+    },
+    "Cancel reply" : {
+      "comment" : "CompanionView in CompanionView.swift"
+    },
+    "Card  of " : {
+      "comment" : "InlyWrappedView in InlyWrappedViews.swift"
+    },
+    "Care nearby" : {
+      "comment" : "CalmMapCard in InlyCalmMap.swift"
+    },
+    "Caught and fixed" : {
+      "comment" : "BugWatchView in BugWatch.swift"
+    },
+    "Change" : {
+      "comment" : "ProfileEditSheet in ProfileView.swift"
+    },
+    "Changes" : {
+      "comment" : "PrivacyPolicyView in PrivacyPolicyView.swift"
+    },
+    "Chats" : {
+      "comment" : "InlyOnboardingChatsStay in InlyOnboarding.swift"
+    },
+    "Chats with Inly SI, Calm, Bloodbook, journal entries and Future Self will settle here, on this iPhone." : {
+      "comment" : "InlySessionsView.swift"
+    },
+    "Check this" : {
+      "comment" : "InlyMemoryView in InlyMemoryView.swift"
+    },
+    "Check your connection and try again." : {
+      "comment" : "InlyAppleSignInOutcome in InlyLaunchRules.swift"
+    },
+    "Children" : {
+      "comment" : "PrivacyPolicyView in PrivacyPolicyView.swift"
+    },
+    "Choose" : {
+      "comment" : "ProfileEditSheet in ProfileView.swift"
+    },
+    "Choose a LUV room" : {
+      "comment" : "LuvHoldAccess in InlyMiniTabBar.swift"
+    },
+    "Circle area shows how long each session was. Everything here stays on this iPhone." : {
+      "comment" : "InlySessionsView.swift"
+    },
+    "Clear" : {
+      "comment" : "InlyPlacesView in InlyMaps.swift"
+    },
+    "Clear For you memory" : {
+      "comment" : "ForYouSettingsView in InlyForYouView.swift"
+    },
+    "Clear all" : {
+      "comment" : "NotesView in NotesView.swift"
+    },
+    "Clear all notes" : {
+      "comment" : "NotesView in NotesView.swift"
+    },
+    "Clear chat" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Clear diagnostics" : {
+      "comment" : "BugWatchView in BugWatch.swift"
+    },
+    "Clear diagnostics on this iPhone?" : {
+      "comment" : "BugWatchView in BugWatch.swift"
+    },
+    "Clear everything Inly remembers?" : {
+      "comment" : "NotesView in NotesView.swift"
+    },
+    "Clear kept Bloodbook sky" : {
+      "comment" : "MusicSettingsView in MusicViews.swift"
+    },
+    "Clear kept sky" : {
+      "comment" : "MusicSettingsView in MusicViews.swift"
+    },
+    "Clear learned notes" : {
+      "comment" : "InlyMemoryView in InlyMemoryView.swift"
+    },
+    "Clear learned trips" : {
+      "comment" : "InlyPlacesView in InlyMaps.swift"
+    },
+    "Clear learned trips?" : {
+      "comment" : "InlyPlacesView in InlyMaps.swift"
+    },
+    "Clear learning notes" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Clear lessons" : {
+      "comment" : "SessionLessonsView in SessionLessons.swift"
+    },
+    "Clear log" : {
+      "comment" : "AccessLogView in AccessControl.swift"
+    },
+    "Clear the access log on this iPhone?" : {
+      "comment" : "AccessLogView in AccessControl.swift"
+    },
+    "Clear the current chat?" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Clear the kept sky?" : {
+      "comment" : "MusicSettingsView in MusicViews.swift"
+    },
+    "Clear the notes Inly SI learned from chats?" : {
+      "comment" : "InlyMemoryView in InlyMemoryView.swift"
+    },
+    "Clear the notes Inly SI remembers?" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Clear the notes Inly remembers?" : {
+      "comment" : "SettingsView in Panes.swift"
+    },
+    "Clear what Inly SI has learned on this iPhone?" : {
+      "comment" : "SessionLessonsView in SessionLessons.swift"
+    },
+    "Close" : {
+      "comment" : "DailyHubView in DailyViews.swift"
+    },
+    "Close Inly SI" : {
+      "comment" : "CompanionMorphButton in CompanionMorphButton.swift"
+    },
+    "Close attachments" : {
+      "comment" : "CompanionPublicComposer in CompanionChatChrome.swift"
+    },
+    "Close image" : {
+      "comment" : "FigureLightbox in FeedFigure.swift"
+    },
+    "Close map" : {
+      "comment" : "CalmMapCard in InlyCalmMap.swift"
+    },
+    "Close menu" : {
+      "comment" : "TabHoldMenuOverlay in TabHoldMenu.swift"
+    },
+    "Close profile menu" : {
+      "comment" : "ProfilePopoverOverlay in ProfilePopover.swift"
+    },
+    "Closes the profile menu" : {
+      "comment" : "InlyTabAccessory in InlyNativeTabs.swift"
+    },
+    "Comes up often" : {
+      "comment" : "NoteKind in CompanionNotes.swift"
+    },
+    "Companion" : {
+      "comment" : "SettingsView in Panes.swift"
+    },
+    "Companion, " : {
+      "comment" : "SettingsView in Panes.swift"
+    },
+    "Companion, journal, history, and profile" : {
+      "comment" : "PrivacyPolicyView in PrivacyPolicyView.swift"
+    },
+    "Confirm" : {
+      "comment" : "InlyHoldConfirmButton in InlyHoldConfirmButton.swift"
+    },
+    "Connect Apple Health" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Connect Apple Health in Settings if you want a summary on this iPhone. Nothing is sent off the device." : {
+      "comment" : "HealthPermissionCard in CompanionCards.swift"
+    },
+    "Contact" : {
+      "comment" : "PrivacyPolicyView in PrivacyPolicyView.swift"
+    },
+    "Continue" : {
+      "comment" : "MusicAskSheet in MusicViews.swift"
+    },
+    "Conversation Suggestions" : {
+      "comment" : "InlySISuggestionList in InlySIFirstUse.swift"
+    },
+    "Copied on this iPhone. It expires in a moment." : {
+      "comment" : "RecoveryKeySheet in InlyHubBackup.swift"
+    },
+    "Copy" : {
+      "comment" : "CompanionView in CompanionView.swift"
+    },
+    "Copy for 30 seconds on this iPhone" : {
+      "comment" : "RecoveryKeySheet in InlyHubBackup.swift"
+    },
+    "Couldn't confirm it's you. Try again." : {
+      "comment" : "DeviceLock in DeviceLock.swift"
+    },
+    "Couldn't make the card." : {
+      "comment" : "InlyShareSheet in InlyShare.swift"
+    },
+    "Counted on this iPhone. Never uploaded." : {
+      "comment" : "InlyWrappedView in InlyWrappedViews.swift"
+    },
+    "Current" : {
+      "comment" : "HistoryView in HistoryView.swift"
+    },
+    "Current session" : {
+      "comment" : "InlyYourSessionsPage in InlyYourSessionsPage.swift"
+    },
+    "Current session area, from this iPhone's time zone" : {
+      "comment" : "InlyYourSessionsPage in InlyYourSessionsPage.swift"
+    },
+    "Daily kind" : {
+      "comment" : "DailyKindSwitch in DailyViews.swift"
+    },
+    "Deeper" : {
+      "comment" : "BloodbookLegacyView in BloodbookView.swift"
+    },
+    "Definition. " : {
+      "comment" : "WordOfTheDayView in DailyViews.swift"
+    },
+    "Delete" : {
+      "comment" : "HistoryView in HistoryView.swift"
+    },
+    "Delete all my data" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Delete all my data in Settings permanently erases your chats, History, journal, profile (your name, bio, and photo), learning notes, memory notes, Future Self entries, access log, session lessons, bug reports, weekly check-ins, imported files, the app preferences and leftover flags Inly Hub stores on this iPhone, and this app's Keychain items, after you confirm. That erase on this iPhone is immediate and cannot be undone. It also deletes the encrypted iCloud copy. It does not replace that copy with an empty one. If iCloud cannot confirm the deletion, Settings says the copy is still there. Forgetting one memory is different: it stays in Recently forgotten for 30 days, and you can restore it there. After 30 days it is erased, including from the next encrypted copy. It does not delete information you saved to Apple Health. To remove or change that Health data, use the Health app." : {
+      "comment" : "InlyDataErase in InlyDataErase.swift"
+    },
+    "Delete all my data on this iPhone?" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Delete note" : {
+      "comment" : "NotesView in NotesView.swift"
+    },
+    "Deleted" : {
+      "comment" : "InlyDataErase in InlyDataErase.swift"
+    },
+    "Deleted on this iPhone. The copy is still in iCloud. We'll try again." : {
+      "comment" : "InlyDataErase in InlyDataErase.swift"
+    },
+    "Deleting the encrypted copy" : {
+      "comment" : "InlyHubBackup in InlyHubBackup.swift"
+    },
+    "Deleting the encrypted copy…" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Deleting your data" : {
+      "comment" : "PrivacyPolicyView in PrivacyPolicyView.swift"
+    },
+    "Diagnostics" : {
+      "comment" : "BugWatchView in BugWatch.swift"
+    },
+    "Did you take that step?" : {
+      "comment" : "MorningFollowUpCard in CompanionCards.swift"
+    },
+    "Disable" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Disable " : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Dismiss" : {
+      "comment" : "HubRootView in HubRootView.swift"
+    },
+    "Does this still hold?" : {
+      "comment" : "StaleMemoryCard in CompanionCards.swift"
+    },
+    "Don't save" : {
+      "comment" : "StateOfMindConfirmCard in CompanionCards.swift"
+    },
+    "Done" : {
+      "comment" : "RecentlyForgottenView in InlyHubBackup.swift"
+    },
+    "Double-tap to skip" : {
+      "comment" : "InlyIntroScreen in InlyIntroView.swift"
+    },
+    "Double-tap to unlock with Face ID or passcode." : {
+      "comment" : "LockGate in DeviceLock.swift"
+    },
+    "Download" : {
+      "comment" : "H3rCopy in H3rTitleView.swift"
+    },
+    "During Calm" : {
+      "comment" : "InlyVoiceSettingsView in InlyVoiceSettings.swift"
+    },
+    "Earlier check-ins" : {
+      "comment" : "WeeklyCheckInCopy in WeeklyCheckIn.swift"
+    },
+    "Edit" : {
+      "comment" : "InlyMemoryView in InlyMemoryView.swift"
+    },
+    "Edit note" : {
+      "comment" : "InlyMemoryView in InlyMemoryView.swift"
+    },
+    "Edit profile" : {
+      "comment" : "ProfileEditSheet in ProfileView.swift"
+    },
+    "Effective November 27, 2026" : {
+      "comment" : "CalmPolicySummary in CalmUI.swift"
+    },
+    "Encrypted iCloud copy" : {
+      "comment" : "InlyBackupNotice in InlyHubBackup.swift"
+    },
+    "End" : {
+      "comment" : "CalmBreathingView in CalmBreathingView.swift"
+    },
+    "End breathing" : {
+      "comment" : "CalmBreathScreen in CalmUI.swift"
+    },
+    "End the calm session" : {
+      "comment" : "EndCalmSessionIntent in EndCalmSessionIntent.swift"
+    },
+    "Enough" : {
+      "comment" : "BloodbookLegacyView in BloodbookView.swift"
+    },
+    "Enter the key you wrote down. It opens the encrypted copy in your iCloud." : {
+      "comment" : "InlyBackupRestore in InlyHubBackup.swift"
+    },
+    "Enter your Recovery Key to bring the encrypted copy back." : {
+      "comment" : "InlyHubBackup in InlyHubBackup.swift"
+    },
+    "Erase" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Erase everything" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Exhale" : {
+      "comment" : "CalmBreathPhase in CalmSessionAttributes.swift"
+    },
+    "Face ID and passcode" : {
+      "comment" : "PrivacyPolicyView in PrivacyPolicyView.swift"
+    },
+    "Face ID is locked. Use the iPhone passcode." : {
+      "comment" : "DeviceLock in DeviceLock.swift"
+    },
+    "Falls back to this iPhone's passcode. On by default." : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Files" : {
+      "comment" : "CompanionPublicComposer in CompanionChatChrome.swift"
+    },
+    "For you" : {
+      "comment" : "ForYouSection in InlyForYouView.swift"
+    },
+    "Free and confidential, any time." : {
+      "comment" : "InlySIAboutSheet in InlySIFirstUse.swift"
+    },
+    "From this iPhone's time zone" : {
+      "comment" : "InlyYourSessionsPage in InlyYourSessionsPage.swift"
+    },
+    "Future Self" : {
+      "comment" : "FutureSelfView in FutureSelfView.swift"
+    },
+    "General" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Get Started" : {
+      "comment" : "InlySIFirstUseView in InlySIFirstUse.swift"
+    },
+    "Good" : {
+      "comment" : "WeeklyCheckInMood in CalmUI.swift"
+    },
+    "Headphones are connected, so the mic can't hear the music. Play it through the speaker." : {
+      "comment" : "MusicViews.swift"
+    },
+    "Health" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Health and journal access are yours to turn on or off in Settings. Inly SI asks before saving anything." : {
+      "comment" : "InlySIAboutSheet in InlySIFirstUse.swift"
+    },
+    "Hears music in the room. Never records." : {
+      "comment" : "MusicViews.swift"
+    },
+    "Heavy" : {
+      "comment" : "WeeklyCheckInMood in CalmUI.swift"
+    },
+    "Help me slow down" : {
+      "comment" : "InlySISuggestions in InlyLaunchRules.swift"
+    },
+    "Hi, I’m Zoey. This is Home. LUV is on the left, H3r on the right." : {
+      "comment" : "InlyOnboardingCopy in InlyLaunchRules.swift"
+    },
+    "Hidden" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Hidden while the screen is recorded or the app is not in front." : {
+      "comment" : "RecoveryKeySheet in InlyHubBackup.swift"
+    },
+    "Hide the full policy" : {
+      "comment" : "CalmPolicySummary in CalmUI.swift"
+    },
+    "History" : {
+      "comment" : "CompanionView in CompanionView.swift"
+    },
+    "Hold" : {
+      "comment" : "CalmBreathPhase in CalmSessionAttributes.swift"
+    },
+    "Hold or double-tap a line in the chat to keep it here, or start a new one." : {
+      "comment" : "ProfileView in ProfileView.swift"
+    },
+    "Hold to confirm. Slide off to cancel." : {
+      "comment" : "InlyHoldConfirmButton in InlyHoldConfirmButton.swift"
+    },
+    "Home" : {
+      "comment" : "InlyTabShell in InlyNativeTabs.swift"
+    },
+    "How are you, in a line or two." : {
+      "comment" : "WeeklyCheckInCopy in WeeklyCheckIn.swift"
+    },
+    "How are you?" : {
+      "comment" : "WeeklyCheckIn.swift"
+    },
+    "How we use information" : {
+      "comment" : "PrivacyPolicyView in PrivacyPolicyView.swift"
+    },
+    "I don’t take your chats off this iPhone." : {
+      "comment" : "InlyOnboardingCopy in InlyLaunchRules.swift"
+    },
+    "I wrote it down" : {
+      "comment" : "RecoveryKeySheet in InlyHubBackup.swift"
+    },
+    "I'll review it" : {
+      "comment" : "StaleMemoryCard in CompanionCards.swift"
+    },
+    "If you want a change of scene, a short walk is one option. A 2019 observational review (Zhang & Chen) found that as little as 10 minutes of activity a week was linked to people reporting higher happiness. That's a link, not proof it will change how you feel." : {
+      "comment" : "WalkNudge in WalkNudge.swift"
+    },
+    "If you're in crisis" : {
+      "comment" : "InlySIAboutSheet in InlySIFirstUse.swift"
+    },
+    "In" : {
+      "comment" : "CalmBreathPhase in CalmSessionAttributes.swift"
+    },
+    "In danger? Call 911." : {
+      "comment" : "InlySIAboutSheet in InlySIFirstUse.swift"
+    },
+    "In the book, across %lld visits. You kept coming back." : {
+      "comment" : "Wrapped. Plural: needs one/few/many/other in Russian. [ru plural: one/few/many/other]"
+    },
+    "In the book. All of it, in one sitting." : {
+      "comment" : "InlyWrappedModel.swift"
+    },
+    "Information on your iPhone" : {
+      "comment" : "PrivacyPolicyView in PrivacyPolicyView.swift"
+    },
+    "Inhale" : {
+      "comment" : "CalmBreathPhase in CalmSessionAttributes.swift"
+    },
+    "Inly Hub" : {
+      "comment" : "PrivacyPolicyView in PrivacyPolicyView.swift"
+    },
+    "Inly Hub is for adults 18 and over." : {
+      "comment" : "InlyOnboardingCopy in InlyLaunchRules.swift"
+    },
+    "Inly SI adds short notes after a chat." : {
+      "comment" : "InlyMemoryView in InlyMemoryView.swift"
+    },
+    "Inly SI bug report" : {
+      "comment" : "BugWatchView in BugWatch.swift"
+    },
+    "Inly SI can listen on this iPhone so it can turn your speech into text, on the device. Nothing is sent away to be transcribed." : {
+      "comment" : "InlyCapability in AccessControl.swift"
+    },
+    "Inly SI can look at the photos or videos you pick, so it can talk about them with you. It uses Apple's picker, not your full library." : {
+      "comment" : "InlyCapability in AccessControl.swift"
+    },
+    "Inly SI can play, pause, skip and queue" : {
+      "comment" : "MusicSettingsView in MusicViews.swift"
+    },
+    "Inly SI can read recent sleep and movement from Apple Health on this iPhone, and can save a State of Mind entry if you ask. It does not send Health data anywhere." : {
+      "comment" : "InlyCapability in AccessControl.swift"
+    },
+    "Inly SI can save a line to your journal on this iPhone when you ask it to. Your journal does not leave the device." : {
+      "comment" : "InlyCapability in AccessControl.swift"
+    },
+    "Inly SI can take a photo you choose to send in the chat. The picture stays on this iPhone unless you share it yourself." : {
+      "comment" : "InlyCapability in AccessControl.swift"
+    },
+    "Inly SI has not stored any lessons yet. When Learn from chats is on, it keeps compact notes about which tools and prompts worked, not your chat text." : {
+      "comment" : "SessionLessonsView in SessionLessons.swift"
+    },
+    "Inly SI isn't a doctor, therapist or emergency service. It can't diagnose anything and it can be wrong. For medical questions, talk to a professional." : {
+      "comment" : "InlySIAboutSheet in InlySIFirstUse.swift"
+    },
+    "Inly SI remembers your usual trip times and cushions on this iPhone, while Learn from chats is on." : {
+      "comment" : "InlyPlacesView in InlyMaps.swift"
+    },
+    "Inly SI runs on this iPhone." : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Inly SI runs on this iPhone. When something does leave, it will show up here with the time, where it went, why, and whether you allowed it." : {
+      "comment" : "WhatLeftYourPhoneView in WhatLeftYourPhoneView.swift"
+    },
+    "Inly SI runs on your iPhone. Your conversations aren't sent to a server, and nothing you say leaves your phone." : {
+      "comment" : "InlySIAboutSheet in InlySIFirstUse.swift"
+    },
+    "Inly SI stays practical. Bloodbook waits until after hours." : {
+      "comment" : "InlyWorkFocusFilter in WorkFocusFilterIntent.swift"
+    },
+    "Inly SI uses its built-in replies." : {
+      "comment" : "Reason in CompanionModel.swift"
+    },
+    "Inly SI uses its built-in replies. Journal and Bloodbook are still here." : {
+      "comment" : "Reason in CompanionModel.swift"
+    },
+    "Inly SI uses this voice on this iPhone. It is never sent away, and it is not a cloud voice. Reading any reply aloud will be available once this same voice can speak any line here. Until then, it is used for the pre-recorded lines during Calm." : {
+      "comment" : "InlyVoiceSettingsView in InlyVoiceSettings.swift"
+    },
+    "Inly SI version" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Inly SI's voice" : {
+      "comment" : "CalmSoundSettings in CalmWhisper.swift"
+    },
+    "Inly SI, . Open profile." : {
+      "comment" : "CompanionView in CompanionView.swift"
+    },
+    "Inly adds short notes after a chat." : {
+      "comment" : "NotesView in NotesView.swift"
+    },
+    "Inly couldn't open that file. Try another photo or video." : {
+      "comment" : "MediaError in MediaDescriber.swift"
+    },
+    "Inly couldn't read any frames from that video. Try another clip." : {
+      "comment" : "MediaError in MediaDescriber.swift"
+    },
+    "Inly deletes the encrypted copy after iCloud confirms, and shows Deleting until then. If iCloud cannot confirm, Settings says the copy is still there. What is on this iPhone stays here." : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Inly is locked" : {
+      "comment" : "LockGate in DeviceLock.swift"
+    },
+    "Inly profile" : {
+      "comment" : "SettingsProfileCard in InlySettingsView.swift"
+    },
+    "Inly profile, privacy, and more" : {
+      "comment" : "SettingsProfileCard in InlySettingsView.swift"
+    },
+    "Inly reads the song that's playing, your recent plays and your library on this iPhone. Apple Music keeps the audio itself locked, so Inly only sees song info like genre and length. Playlists are only saved after you say yes, and every action has Undo." : {
+      "comment" : "MusicSettingsView in MusicViews.swift"
+    },
+    "Inly reads what's playing, your recent plays and your library, on this iPhone. It never hears Apple Music audio and never changes your library without your yes." : {
+      "comment" : "MusicAskSheet in MusicViews.swift"
+    },
+    "Inly uses Focus status only to tell when Work Focus has ended, so Bloodbook and the Monday check-in can come back after hours. This stays on this iPhone." : {
+      "comment" : "WorkFocusCopy in WorkFocusStore.swift"
+    },
+    "Inly · Your Sessions" : {
+      "comment" : "InlySessionsShare in InlySessionsShare.swift"
+    },
+    "Inly. . " : {
+      "comment" : "InlyIntroScreen in InlyIntroView.swift"
+    },
+    "I’m 18+" : {
+      "comment" : "InlyOnboardingCopy in InlyLaunchRules.swift"
+    },
+    "I’m not 18+" : {
+      "comment" : "InlyOnboardingCopy in InlyLaunchRules.swift"
+    },
+    "Journal" : {
+      "comment" : "ProfileView in ProfileView.swift"
+    },
+    "Journal & chats" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Keep" : {
+      "comment" : "CompanionView in CompanionView.swift"
+    },
+    "Keep unraveling" : {
+      "comment" : "BBSIFeedView in BBSIFeedView.swift"
+    },
+    "Kept" : {
+      "comment" : "CompanionView in CompanionView.swift"
+    },
+    "Kept for 30 days." : {
+      "comment" : "InlyDataErase in InlyDataErase.swift"
+    },
+    "Kept from chat" : {
+      "comment" : "ProfileView in ProfileView.swift"
+    },
+    "LUV on the left, Home in the middle, H3r on the right" : {
+      "comment" : "InlyOnboardingHome in InlyOnboarding.swift"
+    },
+    "LUV's collections" : {
+      "comment" : "TabHoldMenuOverlay in TabHoldMenu.swift"
+    },
+    "Last %lld days" : {
+      "comment" : "Share card chart label. Plural: needs one/few/many/other in Russian. [ru plural: one/few/many/other]"
+    },
+    "Last 7 days" : {
+      "comment" : "InlySessionsView.swift"
+    },
+    "Last day" : {
+      "comment" : "InlySessionsShare.swift"
+    },
+    "Learn from chats" : {
+      "comment" : "InlyMemoryView in InlyMemoryView.swift"
+    },
+    "Learned from chats" : {
+      "comment" : "InlyMemoryView in InlyMemoryView.swift"
+    },
+    "Leave by" : {
+      "comment" : "ForYouCardView in InlyForYouView.swift"
+    },
+    "Leaves this iPhone" : {
+      "comment" : "CalmConsentCard in CalmUI.swift"
+    },
+    "Left this iPhone" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Let Inly hear the room?" : {
+      "comment" : "MusicAskSheet in MusicViews.swift"
+    },
+    "Let Inly see your music?" : {
+      "comment" : "MusicAskSheet in MusicViews.swift"
+    },
+    "Let Siri ask Inly SI about this screen" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Let Siri ask Inly SI about this screen is off until you turn it on. Siri only receives the name of the screen you are on. Journal and Health stay off unless you have allowed them. Inly SI runs on your iPhone, with no usage limits." : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Limited releases" : {
+      "comment" : "TabHoldMenuOverlay in TabHoldMenu.swift"
+    },
+    "Link copied." : {
+      "comment" : "InlyShareSheet in InlyShare.swift"
+    },
+    "Listen to music in the room" : {
+      "comment" : "MusicSettingsView in MusicViews.swift"
+    },
+    "Listening on this iPhone" : {
+      "comment" : "InlyCapability in AccessControl.swift"
+    },
+    "Live connection alerts" : {
+      "comment" : "WhatLeftYourPhoneView in WhatLeftYourPhoneView.swift"
+    },
+    "Loading" : {
+      "comment" : "HubPlaceholder in Theme.swift"
+    },
+    "Location" : {
+      "comment" : "PrivacyPolicyView in PrivacyPolicyView.swift"
+    },
+    "Location is off for Inly. Turn on While Using the App in iPhone Settings to use travel times." : {
+      "comment" : "InlyMapsToggle in InlyMaps.swift"
+    },
+    "Locked to this iPhone's owner." : {
+      "comment" : "DeviceLock in DeviceLock.swift"
+    },
+    "Logged" : {
+      "comment" : "BugWatchView in BugWatch.swift"
+    },
+    "Look down" : {
+      "comment" : "BBSIFeedView in BBSIFeedView.swift"
+    },
+    "Look up" : {
+      "comment" : "BBSIFeedView in BBSIFeedView.swift"
+    },
+    "Looks, page by page" : {
+      "comment" : "TabHoldMenuOverlay in TabHoldMenu.swift"
+    },
+    "Low" : {
+      "comment" : "WeeklyCheckInMood in CalmUI.swift"
+    },
+    "MFA devices" : {
+      "comment" : "InlyYourSessionsPage in InlyYourSessionsPage.swift"
+    },
+    "Made by Inly" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Made on this iPhone. Never uploaded." : {
+      "comment" : "InlySessionsView.swift"
+    },
+    "Map of  nearby places" : {
+      "comment" : "CalmMapCard in InlyCalmMap.swift"
+    },
+    "Measuring…" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Memory" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Message Inly SI" : {
+      "comment" : "CompanionChatStyle in CompanionChatStyle.swift"
+    },
+    "Messages to Inly SI per day, monthly average" : {
+      "comment" : "InlySessionsView.swift"
+    },
+    "Mic mode" : {
+      "comment" : "MusicSettingsView in MusicViews.swift"
+    },
+    "Microphone" : {
+      "comment" : "InlyCapability in AccessControl.swift"
+    },
+    "Military/Veterans Crisis Line: dial 988 then press 1" : {
+      "comment" : "CrisisResourceCard in CompanionCards.swift"
+    },
+    "Monday Bloodbook check-in held until Work Focus ends" : {
+      "comment" : "WorkFocusCopy in WorkFocusStore.swift"
+    },
+    "Mondays" : {
+      "comment" : "WeeklyCheckIn.swift"
+    },
+    "Mood: " : {
+      "comment" : "CalmMoodOrbs in CalmUI.swift"
+    },
+    "More" : {
+      "comment" : "CalmConsentCard in CalmUI.swift"
+    },
+    "Motion look" : {
+      "comment" : "BBSIFeedView in BBSIFeedView.swift"
+    },
+    "Music" : {
+      "comment" : "MusicSettingsView in MusicViews.swift"
+    },
+    "Name" : {
+      "comment" : "InlyAddPlaceView in InlyMaps.swift"
+    },
+    "Name (optional)" : {
+      "comment" : "InlyOnboardingCopy in InlyLaunchRules.swift"
+    },
+    "Name songs" : {
+      "comment" : "MusicViews.swift"
+    },
+    "Name songs with Shazam?" : {
+      "comment" : "MusicAskSheet in MusicViews.swift"
+    },
+    "Nearby" : {
+      "comment" : "CalmMapCard in InlyCalmMap.swift"
+    },
+    "Needs full access in iPhone Settings" : {
+      "comment" : "ForYouAccess in InlyForYouAccess.swift"
+    },
+    "Neutral" : {
+      "comment" : "StateOfMindConfirmCard in CompanionCards.swift"
+    },
+    "New chat" : {
+      "comment" : "CompanionView in CompanionView.swift"
+    },
+    "New entry" : {
+      "comment" : "ProfileView in ProfileView.swift"
+    },
+    "Next time, a new sky starts." : {
+      "comment" : "MusicSettingsView in MusicViews.swift"
+    },
+    "No earlier check-ins yet. When you finish one, it will be here." : {
+      "comment" : "WeeklyCheckInCopy in WeeklyCheckIn.swift"
+    },
+    "No issues have been caught yet." : {
+      "comment" : "BugWatchView in BugWatch.swift"
+    },
+    "No journal entries yet" : {
+      "comment" : "ProfileView in ProfileView.swift"
+    },
+    "No journal entries yet." : {
+      "comment" : "ProfileView in ProfileView.swift"
+    },
+    "No past chats yet." : {
+      "comment" : "HistoryView in HistoryView.swift"
+    },
+    "No past sessions on this iPhone yet." : {
+      "comment" : "InlyYourSessionsPage in InlyYourSessionsPage.swift"
+    },
+    "No reports saved on this iPhone." : {
+      "comment" : "BugWatchView in BugWatch.swift"
+    },
+    "No saved places yet. Add Work or Home so \"when should I leave for work?\" just works." : {
+      "comment" : "InlyPlacesView in InlyMaps.swift"
+    },
+    "No session error samples yet." : {
+      "comment" : "BugWatchView in BugWatch.swift"
+    },
+    "No sessions yet" : {
+      "comment" : "InlySessionsView.swift"
+    },
+    "No sessions yet." : {
+      "comment" : "InlySessionsShareModel.swift"
+    },
+    "No settings match “”" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "No tools needed" : {
+      "comment" : "SessionLessonsView in SessionLessons.swift"
+    },
+    "No voice and no weather. Just the breathing light." : {
+      "comment" : "CalmSoundSettings in CalmWhisper.swift"
+    },
+    "Not a doctor or therapist. It can be wrong. For medical questions, ask a professional." : {
+      "comment" : "InlySIAboutSheet in InlySIFirstUse.swift"
+    },
+    "Not connected" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Not medical advice" : {
+      "comment" : "PrivacyPolicyView in PrivacyPolicyView.swift"
+    },
+    "Not medical advice. For health concerns, talk to a clinician." : {
+      "comment" : "CalmPolicySummary in CalmUI.swift"
+    },
+    "Not now" : {
+      "comment" : "AccessConfirmCard in AccessControl.swift"
+    },
+    "Not started" : {
+      "comment" : "FutureSelfView in FutureSelfView.swift"
+    },
+    "Not this week" : {
+      "comment" : "CalmSessionLiveActivity.swift"
+    },
+    "Not yet" : {
+      "comment" : "MorningFollowUpCard in CompanionCards.swift"
+    },
+    "Note" : {
+      "comment" : "InlyMemoryView in InlyMemoryView.swift"
+    },
+    "Notes you confirmed. Inly SI uses them in every chat." : {
+      "comment" : "InlyMemoryView in InlyMemoryView.swift"
+    },
+    "Nothing forgotten in the last 30 days." : {
+      "comment" : "RecentlyForgottenView in InlyHubBackup.swift"
+    },
+    "Nothing has been recorded yet. When Inly SI reads Health, uses a tool, or saves to your journal, it will show up here." : {
+      "comment" : "AccessLogView in AccessControl.swift"
+    },
+    "Nothing has left your phone." : {
+      "comment" : "InlyOutboundLog in InlyOutboundLog.swift"
+    },
+    "Nothing here yet. When something is worth keeping, Inly will ask before it remembers it. Everything stays on this iPhone." : {
+      "comment" : "MemoryNotesView in MemoryNotesView.swift"
+    },
+    "Nothing learned yet." : {
+      "comment" : "InlyPlacesView in InlyMaps.swift"
+    },
+    "Nothing learned yet. After a few chats, short notes show here, like how you like answers or what helped." : {
+      "comment" : "InlyMemoryView in InlyMemoryView.swift"
+    },
+    "Nothing on H3r yet." : {
+      "comment" : "H3rCopy in H3rTitleView.swift"
+    },
+    "Nothing playing" : {
+      "comment" : "MusicNowPlayingRow in MusicViews.swift"
+    },
+    "Nothing saved yet. When something is worth keeping, Inly SI asks before it remembers it." : {
+      "comment" : "InlyMemoryView in InlyMemoryView.swift"
+    },
+    "Nothing to count yet.\nWrapped fills in as you spend time here." : {
+      "comment" : "InlyWrappedView in InlyWrappedViews.swift"
+    },
+    "Nothing yet. After a few chats, Inly keeps short notes here, like how you like answers or what helped." : {
+      "comment" : "NotesView in NotesView.swift"
+    },
+    "Notify me" : {
+      "comment" : "H3rCopy in H3rTitleView.swift"
+    },
+    "OK starts this step." : {
+      "comment" : "InlySuggestionCard in InlySuggestionCard.swift"
+    },
+    "Off" : {
+      "comment" : "BBSIFeedView in BBSIFeedView.swift"
+    },
+    "Off by default. Turning Calendar on asks iOS for access so For you can read upcoming events on this iPhone. Event names stay on this iPhone and are never sent away." : {
+      "comment" : "ForYouSettingsView in InlyForYouView.swift"
+    },
+    "Off by default. Turning Reminders on asks iOS for access so For you can read due reminders on this iPhone. Reminder titles stay on this iPhone and are never sent away." : {
+      "comment" : "ForYouSettingsView in InlyForYouView.swift"
+    },
+    "Off by default. When on, Inly asks for location While Using the App, only to time your trips." : {
+      "comment" : "InlyPlacesView in InlyMaps.swift"
+    },
+    "Off by default. When this is on, you can share a saved report with the system share sheet. Nothing is sent automatically." : {
+      "comment" : "BugWatchView in BugWatch.swift"
+    },
+    "Off in iPhone Settings" : {
+      "comment" : "ForYouAccess in InlyForYouAccess.swift"
+    },
+    "Off. Nothing is copied until you turn it on." : {
+      "comment" : "InlyHubBackup in InlyHubBackup.swift"
+    },
+    "Off. Nothing new is copied to iCloud." : {
+      "comment" : "InlyHubBackup in InlyHubBackup.swift"
+    },
+    "Offer a Bloodbook check-in each Monday" : {
+      "comment" : "WeeklyCheckInView in WeeklyCheckIn.swift"
+    },
+    "Offered" : {
+      "comment" : "WeeklyCheckInRecord in WeeklyCheckIn.swift"
+    },
+    "Okay" : {
+      "comment" : "WeeklyCheckInMood in CalmUI.swift"
+    },
+    "On" : {
+      "comment" : "BBSIFeedView in BBSIFeedView.swift"
+    },
+    "On this iPhone" : {
+      "comment" : "InlyOnboardingChatsStay in InlyOnboarding.swift"
+    },
+    "On this iPhone. The same voice Inly SI uses during Calm." : {
+      "comment" : "InlyVoiceID in InlyVoiceSettings.swift"
+    },
+    "On-device" : {
+      "comment" : "InlySIAboutSheet in InlySIFirstUse.swift"
+    },
+    "On. An encrypted copy is in your iCloud." : {
+      "comment" : "InlyHubBackup in InlyHubBackup.swift"
+    },
+    "On. The copy will update when you're back online." : {
+      "comment" : "InlyHubBackup in InlyHubBackup.swift"
+    },
+    "On. The encrypted copy updates on its own." : {
+      "comment" : "InlyHubBackup in InlyHubBackup.swift"
+    },
+    "On. iCloud doesn't have room for a new copy." : {
+      "comment" : "InlyHubBackup in InlyHubBackup.swift"
+    },
+    "One of two written" : {
+      "comment" : "FutureSelfView in FutureSelfView.swift"
+    },
+    "One small step for tomorrow" : {
+      "comment" : "FutureSelfView in FutureSelfView.swift"
+    },
+    "Only while Bloodbook or Calm is open. The mic hears music playing out loud and turns the bass into light on this iPhone. Audio is never recorded or saved. It works through speakers, not headphones." : {
+      "comment" : "MusicSettingsView in MusicViews.swift"
+    },
+    "Only while the sky or Calm is open. The mic hears music playing out loud and turns the bass into light on this iPhone. Audio is never recorded or saved. It works through speakers, not headphones." : {
+      "comment" : "MusicViews.swift"
+    },
+    "Open" : {
+      "comment" : "PersonOfTheDayView in DailyViews.swift"
+    },
+    "Open Bloodbook" : {
+      "comment" : "BloodbookOfferCard in CompanionCards.swift"
+    },
+    "Open Settings" : {
+      "comment" : "HealthPermissionCard in CompanionCards.swift"
+    },
+    "Open this chat" : {
+      "comment" : "InlySessionsView.swift"
+    },
+    "Open this entry" : {
+      "comment" : "InlySessionsView.swift"
+    },
+    "Open this week's Bloodbook check-in" : {
+      "comment" : "OpenWeeklyCheckInIntent in EndCalmSessionIntent.swift"
+    },
+    "Opened" : {
+      "comment" : "WeeklyCheckInRecord in WeeklyCheckIn.swift"
+    },
+    "Opening photos you pick" : {
+      "comment" : "InlyCapability in AccessControl.swift"
+    },
+    "Opens Zoey" : {
+      "comment" : "ZoeyLogoTap in ZoeyLogoVoice.swift"
+    },
+    "Opens a journal with this prompt" : {
+      "comment" : "WordOfTheDayView in DailyViews.swift"
+    },
+    "Opens the full entry" : {
+      "comment" : "DailyFeedCard in DailyViews.swift"
+    },
+    "Opens the profile menu" : {
+      "comment" : "InlyTabAccessory in InlyNativeTabs.swift"
+    },
+    "Opens the source in a browser. Uses the network only if you tap." : {
+      "comment" : "PersonOfTheDayView in DailyViews.swift"
+    },
+    "Opens this in Inly SI, Calendar or Reminders" : {
+      "comment" : "ForYouCardView in InlyForYouView.swift"
+    },
+    "Opens what Inly SI can do with " : {
+      "comment" : "CalmAccessRing in CalmUI.swift"
+    },
+    "Optional. Stays on this iPhone." : {
+      "comment" : "CalmMoodOrbs in CalmUI.swift"
+    },
+    "Origin. " : {
+      "comment" : "WordOfTheDayView in DailyViews.swift"
+    },
+    "Our approach" : {
+      "comment" : "PrivacyPolicyView in PrivacyPolicyView.swift"
+    },
+    "Out" : {
+      "comment" : "CalmBreathPhase in CalmSessionAttributes.swift"
+    },
+    "Pacing to " : {
+      "comment" : "CalmBreathingView in CalmBreathingView.swift"
+    },
+    "Page  of " : {
+      "comment" : "LuvLookbookPage in LuvLookbookViews.swift"
+    },
+    "Passkeys and security keys" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Paused. No new notes are made." : {
+      "comment" : "InlyMemoryView in InlyMemoryView.swift"
+    },
+    "Person" : {
+      "comment" : "DailyKindSwitch in DailyViews.swift"
+    },
+    "Person of the Day" : {
+      "comment" : "PersonOfTheDayView in DailyViews.swift"
+    },
+    "Person of the day. , . ." : {
+      "comment" : "PersonOfTheDayView in DailyViews.swift"
+    },
+    "Photo" : {
+      "comment" : "ProfileEditSheet in ProfileView.swift"
+    },
+    "Photos" : {
+      "comment" : "InlyCapability in AccessControl.swift"
+    },
+    "Places and travel" : {
+      "comment" : "InlyPlacesView in InlyMaps.swift"
+    },
+    "Places from Apple Maps. Only a place type and your rough location went to Apple." : {
+      "comment" : "CalmMapCard in InlyCalmMap.swift"
+    },
+    "Plan reused ×" : {
+      "comment" : "SessionLessonsView in SessionLessons.swift"
+    },
+    "Planned" : {
+      "comment" : "WeeklyCheckInRecord in WeeklyCheckIn.swift"
+    },
+    "Play something in Apple Music" : {
+      "comment" : "MusicNowPlayingRow in MusicViews.swift"
+    },
+    "Playing preview" : {
+      "comment" : "InlyVoiceSettingsView in InlyVoiceSettings.swift"
+    },
+    "Pleasant" : {
+      "comment" : "StateOfMindConfirmCard in CompanionCards.swift"
+    },
+    "Policy" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Post, 4 by 5" : {
+      "comment" : "InlyShareSheet in InlyShare.swift"
+    },
+    "Preference" : {
+      "comment" : "NoteKind in CompanionNotes.swift"
+    },
+    "Preview" : {
+      "comment" : "InlyVoiceSettingsView in InlyVoiceSettings.swift"
+    },
+    "Preview of the card, " : {
+      "comment" : "InlyShareSheet in InlyShare.swift"
+    },
+    "Privacy" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Privacy Policy" : {
+      "comment" : "InlySIFirstUseView in InlySIFirstUse.swift"
+    },
+    "Privacy policy" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Private by design" : {
+      "comment" : "InlySIAboutSheet in InlySIFirstUse.swift"
+    },
+    "Private. On your iPhone." : {
+      "comment" : "InlySIFirstUseView in InlySIFirstUse.swift"
+    },
+    "Profile" : {
+      "comment" : "InlyTabAccessory in InlyNativeTabs.swift"
+    },
+    "Profile initials" : {
+      "comment" : "ProfileView in ProfileView.swift"
+    },
+    "Profile menu" : {
+      "comment" : "InlyMiniTabBar in InlyMiniTabBar.swift"
+    },
+    "Profile photo" : {
+      "comment" : "ProfileView in ProfileView.swift"
+    },
+    "Profile photo, none yet" : {
+      "comment" : "ProfileView in ProfileView.swift"
+    },
+    "Profile, " : {
+      "comment" : "TabHoldMenuOverlay in TabHoldMenu.swift"
+    },
+    "Progress" : {
+      "comment" : "FutureSelfView in FutureSelfView.swift"
+    },
+    "Put this week's Bloodbook check-in away" : {
+      "comment" : "DismissWeeklyCheckInIntent in EndCalmSessionIntent.swift"
+    },
+    "Quote. " : {
+      "comment" : "PersonOfTheDayView in DailyViews.swift"
+    },
+    "REDROOM is the other wing." : {
+      "comment" : "CalmRRPage in CalmHouses.swift"
+    },
+    "Rain · soft thunder" : {
+      "comment" : "CalmAudioPrefs in CalmWhisper.swift"
+    },
+    "Rain, wind and soft thunder" : {
+      "comment" : "CalmSoundSettings in CalmWhisper.swift"
+    },
+    "Reaction, " : {
+      "comment" : "CompanionInlyBubble in CompanionChatChrome.swift"
+    },
+    "Read" : {
+      "comment" : "H3rCopy in H3rTitleView.swift"
+    },
+    "Read Apple Health?" : {
+      "comment" : "AccessConfirmCard in AccessControl.swift"
+    },
+    "Read more" : {
+      "comment" : "H3rCopy in H3rTitleView.swift"
+    },
+    "Read the full policy" : {
+      "comment" : "CalmPolicySummary in CalmUI.swift"
+    },
+    "Reading Apple Health" : {
+      "comment" : "InlyCapability in AccessControl.swift"
+    },
+    "Recenter view" : {
+      "comment" : "BBSIFeedView in BBSIFeedView.swift"
+    },
+    "Recently forgotten" : {
+      "comment" : "RecentlyForgottenView in InlyHubBackup.swift"
+    },
+    "Recognize any song nearby (Shazam)" : {
+      "comment" : "MusicSettingsView in MusicViews.swift"
+    },
+    "Recognize bundled songs (on this iPhone)" : {
+      "comment" : "MusicSettingsView in MusicViews.swift"
+    },
+    "Recovery Key" : {
+      "comment" : "InlyBackupRestore in InlyHubBackup.swift"
+    },
+    "Reduce flashing" : {
+      "comment" : "BBSIFeedView in BBSIFeedView.swift"
+    },
+    "Reflect" : {
+      "comment" : "WordOfTheDayView in DailyViews.swift"
+    },
+    "Reflect. " : {
+      "comment" : "WordOfTheDayView in DailyViews.swift"
+    },
+    "Refresh feed" : {
+      "comment" : "InlyHomeFieldPage in HomeField.swift"
+    },
+    "Registered on " : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Remember" : {
+      "comment" : "RememberConfirmCard in CompanionCards.swift"
+    },
+    "Remember this?" : {
+      "comment" : "RememberConfirmCard in CompanionCards.swift"
+    },
+    "Reminder" : {
+      "comment" : "ForYouCardView in InlyForYouView.swift"
+    },
+    "Reminder off. Stays on this iPhone." : {
+      "comment" : "FutureSelfView in FutureSelfView.swift"
+    },
+    "Reminder on. Stays on this iPhone." : {
+      "comment" : "FutureSelfView in FutureSelfView.swift"
+    },
+    "Reminders" : {
+      "comment" : "ForYouSettingsView in InlyForYouView.swift"
+    },
+    "Remove" : {
+      "comment" : "InlyYourSessionsPage in InlyYourSessionsPage.swift"
+    },
+    "Remove photo" : {
+      "comment" : "ProfileEditSheet in ProfileView.swift"
+    },
+    "Removes the record of dismissed cards. Saved places, chats, Calendar and Reminders are not deleted." : {
+      "comment" : "ForYouSettingsView in InlyForYouView.swift"
+    },
+    "Replace the Recovery Key?" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Reply" : {
+      "comment" : "CompanionView in CompanionView.swift"
+    },
+    "Restore" : {
+      "comment" : "InlyBackupRestore in InlyHubBackup.swift"
+    },
+    "Restore with Recovery Key" : {
+      "comment" : "InlyBackupRestore in InlyHubBackup.swift"
+    },
+    "Room mic" : {
+      "comment" : "MusicViews.swift"
+    },
+    "Route start and destination, and the address of a place you save, go to Apple. Nearby place searches send what you type, like \"park\", and your rough location. Nothing else leaves this iPhone." : {
+      "comment" : "InlyMapsPrefs in InlyMaps.swift"
+    },
+    "Runs on your iPhone." : {
+      "comment" : "InlySIAboutSheet in InlySIFirstUse.swift"
+    },
+    "Save" : {
+      "comment" : "FutureSelfView in FutureSelfView.swift"
+    },
+    "Save Image" : {
+      "comment" : "InlyWrappedView in InlyWrappedViews.swift"
+    },
+    "Save a State of Mind entry to Apple Health? Choose how this felt. Inly will not guess." : {
+      "comment" : "StateOfMindConfirmCard in CompanionCards.swift"
+    },
+    "Save address" : {
+      "comment" : "InlyAddPlaceView in InlyMaps.swift"
+    },
+    "Save this playlist?" : {
+      "comment" : "MusicChatCards in MusicViews.swift"
+    },
+    "Save this to Apple Health?" : {
+      "comment" : "AccessConfirmCard in AccessControl.swift"
+    },
+    "Save this to your journal?" : {
+      "comment" : "AccessConfirmCard in AccessControl.swift"
+    },
+    "Save to Library" : {
+      "comment" : "MusicChatCards in MusicViews.swift"
+    },
+    "Saved" : {
+      "comment" : "InlyMemoryView in InlyMemoryView.swift"
+    },
+    "Saved from where you were" : {
+      "comment" : "InlyAddPlaceView in InlyMaps.swift"
+    },
+    "Saved notes and your chats in History stay." : {
+      "comment" : "InlyMemoryView in InlyMemoryView.swift"
+    },
+    "Saved on this iPhone" : {
+      "comment" : "FutureSelfView in FutureSelfView.swift"
+    },
+    "Saved on this iPhone only. No account." : {
+      "comment" : "InlyPlacesView in InlyMaps.swift"
+    },
+    "Saved places" : {
+      "comment" : "InlyPlacesView in InlyMaps.swift"
+    },
+    "Saved reports" : {
+      "comment" : "BugWatchView in BugWatch.swift"
+    },
+    "Saved to History" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Saving an address asks Apple Maps where it is. Where I am now stays on this iPhone." : {
+      "comment" : "InlyAddPlaceView in InlyMaps.swift"
+    },
+    "Saving to your journal" : {
+      "comment" : "InlyCapability in AccessControl.swift"
+    },
+    "Scan" : {
+      "comment" : "CompanionChatStyle in CompanionChatStyle.swift"
+    },
+    "Search" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Security" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Sees song info, never the audio." : {
+      "comment" : "MusicViews.swift"
+    },
+    "Selected" : {
+      "comment" : "CalmMoodOrbs in CalmUI.swift"
+    },
+    "Send" : {
+      "comment" : "CompanionPublicComposer in CompanionChatChrome.swift"
+    },
+    "Sends a fingerprint to Apple." : {
+      "comment" : "MusicViews.swift"
+    },
+    "Sent to Apple." : {
+      "comment" : "InlyOutboundLog in InlyOutboundLog.swift"
+    },
+    "Separate voice and weather levels, and a silence switch. Silence is always available." : {
+      "comment" : "InlyVoiceSettingsView in InlyVoiceSettings.swift"
+    },
+    "Session time, last  " : {
+      "comment" : "InlySessionsWeekChart in InlySessionsShare.swift"
+    },
+    "Session time, last %lld days" : {
+      "comment" : "VoiceOver. Plural: needs one/few/many/other in Russian. [ru plural: one/few/many/other]"
+    },
+    "Session time, last day" : {
+      "comment" : "InlySessionsShare.swift"
+    },
+    "Session timeline" : {
+      "comment" : "InlySessionsView.swift"
+    },
+    "Sessions with a failed turn: % recently, on this iPhone." : {
+      "comment" : "BugWatchView in BugWatch.swift"
+    },
+    "Set a passcode on this iPhone to open Inly. Inly has no password of its own." : {
+      "comment" : "DeviceLock in DeviceLock.swift"
+    },
+    "Set aside" : {
+      "comment" : "SessionLessonsView in SessionLessons.swift"
+    },
+    "Set replies" : {
+      "comment" : "InlyOnboardingSwipe in InlyOnboarding.swift"
+    },
+    "Settings" : {
+      "comment" : "CompanionView in CompanionView.swift"
+    },
+    "Share" : {
+      "comment" : "DailyShareButton in DailyShareCard.swift"
+    },
+    "Share a branded card" : {
+      "comment" : "DailyShareButton in DailyShareCard.swift"
+    },
+    "Share diagnostics" : {
+      "comment" : "BugWatchView in BugWatch.swift"
+    },
+    "Share of my sessions, by month" : {
+      "comment" : "InlySessionsView.swift"
+    },
+    "Share of sessions by month" : {
+      "comment" : "InlySessionsView.swift"
+    },
+    "Share of sessions with an error, last  days" : {
+      "comment" : "ErrorShareSparkline in BugWatch.swift"
+    },
+    "Share your sessions" : {
+      "comment" : "InlySessionsView.swift"
+    },
+    "Shared photo" : {
+      "comment" : "MediaBubble in CompanionView.swift"
+    },
+    "Shared video" : {
+      "comment" : "MediaBubble in CompanionView.swift"
+    },
+    "Sharing" : {
+      "comment" : "BugWatchView in BugWatch.swift"
+    },
+    "Shazam makes a short fingerprint of the song on this iPhone and sends only that fingerprint to Apple to name it. No audio is sent or saved. Everything else in Mic mode stays on this iPhone." : {
+      "comment" : "MusicViews.swift"
+    },
+    "Show For you on Home" : {
+      "comment" : "ForYouSettingsView in InlyForYouView.swift"
+    },
+    "Show a new key" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Show less" : {
+      "comment" : "H3rCopy in H3rTitleView.swift"
+    },
+    "Shown" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Shows more information" : {
+      "comment" : "SettingsView in Panes.swift"
+    },
+    "Shows the privacy policy" : {
+      "comment" : "AboutView in Panes.swift"
+    },
+    "Sign in to iCloud on this iPhone to keep the encrypted copy." : {
+      "comment" : "InlyHubBackup in InlyHubBackup.swift"
+    },
+    "Sign in with Apple" : {
+      "comment" : "InlySignInWithAppleButton in AppleSignIn.swift"
+    },
+    "Sign in with Apple didn't go through" : {
+      "comment" : "InlyAppleSignInOutcome in InlyLaunchRules.swift"
+    },
+    "Sign in with Apple isn't available yet" : {
+      "comment" : "InlyAppleSignInOutcome in InlyLaunchRules.swift"
+    },
+    "Sign in with Apple shares only your name, not your email. It stays on this iPhone." : {
+      "comment" : "ProfileEditSheet in ProfileView.swift"
+    },
+    "Silence" : {
+      "comment" : "CalmSoundSettings in CalmWhisper.swift"
+    },
+    "Silent" : {
+      "comment" : "CalmAudioPrefs in CalmWhisper.swift"
+    },
+    "Siri" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Siri only receives the name of the screen you are on." : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Siri sees screen name" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Skip" : {
+      "comment" : "MorningFollowUpCard in CompanionCards.swift"
+    },
+    "Sky follows , mood " : {
+      "comment" : "MusicSkyTag in MusicViews.swift"
+    },
+    "Sky follows the song" : {
+      "comment" : "MusicViews.swift"
+    },
+    "Slide up for details" : {
+      "comment" : "H3rCopy in H3rTitleView.swift"
+    },
+    "Some of it is still on this iPhone. You can try again." : {
+      "comment" : "InlyDataErase in InlyDataErase.swift"
+    },
+    "Something new is waiting in Inly." : {
+      "comment" : "InlyComsecNotifications in InlyComsecShield.swift"
+    },
+    "Sound" : {
+      "comment" : "CalmBreathingView in CalmBreathingView.swift"
+    },
+    "Source" : {
+      "comment" : "PersonOfTheDayView in DailyViews.swift"
+    },
+    "Source, " : {
+      "comment" : "PersonOfTheDayView in DailyViews.swift"
+    },
+    "Start a journal entry" : {
+      "comment" : "InlySISuggestions in InlyLaunchRules.swift"
+    },
+    "Start a new chat" : {
+      "comment" : "CompanionView in CompanionView.swift"
+    },
+    "Start a new entry." : {
+      "comment" : "ProfileView in ProfileView.swift"
+    },
+    "Starts a new chat" : {
+      "comment" : "SettingsView in Panes.swift"
+    },
+    "Starts a wind-down session with this Future Self" : {
+      "comment" : "FutureSelfView in FutureSelfView.swift"
+    },
+    "Status" : {
+      "comment" : "ForYouSettingsView in InlyForYouView.swift"
+    },
+    "Stay" : {
+      "comment" : "BloodbookLegacyView in BloodbookView.swift"
+    },
+    "Stay with it" : {
+      "comment" : "CalmBreathingView.swift"
+    },
+    "Stays on this iPhone." : {
+      "comment" : "AccessConfirmCard in AccessControl.swift"
+    },
+    "Still true" : {
+      "comment" : "StaleMemoryCard in CompanionCards.swift"
+    },
+    "Stop here" : {
+      "comment" : "BBSIFeedView in BBSIFeedView.swift"
+    },
+    "Stop unraveling" : {
+      "comment" : "BBSIFeedView in BBSIFeedView.swift"
+    },
+    "Stop unraveling?" : {
+      "comment" : "BBSIFeedView in BBSIFeedView.swift"
+    },
+    "Storage" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Stored only on this iPhone. Never leaves your device." : {
+      "comment" : "InlyMemoryView in InlyMemoryView.swift"
+    },
+    "Story, 9 by 16" : {
+      "comment" : "InlyShareSheet in InlyShare.swift"
+    },
+    "Story. " : {
+      "comment" : "PersonOfTheDayView in DailyViews.swift"
+    },
+    "Strict" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Summarize my day" : {
+      "comment" : "InlySISuggestions in InlyLaunchRules.swift"
+    },
+    "Swipe left for basic mode. It only has set replies. I can’t chat yet." : {
+      "comment" : "InlyOnboardingCopy in InlyLaunchRules.swift"
+    },
+    "Swipe left to Basic. Set replies." : {
+      "comment" : "InlyOnboardingSwipe in InlyOnboarding.swift"
+    },
+    "Syncing to iCloud" : {
+      "comment" : "InlyHubBackup in InlyHubBackup.swift"
+    },
+    "Talk to Inly SI" : {
+      "comment" : "WorkFocusCopy in WorkFocusStore.swift"
+    },
+    "Text" : {
+      "comment" : "CalmMapCard in InlyCalmMap.swift"
+    },
+    "Text 988" : {
+      "comment" : "CrisisResourceCard in CompanionCards.swift"
+    },
+    "Text the 988 Suicide and Crisis Lifeline" : {
+      "comment" : "CrisisResourceCard in CompanionCards.swift"
+    },
+    "That action is not available." : {
+      "comment" : "CompanionToolHost+FileSlicing.swift"
+    },
+    "That key did not open the copy." : {
+      "comment" : "InlyBackupRestore in InlyHubBackup.swift"
+    },
+    "The bedtime reminder is off unless you turn it on in Settings. Nothing leaves this iPhone." : {
+      "comment" : "FutureSelfView in FutureSelfView.swift"
+    },
+    "The bedtime reminder is on. Nothing leaves this iPhone." : {
+      "comment" : "FutureSelfView in FutureSelfView.swift"
+    },
+    "The catalog isn’t on this iPhone yet. Nothing was requested from the network." : {
+      "comment" : "DailyUnavailableView in DailyViews.swift"
+    },
+    "The copy is still in iCloud. We'll try again." : {
+      "comment" : "InlyHubBackup in InlyHubBackup.swift"
+    },
+    "The current chat is moved to History on this iPhone. A new chat begins." : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "The night both suns came out. You were there." : {
+      "comment" : "InlyWrappedModel.swift"
+    },
+    "The weather leans toward the song's mood. With Mic mode, rain swells with the bass and strong hits bring lightning, never more than once every 4 seconds. Reduce flashing, Dim Flashing Lights and Reduce Motion keep lightning soft and slow. With everything off, Bloodbook plays its own sky. A kept sky (Stay) is saved only on this iPhone." : {
+      "comment" : "MusicSettingsView in MusicViews.swift"
+    },
+    "The weather leans toward the song's mood. With Mic mode, rain swells with the bass and strong hits bring lightning, never more than once every 4 seconds. Reduce flashing, Dim Flashing Lights and Reduce Motion keep lightning soft and slow. With everything off, the sky plays on its own. A kept sky (Stay) is saved only on this iPhone." : {
+      "comment" : "MusicViews.swift"
+    },
+    "The weather leans toward the song." : {
+      "comment" : "MusicViews.swift"
+    },
+    "This chat stays in History." : {
+      "comment" : "CompanionView in CompanionView.swift"
+    },
+    "This companion is not a crisis service and cannot replace a person." : {
+      "comment" : "CrisisResourceCard in CompanionCards.swift"
+    },
+    "This iOS project does not call the network, the Keychain, or location. It does not keep a private admin log." : {
+      "comment" : "SettingsView in Panes.swift"
+    },
+    "This iPhone was signed out by Inly SI Mind. Pair again to sync." : {
+      "comment" : "InlyComsecSyncManager in InlyComsecCrypto.swift"
+    },
+    "This install can't use iCloud backup until it's signed for it." : {
+      "comment" : "InlyHubBackup in InlyHubBackup.swift"
+    },
+    "This is meant to be short. Your time is yours." : {
+      "comment" : "WeeklyCheckInCopy in WeeklyCheckIn.swift"
+    },
+    "This is the one Music feature that uses the internet. You can turn it off any time." : {
+      "comment" : "MusicAskSheet in MusicViews.swift"
+    },
+    "This list stays on this iPhone. It names the feature, not what was sent." : {
+      "comment" : "WhatLeftYourPhoneView in WhatLeftYourPhoneView.swift"
+    },
+    "This only removes the compact lessons. Your chats, journal, and What Inly SI remembers stay as they are." : {
+      "comment" : "SessionLessonsView in SessionLessons.swift"
+    },
+    "This only removes the log. It does not change your permissions or delete your chats or journal." : {
+      "comment" : "AccessLogView in AccessControl.swift"
+    },
+    "This removes caught issues and saved reports. Your chats, journal, and lessons stay as they are." : {
+      "comment" : "BugWatchView in BugWatch.swift"
+    },
+    "This stays on this iPhone." : {
+      "comment" : "InlyMemoryView in InlyMemoryView.swift"
+    },
+    "This week" : {
+      "comment" : "WeeklyCheckIn.swift"
+    },
+    "This week's check-in" : {
+      "comment" : "CalmSessionLiveActivity.swift"
+    },
+    "This week, Apple Health shows %lld minutes of exercise." : {
+      "comment" : "WalkNudge.swift [ru plural: one/few/many/other]"
+    },
+    "This week, Apple Health shows 1 minute of exercise." : {
+      "comment" : "WalkNudge.swift"
+    },
+    "This writes a new Recovery Key. The one you already wrote down opens the copy until the next backup is saved. After that, only the new key opens it." : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Those notes are still on this iPhone. You can try again." : {
+      "comment" : "InlyDataErase in InlyDataErase.swift"
+    },
+    "Time left" : {
+      "comment" : "CalmBreathingView in CalmBreathingView.swift"
+    },
+    "Time, " : {
+      "comment" : "CompanionTimestamp in CompanionChatChrome.swift"
+    },
+    "Timeline" : {
+      "comment" : "InlySessionsView.swift"
+    },
+    "Tomorrow's one step" : {
+      "comment" : "FutureSelfView in FutureSelfView.swift"
+    },
+    "Tomorrow: " : {
+      "comment" : "WindDownView in FutureSelfView.swift"
+    },
+    "Turn left" : {
+      "comment" : "BBSIFeedView in BBSIFeedView.swift"
+    },
+    "Turn off and delete the copy" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Turn off iCloud backup?" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Turn on Apple Maps travel times to save by address. Where I am now stays on this iPhone." : {
+      "comment" : "InlyAddPlaceView in InlyMaps.swift"
+    },
+    "Turn on Share diagnostics to share this report." : {
+      "comment" : "BugWatchView in BugWatch.swift"
+    },
+    "Turn on iCloud backup" : {
+      "comment" : "InlyBackupNotice in InlyHubBackup.swift"
+    },
+    "Turn right" : {
+      "comment" : "BBSIFeedView in BBSIFeedView.swift"
+    },
+    "Unavailable until Inly's server check is ready." : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Undo" : {
+      "comment" : "InlyUndoToastHost in InlyUndo.swift"
+    },
+    "Undoes the last music action" : {
+      "comment" : "MusicChatCards in MusicViews.swift"
+    },
+    "Unlocks Inly with Face ID, and this iPhone's passcode if Face ID isn't available. On by default." : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Unpleasant" : {
+      "comment" : "StateOfMindConfirmCard in CompanionCards.swift"
+    },
+    "Unraveling,  left" : {
+      "comment" : "BBSIFeedView in BBSIFeedView.swift"
+    },
+    "Until then, Inly SI can help with planning, timing, or a short reset between tasks." : {
+      "comment" : "WorkFocusCopy in WorkFocusStore.swift"
+    },
+    "Untitled" : {
+      "comment" : "HistoryView in HistoryView.swift"
+    },
+    "Updated just now" : {
+      "comment" : "HomeFeed in Panes.swift"
+    },
+    "Use where I am now" : {
+      "comment" : "InlyAddPlaceView in InlyMaps.swift"
+    },
+    "Using the camera" : {
+      "comment" : "InlyCapability in AccessControl.swift"
+    },
+    "Usual trips" : {
+      "comment" : "InlyPlacesView in InlyMaps.swift"
+    },
+    "Usually free around " : {
+      "comment" : "CalmDayArc in CalmUI.swift"
+    },
+    "Veterans line" : {
+      "comment" : "CrisisResourceCard in CompanionCards.swift"
+    },
+    "Veterans: dial 988, then press 1" : {
+      "comment" : "InlySIAboutSheet in InlySIFirstUse.swift"
+    },
+    "View profile" : {
+      "comment" : "ProfilePopoverCard in ProfilePopover.swift"
+    },
+    "Voice" : {
+      "comment" : "CalmSoundSettings in CalmWhisper.swift"
+    },
+    "Voice and weather" : {
+      "comment" : "InlyVoiceSettingsView in InlyVoiceSettings.swift"
+    },
+    "Voice only" : {
+      "comment" : "CalmAudioPrefs in CalmWhisper.swift"
+    },
+    "Wanhope" : {
+      "comment" : "H3rCatalog in H3rTitleView.swift"
+    },
+    "Weather" : {
+      "comment" : "CalmSoundSettings in CalmWhisper.swift"
+    },
+    "Weather: " : {
+      "comment" : "BBSIFeedView in BBSIFeedView.swift"
+    },
+    "Week of %@" : {
+      "comment" : "Weekly check-in history row; the date is a short month and day."
+    },
+    "Weekly Bloodbook check-ins are off. You can turn them on again below." : {
+      "comment" : "WeeklyCheckInCopy in WeeklyCheckIn.swift"
+    },
+    "What I remember" : {
+      "comment" : "MemoryNotesView in MemoryNotesView.swift"
+    },
+    "What Inly SI can access" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "What Inly SI has learned" : {
+      "comment" : "SessionLessonsView in SessionLessons.swift"
+    },
+    "What Inly remembers" : {
+      "comment" : "NotesView in NotesView.swift"
+    },
+    "What can leave this iPhone" : {
+      "comment" : "PrivacyPolicyView in PrivacyPolicyView.swift"
+    },
+    "What helped" : {
+      "comment" : "NoteKind in CompanionNotes.swift"
+    },
+    "What it can't do" : {
+      "comment" : "InlySIAboutSheet in InlySIFirstUse.swift"
+    },
+    "What left your phone" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "What should I call you?" : {
+      "comment" : "InlyOnboardingCopy in InlyLaunchRules.swift"
+    },
+    "What we do not collect" : {
+      "comment" : "PrivacyPolicyView in PrivacyPolicyView.swift"
+    },
+    "What's on your mind?" : {
+      "comment" : "CompanionView in CompanionView.swift"
+    },
+    "When it's on, Home can show one to three cards from things already on this iPhone, each with a short reason. Dismissals stay on this iPhone and are used to show those cards less often." : {
+      "comment" : "ForYouSettingsView in InlyForYouView.swift"
+    },
+    "When on, turn and tilt your phone to look around the sky. When off, drag to look around." : {
+      "comment" : "BBSIFeedView in BBSIFeedView.swift"
+    },
+    "When something leaves this iPhone, a small banner names the feature, like “Syncing to iCloud.” It fades when the request is done. Tap it to open this list. On by default." : {
+      "comment" : "WhatLeftYourPhoneView in WhatLeftYourPhoneView.swift"
+    },
+    "While Mic mode listens, Shazam turns a few seconds of the music into a fingerprint on this iPhone and sends only that fingerprint to Apple to identify the song. No audio is sent or saved. The sky then follows that song." : {
+      "comment" : "MusicAskSheet in MusicViews.swift"
+    },
+    "While the sky or Calm is open, Inly listens for music playing out loud and turns the bass into light. Nothing is recorded or saved, and nothing leaves this iPhone." : {
+      "comment" : "MusicAskSheet in MusicViews.swift"
+    },
+    "While this Focus is on, Inly SI helps with planning, timing, and a short reset between tasks. Bloodbook and other horror worlds stay hidden until after hours, and the Monday Bloodbook check-in waits until Work Focus ends." : {
+      "comment" : "InlyWorkFocusFilter in WorkFocusFilterIntent.swift"
+    },
+    "Who we are" : {
+      "comment" : "PrivacyPolicyView in PrivacyPolicyView.swift"
+    },
+    "Who you're becoming" : {
+      "comment" : "FutureSelfView in FutureSelfView.swift"
+    },
+    "Wind down" : {
+      "comment" : "CalmSessionKind in CalmSessionAttributes.swift"
+    },
+    "Wind down with this" : {
+      "comment" : "FutureSelfView in FutureSelfView.swift"
+    },
+    "Word" : {
+      "comment" : "DailyKindSwitch in DailyViews.swift"
+    },
+    "Word of the Day" : {
+      "comment" : "WordOfTheDayView in DailyViews.swift"
+    },
+    "Word of the day. . . Pronounced ." : {
+      "comment" : "WordOfTheDayView in DailyViews.swift"
+    },
+    "Work" : {
+      "comment" : "InlyAddPlaceView in InlyMaps.swift"
+    },
+    "Work Focus" : {
+      "comment" : "InlyWorkFocusFilter in WorkFocusFilterIntent.swift"
+    },
+    "Work Focus filter" : {
+      "comment" : "WorkFocusCopy in WorkFocusStore.swift"
+    },
+    "Work Focus filter · Sure" : {
+      "comment" : "WorkFocusCopy in WorkFocusStore.swift"
+    },
+    "Work Focus is off" : {
+      "comment" : "WorkFocusCopy in WorkFocusStore.swift"
+    },
+    "Work Focus is on" : {
+      "comment" : "WorkFocusCopy in WorkFocusStore.swift"
+    },
+    "Work Focus turned off" : {
+      "comment" : "WorkFocusCopy in WorkFocusStore.swift"
+    },
+    "Work Focus turned on" : {
+      "comment" : "WorkFocusCopy in WorkFocusStore.swift"
+    },
+    "Work, Home, Gym…" : {
+      "comment" : "InlyAddPlaceView in InlyMaps.swift"
+    },
+    "Wrapped" : {
+      "comment" : "InlyWrappedView in InlyWrappedViews.swift"
+    },
+    "Write" : {
+      "comment" : "WordOfTheDayView in DailyViews.swift"
+    },
+    "Write a poem for how I feel" : {
+      "comment" : "InlySISuggestions in InlyLaunchRules.swift"
+    },
+    "Write something. It stays on this phone." : {
+      "comment" : "JournalEditor in ProfileView.swift"
+    },
+    "Write the key down. It is shown only once. This key alone opens the encrypted copy once the backup is saved." : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Write this down. It is shown only now, in groups. This Recovery Key alone opens the encrypted copy." : {
+      "comment" : "RecoveryKeySheet in InlyHubBackup.swift"
+    },
+    "Write this reflection" : {
+      "comment" : "WordOfTheDayView in DailyViews.swift"
+    },
+    "Written" : {
+      "comment" : "ProfileView in ProfileView.swift"
+    },
+    "Yes" : {
+      "comment" : "MorningFollowUpCard in CompanionCards.swift"
+    },
+    "You" : {
+      "comment" : "TabHoldMenuOverlay in TabHoldMenu.swift"
+    },
+    "You built %lld worlds." : {
+      "comment" : "Wrapped. Plural: needs one/few/many/other in Russian. [ru plural: one/few/many/other]"
+    },
+    "You built 1 world." : {
+      "comment" : "InlyWrappedModel.swift"
+    },
+    "You came back %lld times. I never asked why." : {
+      "comment" : "Wrapped. Plural: needs one/few/many/other in Russian. [ru plural: one/few/many/other]"
+    },
+    "You can keep using Inly without it. Nothing is lost." : {
+      "comment" : "InlyAppleSignInOutcome in InlyLaunchRules.swift"
+    },
+    "You choose what it can see." : {
+      "comment" : "InlySIAboutSheet in InlySIFirstUse.swift"
+    },
+    "You moved %@ %lld times. Most of anyone." : {
+      "comment" : "Wrapped; the first value is a name. Plural: needs one/few/many/other in Russian. [ru plural: one/few/many/other]"
+    },
+    "You moved %@ 1 time. Most of anyone." : {
+      "comment" : "InlyWrappedModel.swift"
+    },
+    "You turned this on." : {
+      "comment" : "InlyOutboundLog in InlyOutboundLog.swift"
+    },
+    "Your Sessions" : {
+      "comment" : "InlySessionsShareCard in InlySessionsShare.swift"
+    },
+    "Your chats stay in History. Only these notes are removed." : {
+      "comment" : "NotesView in NotesView.swift"
+    },
+    "Your chats stay in History. Only these on-device notes are removed." : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "Your chats stay on this iPhone. An encrypted iCloud copy is off until you turn it on." : {
+      "comment" : "AboutView in Panes.swift"
+    },
+    "Your journal stays on this iPhone." : {
+      "comment" : "ProfileView in ProfileView.swift"
+    },
+    "Your profile" : {
+      "comment" : "InlyTabAccessory in InlyNativeTabs.swift"
+    },
+    "Your sessions" : {
+      "comment" : "CompanionView in CompanionView.swift"
+    },
+    "Your step for today" : {
+      "comment" : "MorningFollowUpCard in CompanionCards.swift"
+    },
+    "Your time is yours." : {
+      "comment" : "WeeklyCheckInLockScreenView in CalmSessionLiveActivity.swift"
+    },
+    "Your year, Wrapped" : {
+      "comment" : "InlySessionsView.swift"
+    },
+    "Zhang & Chen, Journal of Happiness Studies, 2019 (observational)." : {
+      "comment" : "WalkNudge in WalkNudge.swift"
+    },
+    "back to the beginning" : {
+      "comment" : "BBSIFeedView in BBSIFeedView.swift"
+    },
+    "iCloud backup" : {
+      "comment" : "InlySettingsView in InlySettingsView.swift"
+    },
+    "iCloud backup is off. If you turn it on, Inly keeps one encrypted copy of your journal, chats, and memories in your private iCloud. A newer save from another iPhone replaces that copy. This iPhone does not merge the two. Your iPhone encrypts it before it leaves, with a key in iCloud Keychain. Nothing is uploaded until you turn it on. You can turn it off again in Settings, under Privacy." : {
+      "comment" : "InlyBackupNotice in InlyHubBackup.swift"
+    },
+    "iOS will ask next. You can change this any time." : {
+      "comment" : "MusicAskSheet in MusicViews.swift"
+    },
+    "kept from chat" : {
+      "comment" : "ProfileView in ProfileView.swift"
+    },
+    "look saved. You know what you like." : {
+      "comment" : "InlyWrappedModel.swift"
+    },
+    "looks saved. You know exactly what you like." : {
+      "comment" : "Follows a big number on the Wrapped card. In Russian the form depends on that number: one/few/many/other. [ru plural: one/few/many/other]"
+    },
+    "nights both suns came out. You were there for every one." : {
+      "comment" : "Follows a big number on the Wrapped card. In Russian the form depends on that number: one/few/many/other. [ru plural: one/few/many/other]"
+    },
+    "nothing clear" : {
+      "comment" : "VisionFacts in MediaDescriber.swift"
+    },
+    "open link" : {
+      "comment" : "PersonOfTheDayView in DailyViews.swift"
+    },
+    "pin found. Just one, and you didn't look away." : {
+      "comment" : "InlyWrappedModel.swift"
+    },
+    "pins found. You listen well." : {
+      "comment" : "Follows a big number on the Wrapped card. In Russian the form depends on that number: one/few/many/other. [ru plural: one/few/many/other]"
+    },
+    "session, %@ in total" : {
+      "comment" : "Under the number 1 on the share card."
+    },
+    "sessions, %@ in total" : {
+      "comment" : "Under a session count on the share card. In Russian the noun form depends on that count (shown above it). [ru plural: one/few/many/other]"
+    },
+    "time you came to talk to me." : {
+      "comment" : "InlyWrappedModel.swift"
+    },
+    "times you came to talk to me. I was always here." : {
+      "comment" : "Follows a big number on the Wrapped card. In Russian the form depends on that number: one/few/many/other. [ru plural: one/few/many/other]"
+    },
+    "world walked. One was enough to get lost in." : {
+      "comment" : "InlyWrappedModel.swift"
+    },
+    "worlds walked. I stayed close behind you." : {
+      "comment" : "Follows a big number on the Wrapped card. In Russian the form depends on that number: one/few/many/other. [ru plural: one/few/many/other]"
+    },
+    "“”" : {
+      "comment" : "H3rTitleScreen in H3rTitleView.swift"
+    }
+  },
+  "version" : "1.0"
+}

@@ -97,10 +97,12 @@ nonisolated struct InlySessionsShareStats: Equatable, Sendable {
 
     /// One plain sentence for the caption and VoiceOver. Only the numbers on the card.
     var summary: String {
-        guard !isEmpty else { return "No sessions yet." }
-        let n = sessionCount == 1 ? "1 session" : "\(sessionCount) sessions"
-        var s = "\(n), \(Self.durationText(totalSeconds)) in total"
-        if streakDays > 1 { s += ", a \(streakDays)-day streak" }
+        guard !isEmpty else { return String(localized: "No sessions yet.") }
+        let total = Self.durationText(totalSeconds)
+        var s = sessionCount == 1
+            ? String(localized: "1 session, \(total) in total")
+            : String(localized: "\(sessionCount) sessions, \(total) in total", comment: "Share caption and VoiceOver. Plural: needs one/few/many/other in Russian.")
+        if streakDays > 1 { s += String(localized: ", a \(streakDays)-day streak", comment: "Appended to the share caption. Plural: needs one/few/many/other in Russian.") }
         return s + "."
     }
 }

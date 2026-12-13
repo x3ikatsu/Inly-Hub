@@ -146,6 +146,46 @@ p.write_text(text.replace(old, """    func recordLocalTextingPace(ms: Int) {
         // MUTATED: no off check""", 1))
 PY
 
+run_mut "russian-crisis-unhooked" <<'PY'
+from pathlib import Path
+import os
+p = Path(os.environ["OUT"]) / "Sources/HubSuiteCore/CompanionCrisis.swift"
+text = p.read_text()
+old = "if !hit, RussianSafety.crisis(raw) { hit = true }"
+assert old in text, "anchor missing: russian crisis hook"
+p.write_text(text.replace(old, "", 1))
+PY
+
+run_mut "russian-lookalikes-ignored" <<'PY'
+from pathlib import Path
+import os
+p = Path(os.environ["OUT"]) / "Sources/HubSuiteCore/InlyRussianSafety.swift"
+text = p.read_text()
+old = "w = String(w.map { lookAlike[$0] ?? $0 })"
+assert old in text, "anchor missing: look-alike folding"
+p.write_text(text.replace(old, "w = String(w)", 1))
+PY
+
+run_mut "russian-translit-off" <<'PY'
+from pathlib import Path
+import os
+p = Path(os.environ["OUT"]) / "Sources/HubSuiteCore/InlyRussianSafety.swift"
+text = p.read_text()
+old = "w = translit(w)"
+assert old in text, "anchor missing: transliteration"
+p.write_text(text.replace(old, "w = String(w)", 1))
+PY
+
+run_mut "russian-shown-in-public" <<'PY'
+from pathlib import Path
+import os
+p = Path(os.environ["OUT"]) / "Sources/HubSuiteCore/InlyLocalization.swift"
+text = p.read_text()
+old = "if resolved.hasPrefix(\"ru\"), !russianEnabled { return \"en\" }"
+assert old in text, "anchor missing: russian gate"
+p.write_text(text.replace(old, "", 1))
+PY
+
 echo
 echo "Mutations caught: $passed_ok"
 echo "Mutations missed or unclear: $failed"

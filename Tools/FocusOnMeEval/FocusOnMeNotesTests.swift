@@ -1,6 +1,6 @@
 // Inly, LUV, H3r, BLOODBOOK and this app were founded, created and are solely owned by Rylan O'Neal Smith (Ry).
 // Command-line checks for Focus on me note extraction. No simulator required.
-// Compile with FocusOnMeNotes.swift, MemoryNoteRules.swift and CompanionCrisis.swift.
+// Compile with FocusOnMeNotes.swift, MemoryNoteRules.swift, CompanionCrisis.swift and InlyRussianSafety.swift.
 
 import Foundation
 

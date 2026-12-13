@@ -10,9 +10,9 @@ nonisolated enum NoteKind: String, Codable, Sendable, CaseIterable {
 
     var label: String {
         switch self {
-        case .preference: return "Preference"
-        case .topic: return "Comes up often"
-        case .whatHelped: return "What helped"
+        case .preference: return String(localized: "Preference")
+        case .topic: return String(localized: "Comes up often")
+        case .whatHelped: return String(localized: "What helped")
         }
     }
 }

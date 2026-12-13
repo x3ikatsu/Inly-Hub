@@ -297,7 +297,7 @@ struct ProfileView: View {
                         }
                     }
                     Button { nativeSheet = .compose } label: {
-                        SettingsLabel(title: "New entry", symbol: "square.and.pencil", tint: InlySettingsView.tintGray)
+                        SettingsLabel(title: String(localized: "New entry"), symbol: "square.and.pencil", tint: InlySettingsView.tintGray)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("New entry")
@@ -454,7 +454,7 @@ struct ProfileEditSheet: View {
     private var displayedPhoto: UIImage? { photoDraft.displayed(current: photo) }
 
     var body: some View {
-        let photoLabel = displayedPhoto == nil ? "Choose" : "Change"
+        let photoLabel = displayedPhoto == nil ? String(localized: "Choose") : String(localized: "Change")
         let photoMuted = HubTheme.muted
         NavigationStack {
             Form {

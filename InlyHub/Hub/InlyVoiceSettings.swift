@@ -19,7 +19,7 @@ enum InlyVoiceID: String, CaseIterable, Identifiable, Sendable {
 
     var detail: String {
         switch self {
-        case .inly: return "On this iPhone. The same voice Inly SI uses during Calm."
+        case .inly: return String(localized: "On this iPhone. The same voice Inly SI uses during Calm.")
         }
     }
 }

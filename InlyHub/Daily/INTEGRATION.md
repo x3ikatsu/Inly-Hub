@@ -261,7 +261,8 @@ From a scratch directory that contains the production sources, the test driver, 
 swiftc -parse-as-library \
   -DINLY_DAILY_TEST_MAIN \
   -o /tmp/InlyDailyTests \
-  DailyModels.swift DailyStore.swift DailyValidation.swift DailyTestMain.swift
+  DailyModels.swift DailyStore.swift DailyValidation.swift DailyTestMain.swift \
+  ../Hub/InlyLocalization.swift
 
 /tmp/InlyDailyTests --words WordOfTheDay.json --people PersonOfTheDay.json
 ```
@@ -273,7 +274,8 @@ xcrun swiftc -typecheck -sdk iphonesimulator \
   -target arm64-apple-ios17.0-simulator \
   -DINLY_DAILY_STANDALONE \
   DailyModels.swift DailyStore.swift DailyValidation.swift \
-  DailyStandaloneStubs.swift DailyViews.swift DailyShareCard.swift
+  DailyStandaloneStubs.swift DailyViews.swift DailyShareCard.swift \
+  ../Hub/InlyLocalization.swift
 ```
 
 ## Weekly Bloodbook check-in (17 Nov 2026)

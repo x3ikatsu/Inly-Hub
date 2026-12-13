@@ -7,9 +7,9 @@ enum WalkNudge: Sendable {
     static let dayKey = InlySettingsKey.walkNudgeDay.rawValue
 
     /// Zhang & Chen, Journal of Happiness Studies (2019). Observational; a link, not a cause.
-    static let body = "If you want a change of scene, a short walk is one option. A 2019 observational review (Zhang & Chen) found that as little as 10 minutes of activity a week was linked to people reporting higher happiness. That's a link, not proof it will change how you feel."
+    static let body = String(localized: "If you want a change of scene, a short walk is one option. A 2019 observational review (Zhang & Chen) found that as little as 10 minutes of activity a week was linked to people reporting higher happiness. That's a link, not proof it will change how you feel.")
 
-    static let citation = "Zhang & Chen, Journal of Happiness Studies, 2019 (observational)."
+    static let citation = String(localized: "Zhang & Chen, Journal of Happiness Studies, 2019 (observational).")
 
     static func isStressedCheckIn(_ message: String) -> Bool {
         let text = CrisisDetector.normalize(message)
@@ -47,8 +47,10 @@ enum WalkNudge: Sendable {
     /// Extra line only when Health actually returned minutes this week. Never invented.
     static func healthLine(weekMinutes: Int?) -> String? {
         guard let minutes = weekMinutes, minutes > 0 else { return nil }
-        let unit = minutes == 1 ? "minute" : "minutes"
-        return "This week, Apple Health shows \(minutes) \(unit) of exercise."
+        return minutes == 1
+            ? String(localized: "This week, Apple Health shows 1 minute of exercise.")
+            : String(localized: "This week, Apple Health shows \(minutes) minutes of exercise.",
+                     comment: "Walk nudge. Plural: needs one/few/many/other in Russian.")
     }
 
     /// Safety net for copy reviews and evals.

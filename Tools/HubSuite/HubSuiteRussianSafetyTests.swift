@@ -279,3 +279,104 @@ nonisolated final class HubSuiteRussianSafetyTests: XCTestCase {
         XCTAssertLessThan(perMessage, 0.010)
     }
 }
+
+// MARK: - Russian text setup (String Catalogs). Russian stays hidden until Ry ships it.
+
+nonisolated final class HubSuiteRussianTextTests: XCTestCase {
+    nonisolated private var root: URL { URL(fileURLWithPath: ProcessInfo.processInfo.environment["INLY_HUB_ROOT"] ?? ".") }
+    nonisolated private func text(_ path: String) throws -> String {
+        try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+    }
+    nonisolated private func catalog(_ path: String) throws -> [String: Any] {
+        let data = try Data(contentsOf: root.appendingPathComponent(path))
+        return try XCTUnwrap(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+    }
+
+    func testProjectKnowsRussianWithEnglishSource() throws {
+        let pbx = try text("InlyHub.xcodeproj/project.pbxproj")
+        XCTAssertTrue(pbx.contains("developmentRegion = en;"))
+        XCTAssertTrue(pbx.contains("\t\t\t\tru,\n"), "ru should be in knownRegions")
+    }
+
+    /// Marketing writes the Russian; nothing Russian ships until Ry approves it (then this marker file is added).
+    func testCatalogsAreEnglishSourceWithRussianEmpty() throws {
+        let approved = FileManager.default.fileExists(atPath: root.appendingPathComponent("InlyHub/RU_SHIP_APPROVED").path)
+        for path in ["InlyHub/Localizable.xcstrings", "InlyHub/InfoPlist.xcstrings", "InlyHubWidgets/Localizable.xcstrings"] {
+            let json = try catalog(path)
+            XCTAssertEqual(json["sourceLanguage"] as? String, "en", path)
+            let strings = try XCTUnwrap(json["strings"] as? [String: [String: Any]], path)
+            XCTAssertFalse(strings.isEmpty, path)
+            let russian = strings.values.filter { (($0["localizations"] as? [String: Any])?["ru"]) != nil }
+            if !approved { XCTAssertEqual(russian.count, 0, "\(path): Russian must stay empty until Ry ships it") }
+        }
+        let info = try catalog("InlyHub/InfoPlist.xcstrings")
+        XCTAssertEqual((info["strings"] as? [String: Any])?.count, 13, "13 permission prompts")
+    }
+
+    /// Every plain String(localized: "...") in Hub has a catalog entry, so Marketing's export never misses a line.
+    func testEveryLocalizedLiteralIsInTheCatalog() throws {
+        let app = try XCTUnwrap(try catalog("InlyHub/Localizable.xcstrings")["strings"] as? [String: Any])
+        let widgets = try XCTUnwrap(try catalog("InlyHubWidgets/Localizable.xcstrings")["strings"] as? [String: Any])
+        let fm = FileManager.default
+        var missing: [String] = []
+        for dir in ["InlyHub", "Shared", "InlyHubWidgets"] {
+            let base = root.appendingPathComponent(dir)
+            guard let walker = fm.enumerator(at: base, includingPropertiesForKeys: nil) else { continue }
+            for case let url as URL in walker where url.pathExtension == "swift" {
+                guard let src = try? String(contentsOf: url, encoding: .utf8) else { continue }
+                var rest = Substring(src)
+                while let r = rest.range(of: "String(localized: \"") {
+                    rest = rest[r.upperBound...]
+                    var lit = ""
+                    var escaped = false
+                    for c in rest {
+                        if escaped { lit.append("\\"); lit.append(c); escaped = false; continue }
+                        if c == "\\" { escaped = true; continue }
+                        if c == "\"" { break }
+                        lit.append(c)
+                    }
+                    if lit.contains("\\(") { continue }
+                    let key = lit.replacingOccurrences(of: "\\\"", with: "\"").replacingOccurrences(of: "\\u{2019}", with: "\u{2019}")
+                        .replacingOccurrences(of: "\\u{2014}", with: "\u{2014}").replacingOccurrences(of: "\\u{2026}", with: "\u{2026}")
+                    if app[key] == nil && widgets[key] == nil { missing.append(url.lastPathComponent + ": " + key) }
+                }
+            }
+        }
+        XCTAssertEqual(missing, [], "add these keys to the catalog")
+    }
+
+    func testRussianPreviewIsDebugOnly() throws {
+        let src = try text("InlyHub/Hub/InlyLocalization.swift")
+        let flag = try XCTUnwrap(src.range(of: "static var russianEnabled: Bool {"))
+        let body = src[flag.upperBound...].prefix(220)
+        XCTAssertTrue(body.contains("#if DEBUG"))
+        XCTAssertTrue(body.contains("#else\n        return false"))
+    }
+
+    func testRussianResolvesToEnglishUntilEnabled() {
+        XCTAssertEqual(InlyLanguage.screenLanguage(resolved: "ru", russianEnabled: false), "en")
+        XCTAssertEqual(InlyLanguage.screenLanguage(resolved: "ru-RU", russianEnabled: false), "en")
+        XCTAssertEqual(InlyLanguage.screenLanguage(resolved: "ru", russianEnabled: true), "ru")
+        XCTAssertEqual(InlyLanguage.screenLanguage(resolved: "en", russianEnabled: false), "en")
+    }
+
+    func testEnglishDatesKeepTheirExactFormat() {
+        XCTAssertTrue(InlyLanguage.uiIsEnglish)
+        var parts = DateComponents()
+        parts.year = 2026; parts.month = 12; parts.day = 13; parts.hour = 21; parts.minute = 5
+        let cal = Calendar(identifier: .gregorian)
+        let date = cal.date(from: parts)!
+        let f = InlyLanguage.dateFormatter(english: "MMMM d, yyyy", englishLocale: Locale(identifier: "en_US_POSIX"), template: "MMMMdyyyy", calendar: cal)
+        XCTAssertEqual(f.string(from: date), "December 13, 2026")
+        XCTAssertEqual(InlyLanguage.clock(hour: 21, minute: 5) { "9:05 PM" }, "9:05 PM")
+        XCTAssertEqual(InlyWrappedFormat.nightText("2026-09-18"), "September 18")
+    }
+
+    func testDisplayFormattersFollowTheScreenLanguage() throws {
+        for path in ["InlyHub/Hub/JournalStore.swift", "InlyHub/Hub/InlySessionSwarm.swift", "InlyHub/Hub/InlySessionsView.swift",
+                     "InlyHub/Hub/InlySessionsShare.swift", "InlyHub/Hub/WeeklyCheckIn.swift", "InlyHub/Daily/DailyModels.swift",
+                     "InlyHub/Hub/InlyWrappedModel.swift", "InlyHub/Hub/InlyForYou.swift"] {
+            XCTAssertTrue(try text(path).contains("InlyLanguage."), "\(path) should use InlyLanguage for display dates/times")
+        }
+    }
+}

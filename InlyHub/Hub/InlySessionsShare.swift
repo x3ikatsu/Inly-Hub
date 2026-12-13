@@ -45,7 +45,9 @@ struct InlySessionsWeekChart: View {
         }
         .frame(height: height)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Session time, last \(week.count) \(week.count == 1 ? "day" : "days")")
+        .accessibilityLabel(week.count == 1
+            ? String(localized: "Session time, last day")
+            : String(localized: "Session time, last \(week.count) days", comment: "VoiceOver. Plural: needs one/few/many/other in Russian."))
         .accessibilityValue(week.map { "\(InlySessionsShareStats.durationText($0.seconds))" }.joined(separator: ", "))
     }
 }
@@ -106,13 +108,15 @@ struct InlySessionsShareCard: View {
                     .font(.inly(story ? 76 : 60, weight: .regular))
                     .foregroundStyle(HubTheme.fg)
                     .padding(.top, 6)
-                Text("\(stats.sessionCount == 1 ? "session" : "sessions"), \(InlySessionsShareStats.durationText(stats.totalSeconds)) in total")
+                Text(Self.sessionsInTotal(stats))
                     .font(.inly(15))
                     .foregroundStyle(HubTheme.muted)
                     .padding(.top, 2)
                 Rectangle().fill(InlyPalette.mark.opacity(0.85)).frame(width: 36, height: 1.5)
                     .padding(.top, 18).padding(.bottom, 14)
-                label("Last \(stats.week.count == 1 ? "day" : "\(stats.week.count) days")")
+                label(stats.week.count == 1
+                      ? String(localized: "Last day")
+                      : String(localized: "Last \(stats.week.count) days", comment: "Share card chart label. Plural: needs one/few/many/other in Russian."))
                 InlySessionsWeekChart(week: stats.week, height: story ? 190 : 104)
                     .padding(.top, 8)
                 if stats.streakDays > 1 || !stats.consistency.isEmpty {
@@ -148,17 +152,25 @@ struct InlySessionsShareCard: View {
         Text(s).font(.inly(10, weight: .semibold)).tracking(1.6).textCase(.uppercase).foregroundStyle(HubTheme.muted)
     }
 
+    /// Under the big number: "sessions, 2 h 10 m in total". The count itself is drawn above it.
+    static func sessionsInTotal(_ stats: InlySessionsShareStats) -> String {
+        let total = InlySessionsShareStats.durationText(stats.totalSeconds)
+        return stats.sessionCount == 1
+            ? String(localized: "session, \(total) in total", comment: "Under the number 1 on the share card.")
+            : String(localized: "sessions, \(total) in total", comment: "Under a session count on the share card. In Russian the noun form depends on that count (shown above it).")
+    }
+
     private var rangeText: String {
         guard let f = stats.firstDay, let l = stats.lastDay else { return "" }
-        let fm = DateFormatter(); fm.dateFormat = "MMM d, yyyy"
-        let sm = DateFormatter(); sm.dateFormat = "MMM d"
+        let fm = InlyLanguage.dateFormatter(english: "MMM d, yyyy", template: "MMMdyyyy")
+        let sm = InlyLanguage.dateFormatter(english: "MMM d", template: "MMMd")
         return f == l ? fm.string(from: f) : "\(sm.string(from: f)) – \(fm.string(from: l))"
     }
 }
 
 enum InlySessionsShare {
     static func item(_ stats: InlySessionsShareStats) -> InlyShareItem {
-        InlyShareItem(kind: .yourSessions, publicID: "sessions", title: "Inly · Your Sessions", caption: stats.summary)
+        InlyShareItem(kind: .yourSessions, publicID: "sessions", title: String(localized: "Inly · Your Sessions"), caption: stats.summary)
     }
 }
 #endif

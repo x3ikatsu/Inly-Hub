@@ -199,14 +199,14 @@ struct AboutView: View {
             PrivacyPolicyView { showPolicy = false }
         } else {
             VStack(alignment: .leading, spacing: 0) {
-                FeedDate(text: "About")
+                FeedDate(text: String(localized: "About"))
                 Text("Inly")
                     .font(.inly(22, weight: .medium))
                     .tracking(-0.4)
                     .foregroundStyle(HubTheme.fg)
                     .padding(.bottom, 10)
                 FeedBody(text: InlyModelCopy.line)
-                FeedBody(text: "Your chats stay on this iPhone. An encrypted iCloud copy is off until you turn it on.")
+                FeedBody(text: String(localized: "Your chats stay on this iPhone. An encrypted iCloud copy is off until you turn it on."))
                     .padding(.top, 22)
                 // Ry t931u: short credit, no full name (the Privacy Policy below keeps the legal wording).
                 FeedBody(text: InlyMotto.credit)
@@ -248,7 +248,7 @@ struct SettingsView: View {
     @State private var notifications = true
     @State private var sounds = false
     @State private var ledger = false
-    @State private var healthLabel = "Not connected"
+    @State private var healthLabel = String(localized: "Not connected")
     @State private var learning = !NoteKeeper.isPaused
     @State private var confirmClearNotes = false
     @State private var confirmDeleteAll = false
@@ -276,13 +276,13 @@ struct SettingsView: View {
                 PrivacyPolicyView { pane = .privacy }
             case .lessons:
                 VStack(alignment: .leading, spacing: 0) {
-                    FeedDate(text: "What Inly SI has learned")
+                    FeedDate(text: String(localized: "What Inly SI has learned"))
                     backRow { pane = .privacy }
                     SessionLessonsView()
                 }
             case .accessLog:
                 VStack(alignment: .leading, spacing: 0) {
-                    FeedDate(text: "Access log")
+                    FeedDate(text: String(localized: "Access log"))
                     backRow { pane = .privacy }
                     AccessLogView()
                 }
@@ -337,8 +337,8 @@ struct SettingsView: View {
 
     #if !INLY_ADMIN
     private var eraseTrailing: String {
-        if eraseNote == InlyDataErase.deleted { return "Deleted" }
-        return "On this iPhone"
+        if eraseNote == InlyDataErase.deleted { return String(localized: "Deleted") }
+        return String(localized: "On this iPhone")
     }
 
     private func finishErase() async {
@@ -355,13 +355,13 @@ struct SettingsView: View {
 
     private var mainList: some View {
         VStack(alignment: .leading, spacing: 0) {
-            FeedDate(text: "Settings")
+            FeedDate(text: String(localized: "Settings"))
             row("Notifications", notifications ? "On" : "Off") { notifications.toggle() }
-            staticRow("Appearance", "Black")
+            staticRow(String(localized: "Appearance"), String(localized: "Black"))
             row("Sounds", sounds ? "On" : "Off") { sounds.toggle() }
             row("Privacy", ledger ? "Open" : "Strict", discloses: true) { pane = .privacy }
             row("Storage", storage.map { HubStorage.display($0.total) } ?? "Measuring…", discloses: true) { pane = .storage }
-            staticRow("Companion", companionBackend.label, last: companionReadiness.isReady)
+            staticRow(String(localized: "Companion"), companionBackend.label, last: companionReadiness.isReady)
             if case .unavailable(let reason) = companionReadiness {
                 companionRow(reason)
             }
@@ -371,7 +371,7 @@ struct SettingsView: View {
                 bedtimeReminder.toggle()
                 FutureSelfReminder.isEnabled = bedtimeReminder
             }
-            staticRow("Build", Self.build)
+            staticRow(String(localized: "Build"), Self.build)
             staticRow("Inly SI", Self.inlySIVersion, last: false)
         }
         .padding(.horizontal, 28)
@@ -380,11 +380,11 @@ struct SettingsView: View {
 
     private var privacyPane: some View {
         VStack(alignment: .leading, spacing: 0) {
-            FeedDate(text: "Privacy")
+            FeedDate(text: String(localized: "Privacy"))
             backRow { pane = .list }
             row("Privacy", ledger ? "Open" : "Strict") { ledger.toggle() }
             if ledger {
-                FeedBody(text: "This iOS project does not call the network, the Keychain, or location. It does not keep a private admin log.")
+                FeedBody(text: String(localized: "This iOS project does not call the network, the Keychain, or location. It does not keep a private admin log."))
                     .padding(.top, 8)
                     .padding(.bottom, 12)
             }
@@ -493,7 +493,7 @@ struct SettingsView: View {
 
     private var storagePane: some View {
         VStack(alignment: .leading, spacing: 0) {
-            FeedDate(text: "Storage")
+            FeedDate(text: String(localized: "Storage"))
             backRow { pane = .list }
             storageBlock
             Spacer(minLength: 0)
@@ -518,10 +518,10 @@ struct SettingsView: View {
 
     private var storageBlock: some View {
         VStack(alignment: .leading, spacing: 0) {
-            staticRow("Storage", storage.map { HubStorage.display($0.total) } ?? "Measuring…", last: false)
-            storageLine("App", storage?.app)
-            storageLine("Journal & chats", storage?.data)
-            storageLine("Cache", storage?.cache, last: true)
+            staticRow(String(localized: "Storage"), storage.map { HubStorage.display($0.total) } ?? "Measuring…", last: false)
+            storageLine(String(localized: "App"), storage?.app)
+            storageLine(String(localized: "Journal & chats"), storage?.data)
+            storageLine(String(localized: "Cache"), storage?.cache, last: true)
         }
         .id("storage")
         .accessibilityElement(children: .combine)

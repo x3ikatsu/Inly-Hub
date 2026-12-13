@@ -104,16 +104,16 @@ nonisolated enum InlyAppleSignInOutcome: Equatable {
     var title: String? {
         switch self {
         case .canceled: return nil
-        case .unavailable: return "Sign in with Apple isn't available yet"
-        case .failed: return "Sign in with Apple didn't go through"
+        case .unavailable: return String(localized: "Sign in with Apple isn't available yet")
+        case .failed: return String(localized: "Sign in with Apple didn't go through")
         }
     }
 
     var detail: String? {
         switch self {
         case .canceled: return nil
-        case .unavailable: return "You can keep using Inly without it. Nothing is lost."
-        case .failed: return "Check your connection and try again."
+        case .unavailable: return String(localized: "You can keep using Inly without it. Nothing is lost.")
+        case .failed: return String(localized: "Check your connection and try again.")
         }
     }
 }
@@ -142,10 +142,10 @@ nonisolated enum InlySISuggestions {
         let symbol: String
     }
 
-    static let slowDown = Chip(title: "Help me slow down", symbol: "wind")
-    static let poem = Chip(title: "Write a poem for how I feel", symbol: "text.quote")
-    static let day = Chip(title: "Summarize my day", symbol: "heart.text.square")
-    static let journal = Chip(title: "Start a journal entry", symbol: "book.closed")
+    static let slowDown = Chip(title: String(localized: "Help me slow down"), symbol: "wind")
+    static let poem = Chip(title: String(localized: "Write a poem for how I feel"), symbol: "text.quote")
+    static let day = Chip(title: String(localized: "Summarize my day"), symbol: "heart.text.square")
+    static let journal = Chip(title: String(localized: "Start a journal entry"), symbol: "book.closed")
 
     /// "Summarize my day" only when the health summary tool can actually run (or ask).
     static func chips(healthSummaryAvailable: Bool) -> [Chip] {
@@ -266,13 +266,13 @@ nonisolated enum InlyOnboardingPrivacy {
 /// Exact public onboarding lines. Zoey speaks in plain words.
 /// She does not claim to remember, learn, run on the phone, or back anything up.
 nonisolated enum InlyOnboardingCopy {
-    static let houses = "Hi, I\u{2019}m Zoey. This is Home. LUV is on the left, H3r on the right."
-    static let si = "Swipe left for basic mode. It only has set replies. I can\u{2019}t chat yet."
-    static let askName = "What should I call you?"
-    static let namePlaceholder = "Name (optional)"
-    static let stay = "I don\u{2019}t take your chats off this iPhone."
-    static let pass = "I\u{2019}m 18+"
-    static let under = "I\u{2019}m not 18+"
-    static let stop = "Inly Hub is for adults 18 and over."
-    static let continueTitle = "Continue"
+    static let houses = String(localized: "Hi, I\u{2019}m Zoey. This is Home. LUV is on the left, H3r on the right.")
+    static let si = String(localized: "Swipe left for basic mode. It only has set replies. I can\u{2019}t chat yet.")
+    static let askName = String(localized: "What should I call you?")
+    static let namePlaceholder = String(localized: "Name (optional)")
+    static let stay = String(localized: "I don\u{2019}t take your chats off this iPhone.")
+    static let pass = String(localized: "I\u{2019}m 18+")
+    static let under = String(localized: "I\u{2019}m not 18+")
+    static let stop = String(localized: "Inly Hub is for adults 18 and over.")
+    static let continueTitle = String(localized: "Continue")
 }

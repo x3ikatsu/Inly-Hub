@@ -20,10 +20,10 @@ struct CrisisResourceCard: View {
                 .font(.inly(14, weight: .medium))
                 .foregroundStyle(HubTheme.fg)
             VStack(alignment: .leading, spacing: 8) {
-                action("Call 911", url: "tel:911", hint: "Call emergency services")
-                action("Call 988", url: "tel:988", hint: "Call the 988 Suicide and Crisis Lifeline")
-                action("Text 988", url: "sms:988", hint: "Text the 988 Suicide and Crisis Lifeline")
-                action("Veterans line", url: "tel:988", hint: "Call the Military and Veterans Crisis Line at 988, then press 1")
+                action(String(localized: "Call 911"), url: "tel:911", hint: String(localized: "Call emergency services"))
+                action(String(localized: "Call 988"), url: "tel:988", hint: String(localized: "Call the 988 Suicide and Crisis Lifeline"))
+                action(String(localized: "Text 988"), url: "sms:988", hint: String(localized: "Text the 988 Suicide and Crisis Lifeline"))
+                action(String(localized: "Veterans line"), url: "tel:988", hint: String(localized: "Call the Military and Veterans Crisis Line at 988, then press 1"))
             }
             Text("Military/Veterans Crisis Line: dial 988 then press 1")
                 .font(.inly(14, weight: .regular))

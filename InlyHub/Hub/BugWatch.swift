@@ -447,7 +447,7 @@ struct BugWatchView: View {
                             if shareOn {
                                 // Private diagnostics: text only, never a link (InlyShareKind.diagnostics).
                                 InlyShareButton(item: InlyShareItem(kind: .diagnostics, publicID: "report",
-                                                                    title: "Inly SI bug report", caption: report.title,
+                                                                    title: String(localized: "Inly SI bug report"), caption: report.title,
                                                                     plainText: report.markdown)) {
                                     Text("Share")
                                         .font(.inly(15, weight: .medium))

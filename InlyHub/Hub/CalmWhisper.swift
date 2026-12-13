@@ -112,9 +112,9 @@ enum CalmAudioPrefs {
 
     /// What the Live Activity says under the line.
     static var ambienceLabel: String? {
-        if silence || (!weatherAudible && !voiceAudible) { return "Silent" }
-        if weatherAudible { return "Rain · soft thunder" }
-        return "Voice only"
+        if silence || (!weatherAudible && !voiceAudible) { return String(localized: "Silent") }
+        if weatherAudible { return String(localized: "Rain · soft thunder") }
+        return String(localized: "Voice only")
     }
 
     static func clear() {

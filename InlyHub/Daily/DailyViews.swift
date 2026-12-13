@@ -21,8 +21,8 @@ enum DailyKind: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .word: return "Word of the Day"
-        case .person: return "Person of the Day"
+        case .word: return String(localized: "Word of the Day")
+        case .person: return String(localized: "Person of the Day")
         }
     }
 }
@@ -482,7 +482,7 @@ struct DailyFeedCards: View {
                 .foregroundStyle(HubTheme.muted)
             if let word = resolvedStore.word(on: date, calendar: calendar) {
                 DailyFeedCard(
-                    kicker: "Word of the Day",
+                    kicker: String(localized: "Word of the Day"),
                     title: word.word,
                     detail: word.definition,
                     serif: true,
@@ -491,7 +491,7 @@ struct DailyFeedCards: View {
             }
             if let person = resolvedStore.person(on: date, calendar: calendar) {
                 DailyFeedCard(
-                    kicker: "Person of the Day",
+                    kicker: String(localized: "Person of the Day"),
                     title: person.name,
                     detail: person.who,
                     serif: true,
@@ -500,10 +500,10 @@ struct DailyFeedCards: View {
             }
             if calendar.component(.weekday, from: date) == 2 {
                 DailyFeedCard(
-                    kicker: "This week's check-in",
+                    kicker: String(localized: "This week's check-in"),
                     title: "Bloodbook",
                     mark: "LogoBloodbookv2",
-                    detail: "A short check-in for this week. Take a minute when you're ready.",
+                    detail: String(localized: "A short check-in for this week. Take a minute when you're ready."),
                     serif: false,
                     action: { NotificationCenter.default.post(name: .inlyOpenWeeklyCheckIn, object: "open") }
                 )

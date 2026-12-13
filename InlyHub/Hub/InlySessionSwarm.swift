@@ -241,7 +241,7 @@ nonisolated enum SessionSwarmLayout {
         let monthFmt = DateFormatter()
         monthFmt.calendar = cal
         monthFmt.timeZone = cal.timeZone
-        monthFmt.locale = Locale(identifier: "en_US_POSIX")
+        monthFmt.locale = InlyLanguage.uiIsEnglish ? Locale(identifier: "en_US_POSIX") : InlyLanguage.displayLocale
         var months: [SwarmMonth] = []
         var m = cal.date(from: cal.dateComponents([.year, .month], from: day0)) ?? day0
         var firstMonth = true
@@ -249,7 +249,11 @@ nonisolated enum SessionSwarmLayout {
             let at = max(m, day0)
             let p = position(at)
             let isJan = cal.component(.month, from: m) == 1
-            monthFmt.dateFormat = firstMonth || isJan ? "MMM yyyy" : "MMM"
+            if InlyLanguage.uiIsEnglish {
+                monthFmt.dateFormat = firstMonth || isJan ? "MMM yyyy" : "MMM"
+            } else {
+                monthFmt.setLocalizedDateFormatFromTemplate(firstMonth || isJan ? "LLLyyyy" : "LLL")
+            }
             months.append(SwarmMonth(label: monthFmt.string(from: m).uppercased(), x: min(max(p.x, 30), width - 30), y: hullTop(row: p.row, x: p.x) - 9))
             firstMonth = false
             m = cal.date(byAdding: .month, value: 1, to: m) ?? dayEnd
@@ -257,11 +261,8 @@ nonisolated enum SessionSwarmLayout {
         out.months = months
 
         // Callouts.
-        let dayFmt = DateFormatter()
-        dayFmt.calendar = cal
-        dayFmt.timeZone = cal.timeZone
-        dayFmt.locale = Locale(identifier: "en_US_POSIX")
-        dayFmt.dateFormat = "MMM d"
+        let dayFmt = InlyLanguage.dateFormatter(english: "MMM d", englishLocale: Locale(identifier: "en_US_POSIX"),
+                                                template: "MMMd", calendar: cal, timeZone: cal.timeZone)
         var picks: [(String, String, SwarmDot)] = []
         if let f = dots.first { picks.append(("First session", dayFmt.string(from: f.start), f)) }
         if let bb = dots.first(where: { $0.house == .bloodbook }), bb.id != dots.first?.id {

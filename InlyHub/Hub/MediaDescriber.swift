@@ -26,7 +26,7 @@ nonisolated struct VisionFacts: Sendable {
         if humans > 0 { parts.append(humans == 1 ? "1 person" : "\(humans) people") }
         if !text.isEmpty { parts.append("text: " + text.prefix(4).map { "\"\($0)\"" }.joined(separator: " ")) }
         if !colors.isEmpty { parts.append("colors " + colors.joined(separator: ", ")) }
-        return parts.isEmpty ? "nothing clear" : parts.joined(separator: "; ")
+        return parts.isEmpty ? String(localized: "nothing clear") : parts.joined(separator: "; ")
     }
 
     /// Plain sentence when no language model is available.
@@ -159,9 +159,9 @@ nonisolated enum MediaError: LocalizedError {
         case .tooLong(let s):
             return "That video runs \(MediaDescriber.clock(s)). Inly can look at videos up to 120 minutes, so try a shorter clip."
         case .unreadable:
-            return "Inly couldn't open that file. Try another photo or video."
+            return String(localized: "Inly couldn't open that file. Try another photo or video.")
         case .noFrames:
-            return "Inly couldn't read any frames from that video. Try another clip."
+            return String(localized: "Inly couldn't read any frames from that video. Try another clip.")
         }
     }
 }

@@ -9,7 +9,7 @@ extension Notification.Name {
 
 nonisolated enum InlyOutboundLog {
     static let storageKey = InlySettingsKey.outboundUses.rawValue
-    static let nothing = "Nothing has left your phone."
+    static let nothing = String(localized: "Nothing has left your phone.")
 
     struct Use: Codable, Equatable, Sendable {
         var capability: String
@@ -93,7 +93,7 @@ nonisolated enum InlyOutboundLog {
 
     /// Date is formatted by the screen. These are the where, why, and whether.
     static func facts(for feature: Feature) -> (where: String, why: String, whether: String) {
-        let whether = feature.allowed ? "You turned this on." : "Sent to Apple."
+        let whether = feature.allowed ? String(localized: "You turned this on.") : String(localized: "Sent to Apple.")
         return (feature.host, feature.purpose, whether)
     }
 

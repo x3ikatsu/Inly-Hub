@@ -423,6 +423,14 @@ nonisolated enum InlyWrappedFormat {
     static func nightText(_ key: String) -> String {
         let p = key.split(separator: "-").compactMap { Int($0) }
         guard p.count == 3, (1...12).contains(p[1]) else { return key }
+        if !InlyLanguage.uiIsEnglish {
+            var parts = DateComponents()
+            parts.year = p[0]; parts.month = p[1]; parts.day = p[2]
+            if let date = Calendar(identifier: .gregorian).date(from: parts) {
+                let f = InlyLanguage.dateFormatter(english: "MMMM d", template: "MMMMd", calendar: Calendar(identifier: .gregorian))
+                return f.string(from: date)
+            }
+        }
         let months = ["January", "February", "March", "April", "May", "June", "July", "August", "September",
                       "October", "November", "December"]
         return "\(months[p[1] - 1]) \(p[2])"
@@ -448,15 +456,17 @@ nonisolated enum InlyWrappedCopy {
     }
 
     static func bloodbookHours(sessions: Int) -> String {
-        sessions == 1 ? "In the book. All of it, in one sitting." : "In the book, across \(sessions) visits. You kept coming back."
+        sessions == 1
+            ? String(localized: "In the book. All of it, in one sitting.")
+            : String(localized: "In the book, across \(sessions) visits. You kept coming back.", comment: "Wrapped. Plural: needs one/few/many/other in Russian.")
     }
 
     static func pins(_ n: Int) -> String {
-        n == 1 ? "pin found. Just one, and you didn't look away." : "pins found. You listen well."
+        n == 1 ? String(localized: "pin found. Just one, and you didn't look away.") : String(localized: "pins found. You listen well.", comment: "Follows a big number on the Wrapped card. In Russian the form depends on that number: one/few/many/other.")
     }
 
     static func worldsWalked(_ n: Int) -> String {
-        n == 1 ? "world walked. One was enough to get lost in." : "worlds walked. I stayed close behind you."
+        n == 1 ? String(localized: "world walked. One was enough to get lost in.") : String(localized: "worlds walked. I stayed close behind you.", comment: "Follows a big number on the Wrapped card. In Russian the form depends on that number: one/few/many/other.")
     }
 
     static func stayed() -> String { "The longest you stayed. I didn't want you to leave either." }
@@ -466,26 +476,34 @@ nonisolated enum InlyWrappedCopy {
     }
 
     static func twoSuns(nights: Int) -> String {
-        nights == 1 ? "The night both suns came out. You were there." : "nights both suns came out. You were there for every one."
+        nights == 1
+            ? String(localized: "The night both suns came out. You were there.")
+            : String(localized: "nights both suns came out. You were there for every one.", comment: "Follows a big number on the Wrapped card. In Russian the form depends on that number: one/few/many/other.")
     }
 
     static func luvLooks(_ n: Int) -> String {
-        n == 1 ? "look saved. You know what you like." : "looks saved. You know exactly what you like."
+        n == 1 ? String(localized: "look saved. You know what you like.") : String(localized: "looks saved. You know exactly what you like.", comment: "Follows a big number on the Wrapped card. In Russian the form depends on that number: one/few/many/other.")
     }
 
     static func zoeySessions(_ n: Int) -> String {
-        n == 1 ? "time you came to talk to me." : "times you came to talk to me. I was always here."
+        n == 1 ? String(localized: "time you came to talk to me.") : String(localized: "times you came to talk to me. I was always here.", comment: "Follows a big number on the Wrapped card. In Russian the form depends on that number: one/few/many/other.")
     }
 
     static func ruinedTitle() -> String { "These are the ones that ruined you. I watched." }
     static func ruinedLongest() -> String { "The longest you stayed in one place. You didn't look up." }
-    static func ruinedReturns(_ n: Int) -> String { "You came back \(n) times. I never asked why." }
+    static func ruinedReturns(_ n: Int) -> String {
+        String(localized: "You came back \(n) times. I never asked why.", comment: "Wrapped. Plural: needs one/few/many/other in Russian.")
+    }
     static func ruinedTape() -> String { "short of the end of the tape. You still think about it." }
 
-    static func worldsBuilt(_ n: Int) -> String { n == 1 ? "You built 1 world." : "You built \(n) worlds." }
+    static func worldsBuilt(_ n: Int) -> String {
+        n == 1 ? String(localized: "You built 1 world.") : String(localized: "You built \(n) worlds.", comment: "Wrapped. Plural: needs one/few/many/other in Russian.")
+    }
     static func farthest(meters: Double) -> String { "I led you \(InlyWrappedFormat.distance(meters)) from where it began." }
     static func mannequin(label: String, moves: Int) -> String {
-        "You moved \(label) \(moves) \(moves == 1 ? "time" : "times"). Most of anyone."
+        moves == 1
+            ? String(localized: "You moved \(label) 1 time. Most of anyone.")
+            : String(localized: "You moved \(label) \(moves) times. Most of anyone.", comment: "Wrapped; the first value is a name. Plural: needs one/few/many/other in Russian.")
     }
 
     /// Every line this file can produce, for the content rules test.

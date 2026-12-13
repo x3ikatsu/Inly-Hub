@@ -194,12 +194,8 @@ enum InlyStore {
 }
 
 enum JournalDate {
-    static let short: DateFormatter = {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_GB")
-        f.dateFormat = "d MMM yy"
-        return f
-    }()
+    static let short: DateFormatter = InlyLanguage.dateFormatter(
+        english: "d MMM yy", englishLocale: Locale(identifier: "en_GB"), template: "dMMMyy")
 
     static func string(_ date: Date) -> String { short.string(from: date) }
 }

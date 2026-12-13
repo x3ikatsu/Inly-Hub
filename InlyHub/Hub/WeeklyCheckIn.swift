@@ -12,18 +12,18 @@ import UserNotifications
 enum WeeklyCheckInCopy {
     static let title = "Bloodbook"
     static let notificationTitle = "Inly"
-    static let headline = "This week's check-in"
-    static let invitation = "A short check-in for this week. Take a minute when you're ready."
-    static let respect = "This is meant to be short. Your time is yours."
-    static let lockDetail = "Your time is yours."
-    static let notificationBody = "A short check-in for this week, when you have a minute."
-    static let prompt = "How are you, in a line or two."
-    static let done = "Done"
-    static let notThisWeek = "Not this week"
-    static let openBloodbook = "Open Bloodbook"
-    static let historyTitle = "Earlier check-ins"
-    static let emptyHistory = "No earlier check-ins yet. When you finish one, it will be here."
-    static let offLine = "Weekly Bloodbook check-ins are off. You can turn them on again below."
+    static let headline = String(localized: "This week's check-in")
+    static let invitation = String(localized: "A short check-in for this week. Take a minute when you're ready.")
+    static let respect = String(localized: "This is meant to be short. Your time is yours.")
+    static let lockDetail = String(localized: "Your time is yours.")
+    static let notificationBody = String(localized: "A short check-in for this week, when you have a minute.")
+    static let prompt = String(localized: "How are you, in a line or two.")
+    static let done = String(localized: "Done")
+    static let notThisWeek = String(localized: "Not this week")
+    static let openBloodbook = String(localized: "Open Bloodbook")
+    static let historyTitle = String(localized: "Earlier check-ins")
+    static let emptyHistory = String(localized: "No earlier check-ins yet. When you finish one, it will be here.")
+    static let offLine = String(localized: "Weekly Bloodbook check-ins are off. You can turn them on again below.")
     static let all: [String] = [title, notificationTitle, headline, invitation, respect, lockDetail, notificationBody, prompt, done, notThisWeek, openBloodbook, historyTitle, emptyHistory, offLine]
 }
 
@@ -39,11 +39,11 @@ struct WeeklyCheckInRecord: Codable, Equatable, Identifiable, Sendable {
     var note: String
 
     var statusLine: String {
-        if completedAt != nil { return "Done" }
-        if dismissedAt != nil { return "Set aside" }
-        if openedAt != nil { return "Opened" }
-        if offeredAt != nil { return "Offered" }
-        return "Planned"
+        if completedAt != nil { return String(localized: "Done") }
+        if dismissedAt != nil { return String(localized: "Set aside") }
+        if openedAt != nil { return String(localized: "Opened") }
+        if offeredAt != nil { return String(localized: "Offered") }
+        return String(localized: "Planned")
     }
 }
 
@@ -791,9 +791,10 @@ struct WeeklyCheckInView: View {
 
     private func weekLabel(_ date: Date) -> String {
         let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US")
+        f.locale = InlyLanguage.uiIsEnglish ? Locale(identifier: "en_US") : InlyLanguage.displayLocale
         f.setLocalizedDateFormatFromTemplate("MMM d")
-        return "Week of " + f.string(from: date)
+        let day = f.string(from: date)
+        return String(localized: "Week of \(day)", comment: "Weekly check-in history row; the date is a short month and day.")
     }
 }
 
@@ -802,9 +803,9 @@ struct WeeklyCheckInView: View {
 // The breathing logo instead of a title bar, one short line, the day arc for "usually free", five mood orbs
 // (optional), one underlined field, Done, Not this week, a sky icon for Open Bloodbook, and dots for earlier weeks.
 extension WeeklyCheckInView {
-    static let calmHeadline = "This week"
-    static let calmInvitation = "A minute, when you're ready."
-    static let calmPrompt = "How are you?"
+    static let calmHeadline = String(localized: "This week")
+    static let calmInvitation = String(localized: "A minute, when you're ready.")
+    static let calmPrompt = String(localized: "How are you?")
 
     var calmBody: some View {
         NavigationStack {

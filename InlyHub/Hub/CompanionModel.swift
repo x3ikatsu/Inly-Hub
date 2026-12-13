@@ -14,7 +14,7 @@ enum CompanionReadiness: Equatable {
         var settingsLine: String {
             switch self {
             case .appleIntelligenceNotEnabled, .modelNotReady, .deviceNotEligible, .other:
-                return "Inly SI uses its built-in replies."
+                return String(localized: "Inly SI uses its built-in replies.")
             }
         }
 
@@ -28,7 +28,7 @@ enum CompanionReadiness: Equatable {
         var cardBody: String {
             switch self {
             case .appleIntelligenceNotEnabled, .modelNotReady, .deviceNotEligible, .other:
-                return "Inly SI uses its built-in replies. Journal and Bloodbook are still here."
+                return String(localized: "Inly SI uses its built-in replies. Journal and Bloodbook are still here.")
             }
         }
 

@@ -24,17 +24,17 @@ enum ForYouAccess {
     static var calendarStatusLine: String {
         switch calendarStatus {
         case .fullAccess: return ForYouPrefs.calendarOn ? "On" : "Off"
-        case .denied, .restricted: return "Off in iPhone Settings"
-        case .writeOnly: return "Needs full access in iPhone Settings"
-        default: return "Off"
+        case .denied, .restricted: return String(localized: "Off in iPhone Settings")
+        case .writeOnly: return String(localized: "Needs full access in iPhone Settings")
+        default: return String(localized: "Off")
         }
     }
 
     static var remindersStatusLine: String {
         switch remindersStatus {
         case .fullAccess: return ForYouPrefs.remindersOn ? "On" : "Off"
-        case .denied, .restricted: return "Off in iPhone Settings"
-        default: return "Off"
+        case .denied, .restricted: return String(localized: "Off in iPhone Settings")
+        default: return String(localized: "Off")
         }
     }
 

@@ -49,7 +49,7 @@ struct InlyYourSessionsPage: View {
                 .foregroundStyle(.white)
                 .accessibilityAddTraits(.isHeader)
             HStack {
-                InlyBackButton(label: "Back", placement: .floating, action: onClose)
+                InlyBackButton(label: String(localized: "Back"), placement: .floating, action: onClose)
                 Spacer()
             }
         }

@@ -194,7 +194,7 @@ enum InlySecurePasteboard {
 
 enum InlyComsecNotifications {
     static let genericTitle = "Inly"
-    static let genericBody = "Something new is waiting in Inly."
+    static let genericBody = String(localized: "Something new is waiting in Inly.")
     /// Fixed, non-personal copy that is allowed on the lock screen (no message, memory or journal text).
     static let approved: Set<String> = [
         "Inly", "Something new is waiting in Inly.",

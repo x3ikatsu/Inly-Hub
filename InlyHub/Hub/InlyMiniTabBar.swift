@@ -171,7 +171,7 @@ struct InlyMiniTabBar: View {
                             openHold(.her)
                         })
                         // whole-hub: VoiceOver's hold on Home opens Profile, Memory, About and Settings.
-                        .modifier(HerHoldAccess(enabled: t == .home, name: "Profile menu") {
+                        .modifier(HerHoldAccess(enabled: t == .home, name: String(localized: "Profile menu")) {
                             HubHaptics.play(.holdRecognized)
                             openHold(.home)
                         })

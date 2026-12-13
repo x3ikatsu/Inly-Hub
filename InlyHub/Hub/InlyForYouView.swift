@@ -141,9 +141,9 @@ struct ForYouCardView: View {
 
     private var kicker: String {
         switch card.kind {
-        case .calendar: return "Calendar"
-        case .reminder: return "Reminder"
-        case .leave: return "Leave by"
+        case .calendar: return String(localized: "Calendar")
+        case .reminder: return String(localized: "Reminder")
+        case .leave: return String(localized: "Leave by")
         case .chat: return "Inly SI"
         }
     }

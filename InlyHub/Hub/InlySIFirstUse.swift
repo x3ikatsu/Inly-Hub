@@ -137,9 +137,9 @@ struct InlySIAboutSheet: View {
                     .frame(maxWidth: .infinity)
                     .padding(.top, 18)
                     .padding(.bottom, 6)
-                    CalmRow(symbol: "iphone", text: "Runs on your iPhone.")
-                    CalmRow(symbol: "hand.raised", text: "You choose what it can see.")
-                    CalmRow(symbol: "stethoscope", text: "Not a doctor or therapist. It can be wrong. For medical questions, ask a professional.")
+                    CalmRow(symbol: "iphone", text: String(localized: "Runs on your iPhone."))
+                    CalmRow(symbol: "hand.raised", text: String(localized: "You choose what it can see."))
+                    CalmRow(symbol: "stethoscope", text: String(localized: "Not a doctor or therapist. It can be wrong. For medical questions, ask a professional."))
                     crisisCard
                 }
                 .padding(.horizontal, 24)
@@ -178,8 +178,8 @@ struct InlySIAboutSheet: View {
                 .accessibilityIdentifier("about.crisisInfo")
             }
             HStack(spacing: 10) {
-                crisisButton("Call 988", "phone", "tel:988", id: "about.call988")
-                crisisButton("Text 988", "message", "sms:988", id: "about.text988")
+                crisisButton(String(localized: "Call 988"), "phone", "tel:988", id: "about.call988")
+                crisisButton(String(localized: "Text 988"), "message", "sms:988", id: "about.text988")
             }
             Text("Free and confidential, any time.")
                 .font(.inly(14))
@@ -226,12 +226,12 @@ struct InlySIAboutSheet: View {
     private var legacyBody: some View {
         NavigationStack {
             List {
-                section("On-device", "lock.iphone",
-                        "Inly SI runs on your iPhone. Your conversations aren't sent to a server, and nothing you say leaves your phone.")
-                section("Private by design", "hand.raised",
-                        "Health and journal access are yours to turn on or off in Settings. Inly SI asks before saving anything.")
-                section("What it can't do", "exclamationmark.bubble",
-                        "Inly SI isn't a doctor, therapist or emergency service. It can't diagnose anything and it can be wrong. For medical questions, talk to a professional.")
+                section(String(localized: "On-device"), "lock.iphone",
+                        String(localized: "Inly SI runs on your iPhone. Your conversations aren't sent to a server, and nothing you say leaves your phone."))
+                section(String(localized: "Private by design"), "hand.raised",
+                        String(localized: "Health and journal access are yours to turn on or off in Settings. Inly SI asks before saving anything."))
+                section(String(localized: "What it can't do"), "exclamationmark.bubble",
+                        String(localized: "Inly SI isn't a doctor, therapist or emergency service. It can't diagnose anything and it can be wrong. For medical questions, talk to a professional."))
                 Section {
                     VStack(alignment: .leading, spacing: 6) {
                         Text(CrisisResource.title)

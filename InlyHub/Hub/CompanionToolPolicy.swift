@@ -23,9 +23,9 @@ enum InlyAccessChoice: String, Sendable, Equatable, CaseIterable {
 
     var label: String {
         switch self {
-        case .always: return "Always"
-        case .ask: return "Ask each time"
-        case .off: return "Off"
+        case .always: return String(localized: "Always")
+        case .ask: return String(localized: "Ask each time")
+        case .off: return String(localized: "Off")
         }
     }
 }

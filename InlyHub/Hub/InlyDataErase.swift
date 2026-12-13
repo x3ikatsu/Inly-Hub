@@ -72,16 +72,16 @@ nonisolated enum InlyDataErase {
         var health: [String] = []
     }
 
-    static let deleted = "Deleted"
-    static let calmLeftover = "Some of it is still on this iPhone. You can try again."
-    static let iCloudStill = "Deleted on this iPhone. The copy is still in iCloud. We'll try again."
-    static let notesStill = "Those notes are still on this iPhone. You can try again."
+    static let deleted = String(localized: "Deleted")
+    static let calmLeftover = String(localized: "Some of it is still on this iPhone. You can try again.")
+    static let iCloudStill = String(localized: "Deleted on this iPhone. The copy is still in iCloud. We'll try again.")
+    static let notesStill = String(localized: "Those notes are still on this iPhone. You can try again.")
 
     /// Clear learning notes removes them now. Forgetting one memory still waits 30 days.
     static let clearsLearningNotesImmediately = true
 
     /// The promise in Privacy Policy and on the confirm button. Kept in one place so the two can't drift.
-    static let promise = "Delete all my data in Settings permanently erases your chats, History, journal, profile (your name, bio, and photo), learning notes, memory notes, Future Self entries, access log, session lessons, bug reports, weekly check-ins, imported files, the app preferences and leftover flags Inly Hub stores on this iPhone, and this app's Keychain items, after you confirm. That erase on this iPhone is immediate and cannot be undone. It also deletes the encrypted iCloud copy. It does not replace that copy with an empty one. If iCloud cannot confirm the deletion, Settings says the copy is still there. Forgetting one memory is different: it stays in Recently forgotten for 30 days, and you can restore it there. After 30 days it is erased, including from the next encrypted copy. It does not delete information you saved to Apple Health. To remove or change that Health data, use the Health app."
+    static let promise = String(localized: "Delete all my data in Settings permanently erases your chats, History, journal, profile (your name, bio, and photo), learning notes, memory notes, Future Self entries, access log, session lessons, bug reports, weekly check-ins, imported files, the app preferences and leftover flags Inly Hub stores on this iPhone, and this app's Keychain items, after you confirm. That erase on this iPhone is immediate and cannot be undone. It also deletes the encrypted iCloud copy. It does not replace that copy with an empty one. If iCloud cannot confirm the deletion, Settings says the copy is still there. Forgetting one memory is different: it stays in Recently forgotten for 30 days, and you can restore it there. After 30 days it is erased, including from the next encrypted copy. It does not delete information you saved to Apple Health. To remove or change that Health data, use the Health app.")
 
     /// UserDefaults flags that are the person's, including the walkthrough flag `inly.seenOpen`
     /// and the age pass `inly.agePassed`. Debug launch flags such as `inlyOpen` are not in this list.
@@ -160,7 +160,7 @@ nonisolated enum InlyDataErase {
     ]
 
     /// Shown beside a single-note Delete. Clear learning notes does not use this.
-    static let forgetHint = "Kept for 30 days."
+    static let forgetHint = String(localized: "Kept for 30 days.")
 
     static func seeded() -> Phone {
         Phone(

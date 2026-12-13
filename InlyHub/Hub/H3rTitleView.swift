@@ -92,7 +92,7 @@ enum H3rCatalog {
     /// Inly's own server yet (`preview` nil, `ownHosts` empty), so `current` stays nil and H3r keeps its empty state
     /// until the stream is live.
     /// Its title card (Ry approved, Nov 29 2026) is set in Aboreto Regular.
-    static let wanhope = H3rTitle(id: "wanhope", name: "Wanhope", titleFont: .aboreto, availableUntil: endOf2026)
+    static let wanhope = H3rTitle(id: "wanhope", name: String(localized: "Wanhope"), titleFont: .aboreto, availableUntil: endOf2026)
 
     /// One title at a time, in order. No two titles overlap.
     static let schedule: [H3rTitle] = [wanhope]
@@ -190,27 +190,27 @@ struct H3rEmptyState: View {
 
 /// Every user-visible H3r string (docs/STRING-CHANGES.md). None of these is a world name (logos only).
 enum H3rCopy {
-    static let emptyA11y = "Nothing on H3r yet."
-    static let kicker = "Preview"
+    static let emptyA11y = String(localized: "Nothing on H3r yet.")
+    static let kicker = String(localized: "Preview")
     static let adult = "18+"
-    static let readMore = "Read more"
-    static let readLess = "Show less"
-    static let read = "Read"
-    static let close = "Close"
+    static let readMore = String(localized: "Read more")
+    static let readLess = String(localized: "Show less")
+    static let read = String(localized: "Read")
+    static let close = String(localized: "Close")
     // Compiled in only with their flag, so the shipped binary doesn't carry them (Release string scan).
     #if INLY_H3R_SHARE
-    static let share = "Share"
+    static let share = String(localized: "Share")
     #endif
     #if INLY_H3R_DOWNLOAD
-    static let download = "Download"
+    static let download = String(localized: "Download")
     #endif
     #if INLY_H3R_NOTIFY
-    static let notify = "Notify me"
+    static let notify = String(localized: "Notify me")
     #endif
     #if INLY_H3R_BUY
-    static let buy = "Buy"
+    static let buy = String(localized: "Buy")
     #endif
-    static let slideUpHint = "Slide up for details"
+    static let slideUpHint = String(localized: "Slide up for details")
 }
 
 // MARK: - One title

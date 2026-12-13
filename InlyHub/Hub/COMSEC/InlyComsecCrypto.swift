@@ -577,7 +577,7 @@ final class InlyComsecSyncManager {
     /// Only after a brand-new pairing with Mind.
     func repaired() { defaults.removeObject(forKey: Self.pausedKey) }
 
-    static let revokedNotice = "This iPhone was signed out by Inly SI Mind. Pair again to sync."
+    static let revokedNotice = String(localized: "This iPhone was signed out by Inly SI Mind. Pair again to sync.")
 }
 
 // MARK: - Private files (scratch, temp, session) — no backup, complete protection, overwrite before unlink

@@ -92,7 +92,7 @@ struct MusicSettingsView: View {
                 Toggle("Calm breathing follows the music", isOn: binding(\.calmFollowsMusic))
                     .tint(HubTheme.mark)
                     .disabled(!music.consent.canReadMusic)
-                systemLine(music.consent.appleMusicSystem, name: "Apple Music")
+                systemLine(music.consent.appleMusicSystem, name: String(localized: "Apple Music"))
             } header: {
                 Text("Apple Music")
             } footer: {
@@ -121,13 +121,13 @@ struct MusicSettingsView: View {
                 ))
                     .tint(HubTheme.mark)
                     .disabled(!music.consent.canListen)
-                note("Shazam makes a short fingerprint of the song on this iPhone and sends only that fingerprint to Apple to name it. No audio is sent or saved. Everything else in Mic mode stays on this iPhone.")
+                note(String(localized: "Shazam makes a short fingerprint of the song on this iPhone and sends only that fingerprint to Apple to name it. No audio is sent or saved. Everything else in Mic mode stays on this iPhone."))
                 if case .headphones = music.mic.state {
-                    note("Headphones are connected, so the mic can't hear the music. Play it through the speaker.")
+                    note(String(localized: "Headphones are connected, so the mic can't hear the music. Play it through the speaker."))
                 } else if case .unavailable(let why) = music.mic.state {
                     note(why)
                 }
-                systemLine(music.consent.micSystem, name: "Microphone")
+                systemLine(music.consent.micSystem, name: String(localized: "Microphone"))
             } header: {
                 Text("Mic mode")
             } footer: {
@@ -185,7 +185,7 @@ extension MusicSettingsView {
             }
 
             Section {
-                CalmConsentCard(symbol: "music.note", title: "Apple Music", line: "Sees song info, never the audio.",
+                CalmConsentCard(symbol: "music.note", title: String(localized: "Apple Music"), line: String(localized: "Sees song info, never the audio."),
                                 isOn: Binding(
                                     get: { music.consent.appleMusicOn && music.consent.appleMusicSystem == .granted },
                                     set: { on in
@@ -199,13 +199,13 @@ extension MusicSettingsView {
                     Toggle("Calm breathing follows the music", isOn: binding(\.calmFollowsMusic))
                         .tint(HubTheme.mark)
                         .disabled(!music.consent.canReadMusic)
-                    note("Inly reads the song that's playing, your recent plays and your library on this iPhone. Apple Music keeps the audio itself locked, so Inly only sees song info like genre and length. Playlists are only saved after you say yes, and every action has Undo.")
+                    note(String(localized: "Inly reads the song that's playing, your recent plays and your library on this iPhone. Apple Music keeps the audio itself locked, so Inly only sees song info like genre and length. Playlists are only saved after you say yes, and every action has Undo."))
                 }
-                systemLine(music.consent.appleMusicSystem, name: "Apple Music")
+                systemLine(music.consent.appleMusicSystem, name: String(localized: "Apple Music"))
             }
 
             Section {
-                CalmConsentCard(symbol: "waveform", title: "Room mic", line: "Hears music in the room. Never records.",
+                CalmConsentCard(symbol: "waveform", title: String(localized: "Room mic"), line: String(localized: "Hears music in the room. Never records."),
                                 isOn: Binding(
                                     get: { music.consent.micOn && music.consent.micSystem == .granted },
                                     set: { on in
@@ -218,18 +218,18 @@ extension MusicSettingsView {
                             .tint(HubTheme.mark)
                             .disabled(!music.consent.canListen)
                     }
-                    note("Only while the sky or Calm is open. The mic hears music playing out loud and turns the bass into light on this iPhone. Audio is never recorded or saved. It works through speakers, not headphones.")
+                    note(String(localized: "Only while the sky or Calm is open. The mic hears music playing out loud and turns the bass into light on this iPhone. Audio is never recorded or saved. It works through speakers, not headphones."))
                 }
                 if case .headphones = music.mic.state {
-                    note("Headphones are connected, so the mic can't hear the music. Play it through the speaker.")
+                    note(String(localized: "Headphones are connected, so the mic can't hear the music. Play it through the speaker."))
                 } else if case .unavailable(let why) = music.mic.state {
                     note(why)
                 }
-                systemLine(music.consent.micSystem, name: "Microphone")
+                systemLine(music.consent.micSystem, name: String(localized: "Microphone"))
             }
 
             Section {
-                CalmConsentCard(symbol: "shazam.logo", title: "Name songs", line: "Sends a fingerprint to Apple.", leavesPhone: true,
+                CalmConsentCard(symbol: "shazam.logo", title: String(localized: "Name songs"), line: String(localized: "Sends a fingerprint to Apple."), leavesPhone: true,
                                 isOn: Binding(
                                     get: { music.consent.recognizeWorldwide },
                                     set: { on in
@@ -237,16 +237,16 @@ extension MusicSettingsView {
                                     }),
                                 disabled: !music.consent.canListen,
                                 identifier: "music.shazam") {
-                    note("Shazam makes a short fingerprint of the song on this iPhone and sends only that fingerprint to Apple to name it. No audio is sent or saved. Everything else in Mic mode stays on this iPhone.")
+                    note(String(localized: "Shazam makes a short fingerprint of the song on this iPhone and sends only that fingerprint to Apple to name it. No audio is sent or saved. Everything else in Mic mode stays on this iPhone."))
                 }
             }
 
             Section {
-                CalmConsentCard(symbol: "cloud.sun", title: "Sky follows the song", line: "The weather leans toward the song.",
+                CalmConsentCard(symbol: "cloud.sun", title: String(localized: "Sky follows the song"), line: String(localized: "The weather leans toward the song."),
                                 isOn: binding(\.bloodbookReacts),
                                 disabled: !music.consent.canReadMusic && !music.consent.canListen,
                                 identifier: "music.sky") {
-                    note("The weather leans toward the song's mood. With Mic mode, rain swells with the bass and strong hits bring lightning, never more than once every 4 seconds. Reduce flashing, Dim Flashing Lights and Reduce Motion keep lightning soft and slow. With everything off, the sky plays on its own. A kept sky (Stay) is saved only on this iPhone.")
+                    note(String(localized: "The weather leans toward the song's mood. With Mic mode, rain swells with the bass and strong hits bring lightning, never more than once every 4 seconds. Reduce flashing, Dim Flashing Lights and Reduce Motion keep lightning soft and slow. With everything off, the sky plays on its own. A kept sky (Stay) is saved only on this iPhone."))
                     Button("Clear kept sky", role: .destructive) { confirmClearSky = true }
                         .disabled(!BBSIStore.standard.hasStay)
                 }
