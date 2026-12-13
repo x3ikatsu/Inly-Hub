@@ -116,6 +116,9 @@ struct AdminPipelineView: View {
                 connectionBar
                 healthRow
                 MindFlagsEntry().id("admin-mind-flags")
+                #if DEBUG
+                if RecordsSearchFlag.isOn { RecordsSearchEntry().id("admin-records-search") } // CONCEPT, off by default
+                #endif
                 InlyDoctorSection()
                 GoalsMorningReportView(report: GoalsMorningReport.make(goals: link.goals, queue: link.queue, lastRun: link.health?.lastRun))
                 CheckInTrackingSection()
