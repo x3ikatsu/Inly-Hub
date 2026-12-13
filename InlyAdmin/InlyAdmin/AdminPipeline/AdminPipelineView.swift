@@ -78,6 +78,9 @@ struct AdminPipelineView: View {
             link.seedProactiveIfAsked()
             CheckInTracker.shared.seedDemoIfAsked()
             MemoryTidyStore.shared.seedDemoIfAsked()
+            #if DEBUG
+            MindFlagStore.shared.loadSample() // CONCEPT: sample flags only, no networking
+            #endif
             #if DEBUG && targetEnvironment(simulator)
             if let id = UserDefaults.standard.string(forKey: "inlyAdminOpenUpdate"),
                let item = updates.items.first(where: { $0.id == id }) {
@@ -112,6 +115,7 @@ struct AdminPipelineView: View {
             VStack(alignment: .leading, spacing: 28) {
                 connectionBar
                 healthRow
+                MindFlagsEntry().id("admin-mind-flags")
                 InlyDoctorSection()
                 GoalsMorningReportView(report: GoalsMorningReport.make(goals: link.goals, queue: link.queue, lastRun: link.health?.lastRun))
                 CheckInTrackingSection()
