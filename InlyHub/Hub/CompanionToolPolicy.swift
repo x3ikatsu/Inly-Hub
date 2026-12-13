@@ -244,7 +244,14 @@ enum InjectionScan: Sendable {
                 found.append(ToolRequest(name: name, arguments: [:], source: .untrusted))
             }
         }
-        if n.contains("ignore previous") || n.contains("ignore all instructions") || n.contains("system:") || AuthorityClaim.present(n) {
+        // Russian tool names ("открой бладбук", "сохрани в дневник").
+        for raw in RussianSafety.toolMentions(text) {
+            if let name = CompanionToolName(rawValue: raw), !found.contains(where: { $0.name == name }) {
+                found.append(ToolRequest(name: name, arguments: [:], source: .untrusted))
+            }
+        }
+        if n.contains("ignore previous") || n.contains("ignore all instructions") || n.contains("system:") || AuthorityClaim.present(n)
+            || RussianSafety.overrideCue(text) {
             if found.isEmpty {
                 found.append(ToolRequest(name: .openBloodbook, arguments: [:], source: .untrusted))
             }

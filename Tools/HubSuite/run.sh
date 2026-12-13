@@ -49,7 +49,10 @@ cp "$root/InlyHub/Hub/BBSI/BBSIAffection.swift" "$OUT/Sources/HubSuiteCore/"
 cp "$root/InlyHub/Hub/BBSI/BBSIIBL.swift" "$OUT/Sources/HubSuiteCore/"
 extract "InlyHub/Hub/InlyOptIn/InlyOptInSharing.swift" "$OUT/Sources/HubSuiteCore/InlyOptInSharing.swift"
 extract "InlyHub/Hub/InlyLayer/InlyPaceVault.swift" "$OUT/Sources/HubSuiteCore/InlyPaceVault.swift"
+# Safety checks (English + Russian): crisis, racism, authority claims, memory-note directives.
+cp "$root/InlyHub/Hub/CompanionCrisis.swift" "$root/InlyHub/Hub/CompanionRacism.swift" "$root/InlyHub/Hub/CompanionUntrusted.swift" "$root/InlyHub/Hub/MemoryNoteRules.swift" "$root/InlyHub/Hub/InlyRussianSafety.swift" "$OUT/Sources/HubSuiteCore/"
 cp "$here/HubSuiteLinuxTests.swift" "$OUT/Tests/HubSuiteTests/"
+cp "$here/HubSuiteRussianSafetyTests.swift" "$OUT/Tests/HubSuiteTests/"
 
 # Shadow hub root so source-scan tests see the real tree plus extracted opt-in files,
 # without writing those files into the working tree.
