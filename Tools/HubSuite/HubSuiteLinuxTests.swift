@@ -3222,11 +3222,146 @@ nonisolated final class HubSuiteWrappedTests: XCTestCase {
 // on the Home pane and is unchanged.
 
 nonisolated final class HubSuiteAdminLaunchTests: XCTestCase {
+    nonisolated private var root: URL { URL(fileURLWithPath: ProcessInfo.processInfo.environment["INLY_HUB_ROOT"] ?? ".") }
+    nonisolated private func source(_ path: String) throws -> String {
+        try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+    }
+
+    @MainActor func testAdminLaunchesOnTheDashboardAndNeverOnTheFeed() async throws {
+        XCTAssertEqual(AdminNavPolicy.launchDestination, .dashboard)
+        XCTAssertTrue(AdminNavPolicy.launchOpensDashboard)
+        let policy = try source("InlyAdmin/InlyAdmin/AdminNavPolicy.swift")
+        XCTAssertFalse(policy.contains("case feed") || policy.contains("case homeFeed") || policy.contains("= .feed"))
+        XCTAssertTrue(policy.contains("static let launchDestination: LaunchDestination = .dashboard"))
+        let entry = try source("InlyAdmin/InlyAdmin/AdminPipeline/AdminPipelineView.swift")
+        XCTAssertTrue(entry.contains("@State private var shown = AdminPipelineEntry.openAtLaunch"))
+        XCTAssertTrue(entry.contains(".fullScreenCover(isPresented: $shown) { AdminPipelineView() }"))
+        let openFn = try XCTUnwrap(entry.range(of: "private static var openAtLaunch"))
+        let openBody = String(entry[openFn.lowerBound...].prefix(500))
+        XCTAssertTrue(openBody.contains("AdminNavPolicy.launchOpensDashboard"), "the pipeline cover follows the launch policy")
+        XCTAssertFalse(openBody.contains("UserDefaults") || openBody.contains("#if DEBUG"), "launch is no longer a DEBUG simulator hook")
+    }
+
+    func testAdminKeepsTheEntryMountedSoLaunchCoverIsNotTiedToTheHomeChip() throws {
+        let hooks = try source("InlyAdmin/InlyAdmin/AdminHooks.swift")
+        // The entry must stay in the tree when the chip is hidden, otherwise the dashboard cover would unmount.
+        let entry = hooks.range(of: "AdminPipelineEntry()")!
+        let after = String(hooks[entry.lowerBound...])
+        XCTAssertTrue(after.contains(".opacity(visible ? 1 : 0)"))
+        XCTAssertTrue(after.contains(".allowsHitTesting(visible)"))
+        let ifVisible = hooks.range(of: "if visible {")
+        if let ifVisible {
+            XCTAssertFalse(ifVisible.lowerBound < entry.lowerBound && hooks[ifVisible.lowerBound..<entry.upperBound].contains("AdminPipelineEntry()"),
+                           "AdminPipelineEntry must not sit inside if visible")
+        }
+    }
+
+    func testAdminHomePaneStillHasHomeFeedItJustIsNotFirst() throws {
+        let panes = try source("InlyAdmin/InlyAdmin/PublicFrozenNav-20261119/Panes.swift")
+        XCTAssertTrue(panes.contains("struct HomeFeed: View {"), "HomeFeed itself stays intact")
+        let root = try source("InlyAdmin/InlyAdmin/PublicFrozenNav-20261119/HubRootView.swift")
+        let paneMark = try XCTUnwrap(root.range(of: "private var pane: some View"))
+        let pane = String(root[paneMark.lowerBound...].prefix(900))
+        XCTAssertTrue(pane.contains("case .home:"), "pane still has a Home case")
+        XCTAssertTrue(pane.contains("HomeFeed("), "the Home pane still hosts HomeFeed")
+        let model = try source("InlyAdmin/InlyAdmin/PublicFrozenNav-20261119/HubModel.swift")
+        XCTAssertTrue(model.contains("var tab: HubTab = .home"), "the Home tab is still the default tab under the dashboard")
+    }
 }
+
+// MARK: - Section: Bloodbook intro tape v1 / v2 (Ry approved v2 11:50 AM ET; made v2 the default 12:10 PM ET Dec 6 2026)
+
+nonisolated final class HubSuiteBloodbookTapeTests: XCTestCase {
+    nonisolated private var root: URL { URL(fileURLWithPath: ProcessInfo.processInfo.environment["INLY_HUB_ROOT"] ?? ".") }
+
+    func testDefaultTapeVersionIsV2() {
+        XCTAssertEqual(BloodbookTapeVersion.current, .v2)
+        XCTAssertEqual(BloodbookTapeVersion.resolved(launchValue: nil), .v2)
+        XCTAssertEqual(BloodbookTapeVersion.resolved(launchValue: ""), .v2)
+        XCTAssertEqual(BloodbookTapeVersion.resolved(launchValue: "nope"), .v2)
+        XCTAssertEqual(BloodbookTapeVersion.resolved(launchValue: "v1"), .v1)
+    }
+
+    func testV2AssetResolvesAndTheLaunchArgSelectsIt() throws {
+        let url = root.appendingPathComponent(BloodbookTapeVersion.v2.relativePath)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: url.path), BloodbookTapeVersion.v2.relativePath)
+        XCTAssertEqual(BloodbookTapeVersion.v2.resourceName, "h3r-tape-bb-v2")
+        XCTAssertEqual(BloodbookTapeVersion.resolved(launchValue: "v2"), .v2)
+        // v2 is the shipped default; v1 stays selectable through the DEBUG launch value.
+        XCTAssertEqual(BloodbookTapeVersion.current, .v2)
+        let v1 = root.appendingPathComponent(BloodbookTapeVersion.v1.relativePath)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: v1.path), BloodbookTapeVersion.v1.relativePath)
+    }
+
+    func testTapeDurationIs30Seconds() {
+        XCTAssertEqual(BloodbookTapeVersion.duration, 30)
+        XCTAssertEqual(BloodbookTapeVersion.fileExtension, "mov")
+    }
+
+    func testLaunchArgIsDebugOnlyAndDefaultLineIsV2() throws {
+        let src = try String(contentsOf: root.appendingPathComponent("InlyHub/Hub/BloodbookTapeVersion.swift"), encoding: .utf8)
+        XCTAssertTrue(src.contains("static let current: BloodbookTapeVersion = .v2"))
+        XCTAssertFalse(src.contains("static let current: BloodbookTapeVersion = .v1"))
+        XCTAssertTrue(src.contains("#if DEBUG"))
+        XCTAssertTrue(src.contains("UserDefaults.standard.string(forKey: launchArgumentKey)"))
+        // The UserDefaults read sits inside the DEBUG branch, not in Release.
+        let after = src.components(separatedBy: "#if DEBUG")[1]
+        let branch = after.components(separatedBy: "#else")[0]
+        XCTAssertTrue(branch.contains("UserDefaults.standard.string(forKey: launchArgumentKey)"))
+        let release = after.components(separatedBy: "#else")[1].components(separatedBy: "#endif")[0]
+        XCTAssertTrue(release.contains("raw = nil"))
+    }
+}
+
 
 // MARK: - Section: Settings chat rows follow the chat switch (Security, 13 Dec 2026)
 
 nonisolated final class HubSuiteSettingsChatRowsTests: XCTestCase {
+    nonisolated private var root: URL { URL(fileURLWithPath: ProcessInfo.processInfo.environment["INLY_HUB_ROOT"] ?? ".") }
+    nonisolated private func source(_ path: String) throws -> String {
+        try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+    }
+
+    /// True when the point at `index` sits inside an open `#if INLY_ADMIN || INLY_ZOEY_CHAT` branch.
+    private func insideChatFlag(_ text: String, at index: String.Index) -> Bool {
+        var active: [Bool] = []
+        for raw in text[..<index].split(separator: "\n", omittingEmptySubsequences: false) {
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            if line.hasPrefix("#if ") {
+                active.append(line == "#if INLY_ADMIN || INLY_ZOEY_CHAT")
+            } else if line.hasPrefix("#elseif") || line == "#else" {
+                if !active.isEmpty { active[active.count - 1] = false }
+            } else if line == "#endif" {
+                if !active.isEmpty { active.removeLast() }
+            }
+        }
+        return active.contains(true)
+    }
+
+    func testPublicSettingsNeverShowsClearChatOrSavedToHistory() throws {
+        let s = try source("InlyHub/Hub/InlySettingsView.swift")
+        var buttons = 0, notes = 0
+        var i = s.startIndex
+        while let r = s.range(of: "Button(\"Clear chat\")", range: i..<s.endIndex) {
+            buttons += 1
+            XCTAssertTrue(insideChatFlag(s, at: r.lowerBound), "Clear chat row must be behind #if INLY_ADMIN || INLY_ZOEY_CHAT")
+            i = r.upperBound
+        }
+        i = s.startIndex
+        while let r = s.range(of: "Text(\"Saved to History\")", range: i..<s.endIndex) {
+            notes += 1
+            XCTAssertTrue(insideChatFlag(s, at: r.lowerBound), "Saved to History must be behind #if INLY_ADMIN || INLY_ZOEY_CHAT")
+            i = r.upperBound
+        }
+        // Admin's privacy page and public's calm privacy page each keep their row for Admin / INLY_ZOEY_CHAT builds.
+        XCTAssertEqual(buttons, 2, "both Settings Clear chat rows are still in the source")
+        XCTAssertEqual(notes, 2, "both Saved to History notes are still in the source")
+        // Same switch as the chat itself.
+        let chat = try source("InlyHub/Hub/CompanionMotion.swift")
+        XCTAssertTrue(chat.contains("#if INLY_ADMIN || INLY_ZOEY_CHAT\n        true"), "reuses the existing chat switch")
+        let pbx = try source("InlyHub.xcodeproj/project.pbxproj")
+        XCTAssertFalse(pbx.contains("INLY_ZOEY_CHAT"), "public build ships with the chat off, so the rows stay hidden")
+    }
 }
 
 // MARK: - Section: Zoey's sealed memory ("what do you remember about me" / "forget that")
@@ -3320,132 +3455,6 @@ nonisolated final class HubSuiteMindMemoryTests: XCTestCase {
     nonisolated private func source(_ path: String) throws -> String {
         try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
     }
-
-    @MainActor func testAdminLaunchesOnTheDashboardAndNeverOnTheFeed() async throws {
-        XCTAssertEqual(AdminNavPolicy.launchDestination, .dashboard)
-        XCTAssertTrue(AdminNavPolicy.launchOpensDashboard)
-        let policy = try source("InlyAdmin/InlyAdmin/AdminNavPolicy.swift")
-        XCTAssertFalse(policy.contains("case feed") || policy.contains("case homeFeed") || policy.contains("= .feed"))
-        XCTAssertTrue(policy.contains("static let launchDestination: LaunchDestination = .dashboard"))
-        let entry = try source("InlyAdmin/InlyAdmin/AdminPipeline/AdminPipelineView.swift")
-        XCTAssertTrue(entry.contains("@State private var shown = AdminPipelineEntry.openAtLaunch"))
-        XCTAssertTrue(entry.contains(".fullScreenCover(isPresented: $shown) { AdminPipelineView() }"))
-        let openFn = try XCTUnwrap(entry.range(of: "private static var openAtLaunch"))
-        let openBody = String(entry[openFn.lowerBound...].prefix(500))
-        XCTAssertTrue(openBody.contains("AdminNavPolicy.launchOpensDashboard"), "the pipeline cover follows the launch policy")
-        XCTAssertFalse(openBody.contains("UserDefaults") || openBody.contains("#if DEBUG"), "launch is no longer a DEBUG simulator hook")
-    }
-
-    func testAdminKeepsTheEntryMountedSoLaunchCoverIsNotTiedToTheHomeChip() throws {
-        let hooks = try source("InlyAdmin/InlyAdmin/AdminHooks.swift")
-        // The entry must stay in the tree when the chip is hidden, otherwise the dashboard cover would unmount.
-        let entry = hooks.range(of: "AdminPipelineEntry()")!
-        let after = String(hooks[entry.lowerBound...])
-        XCTAssertTrue(after.contains(".opacity(visible ? 1 : 0)"))
-        XCTAssertTrue(after.contains(".allowsHitTesting(visible)"))
-        let ifVisible = hooks.range(of: "if visible {")
-        if let ifVisible {
-            XCTAssertFalse(ifVisible.lowerBound < entry.lowerBound && hooks[ifVisible.lowerBound..<entry.upperBound].contains("AdminPipelineEntry()"),
-                           "AdminPipelineEntry must not sit inside if visible")
-        }
-    }
-
-    func testAdminHomePaneStillHasHomeFeedItJustIsNotFirst() throws {
-        let panes = try source("InlyAdmin/InlyAdmin/PublicFrozenNav-20261119/Panes.swift")
-        XCTAssertTrue(panes.contains("struct HomeFeed: View {"), "HomeFeed itself stays intact")
-        let root = try source("InlyAdmin/InlyAdmin/PublicFrozenNav-20261119/HubRootView.swift")
-        let paneMark = try XCTUnwrap(root.range(of: "private var pane: some View"))
-        let pane = String(root[paneMark.lowerBound...].prefix(900))
-        XCTAssertTrue(pane.contains("case .home:"), "pane still has a Home case")
-        XCTAssertTrue(pane.contains("HomeFeed("), "the Home pane still hosts HomeFeed")
-        let model = try source("InlyAdmin/InlyAdmin/PublicFrozenNav-20261119/HubModel.swift")
-        XCTAssertTrue(model.contains("var tab: HubTab = .home"), "the Home tab is still the default tab under the dashboard")
-    }
-}
-
-// MARK: - Section: Bloodbook intro tape v1 / v2 (Ry approved v2 11:50 AM ET; made v2 the default 12:10 PM ET Dec 6 2026)
-
-nonisolated final class HubSuiteBloodbookTapeTests: XCTestCase {
-    nonisolated private var root: URL { URL(fileURLWithPath: ProcessInfo.processInfo.environment["INLY_HUB_ROOT"] ?? ".") }
-
-    func testDefaultTapeVersionIsV2() {
-        XCTAssertEqual(BloodbookTapeVersion.current, .v2)
-        XCTAssertEqual(BloodbookTapeVersion.resolved(launchValue: nil), .v2)
-        XCTAssertEqual(BloodbookTapeVersion.resolved(launchValue: ""), .v2)
-        XCTAssertEqual(BloodbookTapeVersion.resolved(launchValue: "nope"), .v2)
-        XCTAssertEqual(BloodbookTapeVersion.resolved(launchValue: "v1"), .v1)
-    }
-
-    func testV2AssetResolvesAndTheLaunchArgSelectsIt() throws {
-        let url = root.appendingPathComponent(BloodbookTapeVersion.v2.relativePath)
-        XCTAssertTrue(FileManager.default.fileExists(atPath: url.path), BloodbookTapeVersion.v2.relativePath)
-        XCTAssertEqual(BloodbookTapeVersion.v2.resourceName, "h3r-tape-bb-v2")
-        XCTAssertEqual(BloodbookTapeVersion.resolved(launchValue: "v2"), .v2)
-        // v2 is the shipped default; v1 stays selectable through the DEBUG launch value.
-        XCTAssertEqual(BloodbookTapeVersion.current, .v2)
-        let v1 = root.appendingPathComponent(BloodbookTapeVersion.v1.relativePath)
-        XCTAssertTrue(FileManager.default.fileExists(atPath: v1.path), BloodbookTapeVersion.v1.relativePath)
-    }
-
-    func testTapeDurationIs30Seconds() {
-        XCTAssertEqual(BloodbookTapeVersion.duration, 30)
-        XCTAssertEqual(BloodbookTapeVersion.fileExtension, "mov")
-    }
-
-    func testLaunchArgIsDebugOnlyAndDefaultLineIsV2() throws {
-        let src = try String(contentsOf: root.appendingPathComponent("InlyHub/Hub/BloodbookTapeVersion.swift"), encoding: .utf8)
-        XCTAssertTrue(src.contains("static let current: BloodbookTapeVersion = .v2"))
-        XCTAssertFalse(src.contains("static let current: BloodbookTapeVersion = .v1"))
-        XCTAssertTrue(src.contains("#if DEBUG"))
-        XCTAssertTrue(src.contains("UserDefaults.standard.string(forKey: launchArgumentKey)"))
-        // The UserDefaults read sits inside the DEBUG branch, not in Release.
-        let after = src.components(separatedBy: "#if DEBUG")[1]
-        let branch = after.components(separatedBy: "#else")[0]
-        XCTAssertTrue(branch.contains("UserDefaults.standard.string(forKey: launchArgumentKey)"))
-        let release = after.components(separatedBy: "#else")[1].components(separatedBy: "#endif")[0]
-        XCTAssertTrue(release.contains("raw = nil"))
-}
-
-    /// True when the point at `index` sits inside an open `#if INLY_ADMIN || INLY_ZOEY_CHAT` branch.
-    private func insideChatFlag(_ text: String, at index: String.Index) -> Bool {
-        var active: [Bool] = []
-        for raw in text[..<index].split(separator: "\n", omittingEmptySubsequences: false) {
-            let line = raw.trimmingCharacters(in: .whitespaces)
-            if line.hasPrefix("#if ") {
-                active.append(line == "#if INLY_ADMIN || INLY_ZOEY_CHAT")
-            } else if line.hasPrefix("#elseif") || line == "#else" {
-                if !active.isEmpty { active[active.count - 1] = false }
-            } else if line == "#endif" {
-                if !active.isEmpty { active.removeLast() }
-            }
-        }
-        return active.contains(true)
-    }
-
-    func testPublicSettingsNeverShowsClearChatOrSavedToHistory() throws {
-        let s = try source("InlyHub/Hub/InlySettingsView.swift")
-        var buttons = 0, notes = 0
-        var i = s.startIndex
-        while let r = s.range(of: "Button(\"Clear chat\")", range: i..<s.endIndex) {
-            buttons += 1
-            XCTAssertTrue(insideChatFlag(s, at: r.lowerBound), "Clear chat row must be behind #if INLY_ADMIN || INLY_ZOEY_CHAT")
-            i = r.upperBound
-        }
-        i = s.startIndex
-        while let r = s.range(of: "Text(\"Saved to History\")", range: i..<s.endIndex) {
-            notes += 1
-            XCTAssertTrue(insideChatFlag(s, at: r.lowerBound), "Saved to History must be behind #if INLY_ADMIN || INLY_ZOEY_CHAT")
-            i = r.upperBound
-        }
-        // Admin's privacy page and public's calm privacy page each keep their row for Admin / INLY_ZOEY_CHAT builds.
-        XCTAssertEqual(buttons, 2, "both Settings Clear chat rows are still in the source")
-        XCTAssertEqual(notes, 2, "both Saved to History notes are still in the source")
-        // Same switch as the chat itself.
-        let chat = try source("InlyHub/Hub/CompanionMotion.swift")
-        XCTAssertTrue(chat.contains("#if INLY_ADMIN || INLY_ZOEY_CHAT\n        true"), "reuses the existing chat switch")
-        let pbx = try source("InlyHub.xcodeproj/project.pbxproj")
-        XCTAssertFalse(pbx.contains("INLY_ZOEY_CHAT"), "public build ships with the chat off, so the rows stay hidden")
-}
 
     private var dirs: [URL] = []
     override func tearDown() {
@@ -4711,6 +4720,7 @@ nonisolated final class HubSuiteConcentricNavTests: XCTestCase {
         XCTAssertTrue(shell.contains(".padding(.bottom, ConcentricNav.enabled ? CGFloat(ConcentricNavGeometry.inset) : NavGlass.bottomInset)"))
     }
 }
+
 
 // MARK: - Section: card seal public-key-only guard (CONCEPT, Dec 13 2026)
 // Hub carries only PUBLIC keys for the card seal (Inly's server holds the private signing keys). These tests scan the
