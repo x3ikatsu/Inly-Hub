@@ -8,7 +8,7 @@ let package = Package(
     products: [.library(name: "RecordsCore", targets: ["RecordsCore"])],
     targets: [
         .target(name: "RecordsCore", path: "Sources/RecordsCore", swiftSettings: [.define("INLY_ADMIN")]),
-        .testTarget(name: "RecordsCoreTests", dependencies: ["RecordsCore"], path: "Tests/RecordsCoreTests", swiftSettings: [.define("INLY_ADMIN")])
+        .testTarget(name: "RecordsCoreTests", dependencies: ["RecordsCore"], path: "Tests/RecordsCoreTests", resources: [.copy("Fixtures")], swiftSettings: [.define("INLY_ADMIN")])
     ],
     swiftLanguageModes: [.v6]
 )

@@ -3,7 +3,8 @@ import XCTest
 @testable import RecordsCore
 
 /// Runs Research's records practice test (records-qa, 51 questions) against the on-device answerer, on this computer only.
-/// Skipped unless RECORDS_QA_FILE and RECORDS_QA_ROOT are set. The score file lists question ids and counts, never
+/// By default runs the bundled synthetic practice fixture (51 rows, made-up notes); RECORDS_QA_FILE and
+/// RECORDS_QA_ROOT, when both set, point it at another records-qa file and root instead. The score file lists question ids and counts, never
 /// question or answer text, and nothing is sent anywhere.
 final class RecordsQATests: XCTestCase {
     struct Row { var id: String; var question: String; var type: String; var sources: [(path: String, line: Int)] }
@@ -12,8 +13,14 @@ final class RecordsQATests: XCTestCase {
 
     func testPracticeTest() throws {
         let env = ProcessInfo.processInfo.environment
-        guard let qaFile = env["RECORDS_QA_FILE"], let root = env["RECORDS_QA_ROOT"] else {
-            throw XCTSkip("RECORDS_QA_FILE / RECORDS_QA_ROOT not set")
+        let qaFile: String, root: String
+        if let f = env["RECORDS_QA_FILE"], let r = env["RECORDS_QA_ROOT"] {
+            (qaFile, root) = (f, r)
+        } else {
+            // Default: the synthetic practice fixture bundled in this test target (made-up notes only, no real
+            // records), so this test always runs and never skips. Set both variables to run Research's file instead.
+            let base = try XCTUnwrap(Bundle.module.url(forResource: "Fixtures/records-qa-synthetic", withExtension: nil), "synthetic fixture missing")
+            (qaFile, root) = (base.appendingPathComponent("test.jsonl").path, base.path)
         }
         let outDir = env["RECORDS_QA_OUT"]
         let fm = FileManager.default
@@ -30,6 +37,11 @@ final class RecordsQATests: XCTestCase {
             rows.append(Row(id: o["id"] as! String, question: o["question"] as! String, type: o["type"] as! String, sources: srcs))
         }
         XCTAssertEqual(rows.count, 51)
+
+        // Sources written as paths relative to the records root (the bundled fixture) resolve against it.
+        for i in rows.indices {
+            rows[i].sources = rows[i].sources.map { s in s.path.hasPrefix("/") ? s : (path: URL(fileURLWithPath: root).appendingPathComponent(s.path).path, line: s.line) }
+        }
 
         // 2. Records: the folders Research read, minus the test itself and anything secret.
         var records: [Record] = []

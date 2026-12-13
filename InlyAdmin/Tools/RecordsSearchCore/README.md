@@ -6,7 +6,9 @@ The sources are symlinked from `InlyAdmin/AdminPipeline/RecordsSearch/Core`, so 
     export LD_LIBRARY_PATH=/workspace/hub-domain-switch-notes/lib   # only if the toolchain needs libncurses
     swift test
 
-Practice test (Research's records-qa, 51 questions): runs only when these are set, otherwise it is skipped.
+Practice test (51 questions): by default runs the bundled synthetic fixture in Tests/RecordsCoreTests/Fixtures/records-qa-synthetic
+(made-up garden, bakery, library and ferry notes; no real records), so it always runs and never skips. To run Research's
+records-qa instead, set these:
 
     RECORDS_QA_FILE=/workspace/inly/research/records-qa/test.jsonl \
     RECORDS_QA_ROOT=/workspace/inly \
