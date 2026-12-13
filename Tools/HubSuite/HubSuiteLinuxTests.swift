@@ -4638,3 +4638,76 @@ nonisolated final class HubSuiteMindDotsTests: XCTestCase {
         XCTAssertFalse(render.contains("opacity"), "no alpha dimming in the Mind renderer")
     }
 }
+
+// MARK: - Section: liquid glass feed nav, concentric corners (CONCEPT, Ry via Marketing, 13 Dec 2026)
+// The panel's bottom corners follow the display: radius = display radius - inset, the same inset on every edge.
+// The lens pill follows the same curve one padding in. Square SE screens get a small minimum, never a square panel.
+// Off by default: only the DEBUG launch flag shows it, so the shipping nav is unchanged until Ry approves frames.
+nonisolated final class HubSuiteConcentricNavTests: XCTestCase {
+    nonisolated private var root: URL { URL(fileURLWithPath: ProcessInfo.processInfo.environment["INLY_HUB_ROOT"] ?? ".") }
+    private func source(_ rel: String) throws -> String {
+        try String(contentsOf: root.appendingPathComponent(rel), encoding: .utf8)
+    }
+
+    func testBottomCornersAreDisplayRadiusMinusInset() {
+        for r in [39.0, 41.5, 44, 47.33, 53.33, 55, 62] {
+            let g = ConcentricNavGeometry(displayRadius: r)
+            XCTAssertEqual(g.panelBottomRadius, r - ConcentricNavGeometry.inset, accuracy: 1e-9, "display \(r)")
+            XCTAssertEqual(g.pillBottomRadius, g.panelBottomRadius - ConcentricNavGeometry.innerPadding, accuracy: 1e-9)
+            // Concentric: both curves share one centre, the display corner's centre.
+            let displayCentre = r
+            XCTAssertEqual(ConcentricNavGeometry.inset + g.panelBottomRadius, displayCentre, accuracy: 1e-9)
+            XCTAssertEqual(ConcentricNavGeometry.inset + ConcentricNavGeometry.innerPadding + g.pillBottomRadius, displayCentre, accuracy: 1e-9)
+            XCTAssertTrue(g.followsDisplay)
+            XCTAssertLessThanOrEqual(g.pillTopRadius + g.pillBottomRadius, g.pillHeight, "the pill's corners never overlap")
+        }
+    }
+
+    func testSquareScreensGetASmallSensibleRadius() {
+        let se = ConcentricNavGeometry(displayRadius: 0)
+        XCTAssertEqual(se.panelBottomRadius, ConcentricNavGeometry.minimumBottomRadius)
+        XCTAssertGreaterThan(se.pillBottomRadius, 0)
+        XCTAssertFalse(se.followsDisplay)
+        XCTAssertEqual(ConcentricNavGeometry(displayRadius: -5).panelBottomRadius, ConcentricNavGeometry.minimumBottomRadius)
+        XCTAssertEqual(InlyDisplayCorners.radius(model: "iPhone14,6"), 0, "SE 3rd gen")
+        XCTAssertEqual(InlyDisplayCorners.radius(model: "iPhone99,1", nativeHeightPixels: 1334), 0)
+    }
+
+    func testDisplayTableAndUnknownModels() {
+        XCTAssertEqual(InlyDisplayCorners.radius(model: "iPhone14,5"), 47.33)
+        XCTAssertEqual(InlyDisplayCorners.radius(model: "iPhone17,3"), 55)
+        XCTAssertEqual(InlyDisplayCorners.radius(model: "iPhone18,2"), 62)
+        XCTAssertEqual(InlyDisplayCorners.radius(model: "iPhone99,9"), 55, "unknown and no size: Face ID default")
+        XCTAssertEqual(InlyDisplayCorners.radius(model: "iPhone99,9", nativeHeightPixels: 2868), 62)
+        XCTAssertTrue(InlyDisplayCorners.byModel.values.allSatisfy { $0 >= 0 && $0 < 80 })
+    }
+
+    func testSlotsSplitThePanelEvenlyAndClamp() {
+        let g = ConcentricNavGeometry(displayRadius: 62)
+        let sw = 402.0
+        XCTAssertEqual(g.panelWidth(screenWidth: sw), sw - 2 * ConcentricNavGeometry.inset)
+        let s = g.slotWidth(screenWidth: sw)
+        XCTAssertGreaterThanOrEqual(s, 44, "every slot is a full touch target")
+        XCTAssertEqual(g.slot(atPanelX: -20, screenWidth: sw), 0)
+        XCTAssertEqual(g.slot(atPanelX: ConcentricNavGeometry.innerPadding + s * 1.5, screenWidth: sw), 1)
+        XCTAssertEqual(g.slot(atPanelX: 9999, screenWidth: sw), 2)
+        XCTAssertEqual(g.topFromScreenBottom, ConcentricNavGeometry.inset + ConcentricNavGeometry.height)
+    }
+
+    func testConceptIsDebugOnlyUsesConcentricRectangleAndOneRed() throws {
+        let bar = try source("InlyHub/Hub/InlyMiniTabBar.swift")
+        let enumAt = try XCTUnwrap(bar.range(of: "enum ConcentricNav {"))
+        let en = String(bar[enumAt.lowerBound...].prefix(1400))
+        XCTAssertTrue(en.contains("#if DEBUG") && en.contains("#else\n        return false"), "release never shows the concept")
+        XCTAssertTrue(bar.contains("ConcentricRectangle(") && bar.contains(".concentric(minimum:"))
+        XCTAssertTrue(bar.contains("style: .continuous"))
+        let conceptAt = try XCTUnwrap(bar.range(of: "private var conceptBar: some View {"))
+        let concept = String(bar[conceptAt.lowerBound...].prefix(3600))
+        XCTAssertTrue(concept.contains("InlyCrimson.brand"), "the active rim is #690008")
+        XCTAssertFalse(concept.contains("Color.red") || concept.contains(".tint(InlyCrimson") || concept.contains("Color.white"),
+                       "no other red, no red-tinted glass, no white glare")
+        // The shell puts the panel the same inset from the screen's own edges only when the concept is on.
+        let shell = try source("InlyHub/Hub/InlyNativeTabs.swift")
+        XCTAssertTrue(shell.contains(".padding(.bottom, ConcentricNav.enabled ? CGFloat(ConcentricNavGeometry.inset) : NavGlass.bottomInset)"))
+    }
+}

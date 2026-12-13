@@ -79,6 +79,9 @@ nonisolated enum InlySettingsKey: String, CaseIterable, Sendable {
     case chatShift = "inlyChatShift"
     case cleanChat = "inlyCleanChat"
     case comsecCurtainPreview = "inlyComsecCurtainPreview"
+    /// CONCEPT liquid glass feed nav (DEBUG launch flags only).
+    case concentricFallback = "inlyConcentricFallback"
+    case concentricNav = "inlyConcentricNav"
     case comsecSelfTest = "inlyComsecSelfTest"
     case currentSession = "inlyCurrentSession"
     case deeperAuto = "inlyDeeperAuto"

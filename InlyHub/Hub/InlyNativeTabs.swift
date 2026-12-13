@@ -118,9 +118,11 @@ struct InlyTabShell<Content: View>: View {
                         InlyMiniTabBar(model: model, minimized: false) { }
                             .transaction { $0.animation = nil }
                     }
-                    .padding(.horizontal, NavGlass.horizontalInset)
-                    .padding(.bottom, NavGlass.bottomInset)
-                    .ignoresSafeArea(.keyboard)
+                    // CONCEPT (-inlyConcentricNav YES): the panel sits the same inset from the screen's own bottom
+                    // and side edges (outside the safe area), so its bottom corners can be concentric with the display.
+                    .padding(.horizontal, ConcentricNav.enabled ? 0 : NavGlass.horizontalInset)
+                    .padding(.bottom, ConcentricNav.enabled ? CGFloat(ConcentricNavGeometry.inset) : NavGlass.bottomInset)
+                    .ignoresSafeArea(ConcentricNav.enabled ? .all : .keyboard, edges: ConcentricNav.enabled ? .bottom : .all)
                 }
             }
             .onAppear { model.refreshProfile() }

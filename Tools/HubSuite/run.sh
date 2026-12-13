@@ -39,6 +39,8 @@ cp "$root/InlyHub/Hub/LuvLookbookCatalog.swift" "$root/InlyHub/Hub/HubNavPolicy.
 { echo "import Foundation"; awk '/^enum HubTab: /{p=1} p{print} p&&/^}/{exit}' "$root/InlyHub/Hub/Theme.swift"; } > "$OUT/Sources/HubSuiteCore/HubTab.swift"
 grep -q "case luv, home, her" "$OUT/Sources/HubSuiteCore/HubTab.swift" || { echo "HubTab not found in Theme.swift"; exit 1; }
 cp "$root/Hub/BBSI/Sources/BBSI/BBSIHunt.swift" "$OUT/Sources/HubSuiteCore/"
+# CONCEPT liquid glass feed nav: display corner table and the concentric panel math (Ry via Marketing, 13 Dec 2026).
+cp "$root/InlyHub/Hub/InlyDisplayCorners.swift" "$OUT/Sources/HubSuiteCore/"
 cp "$root/InlyHub/Hub/BloodbookOnlineCore.swift" "$OUT/Sources/HubSuiteCore/"
 # Bloodbook realism pass: the film grade / one-red clamp, exposure and drift math (pure Swift + generated MSL).
 cp "$root/InlyHub/Hub/BBSI/BBSIFilm.swift" "$OUT/Sources/HubSuiteCore/"
@@ -53,6 +55,7 @@ cp "$root/InlyHub/Hub/InlyMindMemory/InlyMindMemoryStore.swift" "$root/InlyHub/H
 if [ -f "$root/InlyHub/Hub/Mind/InlyMindFluidSim.swift" ]; then
   cp "$root/InlyHub/Hub/Mind/InlyMindFluidSim.swift" "$OUT/Sources/HubSuiteCore/"
 fi
+
 # Opt-in sharing is optional here. When its two sources exist (merged, or on cursor/hub-opt-in-sharing) the opt-in
 # tests run too (HUBSUITE_OPTIN); on a branch without them the suite still builds and runs on its own, and those
 # tests are left out rather than faked. Nothing from another branch is ever written into the working tree.
