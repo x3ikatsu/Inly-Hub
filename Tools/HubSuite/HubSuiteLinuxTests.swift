@@ -3058,3 +3058,57 @@ nonisolated final class HubSuiteWrappedTests: XCTestCase {
         XCTAssertEqual(card.houseTimes.map(\.house), [.inly, .h3r], "LUV under a minute is not a stay")
     }
 }
+
+
+// MARK: - Section: Admin launch (never a feed-style first screen)
+// Ry, 6 Dec 2026: the Feed, or any feed-style screen, is always never the first thing a user sees,
+// in Inly Admin as well as Hub. Admin opens on the existing SI · Admin dashboard. HomeFeed stays
+// on the Home pane and is unchanged.
+
+nonisolated final class HubSuiteAdminLaunchTests: XCTestCase {
+    nonisolated private var root: URL { URL(fileURLWithPath: ProcessInfo.processInfo.environment["INLY_HUB_ROOT"] ?? ".") }
+    nonisolated private func source(_ path: String) throws -> String {
+        try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+    }
+
+    @MainActor func testAdminLaunchesOnTheDashboardAndNeverOnTheFeed() async throws {
+        XCTAssertEqual(AdminNavPolicy.launchDestination, .dashboard)
+        XCTAssertTrue(AdminNavPolicy.launchOpensDashboard)
+        let policy = try source("InlyAdmin/InlyAdmin/AdminNavPolicy.swift")
+        XCTAssertFalse(policy.contains("case feed") || policy.contains("case homeFeed") || policy.contains("= .feed"))
+        XCTAssertTrue(policy.contains("static let launchDestination: LaunchDestination = .dashboard"))
+        let entry = try source("InlyAdmin/InlyAdmin/AdminPipeline/AdminPipelineView.swift")
+        XCTAssertTrue(entry.contains("@State private var shown = AdminPipelineEntry.openAtLaunch"))
+        XCTAssertTrue(entry.contains(".fullScreenCover(isPresented: $shown) { AdminPipelineView() }"))
+        let openFn = try XCTUnwrap(entry.range(of: "private static var openAtLaunch"))
+        let openBody = String(entry[openFn.lowerBound...].prefix(500))
+        XCTAssertTrue(openBody.contains("AdminNavPolicy.launchOpensDashboard"), "the pipeline cover follows the launch policy")
+        XCTAssertFalse(openBody.contains("UserDefaults") || openBody.contains("#if DEBUG"), "launch is no longer a DEBUG simulator hook")
+    }
+
+    func testAdminKeepsTheEntryMountedSoLaunchCoverIsNotTiedToTheHomeChip() throws {
+        let hooks = try source("InlyAdmin/InlyAdmin/AdminHooks.swift")
+        // The entry must stay in the tree when the chip is hidden, otherwise the dashboard cover would unmount.
+        let entry = hooks.range(of: "AdminPipelineEntry()")!
+        let after = String(hooks[entry.lowerBound...])
+        XCTAssertTrue(after.contains(".opacity(visible ? 1 : 0)"))
+        XCTAssertTrue(after.contains(".allowsHitTesting(visible)"))
+        let ifVisible = hooks.range(of: "if visible {")
+        if let ifVisible {
+            XCTAssertFalse(ifVisible.lowerBound < entry.lowerBound && hooks[ifVisible.lowerBound..<entry.upperBound].contains("AdminPipelineEntry()"),
+                           "AdminPipelineEntry must not sit inside if visible")
+        }
+    }
+
+    func testAdminHomePaneStillHasHomeFeedItJustIsNotFirst() throws {
+        let panes = try source("InlyAdmin/InlyAdmin/PublicFrozenNav-20261119/Panes.swift")
+        XCTAssertTrue(panes.contains("struct HomeFeed: View {"), "HomeFeed itself stays intact")
+        let root = try source("InlyAdmin/InlyAdmin/PublicFrozenNav-20261119/HubRootView.swift")
+        let paneMark = try XCTUnwrap(root.range(of: "private var pane: some View"))
+        let pane = String(root[paneMark.lowerBound...].prefix(900))
+        XCTAssertTrue(pane.contains("case .home:"), "pane still has a Home case")
+        XCTAssertTrue(pane.contains("HomeFeed("), "the Home pane still hosts HomeFeed")
+        let model = try source("InlyAdmin/InlyAdmin/PublicFrozenNav-20261119/HubModel.swift")
+        XCTAssertTrue(model.contains("var tab: HubTab = .home"), "the Home tab is still the default tab under the dashboard")
+    }
+}

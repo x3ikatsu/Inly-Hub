@@ -714,11 +714,9 @@ struct AdminPipelineEntry: View {
         .fullScreenCover(isPresented: $shown) { AdminPipelineView() }
     }
 
+    /// Ry (6 Dec 2026): open the SI · Admin dashboard at launch, not HomeFeed.
+    /// The old DEBUG `-inlyAdminPipe` simulator hook is no longer the gate; the policy is always on.
     private static var openAtLaunch: Bool {
-        #if DEBUG && targetEnvironment(simulator)
-        UserDefaults.standard.bool(forKey: "inlyAdminPipe")
-        #else
-        false
-        #endif
+        AdminNavPolicy.launchOpensDashboard
     }
 }
