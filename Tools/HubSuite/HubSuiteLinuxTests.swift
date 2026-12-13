@@ -4711,3 +4711,80 @@ nonisolated final class HubSuiteConcentricNavTests: XCTestCase {
         XCTAssertTrue(shell.contains(".padding(.bottom, ConcentricNav.enabled ? CGFloat(ConcentricNavGeometry.inset) : NavGlass.bottomInset)"))
     }
 }
+
+// MARK: - Section: card seal public-key-only guard (CONCEPT, Dec 13 2026)
+// Hub carries only PUBLIC keys for the card seal (Inly's server holds the private signing keys). These tests scan the
+// app target's sources and resources and fail if anything resembling a private key is present. The crypto itself is
+// tested in Tools/CardSealVerify (needs swift-crypto, so it has its own run.sh).
+
+nonisolated enum PrivateKeyScan {
+    static let secretExtensions: Set<String> = ["pem", "p8", "p12", "pfx", "key", "jks", "keystore", "der", "pk8", "asc", "gpg"]
+    static let patterns: [(String, String)] = [
+        ("PEM private key block", "-----BEGIN [A-Z0-9 ]*PRIVATE KEY"),
+        ("PGP private key block", "-----BEGIN PGP PRIVATE"),
+        ("private key literal in code", "(PrivateKey|seedRepresentation|integrityCheckedRepresentation)\\s*(\\(|:)[^\\n]{0,80}(\"[A-Za-z0-9+/=]{40,}\"|base64Encoded:\\s*\"|hexString|0x[0-9a-fA-F]{16})"),
+        ("private or seed field in a key file", "(?i)\"[A-Za-z0-9_-]*(private|secret|seed|signing)[A-Za-z0-9_-]*\"\\s*:\\s*\"[A-Za-z0-9+/=]{20,}\""),
+    ]
+
+    /// Findings as "relative path: what" for every file under `dirs` (symlinks followed once, loops ignored).
+    static func scan(root: String, dirs: [String]) -> [String] {
+        var found: [String] = [], seen = Set<String>()
+        let fm = FileManager.default
+        func walk(_ path: String, depth: Int) {
+            guard depth < 14 else { return }
+            let real = URL(fileURLWithPath: path).resolvingSymlinksInPath().path
+            guard seen.insert(real).inserted else { return }
+            var isDir: ObjCBool = false
+            guard fm.fileExists(atPath: path, isDirectory: &isDir) else { return }
+            if isDir.boolValue {
+                for n in ((try? fm.contentsOfDirectory(atPath: path)) ?? []).sorted() { walk(path + "/" + n, depth: depth + 1) }
+                return
+            }
+            let rel = String(path.dropFirst(root.count + 1))
+            if secretExtensions.contains((path as NSString).pathExtension.lowercased()) { found.append("\(rel): key-like file type") }
+            guard let d = fm.contents(atPath: path), d.count < 8_000_000 else { return }
+            // Binary files are searched as Latin-1 so a PEM header inside an asset still shows up.
+            let text = String(data: d, encoding: .utf8) ?? String(data: d, encoding: .isoLatin1) ?? ""
+            for (what, p) in patterns where text.range(of: p, options: .regularExpression) != nil { found.append("\(rel): \(what)") }
+        }
+        for d in dirs { walk(root + "/" + d, depth: 0) }
+        return found
+    }
+}
+
+nonisolated final class HubSuiteCardSealPublicKeyOnlyTests: XCTestCase {
+    nonisolated private var root: String { ProcessInfo.processInfo.environment["INLY_HUB_ROOT"] ?? "." }
+
+    func testNoPrivateKeyMaterialInTheAppTargetSourcesOrResources() {
+        let hits = PrivateKeyScan.scan(root: root, dirs: ["InlyHub", "InlyHubWidgets", "Shared"])
+        XCTAssertEqual(hits, [], "private-key-like content in the app target: \(hits)")
+    }
+
+    func testScannerCatchesPlantedPrivateKeys() throws {
+        let tmp = NSTemporaryDirectory() + "inly-seal-scan-\(UUID().uuidString)"
+        let fm = FileManager.default
+        try fm.createDirectory(atPath: tmp + "/App", withIntermediateDirectories: true)
+        defer { try? fm.removeItem(atPath: tmp) }
+        func put(_ n: String, _ s: String) throws { try s.write(toFile: tmp + "/App/" + n, atomically: true, encoding: .utf8) }
+        XCTAssertEqual(PrivateKeyScan.scan(root: tmp, dirs: ["App"]), [])
+        try put("a.txt", "-----BEGIN PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----")
+        try put("b.p8", "x")
+        try put("c.swift", "let k = try Curve25519.Signing.PrivateKey(rawRepresentation: Data(base64Encoded: \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\")!)")
+        try put("d.json", "{ \"mldsaSeed\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\" }")
+        try put("e.swift", "// ok: PrivateKey type is only mentioned, e.g. MLDSA65.PrivateKey()\nlet x = 1")
+        let hits = PrivateKeyScan.scan(root: tmp, dirs: ["App"])
+        XCTAssertEqual(Set(hits.map { String($0.split(separator: ":")[0]) }), ["App/a.txt", "App/b.p8", "App/c.swift", "App/d.json"], "\(hits)")
+    }
+
+    func testTheShippedSealKeyListIsPublicKeysOnly() throws {
+        let url = URL(fileURLWithPath: root + "/InlyHub/Hub/CardSeal/CardSealPublicKeys.json")
+        let obj = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        for e in try XCTUnwrap(obj["keys"] as? [[String: Any]]) {
+            XCTAssertTrue(Set(e.keys).isSubset(of: ["keyID", "ed25519", "mldsa65", "revoked", "placeholder", "note"]), "\(e.keys)")
+            // ML-DSA-65 public key is 1952 bytes (a private key or seed is a different size); Ed25519 is 32.
+            if let m = e["mldsa65"] as? String { XCTAssertEqual(Data(base64Encoded: m)?.count, 1952) }
+            if let k = e["ed25519"] as? String { XCTAssertEqual(Data(base64Encoded: k)?.count, 32) }
+        }
+    }
+}
+
