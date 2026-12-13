@@ -4308,3 +4308,52 @@ nonisolated final class HubSuiteMindMemoryPurgeTests: XCTestCase {
         XCTAssertTrue(doc.contains("Security approved"))
     }
 }
+
+// MARK: - Section: Mind fluid dots (Ry, 13 Dec 2026: "Mind's only logo color is Inly Red now")
+// Mind's point cloud is 5,120 dots, all solid Inly Red #690008 at full opacity: no white, no alpha dimming, no greys.
+// The count is unchanged (was 2,560 #690008 + 2,560 #FFFFFF). Depth still comes from dot size only.
+nonisolated final class HubSuiteMindDotsTests: XCTestCase {
+    nonisolated private var root: URL {
+        if let env = ProcessInfo.processInfo.environment["INLY_HUB_ROOT"] { return URL(fileURLWithPath: env) }
+        return URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+    }
+
+    nonisolated private func mindSource(_ rel: String) throws -> String {
+        try String(contentsOf: root.appendingPathComponent(rel), encoding: .utf8)
+    }
+
+    func testMindHas5120DotsAllInlyRedNoneWhite() {
+        for seed: UInt64 in [606, 1, 42, 2026, 0xC0FFEE] {
+            let sim = InlyMindFluidSim(seed: seed)
+            XCTAssertEqual(sim.count, 5120, "seed \(seed): dot count stays 5,120")
+            XCTAssertEqual(sim.isWhite.filter { $0 }.count, 0, "seed \(seed): no white Mind dots")
+            XCTAssertEqual(sim.isWhite.filter { !$0 }.count, 5120, "seed \(seed): every Mind dot is Inly Red #690008")
+        }
+        XCTAssertEqual(InlyMindFluidConfig().total, 5120)
+    }
+
+    func testMindDotsStayInlyRedThroughMotionAndSettles() {
+        let sim = InlyMindFluidSim(seed: 606)
+        var sawSettle = false
+        for f in 0..<(60 * 24) {
+            let t = Double(f) / 60
+            sim.input.mindEnergy = t < 6 ? 0.75 : 0
+            if t >= 1.6 && t <= 5.0 { sim.touchMoved(to: (Float(-0.5 + 0.2 * t), 0.1), dt: 1 / 60) } else if t > 5.0 && t < 5.1 { sim.touchEnded() }
+            sim.step(); sim.step()
+            if sim.settleCount > 0 { sawSettle = true }
+            if f % 30 == 0 { XCTAssertFalse(sim.isWhite.contains(true), "frame \(f): a Mind dot turned white") }
+        }
+        XCTAssertTrue(sawSettle, "the run reaches at least one settle")
+        XCTAssertEqual(sim.count, 5120)
+        XCTAssertFalse(sim.isWhite.contains(true))
+    }
+
+    func testMindDotSourcesCarryNoWhite() throws {
+        let sim = try mindSource("InlyHub/Hub/Mind/InlyMindFluidSim.swift")
+        XCTAssertFalse(sim.contains("isWhite[i] = rank"), "the old half-white split is gone")
+        XCTAssertTrue(sim.contains("for i in 0..<count { isWhite[i] = false }"), "every dot is marked Inly Red")
+        let render = try mindSource("Tools/MindFluidPreview/render.py")
+        XCTAssertTrue(render.contains("RED=np.array([0x69,0x00,0x08]"), "Mind's red is #690008")
+        XCTAssertFalse(render.contains("opacity"), "no alpha dimming in the Mind renderer")
+    }
+}
