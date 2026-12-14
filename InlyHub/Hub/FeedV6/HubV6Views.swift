@@ -157,15 +157,11 @@ struct HubNavV6: View {
                 .frame(width: size, height: size)
                 .foregroundStyle(Color.hubWhiteToRed(red))
         case .inly:
-            // The Inly logo is never recoloured or redrawn: it shows as the asset, dimmed when another tab is active.
-            // Original asset, unaltered: no template, no tint, full opacity (looks like the logo on Home).
-            Image("InlyLogo").renderingMode(.original).resizable().interpolation(.high).scaledToFit()
+            // Same rule as every nav icon (Ry, 13 Dec 2026): white when not selected, Inly Red #690008 when active, the
+            // bubble recolours it as it passes. The logo file is untouched; only how it is drawn here changes.
+            Image("InlyLogo").renderingMode(.template).resizable().interpolation(.high).scaledToFit()
                 .frame(width: size, height: size)
-                .background {
-                    // Solid #000000 disc behind the logo only, so it sits on black like on Home.
-                    Circle().fill(Color(hubHex: HubV6Color.black))
-                        .frame(width: CGFloat(HubV6Nav.bubbleHeight) - 4, height: CGFloat(HubV6Nav.bubbleHeight) - 4)
-                }
+                .foregroundStyle(Color.hubWhiteToRed(red))
         case .h3r:
             Image("LogoH3rv2").renderingMode(.template).resizable().interpolation(.high).scaledToFit()
                 .frame(width: size, height: size)
@@ -189,6 +185,8 @@ struct HubNavV6: View {
     }
 
     private func tap(_ s: HubV6Slot) {
+        // A hold that just opened a menu must not also count as a tap.
+        if model.holdMenu != nil { return }
         switch HubV6Nav.tap(current: Self.slot(model.tab), tapped: s) {
         case .select(let next):
             HubHaptics.select()
@@ -360,8 +358,9 @@ struct HubV6FeedLayer<FeedContent: View>: View {
             // rides directly on top of the keyboard while typing.
             let kb = max(0, H - keyboardTop + geo.frame(in: .global).minY)
             ZStack(alignment: .topLeading) {
-                if feed.detent == .hidden && drag == 0 {
+                if feed.detent == .hidden {
                     pill
+                        .opacity(drag == 0 ? 1 : 0)
                         .position(x: W / 2, y: navTop - 12)
                 }
                 if feed.detent != .hidden || drag != 0 {
@@ -400,9 +399,7 @@ struct HubV6FeedLayer<FeedContent: View>: View {
             .frame(width: 88, height: 44)
             .contentShape(Rectangle())
             .onTapGesture { withAnimation(spring) { feed.detent = HubV6Feed.tap(.hidden) } }
-            .gesture(DragGesture(minimumDistance: 8).onEnded { v in
-                if v.translation.height < -20 { withAnimation(spring) { feed.detent = .full } }
-            })
+            .gesture(dragDown)   // follows the finger and settles like the sheet itself (the same gesture)
             .accessibilityLabel("Feed")
             .accessibilityHint("Opens the Feed")
             .accessibilityAddTraits(.isButton)
@@ -520,7 +517,7 @@ struct HubV6ComposerBar: View {
                 }
                 .glassEffect(.regular.interactive(), in: Circle())
                 .accessibilityLabel("Attach")
-                TextField("Add a caption", text: $feed.draft)
+                TextField("Add a comment", text: $feed.draft)
                     .focused($focused)
                     .font(.inly(16))
                     .foregroundStyle(Color.white)
@@ -536,7 +533,7 @@ struct HubV6ComposerBar: View {
                 Button { feed.typing = true; focused = true } label: {
                     HStack(spacing: 8) {
                         Image(systemName: "plus").font(.inly(15, weight: .medium))
-                        Text("Add a caption").font(.inly(15))
+                        Text("Add a comment").font(.inly(15))
                         Spacer(minLength: 0)
                         Image(systemName: "photo").font(.inly(14))
                     }
@@ -545,7 +542,7 @@ struct HubV6ComposerBar: View {
                     .frame(width: CGFloat(HubV6Composer.captionWidth), height: CGFloat(HubV6Composer.captionHeight))
                 }
                 .glassEffect(.regular.interactive(), in: Capsule())
-                .accessibilityLabel("Add a caption")
+                .accessibilityLabel("Add a comment")
             }
         }
         .padding(.horizontal, 10)
@@ -882,9 +879,23 @@ struct HubV6MindDots: View {
 /// Settings > Hold menus: "Icons and text" (default) or "Icons only". VoiceOver names stay either way.
 struct HubV6HoldMenusPage: View {
     @AppStorage(HubHoldLabelMode.settingsKey) private var modeRaw = HubHoldLabelMode.defaultMode.rawValue
+    @AppStorage(HubHoldMenuLayout.settingsKey) private var layoutRaw = HubHoldMenuLayout.defaultLayout.rawValue
 
     var body: some View {
         Form {
+            // Native inline Picker: Side-by-side (icon beside text) or Stacked (icon above text) in the Home and LUV hold menus.
+            Section {
+                Picker("Layout", selection: $layoutRaw) {
+                    ForEach(HubHoldMenuLayout.allCases, id: \.self) { l in Text(l.title).tag(l.rawValue) }
+                }
+                .pickerStyle(.inline)
+                .labelsHidden()
+                .accessibilityIdentifier("settings.holdMenus.layout")
+            } header: {
+                Text("Home and LUV menus")
+            } footer: {
+                Text("Side-by-side puts each icon beside its text. Stacked centers each icon above its text.")
+            }
             Section {
                 ForEach(HubHoldLabelMode.allCases, id: \.self) { m in
                     Button { modeRaw = m.rawValue } label: {
@@ -952,19 +963,36 @@ struct HubV6SlotHold: ViewModifier {
     let slot: HubV6Slot
     @Bindable var model: HubModel
     let legacyHold: () -> Void
+    @AppStorage(HubHoldMenuLayout.settingsKey) private var layoutRaw = HubHoldMenuLayout.defaultLayout.rawValue
+    private var layout: HubHoldMenuLayout { HubHoldMenuLayout.from(layoutRaw) }
 
     func body(content: Content) -> some View {
         if slot == .h3r {
-            content.onLongPressGesture(minimumDuration: 0.35) { legacyHold() }
+            // A tap always switches to H3r; only a real press-and-hold (0.5 s, finger still) opens the hold menu.
+            // It runs beside the tap instead of replacing it, so a slow tap can't turn into a hold.
+            content.simultaneousGesture(LongPressGesture(minimumDuration: 0.5, maximumDistance: 10).onEnded { _ in legacyHold() })
         } else {
             content.contextMenu {
-                ForEach(HubV6Hold.items(slot), id: \.id) { item in
-                    Button { pick(item) } label: {
-                        if let sym = item.symbol { Label(item.title, systemImage: sym) }
-                        else if let img = HubV6MenuIcon.luv(item.id) { Label { Text(item.title) } icon: { Image(uiImage: img) } }
-                        else { Text(item.title) }
+                if layout == .stacked {
+                    // Native ControlGroup rows: icon above text. Three or fewer items share one row; four make two rows of two.
+                    let items = HubV6Hold.items(slot)
+                    let per = items.count <= 3 ? 3 : 2
+                    ForEach(Array(stride(from: 0, to: items.count, by: per)), id: \.self) { start in
+                        ControlGroup { holdItems(Array(items[start..<min(start + per, items.count)])) }
                     }
+                } else {
+                    holdItems(HubV6Hold.items(slot))
                 }
+            }
+        }
+    }
+
+    @ViewBuilder private func holdItems(_ items: [HubHoldItem]) -> some View {
+        ForEach(items, id: \.id) { item in
+            Button { pick(item) } label: {
+                if let sym = item.symbol { Label(item.title, systemImage: sym) }
+                else if let img = HubV6MenuIcon.luv(item.id) { Label { Text(item.title) } icon: { Image(uiImage: img) } }
+                else { Text(item.title) }
             }
         }
     }

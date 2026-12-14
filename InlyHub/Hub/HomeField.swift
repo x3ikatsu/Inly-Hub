@@ -103,6 +103,8 @@ struct InlyHomeFieldPage: View {
     @State private var shown = false
     @State private var adOffset: CGFloat = 0
     @State private var scrolling = false
+    /// 0 on the first look, 1 once the user has swiped up past it. Drives the one Inly logo's travel.
+    @State private var travel: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var adOn: Bool { InlyFeedAd.isOn }
@@ -128,6 +130,16 @@ struct InlyHomeFieldPage: View {
             .ignoresSafeArea()
             .scrollBounceBehavior(.always)
             .scrollClipDisabled()
+            // One page per swipe: the ad, then Home. The logo below follows the scroll continuously.
+            .scrollTargetBehavior(.paging)
+            .onScrollGeometryChange(for: CGFloat.self) { g in
+                pageH > 0 ? min(max((g.contentOffset.y + g.contentInsets.top) / pageH, 0), 1) : 0
+            } action: { _, t in travel = t }
+            // The Inly logo is one view that travels from its low spot under the ad's caption to its place at the
+            // top of Home as you swipe up: it is never faded out and in, and Zoey's voice animation lives on it.
+            .overlay(alignment: .topLeading) {
+                travellingMark(pageWidth: geo.size.width, pageHeight: pageH, safeTop: safeTop, safeBottom: safeBottom)
+            }
             .onScrollGeometryChange(for: CGFloat.self) { geo in
                 -(geo.contentOffset.y + geo.contentInsets.top)
             } action: { _, over in
@@ -194,25 +206,17 @@ struct InlyHomeFieldPage: View {
         .clipped()
     }
 
-    /// After you scroll past the ad: the same caption and mark, no photograph.
+    /// After you scroll past the ad: Home, no photograph. The logo arrives here from the ad (see travellingMark).
     private func quieterHome(safeBottom: CGFloat) -> some View {
-        ZStack {
-            Inly.Color.pfpBlack
-            homeMarkAndCaption(safeBottom: safeBottom)
-        }
+        Inly.Color.pfpBlack
     }
 
+    /// The ad's caption, and an empty slot where the logo rests while the ad is showing.
     private func homeMarkAndCaption(safeBottom: CGFloat) -> some View {
         VStack(spacing: 0) {
             Spacer(minLength: 0)
             InlyBrandText(InlyHomeCopy.heroCaption, size: 15, color: HubTheme.fg.opacity(0.82))
-            // Official #690008 file, source-over via HomeMarkView. plusLighter over the
-            // photograph was measuring ~(129, 47, 53). Pull flattens this same mark into a line,
-            // breathes 1.6 s while refreshing, and springs back into the cross. Reduce Motion: static fade.
-            HomeMarkView(flat: pull.flat, lift: 0, live: pull.live, pulse: pull.pulse, hidden: false, entering: false)
-                .frame(height: InlyLogoTrace.restSize)
-                .padding(.top, 22)
-                .zoeyLogoVoice(size: InlyLogoTrace.restSize, pullActive: pull.active, onTap: onLogoTap)
+            Color.clear.frame(height: InlyLogoTrace.restSize).padding(.top, 22)
                 .overlay {
                     if onLogoTap == nil, !pull.active {
                         Color.clear
@@ -225,11 +229,33 @@ struct InlyHomeFieldPage: View {
                             .accessibilityIdentifier("home-logo-refresh")
                     }
                 }
-                .accessibilityLabel("Inly")
             Color.clear.frame(height: HubTheme.dockClearance + 12)
         }
         .padding(.bottom, safeBottom)
         .opacity(shown ? 1 : 0)
+    }
+
+    /// Where the logo rests under the ad's caption (screen y of its centre), and where it sits at the top of Home.
+    private func markRestY(pageHeight: CGFloat, safeBottom: CGFloat) -> CGFloat {
+        pageHeight - safeBottom - (HubTheme.dockClearance + 12) - InlyLogoTrace.restSize / 2
+    }
+    private func markTopY(safeTop: CGFloat) -> CGFloat { safeTop + InlyHeaderLayout.centerLine + 18 }  // screen y of the logo's centre
+
+    /// The one Inly logo (official #690008 file, source-over via HomeMarkView, never redrawn). Its y follows the swipe
+    /// from the ad's low spot to the top of Home, so it glides with your finger instead of fading out and in. Pull
+    /// flatten / breathe and Zoey's speaking animation sit on this same view, so they keep playing through the move.
+    private func travellingMark(pageWidth: CGFloat, pageHeight: CGFloat, safeTop: CGFloat, safeBottom: CGFloat) -> some View {
+        let lowY = markRestY(pageHeight: pageHeight, safeBottom: safeBottom)
+        // The overlay's origin is the safe-area top, so screen y becomes y - safeTop.
+        let y = (adOn ? lowY + (markTopY(safeTop: safeTop) - lowY) * travel : lowY) - safeTop
+        return HomeMarkView(flat: pull.flat, lift: 0, live: pull.live, pulse: pull.pulse, hidden: false, entering: false)
+            .frame(width: pageWidth, height: InlyLogoTrace.restSize)
+            .zoeyLogoVoice(size: InlyLogoTrace.restSize, pullActive: pull.active, onTap: onLogoTap)
+            // Touches pass through so a swipe that starts on the logo still scrolls (the refresh tap sits in the ad page's slot).
+            .allowsHitTesting(onLogoTap != nil)
+            .accessibilityLabel("Inly")
+            .opacity(shown ? 1 : 0)
+            .position(x: pageWidth / 2, y: y)
     }
 
     private func syncBob() {

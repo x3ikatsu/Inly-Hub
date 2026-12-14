@@ -103,6 +103,17 @@ nonisolated enum HubHoldLabelMode: String, CaseIterable, Sendable {
     var showsLabels: Bool { self == .iconsAndText }
 }
 
+/// Settings > Hold menus > Layout (Ry, 14 Dec 2026): how the native Home and LUV hold menus lay out each item.
+/// Side-by-side is the standard iOS menu row (icon beside text). Stacked is a native ControlGroup row, each icon above its text.
+/// H3r's hold menu has its own panel and is not affected.
+nonisolated enum HubHoldMenuLayout: String, CaseIterable, Sendable {
+    case sideBySide, stacked
+    static let settingsKey = "inly.holdMenus.layout"
+    static let defaultLayout: HubHoldMenuLayout = .sideBySide
+    static func from(_ raw: String?) -> HubHoldMenuLayout { raw.flatMap(HubHoldMenuLayout.init(rawValue:)) ?? defaultLayout }
+    var title: String { self == .stacked ? "Stacked" : "Side-by-side" }
+}
+
 nonisolated struct HubHoldItem: Equatable, Sendable {
     /// Routing id: what the item does when picked (HubV6HoldPanel maps it onto HubModel, the same calls as before).
     var id: String

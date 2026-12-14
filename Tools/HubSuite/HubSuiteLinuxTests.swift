@@ -1498,20 +1498,19 @@ nonisolated final class HubSuiteSocialShareTests: XCTestCase {
 
     func testTheSheetHasShareSaveImageAndCopyLinkOnlyWithARealLink() throws {
         let s = try read("InlyHub/Hub/InlyShare.swift")
-        XCTAssertTrue(s.contains("\"Share\"") && s.contains("\"Save Image\""))
-        XCTAssertTrue(s.contains("if item.canCopyLink { actionButton(\"Copy Link\""), "Copy Link only if a real link exists")
+        // Native chrome (Ry, 14 Dec 2026): ShareLink (its system sheet carries Save Image), a segmented Picker, glass buttons.
+        XCTAssertTrue(s.contains("ShareLink(item: Image(uiImage: img)") && s.contains(".pickerStyle(.segmented)") && s.contains("NavigationStack"))
+        XCTAssertTrue(s.contains(".buttonStyle(.glassProminent)") && s.contains(".buttonStyle(.glass)"))
+        XCTAssertTrue(s.contains("if item.canCopyLink {"), "Copy Link only if a real link exists")
         XCTAssertTrue(s.contains("InlyShareFormat.allCases"), "Post and Story")
-        XCTAssertTrue(s.contains("UIImageWriteToSavedPhotosAlbum"))
         XCTAssertTrue(s.contains("LPLinkMetadata") && s.contains("meta.imageProvider") && s.contains("meta.iconProvider"),
                       "a rich preview in the share-sheet header: title, the card, the Inly logo")
         XCTAssertTrue(s.contains("UIImage(named: InlyAppLogo.assetName)"), "the shipped logo file")
         XCTAssertTrue(s.contains("renderer.scale = CGFloat(InlyShareFormat.renderScale)"))
-        XCTAssertFalse(s.contains("Color.blue") || s.contains("Color.red") || s.contains(".tint("), "Inly Red only, no system blue")
+        XCTAssertFalse(s.contains("Color.blue") || s.contains("Color.red"), "Inly Red only, no system blue")
         XCTAssertTrue(s.contains("InlyPalette.mark"))
-        XCTAssertTrue(s.contains(".frame(minWidth: 44, minHeight: 44)") && s.contains("minHeight: 56") && s.contains("height: 44"), "hit targets")
+        XCTAssertTrue(s.contains("minHeight: 44"), "hit targets")
         XCTAssertTrue(s.contains("accessibilityLabel"))
-        let plist = try read("InlyHub/Info.plist")
-        XCTAssertTrue(plist.contains("NSPhotoLibraryAddUsageDescription"), "Save Image needs its Photos reason")
     }
 
     func testTheCardKeepsItsLookTheRedGlowAndTheShippedLogoNotARedraw() throws {
@@ -5163,6 +5162,24 @@ nonisolated final class HubSuiteFeedV6Tests: XCTestCase {
         let root = try source("InlyHub/Hub/HubRootView.swift")
         XCTAssertTrue(root.contains("HubV6HoldPanel(model: model)"))
         XCTAssertTrue(root.contains("#if INLY_ADMIN\n                    TabHoldMenuOverlay(model: model)"))
+    }
+
+    func testHoldMenuLayoutIsANativeStackedOrSideBySideChoiceForHomeAndLuvOnly() throws {
+        XCTAssertEqual(HubHoldMenuLayout.defaultLayout, .sideBySide)
+        XCTAssertEqual(HubHoldMenuLayout.from(nil), .sideBySide)
+        XCTAssertEqual(HubHoldMenuLayout.from("stacked"), .stacked)
+        XCTAssertEqual(HubHoldMenuLayout.allCases.map(\.title), ["Side-by-side", "Stacked"])
+        let v = try source("InlyHub/Hub/FeedV6/HubV6Views.swift")
+        XCTAssertTrue(v.contains("ControlGroup { holdItems("), "Stacked is a native ControlGroup inside the context menu")
+        XCTAssertTrue(v.contains("Picker(\"Layout\", selection: $layoutRaw)"))
+    }
+
+    func testTheHomeLogoIsOneViewThatTravelsFromTheAdToTheTopOfHome() throws {
+        let f = try source("InlyHub/Hub/HomeField.swift")
+        XCTAssertTrue(f.contains("travellingMark("))
+        XCTAssertEqual(f.components(separatedBy: "HomeMarkView(").count - 1, 1, "one logo view, never two")
+        XCTAssertTrue(f.contains(".scrollTargetBehavior(.paging)"))
+        XCTAssertTrue(f.contains("zoeyLogoVoice(size: InlyLogoTrace.restSize, pullActive: pull.active, onTap: onLogoTap)"))
     }
 
     func testHoldMenusSettingDefaultsToIconsAndTextAndKeepsVoiceOverNames() throws {

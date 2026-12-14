@@ -112,9 +112,8 @@ struct DailyHubView: View {
                 )
             }
         }
-        .background(HubTheme.bg.ignoresSafeArea())
-        // nav-bugs: an opaque sheet. On the iOS 26 glass sheet the chat behind showed through this one.
-        .presentationBackground(HubTheme.bg)
+        // Native iOS 26 sheet (Ry, 14 Dec 2026): the system draws the glass sheet and its top edge.
+        .presentationDetents([.large])
         .preferredColorScheme(.dark)
         .tint(DailyInk.accent)
     }
@@ -147,43 +146,16 @@ struct DailyHubView: View {
 
 struct DailyKindSwitch: View {
     @Binding var kind: DailyKind
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Namespace private var lens
 
     var body: some View {
-        HStack(spacing: 0) {
+        // Native segmented control (Ry, 14 Dec 2026: use what Apple provides; iOS 26 draws it as Liquid Glass).
+        Picker("Daily kind", selection: $kind) {
             ForEach(DailyKind.allCases) { item in
-                Button {
-                    HubHaptics.select()
-                    if reduceMotion {
-                        kind = item
-                    } else {
-                        withAnimation(HubTheme.spring) { kind = item }
-                    }
-                } label: {
-                    Text(item == .word ? "Word" : "Person")
-                        .font(.inly(14, weight: .semibold))
-                        .foregroundStyle(kind == item ? HubTheme.fg : HubTheme.muted)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
-                        .contentShape(Rectangle())
-                        .background {
-                            if kind == item {
-                                Capsule()
-                                    .fill(Color.clear)
-                                    .hubGlass(.regular, in: Capsule(), interactive: true)
-                                    .matchedGeometryEffect(id: "daily-lens", in: lens)
-                            }
-                        }
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(item.title)
-                .accessibilityAddTraits(kind == item ? .isSelected : [])
+                Text(item == .word ? "Word" : "Person").tag(item)
             }
         }
-        .padding(3)
-        .hubGlass(.card, in: Capsule())
-        .accessibilityElement(children: .contain)
+        .pickerStyle(.segmented)
+        .onChange(of: kind) { _, _ in HubHaptics.select() }
         .accessibilityLabel("Daily kind")
     }
 }
@@ -288,11 +260,7 @@ struct WordOfTheDayView: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .hubGlass(.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(Color.white.opacity(0.10), lineWidth: 0.5)
-        )
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Reflect. \(entry.prompt)")
     }
@@ -307,12 +275,9 @@ struct WordOfTheDayView: View {
                 } label: {
                     Text("Write")
                         .font(.inly(16, weight: .medium))
-                        .foregroundStyle(HubTheme.fg)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                        .hubGlass(.regular, in: Capsule(), interactive: true)
+                        .frame(maxWidth: .infinity, minHeight: 44)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.glass)
                 .accessibilityLabel("Write this reflection")
                 .accessibilityHint("Opens a journal with this prompt")
             }

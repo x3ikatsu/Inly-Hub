@@ -101,70 +101,48 @@ struct InlyShareSheet: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var format: InlyShareFormat = .feed
     @State private var images: [InlyShareFormat: UIImage] = [:]
-    @State private var activityItems: [Any]?
     @State private var notice: String?
-    @State private var saver = InlyPhotoSaver()
 
     var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Text("Share")
-                    .font(.inly(17, weight: .semibold))
-                    .foregroundStyle(HubTheme.fg)
-                Spacer()
-                Button("Done") { dismiss() }
-                    .font(.inly(16, weight: .medium))
-                    .foregroundStyle(HubTheme.fg)
-                    .frame(minWidth: 44, minHeight: 44)
-            }
-            .padding(.horizontal, 20)
-            .padding(.top, 6)
-
-            formatPicker
-                .padding(.top, 4)
-
-            preview
-                .padding(.horizontal, 28)
-                .padding(.top, 14)
-                .frame(maxHeight: .infinity)
-
-            Text(notice ?? " ")
-                .font(.inly(13, weight: .medium))
-                .foregroundStyle(HubTheme.muted)
-                .frame(height: 22)
-                .accessibilityHidden(notice == nil)
-
-            actions
+        // Native chrome (Ry, 14 Dec 2026): a navigation stack with a toolbar Done, a segmented Picker for Post / Story,
+        // and system glass buttons. Sharing and Save Image go through the system share sheet (ShareLink).
+        NavigationStack {
+            VStack(spacing: 12) {
+                Picker("Format", selection: $format) {
+                    ForEach(InlyShareFormat.allCases) { f in
+                        Text(f.label).tag(f)
+                            .accessibilityLabel(f == .feed ? "Post, 4 by 5" : "Story, 9 by 16")
+                    }
+                }
+                .pickerStyle(.segmented)
                 .padding(.horizontal, 20)
-                .padding(.bottom, 14)
+                .onChange(of: format) { _, _ in HubHaptics.select() }
+
+                preview
+                    .padding(.horizontal, 28)
+                    .frame(maxHeight: .infinity)
+
+                Text(notice ?? " ")
+                    .font(.inly(13, weight: .medium))
+                    .foregroundStyle(HubTheme.muted)
+                    .frame(height: 22)
+                    .accessibilityHidden(notice == nil)
+
+                actions
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 14)
+            }
+            .navigationTitle("Share")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") { dismiss() }
+                        .accessibilityLabel("Done")
+                }
+            }
         }
-        .background(HubTheme.bg.ignoresSafeArea())
         .preferredColorScheme(.dark)
         .task(id: format) { render(format) }
-        .sheet(isPresented: Binding(get: { activityItems != nil }, set: { if !$0 { activityItems = nil } })) {
-            InlyActivitySheet(items: activityItems ?? []).ignoresSafeArea()
-        }
-    }
-
-    // Post / Story, two pills, Inly Red when chosen.
-    private var formatPicker: some View {
-        HStack(spacing: 8) {
-            ForEach(InlyShareFormat.allCases) { f in
-                Button {
-                    HubHaptics.select()
-                    format = f
-                } label: {
-                    Text(f.label)
-                        .font(.inly(15, weight: .semibold))
-                        .foregroundStyle(HubTheme.fg)
-                        .frame(width: 92, height: 44)
-                        .background(Capsule().fill(format == f ? InlyPalette.mark : Color.white.opacity(0.08)))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(f == .feed ? "Post, 4 by 5" : "Story, 9 by 16")
-                .accessibilityAddTraits(format == f ? .isSelected : [])
-            }
-        }
     }
 
     @ViewBuilder private var preview: some View {
@@ -178,35 +156,33 @@ struct InlyShareSheet: View {
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.white.opacity(0.10), lineWidth: 0.5))
     }
 
-    private var actions: some View {
+    /// Share is the system ShareLink (its sheet offers Save Image, Copy, AirDrop and the rest). Copy Link only when a
+    /// real link exists.
+    @ViewBuilder private var actions: some View {
         HStack(spacing: 10) {
-            actionButton("Share", "square.and.arrow.up", prominent: true) { share() }
-            actionButton("Save Image", "arrow.down.to.line") { save() }
-            // Only when a real link exists. No link is ever invented.
-            if item.canCopyLink { actionButton("Copy Link", "link") { copyLink() } }
-        }
-    }
-
-    private func actionButton(_ title: String, _ symbol: String, prominent: Bool = false,
-                              _ run: @escaping () -> Void) -> some View {
-        Button {
-            HubHaptics.select()
-            run()
-        } label: {
-            VStack(spacing: 4) {
-                Image(systemName: symbol).font(.inly(17, weight: .semibold))
-                Text(title).font(.inly(13, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
+            if let img = images[format] {
+                ShareLink(item: Image(uiImage: img), message: Text(item.caption),
+                          preview: SharePreview(item.title, image: Image(uiImage: img))) {
+                    Label("Share", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.glassProminent)
+                .tint(InlyPalette.mark)
+                .accessibilityLabel("Share")
+            } else {
+                Label("Share", systemImage: "square.and.arrow.up").frame(maxWidth: .infinity, minHeight: 44)
+                    .foregroundStyle(HubTheme.muted)
             }
-            .foregroundStyle(HubTheme.fg)
-            .frame(maxWidth: .infinity, minHeight: 56)
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(prominent ? InlyPalette.mark : Color.white.opacity(0.08)))
+            // Only when a real link exists. No link is ever invented.
+            if item.canCopyLink {
+                Button { HubHaptics.select(); copyLink() } label: {
+                    Label("Copy Link", systemImage: "link").frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.glass)
+                .accessibilityLabel("Copy Link")
+            }
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(title)
     }
 
     // MARK: Actions
@@ -219,23 +195,6 @@ struct InlyShareSheet: View {
     private func current() -> UIImage? {
         render(format)
         return images[format]
-    }
-
-    private func share() {
-        guard let img = current() else { say(String(localized: "Couldn't make the card.")); return }
-        var items: [Any] = [InlyShareImageSource(image: img, item: item), InlyShareCaptionSource(item.caption)]
-        if let url = item.link { items.append(url) }
-        activityItems = items
-    }
-
-    private func save() {
-        guard let img = current() else { say(String(localized: "Couldn't make the card.")); return }
-        saver.save(img) { ok in
-            DispatchQueue.main.async {
-                if ok { HubHaptics.success() }
-                say(ok ? "Saved to Photos." : "Couldn't save. Allow Photos in Settings.")
-            }
-        }
     }
 
     private func copyLink() {

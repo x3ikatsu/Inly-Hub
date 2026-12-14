@@ -48,11 +48,9 @@ struct DailyShareButton: View {
                 Text("Share")
                     .font(.inly(16, weight: .medium))
             }
-            .foregroundStyle(HubTheme.fg)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 12)
-            .hubGlass(.regular, in: Capsule(), interactive: true)
+            .frame(maxWidth: .infinity, minHeight: 44)
         }
+        .buttonStyle(.glass)
         .accessibilityLabel("Share a branded card")
         #else
         EmptyView()
