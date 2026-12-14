@@ -1,0 +1,698 @@
+// Inly, LUV, H3r, BLOODBOOK and this app were founded, created and are solely owned by Rylan O'Neal Smith (Ry).
+//
+// Hub v6 (Ry, 13 Dec 2026, Feed v6 frames 01-24): the main nav, the Messages-style hold menus, the Feed pop-up, the
+// composer and its long-press send menu. Numbers and rules live in HubV6Policy.swift (HubSuite checks them on Linux).
+// Public Hub only. Admin keeps its own nav and never compiles this file's views.
+
+#if !INLY_ADMIN
+import SwiftUI
+import UIKit
+import AVKit
+
+extension Color {
+    nonisolated init(hubHex hex: UInt32) {
+        let c = HubV6Color.components(hex)
+        self.init(red: c.r, green: c.g, blue: c.b)
+    }
+    /// #690008, the only red.
+    nonisolated static var hubInlyRed: Color { Color(hubHex: HubV6Color.inlyRed) }
+    /// White blended toward Inly Red by amount (0 white, 1 #690008). Only those two colours, never pink at the ends.
+    nonisolated static func hubWhiteToRed(_ amount: Double) -> Color {
+        let r = HubV6Color.components(HubV6Color.inlyRed)
+        let a = max(0, min(1, amount))
+        return Color(red: 1 + (r.r - 1) * a, green: 1 + (r.g - 1) * a, blue: 1 + (r.b - 1) * a)
+    }
+}
+
+@MainActor
+enum HubV6Screen {
+    static var window: UIWindow? {
+        UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first?.keyWindow
+    }
+    static var safeTop: CGFloat { window?.safeAreaInsets.top ?? 0 }
+    static var hasHomeIndicator: Bool { (window?.safeAreaInsets.bottom ?? 0) > 0 }
+    static var size: CGSize { window?.bounds.size ?? UIScreen.main.bounds.size }
+    static var navTop: CGFloat {
+        CGFloat(HubV6Nav.top(screenHeight: Double(size.height), hasHomeIndicator: hasHomeIndicator))
+    }
+}
+
+// MARK: - Feed state (one per app)
+
+@MainActor
+@Observable
+final class HubV6FeedState {
+    static let shared = HubV6FeedState()
+    /// The Feed never opens with the app.
+    var detent: HubFeedDetent = HubV6Feed.launchDetent
+    var typing = false
+    var draft = ""
+    /// A playing video docks at the bottom of the Feed in a liquid glass window.
+    var docked: HubV6Docked?
+    var sendMenu = false
+    var sendAnchor: CGRect = .zero
+    var lastOffset: CGFloat = 0
+}
+
+struct HubV6Docked: Equatable {
+    var url: URL
+    var title: String
+    var subtitle: String
+}
+
+// MARK: - Main nav
+
+struct HubNavV6: View {
+    @Bindable var model: HubModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The bubble while a finger slides it along the bar (nav-local x).
+    @State private var slideX: CGFloat?
+    @State private var frames: [HubV6Slot: CGRect] = [:]
+
+    static func slot(_ t: HubTab) -> HubV6Slot {
+        switch t {
+        case .luv: .luv
+        case .home: .inly
+        case .her: .h3r
+        }
+    }
+    static func tab(_ s: HubV6Slot) -> HubTab {
+        switch s {
+        case .luv: .luv
+        case .inly: .home
+        case .h3r: .her
+        }
+    }
+
+    private var spring: Animation { reduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.34, dampingFraction: 0.78) }
+
+    var body: some View {
+        let w = CGFloat(HubV6Nav.width), h = CGFloat(HubV6Nav.height)
+        let selectedX = CGFloat(HubV6Nav.centre(Self.slot(model.tab)))
+        let bubbleX = slideX ?? selectedX
+        ZStack(alignment: .leading) {
+            // The liquid glass bubble: slides inside the bar.
+            Capsule()
+                .fill(Color.white.opacity(0.10))
+                .frame(width: CGFloat(HubV6Nav.bubbleWidth), height: CGFloat(HubV6Nav.bubbleHeight))
+                .glassEffect(.regular.interactive(), in: Capsule())
+                .offset(x: bubbleX - CGFloat(HubV6Nav.bubbleWidth) / 2)
+                .animation(slideX == nil ? spring : nil, value: bubbleX)
+                .allowsHitTesting(false)
+            HStack(spacing: 0) {
+                ForEach(HubV6Slot.allCases, id: \.self) { s in
+                    slotView(s, red: HubV6Nav.redAmount(icon: s, bubbleX: Double(bubbleX)))
+                }
+            }
+            .padding(.horizontal, CGFloat(HubV6Nav.sidePad))
+        }
+        .frame(width: w, height: h)
+        .background {
+            Capsule().fill(Color.black.opacity(0.25))
+                .glassEffect(.regular.tint(Color.black.opacity(0.35)), in: Capsule())
+        }
+        .contentShape(Capsule())
+        .simultaneousGesture(slide)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Tabs")
+    }
+
+    private func slotView(_ s: HubV6Slot, red: Double) -> some View {
+        icon(s, red: red)
+            .frame(width: CGFloat(HubV6Nav.pitch), height: CGFloat(max(HubV6Nav.height, HubV6Nav.minTouch)))
+            .contentShape(Rectangle())
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frames[s] = $0 }
+            .onTapGesture { tap(s) }
+            .onLongPressGesture(minimumDuration: 0.35) { hold(s) }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(s.spokenName)
+            .accessibilityAddTraits(Self.slot(model.tab) == s ? [.isButton, .isSelected] : .isButton)
+            .accessibilityAction(named: "Open menu") { hold(s) }
+    }
+
+    @ViewBuilder
+    private func icon(_ s: HubV6Slot, red: Double) -> some View {
+        let size = CGFloat(HubV6Nav.iconSize)
+        switch s {
+        case .luv:
+            Image("LuvTab").renderingMode(.template).resizable().interpolation(.high).scaledToFit()
+                .frame(width: size, height: size)
+                .foregroundStyle(Color.hubWhiteToRed(red))
+        case .inly:
+            // The Inly logo is never recoloured or redrawn: it shows as the asset, dimmed when another tab is active.
+            InlyAppLogo()
+                .frame(width: size, height: size)
+                .opacity(0.55 + 0.45 * red)
+        case .h3r:
+            Image("HerTab").renderingMode(.template).resizable().interpolation(.high).scaledToFit()
+                .frame(width: size, height: size)
+                .foregroundStyle(Color.hubWhiteToRed(red))
+        }
+    }
+
+    private var slide: some Gesture {
+        DragGesture(minimumDistance: 12, coordinateSpace: .local)
+            .onChanged { v in
+                guard model.holdMenu == nil else { return }
+                slideX = min(CGFloat(HubV6Nav.width - HubV6Nav.sidePad - HubV6Nav.bubbleWidth / 2),
+                             max(CGFloat(HubV6Nav.sidePad + HubV6Nav.bubbleWidth / 2), v.location.x))
+            }
+            .onEnded { v in
+                defer { withAnimation(spring) { slideX = nil } }
+                guard model.holdMenu == nil else { return }
+                let s = HubV6Nav.slot(atX: Double(v.location.x))
+                if Self.tab(s) != model.tab { HubHaptics.select(); model.select(Self.tab(s)) }
+            }
+    }
+
+    private func tap(_ s: HubV6Slot) {
+        switch HubV6Nav.tap(current: Self.slot(model.tab), tapped: s) {
+        case .select(let next):
+            HubHaptics.select()
+            withAnimation(spring) { model.select(Self.tab(next)) }
+        case .popToRoot:
+            model.retapCurrentTab()
+            if s == .inly { HubV6FeedState.shared.detent = .hidden }
+        }
+    }
+
+    private func hold(_ s: HubV6Slot) {
+        HubHaptics.open()
+        model.openHoldMenu(Self.tab(s), anchor: frames[s] ?? .zero)
+    }
+}
+
+// MARK: - Hold menus (Messages "+" style)
+
+struct HubV6HoldPanel: View {
+    @Bindable var model: HubModel
+    @AppStorage(HubHoldLabelMode.settingsKey) private var modeRaw = HubHoldLabelMode.defaultMode.rawValue
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown = false
+
+    private var slot: HubV6Slot { HubNavV6.slot(model.holdMenu ?? .home) }
+    private var mode: HubHoldLabelMode { HubHoldLabelMode.from(modeRaw) }
+
+    var body: some View {
+        GeometryReader { geo in
+            let items = HubV6Hold.items(slot)
+            let w = CGFloat(HubV6Hold.panelWidth(mode))
+            let ph = CGFloat(HubV6Hold.panelHeight(slot, mode))
+            let anchor = model.holdMenuAnchor
+            let navTop = HubV6Screen.navTop
+            let x = CGFloat(HubV6Hold.panelX(iconCentreX: Double(anchor.midX), mode: mode, screenWidth: Double(geo.size.width)))
+            let y = navTop - CGFloat(HubV6Hold.gap) - ph
+            ZStack(alignment: .topLeading) {
+                // The page behind dims and blurs heavily; the nav below it stays clear.
+                ZStack {
+                    Rectangle().fill(.ultraThinMaterial)
+                    Color.black.opacity(0.45)
+                }
+                .environment(\.colorScheme, .dark)
+                .frame(width: geo.size.width, height: navTop)
+                .opacity(shown ? 1 : 0)
+                .contentShape(Rectangle())
+                .onTapGesture { close() }
+                .accessibilityLabel("Dismiss")
+                .accessibilityAddTraits(.isButton)
+
+                VStack(spacing: 0) {
+                    ForEach(items, id: \.id) { item in row(item) }
+                }
+                .padding(.vertical, CGFloat(HubV6Hold.padding))
+                .frame(width: w, height: ph)
+                .background {
+                    RoundedRectangle(cornerRadius: CGFloat(HubV6Hold.corner), style: .continuous)
+                        .fill(.ultraThinMaterial)
+                        .overlay(RoundedRectangle(cornerRadius: CGFloat(HubV6Hold.corner), style: .continuous).fill(Color.black.opacity(0.35)))
+                        .overlay(RoundedRectangle(cornerRadius: CGFloat(HubV6Hold.corner), style: .continuous).strokeBorder(Color.white.opacity(0.10), lineWidth: 0.5))
+                        .environment(\.colorScheme, .dark)
+                }
+                // Springs up from the held icon and shrinks back into it.
+                .scaleEffect(shown ? 1 : 0.12, anchor: UnitPoint(x: (anchor.midX - x) / max(w, 1), y: 1))
+                .opacity(shown ? 1 : 0)
+                .offset(x: x, y: y)
+            }
+        }
+        .ignoresSafeArea()
+        .onAppear {
+            withAnimation(reduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.32, dampingFraction: 0.8)) { shown = true }
+        }
+        .onChange(of: model.holdMenu) { _, now in if now == nil { shown = false } }
+    }
+
+    private func row(_ item: HubHoldItem) -> some View {
+        VStack(spacing: 6) {
+            ZStack {
+                Circle().fill(Color.white.opacity(0.14))
+                glyph(item)
+            }
+            .frame(width: CGFloat(HubV6Hold.iconSize(mode)), height: CGFloat(HubV6Hold.iconSize(mode)))
+            if mode.showsLabels {
+                Text(item.title)
+                    .font(.inly(15, weight: .medium))
+                    .foregroundStyle(Color.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: CGFloat(HubV6Hold.rowHeight(mode)))
+        .contentShape(Rectangle())
+        .onTapGesture { pick(item) }
+        // VoiceOver keeps every name, even with the labels hidden.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(item.title)
+        .accessibilityAddTraits(.isButton)
+    }
+
+    @ViewBuilder
+    private func glyph(_ item: HubHoldItem) -> some View {
+        let s = CGFloat(HubV6Hold.iconSize(mode)) * 0.5
+        switch item.id {
+        case "luv.collections": LuvWorldMark(world: .collections, size: s)
+        case "luv.lookbook": LuvWorldMark(world: .lookbook, size: s)
+        case "luv.drops": LuvWorldMark(world: .drops, size: s)
+        case "her.bloodbook": WorldMark(world: .bloodbook).frame(width: s * 1.2, height: s * 1.2)
+        case "her.redroom": WorldMark(world: .redroom).frame(width: s * 1.2, height: s * 1.2)
+        default:
+            Image(systemName: item.symbol ?? "circle").font(.inly(s * 0.9, weight: .semibold)).foregroundStyle(Color.white)
+        }
+    }
+
+    /// The same routes as the old hold card (TabHoldMenu.swift): H3r's worlds go through HubModel.switchWorld exactly
+    /// as before; LUV through switchLuvWorld; Home's rows through the same HubModel calls.
+    private func pick(_ item: HubHoldItem) {
+        HubHaptics.play(.pickCommit)
+        let action: () -> Void
+        switch item.id {
+        case "home.profile": action = { [model] in model.showProfile() }
+        case "home.sessions": action = { [model] in model.showSessions() }
+        case "home.memory": action = { [model] in model.memoriesToken += 1 }
+        case "home.settings": action = { [model] in model.showSettings() }
+        case "luv.collections": action = { [model] in model.switchLuvWorld(.collections) }
+        case "luv.lookbook": action = { [model] in model.switchLuvWorld(.lookbook) }
+        case "luv.drops": action = { [model] in model.switchLuvWorld(.drops) }
+        case "her.bloodbook": action = { [model] in model.switchWorld(.bloodbook) }
+        case "her.redroom": action = { [model] in model.switchWorld(.redroom) }
+        default: action = {}
+        }
+        close(then: action)
+    }
+
+    private func close(then action: (() -> Void)? = nil) {
+        withAnimation(reduceMotion ? .easeOut(duration: 0.12) : .spring(response: 0.26, dampingFraction: 0.9)) {
+            shown = false
+        } completion: {
+            model.holdMenu = nil
+            action?()
+        }
+    }
+}
+
+// MARK: - Feed pop-up
+
+struct HubV6FeedLayer<FeedContent: View>: View {
+    @Bindable var model: HubModel
+    @Bindable var feed = HubV6FeedState.shared
+    @ViewBuilder var content: () -> FeedContent
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @GestureState private var drag: CGFloat = 0
+
+    private var spring: Animation { reduceMotion ? .easeOut(duration: 0.18) : .spring(response: 0.42, dampingFraction: 0.86) }
+
+    var body: some View {
+        GeometryReader { geo in
+            let H = geo.size.height
+            let W = geo.size.width
+            let safeTop = HubV6Screen.safeTop
+            let top = CGFloat(HubV6Feed.top(feed.detent, screenHeight: Double(H), safeTop: Double(safeTop)))
+            let navTop = HubV6Screen.navTop
+            let fullTop = CGFloat(HubV6Feed.top(.full, screenHeight: Double(H), safeTop: Double(safeTop)))
+            // The Feed is never dragged above the bottom of the Inly logo.
+            let y = max(fullTop, top + drag)
+            ZStack(alignment: .topLeading) {
+                if feed.detent == .hidden && drag == 0 {
+                    pill
+                        .position(x: W / 2, y: navTop - 12)
+                }
+                if feed.detent != .hidden || drag != 0 {
+                    sheet(width: W - 2 * CGFloat(HubV6Feed.sideEdge), height: H - y - CGFloat(HubV6Feed.sideEdge), navTop: navTop - y)
+                        .offset(x: CGFloat(HubV6Feed.sideEdge), y: y)
+                        .transition(.move(edge: .bottom))
+                }
+            }
+            .animation(spring, value: feed.detent)
+        }
+        .ignoresSafeArea(.container)
+        .overlay {
+            if feed.sendMenu { HubV6SendMenu(feed: feed) }
+        }
+        // Typing: the Feed keeps its top under the logo and shrinks above the composer on the keyboard.
+        .onChange(of: feed.typing) { _, now in
+            if now, feed.detent != .full { withAnimation(spring) { feed.detent = .full } }
+        }
+    }
+
+    /// The Feed pill (frame 01): tap or drag it up and the Feed pops out of it.
+    private var pill: some View {
+        Capsule().fill(Color.white.opacity(0.9))
+            .frame(width: 36, height: 5)
+            .frame(width: 88, height: 44)
+            .contentShape(Rectangle())
+            .onTapGesture { withAnimation(spring) { feed.detent = HubV6Feed.tap(.hidden) } }
+            .gesture(DragGesture(minimumDistance: 8).onEnded { v in
+                if v.translation.height < -20 { withAnimation(spring) { feed.detent = .full } }
+            })
+            .accessibilityLabel("Feed")
+            .accessibilityHint("Opens the Feed")
+            .accessibilityAddTraits(.isButton)
+    }
+
+    private func sheet(width: CGFloat, height: CGFloat, navTop: CGFloat) -> some View {
+        let bottomRadius = max(22, CGFloat(ConcentricNav.geometry.displayRadius) - CGFloat(HubV6Feed.sideEdge))
+        let shape = UnevenRoundedRectangle(topLeadingRadius: CGFloat(HubV6Feed.topCorner), bottomLeadingRadius: bottomRadius,
+                                           bottomTrailingRadius: bottomRadius, topTrailingRadius: CGFloat(HubV6Feed.topCorner), style: .continuous)
+        return VStack(spacing: 0) {
+            grabber
+            ScrollView {
+                content()
+                    .padding(.bottom, 12)
+            }
+            .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.interactively)
+            .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y } action: { _, new in
+                let delta = new - feed.lastOffset
+                feed.lastOffset = new
+                let hide = HubV6Nav.hidden(wasHidden: model.barHidden, offset: Double(new), delta: Double(delta))
+                if hide != model.barHidden { withAnimation(spring) { model.barHidden = hide } }
+            }
+            if let d = feed.docked { HubV6DockWindow(docked: d) { feed.docked = nil }.padding(.horizontal, 8).padding(.top, 6) }
+            HubV6ComposerBar(feed: feed)
+                .padding(.vertical, CGFloat(HubV6Composer.gap))
+            // Room for the nav, which floats over the bottom of the sheet (hidden by the keyboard while typing).
+            if !feed.typing {
+                Color.clear.frame(height: max(0, height - navTop + CGFloat(HubV6Feed.sideEdge)))
+            }
+        }
+        .frame(width: width, height: height)
+        .background {
+            shape.fill(Color(hubHex: HubV6Color.black).opacity(0.55))
+                .glassEffect(.regular.tint(Color.black.opacity(0.4)), in: shape)
+        }
+        .clipShape(shape)
+    }
+
+    private var grabber: some View {
+        Capsule().fill(Color.white.opacity(0.9))
+            .frame(width: 36, height: 5)
+            .frame(maxWidth: .infinity)
+            .frame(height: 30)
+            .contentShape(Rectangle())
+            .onTapGesture { withAnimation(spring) { feed.detent = HubV6Feed.tap(feed.detent) } }
+            // Drag down from the top of the Feed: half screen or hidden (the list itself keeps its own scroll).
+            .gesture(dragDown)
+            .accessibilityLabel(feed.detent == .full ? "Half screen" : "Hide Feed")
+            .accessibilityAddTraits(.isButton)
+    }
+
+    private var dragDown: some Gesture {
+        DragGesture(minimumDistance: 10)
+            .updating($drag) { v, s, _ in s = v.translation.height }
+            .onEnded { v in
+                let H = Double(HubV6Screen.size.height)
+                let next = HubV6Feed.settle(from: feed.detent, translation: Double(v.translation.height),
+                                            velocity: Double(v.velocity.height), screenHeight: H, safeTop: Double(HubV6Screen.safeTop))
+                withAnimation(spring) { feed.detent = next }
+            }
+    }
+}
+
+/// A playing video docks at the bottom of the Feed in a liquid glass window.
+struct HubV6DockWindow: View {
+    var docked: HubV6Docked
+    var onClose: () -> Void
+    @State private var player: AVPlayer?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ZStack(alignment: .topTrailing) {
+                VideoPlayer(player: player)
+                    .aspectRatio(16 / 10, contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                Button(action: onClose) {
+                    Image(systemName: "xmark").font(.inly(14, weight: .semibold)).foregroundStyle(Color.white)
+                        .frame(width: 44, height: 44)
+                }
+                .glassEffect(.regular.interactive(), in: Circle())
+                .accessibilityLabel("Close video")
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(docked.title).font(.inly(16, weight: .semibold)).foregroundStyle(Color.white)
+                Text(docked.subtitle).font(.inly(14)).foregroundStyle(Color.white.opacity(0.6))
+            }
+            .padding(.horizontal, 6)
+        }
+        .padding(8)
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .onAppear { let p = AVPlayer(url: docked.url); player = p; p.play() }
+        .onDisappear { player?.pause() }
+    }
+}
+
+// MARK: - Composer and the long-press send menu
+
+struct HubV6ComposerBar: View {
+    @Bindable var feed: HubV6FeedState
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if feed.typing {
+                Button { feed.sendAnchor = .zero; openMenu() } label: {
+                    Image(systemName: "plus").font(.inly(18, weight: .medium)).foregroundStyle(Color.white)
+                        .frame(width: 42, height: 42)
+                }
+                .glassEffect(.regular.interactive(), in: Circle())
+                .accessibilityLabel("Attach")
+                TextField("Add a caption", text: $feed.draft)
+                    .focused($focused)
+                    .font(.inly(16))
+                    .foregroundStyle(Color.white)
+                    .submitLabel(.send)
+                    .onSubmit { send(to: nil) }
+                    .padding(.horizontal, 16)
+                    .frame(height: CGFloat(HubV6Composer.captionHeight))
+                    .glassEffect(.regular, in: Capsule())
+                sendButton
+            } else {
+                // The caption line: 183 x 42 pt, no profile button.
+                Button { feed.typing = true; focused = true } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "plus").font(.inly(15, weight: .medium))
+                        Text("Add a caption").font(.inly(15))
+                        Spacer(minLength: 0)
+                        Image(systemName: "photo").font(.inly(14))
+                    }
+                    .foregroundStyle(Color.white.opacity(0.85))
+                    .padding(.horizontal, 14)
+                    .frame(width: CGFloat(HubV6Composer.captionWidth), height: CGFloat(HubV6Composer.captionHeight))
+                }
+                .glassEffect(.regular.interactive(), in: Capsule())
+                .accessibilityLabel("Add a caption")
+            }
+        }
+        .padding(.horizontal, 10)
+        .frame(maxWidth: .infinity)
+        .onChange(of: focused) { _, now in
+            // Back to the Feed when the keyboard goes away.
+            if !now { withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) { feed.typing = false } }
+        }
+        .onChange(of: feed.typing) { _, now in if now { focused = true } }
+    }
+
+    /// Solid Inly Red. Tap sends; long-press opens "Send to".
+    private var sendButton: some View {
+        Image(systemName: "arrow.up")
+            .font(.inly(17, weight: .bold))
+            .foregroundStyle(Color.white)
+            .frame(width: CGFloat(HubV6Composer.sendDiameter), height: CGFloat(HubV6Composer.sendDiameter))
+            .background(Circle().fill(Color(hubHex: HubV6Composer.sendHex)))
+            .contentShape(Circle())
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { feed.sendAnchor = $0 }
+            .onTapGesture { send(to: nil) }
+            .onLongPressGesture(minimumDuration: HubV6Composer.sendHold) { openMenu() }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Send")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction(named: "Send to") { openMenu() }
+    }
+
+    private func openMenu() {
+        HubHaptics.open()
+        withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) { feed.sendMenu = true }
+    }
+
+    private func send(to target: String?) {
+        HubV6SendRouter.send(itemID: target ?? "text", text: feed.draft)
+        feed.draft = ""
+    }
+}
+
+/// Where a send goes. Ry's own share feature was not found in this tree, so every row posts one notification
+/// (.inlyHubSend) that his share code can observe. Nothing leaves the phone from here.
+enum HubV6SendRouter {
+    @MainActor static func send(itemID: String, text: String) {
+        NotificationCenter.default.post(name: .inlyHubSend, object: nil, userInfo: ["item": itemID, "text": text])
+    }
+}
+
+extension Notification.Name {
+    static let inlyHubSend = Notification.Name("inly.hub.send")
+}
+
+struct HubV6SendMenu: View {
+    @Bindable var feed: HubV6FeedState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown = false
+
+    var body: some View {
+        GeometryReader { geo in
+            let W = geo.size.width, H = geo.size.height
+            let anchor = feed.sendAnchor == .zero ? CGRect(x: W - 60, y: H * 0.55, width: 42, height: 42) : feed.sendAnchor
+            let pw = min(CGFloat(HubV6Send.panelWidth(screenWidth: Double(W))), anchor.minX - 8 - CGFloat(HubV6Send.margin))
+            let ph = CGFloat(HubV6Send.panelHeight)
+            let minY = HubV6Screen.safeTop + CGFloat(HubV6Feed.logoBlock)
+            let py = min(max(minY, anchor.midY - ph * 0.75), H - 20 - ph)
+            ZStack(alignment: .topLeading) {
+                ZStack { Rectangle().fill(.ultraThinMaterial); Color.black.opacity(0.4) }
+                    .environment(\.colorScheme, .dark)
+                    .opacity(shown ? 1 : 0)
+                    .onTapGesture { close() }
+                    .accessibilityLabel("Dismiss")
+                    .accessibilityAddTraits(.isButton)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(HubV6Send.header)
+                        .font(.inly(14, weight: .medium))
+                        .foregroundStyle(Color.white.opacity(0.6))
+                        .frame(height: CGFloat(HubV6Send.headerHeight))
+                        .padding(.horizontal, 18)
+                        .accessibilityAddTraits(.isHeader)
+                    ForEach(HubV6Send.items, id: \.id) { item in row(item) }
+                }
+                .padding(.vertical, 8)
+                .frame(width: pw, height: ph, alignment: .top)
+                .background {
+                    RoundedRectangle(cornerRadius: CGFloat(HubV6Send.corner), style: .continuous)
+                        .fill(.ultraThinMaterial)
+                        .overlay(RoundedRectangle(cornerRadius: CGFloat(HubV6Send.corner), style: .continuous).fill(Color.white.opacity(0.06)))
+                        .environment(\.colorScheme, .dark)
+                }
+                .scaleEffect(shown ? 1 : 0.15, anchor: .bottomTrailing)
+                .opacity(shown ? 1 : 0)
+                .offset(x: CGFloat(HubV6Send.margin), y: py)
+            }
+        }
+        .ignoresSafeArea()
+        .onAppear { withAnimation(reduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.32, dampingFraction: 0.8)) { shown = true } }
+    }
+
+    private func row(_ item: HubSendItem) -> some View {
+        HStack(spacing: 16) {
+            ZStack {
+                Circle().fill(Color.white.opacity(0.12))
+                icon(item)
+            }
+            .frame(width: CGFloat(HubV6Send.iconSize), height: CGFloat(HubV6Send.iconSize))
+            Text(item.title)
+                .font(.inly(CGFloat(HubV6Send.labelSize)))
+                .foregroundStyle(Color.white)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 12)
+        .frame(height: CGFloat(HubV6Send.rowHeight))
+        .contentShape(Rectangle())
+        .onTapGesture { pick(item) }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(item.kind == .target ? "Send to \(item.title)" : item.title)
+        .accessibilityAddTraits(.isButton)
+    }
+
+    @ViewBuilder
+    private func icon(_ item: HubSendItem) -> some View {
+        switch item.id {
+        case "mind": HubV6MindDots().frame(width: 22, height: 22)
+        case "zoey": InlyAppLogo().frame(width: 26, height: 26)   // the existing high-res asset, never redrawn
+        default:
+            Image(systemName: item.symbol ?? "circle").font(.inly(19)).foregroundStyle(Color.white)
+        }
+    }
+
+    private func pick(_ item: HubSendItem) {
+        HubHaptics.play(.pickCommit)
+        HubV6SendRouter.send(itemID: item.id, text: feed.draft)
+        if item.kind == .target { feed.draft = "" }
+        close()
+    }
+
+    private func close() {
+        withAnimation(reduceMotion ? .easeOut(duration: 0.12) : .spring(response: 0.26, dampingFraction: 0.9)) {
+            shown = false
+        } completion: {
+            feed.sendMenu = false
+        }
+    }
+}
+
+/// Mind as a send target: a small cluster of #690008 dots (Mind's dots are Inly Red only).
+struct HubV6MindDots: View {
+    var body: some View {
+        let red = Color.hubInlyRed
+        return Canvas { ctx, size in
+            let pts: [(Double, Double, Double)] = [(0.5, 0.5, 0.16), (0.5, 0.14, 0.1), (0.82, 0.32, 0.1), (0.82, 0.68, 0.1),
+                                                   (0.5, 0.86, 0.1), (0.18, 0.68, 0.1), (0.18, 0.32, 0.1)]
+            for (x, y, r) in pts {
+                let d = r * Double(size.width)
+                let rect = CGRect(x: x * Double(size.width) - d / 2, y: y * Double(size.height) - d / 2, width: d, height: d)
+                ctx.fill(Path(ellipseIn: rect), with: .color(red))
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: - Settings > Hold menus
+
+struct HubV6HoldMenusSetting: View {
+    @AppStorage(HubHoldLabelMode.settingsKey) private var modeRaw = HubHoldLabelMode.defaultMode.rawValue
+    var onBack: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            FeedDate(text: String(localized: "Hold menus"))
+            Button(action: onBack) {
+                Label(String(localized: "Settings"), systemImage: "chevron.left")
+                    .font(.inly(15, weight: .medium)).foregroundStyle(Color.white.opacity(0.7))
+                    .frame(minHeight: 44)
+            }
+            ForEach(HubHoldLabelMode.allCases, id: \.self) { m in
+                Button { modeRaw = m.rawValue } label: {
+                    HStack {
+                        Text(m.title).font(.inly(17)).foregroundStyle(Color.white)
+                        Spacer()
+                        if HubHoldLabelMode.from(modeRaw) == m {
+                            Image(systemName: "checkmark").font(.inly(16, weight: .semibold)).foregroundStyle(Color.hubInlyRed)
+                        }
+                    }
+                    .frame(minHeight: 52)
+                    .contentShape(Rectangle())
+                }
+                .accessibilityAddTraits(HubHoldLabelMode.from(modeRaw) == m ? .isSelected : [])
+            }
+            Text("Labels are hidden in hold menus. VoiceOver still reads each name.")
+                .font(.inly(13)).foregroundStyle(Color.white.opacity(0.5))
+                .padding(.top, 8)
+        }
+    }
+}
+#endif

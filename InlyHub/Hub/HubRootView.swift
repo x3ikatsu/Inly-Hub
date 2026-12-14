@@ -88,6 +88,7 @@ struct HubRootView: View {
                     .overlay {
                         LuvSplashOverlay(model: model)
                     }
+                    .overlay { feedLayer }
                     #endif
                     .toolbar(.hidden, for: .bottomBar)
                 }
@@ -146,8 +147,19 @@ struct HubRootView: View {
                 }
                 #endif
                 if model.holdMenu != nil, p < 0.02 {
+                    #if INLY_ADMIN
                     TabHoldMenuOverlay(model: model)
                         .zIndex(21)
+                    #else
+                    // Hub v6: Messages "+"-style panel from the held icon. Same items and routes (H3r unchanged).
+                    if HubV6Switch.legacyNav {
+                        TabHoldMenuOverlay(model: model)
+                            .zIndex(21)
+                    } else {
+                        HubV6HoldPanel(model: model)
+                            .zIndex(21)
+                    }
+                    #endif
                 }
             }
         }
@@ -465,6 +477,17 @@ struct HubRootView: View {
             onEnd: { _, v in chat.endClose(v, size: size) }
         )
     }
+
+    #if !INLY_ADMIN
+    /// Hub v6: the Feed pops up from the pill on Home (never open at launch). Today's For You and Daily cards.
+    @ViewBuilder private var feedLayer: some View {
+        if model.tab == .home, !HubV6Switch.legacyNav {
+            HubV6FeedLayer(model: model) {
+                HomeFeed(onOpen: { model.figure = $0 }, onOpenDaily: { dailyKind = $0 }, onForYou: openForYou)
+            }
+        }
+    }
+    #endif
 
     /// whole-hub home (Ry: Home 3 point field + 1's still): public Home and LUV's own page are fixed pages, content
     /// only; LUV's rooms keep their scroll. Admin never uses them.

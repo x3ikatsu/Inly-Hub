@@ -22,6 +22,7 @@ struct InlyTabShell<Content: View>: View {
     @State private var systemMini = false
     /// A tap on the minimized circle opens the bar until iOS changes its state again.
     @State private var forcedOpen = false
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     /// DEBUG `-inlySystemTabBar YES`: today's system bar instead of InlyMiniTabBar (A/B behaviour check, rollback).
     static var useSystemBar: Bool {
         #if DEBUG
@@ -112,7 +113,21 @@ struct InlyTabShell<Content: View>: View {
             }
             #endif
             .overlay {
-                if !hideBar {
+                if !hideBar, !HubV6Switch.legacyNav {
+                    // Hub v6 (Ry, 13 Dec 2026): 201.3 x 50 pt, centred, bottom edge 21 pt (Face ID) / 18 pt (SE) above
+                    // the screen's bottom. Hides on scroll down (not for VoiceOver), back on scroll up. Stays at the
+                    // bottom under the keyboard.
+                    VStack {
+                        Spacer(minLength: 0)
+                        HubNavV6(model: model)
+                            .offset(y: model.barHidden && !voiceOver ? CGFloat(HubV6Nav.height + 40) : 0)
+                            .animation(.spring(response: 0.34, dampingFraction: 0.82), value: model.barHidden)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.bottom, CGFloat(HubV6Nav.bottomGap(screenHeight: Double(HubV6Screen.size.height), hasHomeIndicator: HubV6Screen.hasHomeIndicator)))
+                    .ignoresSafeArea(.all, edges: .bottom)
+                    .ignoresSafeArea(.keyboard)
+                } else if !hideBar {
                     VStack {
                         Spacer(minLength: 0)
                         InlyMiniTabBar(model: model, minimized: false) { }
@@ -565,5 +580,19 @@ private enum InlyTabHomeLogo {
             logo.draw(in: CGRect(x: 0, y: 0, width: side, height: side))
         }.withRenderingMode(.alwaysOriginal)
     }()
+}
+#endif
+
+#if !INLY_ADMIN
+/// Hub v6 nav switch. DEBUG launch flag -inlyLegacyNav YES brings back the previous pill (A/B check, rollback).
+/// Release builds never read it.
+enum HubV6Switch {
+    static var legacyNav: Bool {
+        #if DEBUG
+        return UserDefaults.standard.bool(forKey: "inlyLegacyNav")
+        #else
+        return false
+        #endif
+    }
 }
 #endif

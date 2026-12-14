@@ -261,7 +261,10 @@ struct SettingsView: View {
     @State private var bedtimeReminder = FutureSelfReminder.isEnabled
     @Environment(\.scenePhase) private var scenePhase
 
-    private enum Pane { case list, privacy, storage, policy, lessons, accessLog }
+    private enum Pane { case list, privacy, storage, policy, lessons, accessLog, holdMenus }
+    #if !INLY_ADMIN
+    @AppStorage(HubHoldLabelMode.settingsKey) private var holdModeRaw = HubHoldLabelMode.defaultMode.rawValue
+    #endif
 
     var body: some View {
         Group {
@@ -286,6 +289,12 @@ struct SettingsView: View {
                     backRow { pane = .privacy }
                     AccessLogView()
                 }
+            case .holdMenus:
+                #if !INLY_ADMIN
+                HubV6HoldMenusSetting { pane = .list }
+                #else
+                EmptyView()
+                #endif
             }
         }
         .onAppear {
@@ -359,6 +368,9 @@ struct SettingsView: View {
             row("Notifications", notifications ? "On" : "Off") { notifications.toggle() }
             staticRow(String(localized: "Appearance"), String(localized: "Black"))
             row("Sounds", sounds ? "On" : "Off") { sounds.toggle() }
+            #if !INLY_ADMIN
+            row("Hold menus", HubHoldLabelMode.from(holdModeRaw).title, discloses: true) { pane = .holdMenus }
+            #endif
             row("Privacy", ledger ? "Open" : "Strict", discloses: true) { pane = .privacy }
             row("Storage", storage.map { HubStorage.display($0.total) } ?? "Measuring…", discloses: true) { pane = .storage }
             staticRow(String(localized: "Companion"), companionBackend.label, last: companionReadiness.isReady)

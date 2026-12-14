@@ -5093,3 +5093,146 @@ nonisolated final class HubSuiteBloodbookRedRainTests: XCTestCase {
         XCTAssertTrue(try source("InlyHub/Hub/BBSI/BBSITapeRain.swift").contains("#if !INLY_ADMIN"))
     }
 }
+
+
+// MARK: - Section: Hub v6 nav, hold menus, Feed and send menu (Ry, 13 Dec 2026, Feed v6 frames)
+
+nonisolated final class HubSuiteFeedV6Tests: XCTestCase {
+    nonisolated private var root: URL { URL(fileURLWithPath: ProcessInfo.processInfo.environment["INLY_HUB_ROOT"] ?? ".") }
+    nonisolated private func source(_ path: String) throws -> String {
+        try String(contentsOf: root.appendingPathComponent(path), encoding: .utf8)
+    }
+
+    func testNavIsRysSizeCentredWithTheRightBottomEdge() {
+        XCTAssertEqual(HubV6Nav.width, 201.3, accuracy: 0.001)
+        XCTAssertEqual(HubV6Nav.height, 50)
+        XCTAssertEqual(HubV6Nav.bottomEdge(screenHeight: 874, hasHomeIndicator: true), 853)   // 16 Pro
+        XCTAssertEqual(HubV6Nav.bottomEdge(screenHeight: 667, hasHomeIndicator: false), 649)  // SE
+        XCTAssertEqual(HubV6Nav.originX(screenWidth: 402) * 2 + HubV6Nav.width, 402, accuracy: 0.001)
+        XCTAssertGreaterThanOrEqual(HubV6Nav.pitch, HubV6Nav.minTouch)
+        XCTAssertGreaterThanOrEqual(HubV6Nav.height, HubV6Nav.minTouch)
+    }
+
+    func testBubbleRecoloursOnlyTheIconItCovers() {
+        for s in HubV6Slot.allCases {
+            XCTAssertEqual(HubV6Nav.redAmount(icon: s, bubbleX: HubV6Nav.centre(s)), 1)
+            XCTAssertEqual(HubV6Nav.slot(atX: HubV6Nav.centre(s)), s)
+        }
+        XCTAssertEqual(HubV6Nav.redAmount(icon: .luv, bubbleX: HubV6Nav.centre(.h3r)), 0)
+        let mid = (HubV6Nav.centre(.luv) + HubV6Nav.centre(.inly)) / 2
+        XCTAssertGreaterThan(HubV6Nav.redAmount(icon: .luv, bubbleX: mid), 0)
+        XCTAssertLessThan(HubV6Nav.redAmount(icon: .luv, bubbleX: mid), 1)
+        XCTAssertEqual(HubV6Nav.slot(atX: -50), .luv)
+        XCTAssertEqual(HubV6Nav.slot(atX: 999), .h3r)
+    }
+
+    func testRetapPopsToRootAndScrollHidesThenReturnsTheBar() {
+        XCTAssertEqual(HubV6Nav.tap(current: .inly, tapped: .inly), .popToRoot)
+        XCTAssertEqual(HubV6Nav.tap(current: .inly, tapped: .h3r), .select(.h3r))
+        XCTAssertTrue(HubV6Nav.hidden(wasHidden: false, offset: 200, delta: 20))
+        XCTAssertFalse(HubV6Nav.hidden(wasHidden: true, offset: 200, delta: -20))
+        XCTAssertTrue(HubV6Nav.hidden(wasHidden: true, offset: 200, delta: 2))     // jitter keeps the state
+        XCTAssertFalse(HubV6Nav.hidden(wasHidden: true, offset: 0, delta: 20))     // at the top it always shows
+    }
+
+    func testColoursAreInlyRedWhiteAndBlackOnly() {
+        XCTAssertEqual(HubV6Color.inlyRed, 0x690008)
+        XCTAssertEqual(HubV6Color.black, 0x000000)
+        XCTAssertEqual(HubV6Composer.sendHex, 0x690008)
+        let views = (try? source("InlyHub/Hub/FeedV6/HubV6Views.swift")) ?? ""
+        XCTAssertFalse(views.isEmpty)
+        // No other red, no glow on the nav icons.
+        for banned in ["Color.red", ".red)", "#8B0D16", "E93426", ".shadow(color: .red", "Color(red: 1, green: 0"] {
+            XCTAssertFalse(views.contains(banned), banned)
+        }
+    }
+
+    func testHoldMenuItemsAndTheirRoutes() throws {
+        XCTAssertEqual(HubV6Hold.items(.inly).map(\.title), ["Profile", "Your Sessions", "Memory", "Settings"])
+        XCTAssertEqual(HubV6Hold.items(.luv).map(\.title), ["Collections", "Lookbook", "Drops"])
+        XCTAssertEqual(HubV6Hold.items(.h3r).map(\.title), ["Bloodbook", "REDROOM"])
+        let v = try source("InlyHub/Hub/FeedV6/HubV6Views.swift")
+        // H3r routes exactly as before: HubModel.switchWorld, the same call the old hold card made.
+        XCTAssertTrue(v.contains("case \"her.bloodbook\": action = { [model] in model.switchWorld(.bloodbook) }"))
+        XCTAssertTrue(v.contains("case \"her.redroom\": action = { [model] in model.switchWorld(.redroom) }"))
+        let old = try source("InlyHub/Hub/TabHoldMenu.swift")
+        XCTAssertTrue(old.contains("choose: { [model] in model.switchWorld(w) })"))
+        XCTAssertTrue(v.contains("model.switchLuvWorld(.collections)") && v.contains("model.switchLuvWorld(.lookbook)") && v.contains("model.switchLuvWorld(.drops)"))
+        XCTAssertTrue(v.contains("model.showProfile()") && v.contains("model.showSessions()") && v.contains("model.memoriesToken += 1") && v.contains("model.showSettings()"))
+        // Public Hub shows the new panel; Admin keeps its own card.
+        let root = try source("InlyHub/Hub/HubRootView.swift")
+        XCTAssertTrue(root.contains("HubV6HoldPanel(model: model)"))
+        XCTAssertTrue(root.contains("#if INLY_ADMIN\n                    TabHoldMenuOverlay(model: model)"))
+    }
+
+    func testHoldMenusSettingDefaultsToIconsAndTextAndKeepsVoiceOverNames() throws {
+        XCTAssertEqual(HubHoldLabelMode.defaultMode, .iconsAndText)
+        XCTAssertEqual(HubHoldLabelMode.from(nil), .iconsAndText)
+        XCTAssertEqual(HubHoldLabelMode.from("garbage"), .iconsAndText)
+        XCTAssertEqual(HubHoldLabelMode.from("iconsOnly"), .iconsOnly)
+        XCTAssertEqual(HubHoldLabelMode.allCases.map(\.title), ["Icons and text", "Icons only"])
+        XCTAssertEqual(HubV6Hold.panelWidth(.iconsOnly), 68)
+        XCTAssertEqual(HubV6Hold.rowHeight(.iconsOnly), 52)
+        XCTAssertEqual(HubV6Hold.iconSize(.iconsOnly), 38)
+        for m in HubHoldLabelMode.allCases { XCTAssertGreaterThanOrEqual(HubV6Hold.rowHeight(m), 44) }
+        // Kept on screen at both ends of the bar.
+        for m in HubHoldLabelMode.allCases {
+            XCTAssertGreaterThanOrEqual(HubV6Hold.panelX(iconCentreX: 0, mode: m, screenWidth: 375), HubV6Hold.screenMargin)
+            XCTAssertLessThanOrEqual(HubV6Hold.panelX(iconCentreX: 375, mode: m, screenWidth: 375) + HubV6Hold.panelWidth(m), 375 - HubV6Hold.screenMargin)
+        }
+        let v = try source("InlyHub/Hub/FeedV6/HubV6Views.swift")
+        guard let r = v.range(of: "private func row(_ item: HubHoldItem)") else { return XCTFail("row") }
+        let row = String(v[r.lowerBound...].prefix(1400))
+        XCTAssertTrue(row.contains("if mode.showsLabels"))
+        XCTAssertTrue(row.contains(".accessibilityLabel(item.title)"))   // outside the label switch: always named
+        XCTAssertTrue(row.contains("VStack(spacing: 6)"))                 // icon centred over its label
+        let settings = try source("InlyHub/Hub/Panes.swift")
+        XCTAssertTrue(settings.contains("row(\"Hold menus\""))
+    }
+
+    func testFeedNeverOpensFirstAndSettles() {
+        XCTAssertEqual(HubV6Feed.launchDetent, .hidden)
+        XCTAssertEqual(HubV6Feed.tap(.hidden), .full)
+        XCTAssertEqual(HubV6Feed.tap(.full), .half)
+        XCTAssertEqual(HubV6Feed.tap(.half), .hidden)
+        let H = 874.0, top = 62.0
+        XCTAssertEqual(HubV6Feed.top(.full, screenHeight: H, safeTop: top), top + HubV6Feed.logoBlock)
+        XCTAssertGreaterThan(HubV6Feed.top(.full, screenHeight: H, safeTop: top), top)   // under the logo, never above it
+        XCTAssertEqual(HubV6Feed.settle(from: .full, translation: 30, velocity: 0, screenHeight: H, safeTop: top), .full)
+        XCTAssertEqual(HubV6Feed.settle(from: .full, translation: 300, velocity: 0, screenHeight: H, safeTop: top), .half)
+        XCTAssertEqual(HubV6Feed.settle(from: .half, translation: 120, velocity: 2000, screenHeight: H, safeTop: top), .hidden)
+        XCTAssertEqual(HubV6Feed.settle(from: .half, translation: -200, velocity: -800, screenHeight: H, safeTop: top), .full)
+    }
+
+    func testSendMenuAndComposer() throws {
+        XCTAssertEqual(HubV6Composer.captionWidth, 183)
+        XCTAssertEqual(HubV6Composer.captionHeight, 42)
+        XCTAssertEqual(HubV6Send.header, "Send to")
+        XCTAssertEqual(HubV6Send.items.map(\.title), ["Mind", "Zoey", "Photos", "Videos", "Files", "Text"])
+        XCTAssertEqual(HubV6Send.items.filter { $0.kind == .target }.map(\.id), ["mind", "zoey"])
+        XCTAssertFalse(HubV6Send.opensChat("mind"))   // Mind is a send target only
+        XCTAssertGreaterThanOrEqual(HubV6Send.rowHeight, 44)
+        let v = try source("InlyHub/Hub/FeedV6/HubV6Views.swift")
+        XCTAssertTrue(v.contains("case \"zoey\": InlyAppLogo()"))          // the existing asset, never redrawn
+        XCTAssertTrue(v.contains("Circle().fill(Color(hubHex: HubV6Composer.sendHex))"))
+        XCTAssertTrue(v.contains(".onLongPressGesture(minimumDuration: HubV6Composer.sendHold) { openMenu() }"))
+        guard let c = v.range(of: "struct HubV6ComposerBar"), let e = v.range(of: "enum HubV6SendRouter") else { return XCTFail("composer") }
+        let composer = String(v[c.lowerBound..<e.lowerBound])
+        XCTAssertFalse(composer.contains("showProfile") || composer.contains("Avatar") || composer.contains("systemName: \"person"))   // no profile button
+    }
+
+    func testNavIsWiredInThePublicShellAndH3rFilesAreUntouchedByIt() throws {
+        let shell = try source("InlyHub/Hub/InlyNativeTabs.swift")
+        XCTAssertTrue(shell.contains("HubNavV6(model: model)"))
+        let v = try source("InlyHub/Hub/FeedV6/HubV6Views.swift")
+        XCTAssertTrue(v.hasPrefix("// Inly, LUV"))
+        XCTAssertTrue(v.contains("#if !INLY_ADMIN"))
+        // The Feed layer is only on Home and never opened by launch.
+        let root = try source("InlyHub/Hub/HubRootView.swift")
+        XCTAssertTrue(root.contains("if model.tab == .home, !HubV6Switch.legacyNav {\n            HubV6FeedLayer"))
+        for f in ["InlyHub/Hub/H3rWorlds.swift", "InlyHub/Hub/H3rTitleView.swift", "InlyHub/Hub/BloodbookView.swift"] {
+            XCTAssertFalse(try source(f).contains("HubV6"), f)
+        }
+    }
+}
+
