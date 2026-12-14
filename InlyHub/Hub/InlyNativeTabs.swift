@@ -120,7 +120,8 @@ struct InlyTabShell<Content: View>: View {
                     VStack {
                         Spacer(minLength: 0)
                         HubNavV6(model: model)
-                            .offset(y: model.barHidden && !voiceOver ? CGFloat(HubV6Nav.height + 40) : 0)
+                            .offset(y: (model.barHidden && !voiceOver) || HubV6FeedState.shared.typing ? CGFloat(HubV6Nav.height + 40) : 0)
+                            .animation(.spring(response: 0.34, dampingFraction: 0.82), value: HubV6FeedState.shared.typing)
                             .animation(.spring(response: 0.34, dampingFraction: 0.82), value: model.barHidden)
                     }
                     .frame(maxWidth: .infinity)

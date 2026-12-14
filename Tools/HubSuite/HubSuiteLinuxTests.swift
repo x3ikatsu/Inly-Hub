@@ -5215,7 +5215,7 @@ nonisolated final class HubSuiteFeedV6Tests: XCTestCase {
         XCTAssertFalse(HubV6Send.opensChat("mind"))   // Mind is a send target only
         XCTAssertGreaterThanOrEqual(HubV6Send.rowHeight, 44)
         let v = try source("InlyHub/Hub/FeedV6/HubV6Views.swift")
-        XCTAssertTrue(v.contains("case \"zoey\": InlyAppLogo()"))          // the existing asset, never redrawn
+        XCTAssertTrue(v.contains("case \"zoey\": InlyAppLogo()") || v.contains("case \"zoey\": Image(\"InlyLogo\").renderingMode(.original)"))          // the existing asset, never redrawn
         XCTAssertTrue(v.contains("Circle().fill(Color(hubHex: HubV6Composer.sendHex))"))
         XCTAssertTrue(v.contains(".onLongPressGesture(minimumDuration: HubV6Composer.sendHold) { openMenu() }"))
         guard let c = v.range(of: "struct HubV6ComposerBar"), let e = v.range(of: "enum HubV6SendRouter") else { return XCTFail("composer") }
@@ -5250,7 +5250,7 @@ nonisolated final class HubSuiteFeedV6Tests: XCTestCase {
         let v = try source("InlyHub/Hub/FeedV6/HubV6Views.swift")
         guard let s = v.range(of: "struct HubV6ShareSheet"), let e = v.range(of: "struct HubV6PostShareButton") else { return XCTFail("share") }
         let sheet = String(v[s.lowerBound..<e.lowerBound])
-        XCTAssertTrue(sheet.contains("InlyAppLogo()"))                       // Zoey: the existing logo asset
+        XCTAssertTrue(sheet.contains("InlyAppLogo()") || sheet.contains("Image(\"InlyLogo\").renderingMode(.original)"))                       // Zoey: the existing logo asset
         XCTAssertTrue(sheet.contains("HubV6MindDots()"))                     // Mind: #690008 dot cluster
         XCTAssertTrue(sheet.contains("HubV6SendRouter.share(to: t.id, text: text)"))   // the send menu's in-app hand-off
         XCTAssertTrue(sheet.contains("InlyActivitySheet("))                  // the standard iOS share sheet

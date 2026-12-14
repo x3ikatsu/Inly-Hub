@@ -155,9 +155,9 @@ struct HubNavV6: View {
                 .foregroundStyle(Color.hubWhiteToRed(red))
         case .inly:
             // The Inly logo is never recoloured or redrawn: it shows as the asset, dimmed when another tab is active.
-            InlyAppLogo()
+            // Original asset, unaltered: no template, no tint, full opacity (looks like the logo on Home).
+            Image("InlyLogo").renderingMode(.original).resizable().interpolation(.high).scaledToFit()
                 .frame(width: size, height: size)
-                .opacity(0.55 + 0.45 * red)
         case .h3r:
             Image("LogoH3rv2").renderingMode(.template).resizable().interpolation(.high).scaledToFit()
                 .frame(width: size, height: size)
@@ -527,6 +527,8 @@ struct HubV6ComposerBar: View {
             if !now { withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) { feed.typing = false } }
         }
         .onChange(of: feed.typing) { _, now in if now { focused = true } }
+        // The screenshot hook sets typing before this view exists, so onChange never fires: focus on appear too.
+        .onAppear { if feed.typing { focused = true } }
     }
 
     /// Solid Inly Red. Tap sends; long-press opens "Send to".
@@ -647,7 +649,7 @@ struct HubV6SendMenu: View {
     private func icon(_ item: HubSendItem) -> some View {
         switch item.id {
         case "mind": HubV6MindDots().frame(width: 22, height: 22)
-        case "zoey": InlyAppLogo().frame(width: 26, height: 26)   // the existing high-res asset, never redrawn
+        case "zoey": Image("InlyLogo").renderingMode(.original).resizable().interpolation(.high).scaledToFit().frame(width: 26, height: 26)   // the existing high-res asset, never redrawn
         default:
             Image(systemName: item.symbol ?? "circle").font(.inly(19)).foregroundStyle(Color.white)
         }
@@ -734,7 +736,7 @@ struct HubV6ShareSheet: View {
                 ZStack {
                     Circle().fill(Color.white.opacity(0.12))
                     if t.id == "mind" { HubV6MindDots().frame(width: 28, height: 28) }
-                    else { InlyAppLogo().frame(width: 32, height: 32) }   // the existing high-res asset, never redrawn
+                    else { Image("InlyLogo").renderingMode(.original).resizable().interpolation(.high).scaledToFit().frame(width: 32, height: 32) }   // the existing high-res asset, never redrawn
                 }
                 .frame(width: CGFloat(HubV6Share.targetIcon), height: CGFloat(HubV6Share.targetIcon))
                 Text(t.title).font(.inly(14, weight: .medium)).foregroundStyle(Color.white)
