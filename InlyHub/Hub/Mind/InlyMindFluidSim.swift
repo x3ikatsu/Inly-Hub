@@ -39,6 +39,17 @@ nonisolated struct InlyMindFluidConfig: Sendable {
     var total: Int { redCount + whiteCount }
 }
 
+nonisolated extension InlyMindFluidConfig {
+    /// Same cloud with a chosen dot count (2 x each) and step rate. Every dot is still Inly Red.
+    static func dots(each: Int, stepHz: Float) -> InlyMindFluidConfig {
+        var c = InlyMindFluidConfig()
+        c.redCount = each
+        c.whiteCount = each
+        c.stepHz = stepHz
+        return c
+    }
+}
+
 /// Inputs from the host. Everything that moves the cloud comes in through here.
 nonisolated struct InlyMindFluidInput: Sendable {
     /// Mind's own activity, 0...1. Mind decides; the view never invents it.
@@ -86,6 +97,8 @@ nonisolated final class InlyMindFluidSim {
     private var entropy: UInt64
     private var field: Field
     private var accumulator: Double = 0
+    private var densityTick = 0
+    private var scratchX: [Float] = [], scratchY: [Float] = []
 
     // Neighbour grid (counting sort, rebuilt each step).
     private let cell: Float = 0.016
@@ -193,7 +206,9 @@ nonisolated final class InlyMindFluidSim {
         for k in ripples.indices { ripples[k].age += dt }
         ripples.removeAll { $0.age > 3.0 }
         composeRender(dt: dt)
-        updateDensity(alpha: 1 - exp(-dt / 0.12))
+        // Density only sizes dots and is smoothed over ~0.12 s, so it is refreshed every 4th step (same smoothing, 4x less work).
+        densityTick += 1
+        if densityTick % 4 == 0 { updateDensity(alpha: 1 - exp(-4 * dt / 0.12)) }
 
         // Settle: the energy died out with no finger and no talk. Rest where it is, then reseed so the
         // next wake winds a new form. Never a fixed shape.
@@ -431,7 +446,9 @@ nonisolated final class InlyMindFluidSim {
     // MARK: - Density (dot size only)
 
     private func updateDensity(alpha: Float) {
-        buildGrid(xs: rx.indices.map { rx[$0] + cenX }, ys: ry.indices.map { ry[$0] + cenY })
+        if scratchX.count != count { scratchX = .init(repeating: 0, count: count); scratchY = scratchX }
+        for i in 0..<count { scratchX[i] = rx[i] + cenX; scratchY[i] = ry[i] + cenY }
+        buildGrid(xs: scratchX, ys: scratchY)
         let h: Float = 0.016
         for i in 0..<count {
             let x = rx[i], y = ry[i]
