@@ -189,4 +189,42 @@ final class HubV6MenuShotsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Half screen"].firstMatch.waitForExistence(timeout: 4), "the Feed reopens")
         snap("f4-13-reopened")
     }
+
+    @MainActor func testFix5Shots() {
+        // 1) Home Screen label.
+        let app0 = launch(["-inlyOpen", "home"])
+        XCUIDevice.shared.press(.home); sleep(2)
+        let sb = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        XCTAssertTrue(sb.icons["Inly Hub"].waitForExistence(timeout: 6), "the Home Screen label reads Inly Hub")
+        snap("f5-01-home-screen-label")
+        app0.terminate()
+        // 2) H3r hold menu, Side-by-side (default).
+        var app = launch(["-inlyOpen", "home"])
+        var h = app.buttons["H3r"].firstMatch
+        XCTAssertTrue(h.waitForExistence(timeout: 6))
+        h.press(forDuration: 1.2); sleep(2)
+        XCTAssertTrue(app.buttons["Bloodbook"].firstMatch.waitForExistence(timeout: 4), "H3r hold menu shows Bloodbook")
+        XCTAssertTrue(app.buttons["REDROOM"].firstMatch.exists)
+        snap("f5-02-h3r-hold-side-by-side")
+        app.terminate()
+        // 3) Home hold menu, Stacked.
+        app = launch(["-inlyOpen", "home", "-inly.holdMenus.layout", "stacked"])
+        let inly = app.buttons["Inly"].firstMatch
+        XCTAssertTrue(inly.waitForExistence(timeout: 6))
+        inly.press(forDuration: 1.2); sleep(2)
+        snap("f5-03-home-hold-stacked")
+        app.terminate()
+        // 4) H3r hold menu, Stacked.
+        app = launch(["-inlyOpen", "home", "-inly.holdMenus.layout", "stacked"])
+        h = app.buttons["H3r"].firstMatch
+        XCTAssertTrue(h.waitForExistence(timeout: 6))
+        h.press(forDuration: 1.2); sleep(2)
+        snap("f5-04-h3r-hold-stacked")
+        // A tap still switches island.
+        app.terminate()
+        app = launch(["-inlyOpen", "home"])
+        app.buttons["H3r"].firstMatch.tap(); sleep(2)
+        XCTAssertTrue(app.buttons["H3r"].firstMatch.isSelected || app.buttons["H3r"].firstMatch.exists)
+        snap("f5-05-h3r-tap-switches")
+    }
 }

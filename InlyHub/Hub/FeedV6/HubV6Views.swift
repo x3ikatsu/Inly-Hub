@@ -140,8 +140,8 @@ struct HubNavV6: View {
             .contentShape(Rectangle())
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frames[s] = $0 }
             .onTapGesture { tap(s) }
-            // Ry, 14 Dec 2026: Home and LUV hold menus are the native iOS context menu. H3r keeps its hold menu as is.
-            .modifier(HubV6SlotHold(slot: s, model: model, legacyHold: { hold(s) }))
+            // Ry, 14 Dec 2026: Home, LUV and H3r hold menus are all the native iOS context menu.
+            .modifier(HubV6SlotHold(slot: s, model: model))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(s.spokenName)
             .accessibilityAddTraits(Self.slot(model.tab) == s ? [.isButton, .isSelected] : .isButton)
@@ -973,31 +973,24 @@ struct HubV6NativeSendItems: View {
     }
 }
 
-/// Home and LUV nav icons get the native context menu with the same items and routes. H3r keeps the existing long-press hold.
+/// Home, LUV and H3r nav icons all get the same native context menu (Ry, 14 Dec 2026): a real long press opens it, a tap
+/// still switches island, the system blurs the whole screen including the keyboard, and a tap outside dismisses it.
 struct HubV6SlotHold: ViewModifier {
     let slot: HubV6Slot
     @Bindable var model: HubModel
-    let legacyHold: () -> Void
     @AppStorage(HubHoldMenuLayout.settingsKey) private var layoutRaw = HubHoldMenuLayout.defaultLayout.rawValue
     private var layout: HubHoldMenuLayout { HubHoldMenuLayout.from(layoutRaw) }
 
     func body(content: Content) -> some View {
-        if slot == .h3r {
-            // A tap always switches to H3r; only a real press-and-hold (0.5 s, finger still) opens the hold menu.
-            // It runs beside the tap instead of replacing it, so a slow tap can't turn into a hold.
-            content.simultaneousGesture(LongPressGesture(minimumDuration: 0.5, maximumDistance: 10).onEnded { _ in legacyHold() })
-        } else {
-            content.contextMenu {
-                if layout == .stacked {
-                    // Native ControlGroup rows: icon above text. Three or fewer items share one row; four make two rows of two.
-                    let items = HubV6Hold.items(slot)
-                    let per = items.count <= 3 ? 3 : 2
-                    ForEach(Array(stride(from: 0, to: items.count, by: per)), id: \.self) { start in
-                        ControlGroup { holdItems(Array(items[start..<min(start + per, items.count)])) }
-                    }
-                } else {
-                    holdItems(HubV6Hold.items(slot))
+        content.contextMenu {
+            if layout == .stacked {
+                // One native ControlGroup per item: each is its own full-width row with the icon centered above its
+                // label, so the items form a single vertical column (a shared ControlGroup lays them side by side).
+                ForEach(HubV6Hold.items(slot), id: \.id) { item in
+                    ControlGroup { holdItems([item]) }
                 }
+            } else {
+                holdItems(HubV6Hold.items(slot))
             }
         }
     }
@@ -1006,7 +999,7 @@ struct HubV6SlotHold: ViewModifier {
         ForEach(items, id: \.id) { item in
             Button { pick(item) } label: {
                 if let sym = item.symbol { Label(item.title, systemImage: sym) }
-                else if let img = HubV6MenuIcon.luv(item.id) { Label { Text(item.title) } icon: { Image(uiImage: img) } }
+                else if let img = HubV6MenuIcon.luv(item.id) ?? HubV6MenuIcon.world(item.id) { Label { Text(item.title) } icon: { Image(uiImage: img) } }
                 else { Text(item.title) }
             }
         }
@@ -1022,6 +1015,8 @@ struct HubV6SlotHold: ViewModifier {
         case "luv.collections": model.switchLuvWorld(.collections)
         case "luv.lookbook": model.switchLuvWorld(.lookbook)
         case "luv.drops": model.switchLuvWorld(.drops)
+        case "her.bloodbook": model.switchWorld(.bloodbook)
+        case "her.redroom": model.switchWorld(.redroom)
         default: break
         }
     }
@@ -1040,6 +1035,14 @@ enum HubV6MenuIcon {
         default: return nil
         }
         return render(LuvWorldMark(world: world, size: 18).frame(width: 22, height: 22))
+    }
+    /// H3r's two worlds: the same marks the old hold panel drew, rendered as they are.
+    static func world(_ id: String) -> UIImage? {
+        switch id {
+        case "her.bloodbook": return render(WorldMark(world: .bloodbook).frame(width: 26, height: 26))
+        case "her.redroom": return render(WorldMark(world: .redroom).frame(width: 26, height: 26))
+        default: return nil
+        }
     }
     private static func render<V: View>(_ v: V) -> UIImage {
         let r = ImageRenderer(content: v.environment(\.colorScheme, .dark))

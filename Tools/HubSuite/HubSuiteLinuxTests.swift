@@ -5263,13 +5263,20 @@ nonisolated final class HubSuiteFeedV6Tests: XCTestCase {
         XCTAssertTrue(v.contains("paths[4].addEllipse"), "Mind's single dot is always drawn")
     }
 
-    func testHoldMenuLayoutIsANativeStackedOrSideBySideChoiceForHomeAndLuvOnly() throws {
+    func testHoldMenuLayoutIsANativeStackedOrSideBySideChoiceForHomeLuvAndH3r() throws {
         XCTAssertEqual(HubHoldMenuLayout.defaultLayout, .sideBySide)
         XCTAssertEqual(HubHoldMenuLayout.from(nil), .sideBySide)
         XCTAssertEqual(HubHoldMenuLayout.from("stacked"), .stacked)
         XCTAssertEqual(HubHoldMenuLayout.allCases.map(\.title), ["Side-by-side", "Stacked"])
         let v = try source("InlyHub/Hub/FeedV6/HubV6Views.swift")
-        XCTAssertTrue(v.contains("ControlGroup { holdItems("), "Stacked is a native ControlGroup inside the context menu")
+        XCTAssertTrue(v.contains("ControlGroup { holdItems([item]) }"), "Stacked is one native ControlGroup per item: a single column")
+        XCTAssertFalse(v.contains("stride(from: 0, to: items.count, by: per)"), "no 2x2 grid")
+        XCTAssertFalse(v.contains("legacyHold"), "H3r uses the same native context menu as Home and LUV, not a custom long-press")
+        XCTAssertTrue(v.contains("case \"her.bloodbook\": model.switchWorld(.bloodbook)") && v.contains("case \"her.redroom\": model.switchWorld(.redroom)"))
+        XCTAssertEqual(HubV6Hold.items(.h3r).map(\.title), ["Bloodbook", "REDROOM"], "H3r's items stay as they were")
+        let proj = try source("InlyHub.xcodeproj/project.pbxproj")
+        XCTAssertEqual(proj.components(separatedBy: "INFOPLIST_KEY_CFBundleDisplayName = \"Inly Hub\";").count - 1, 2, "the Hub app is named Inly Hub on the Home Screen")
+        XCTAssertTrue(proj.contains("PRODUCT_BUNDLE_IDENTIFIER = com.inly.hub;"), "bundle id unchanged")
         XCTAssertTrue(v.contains("Picker(\"Layout\", selection: $layoutRaw)"))
     }
 
