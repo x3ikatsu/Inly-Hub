@@ -650,7 +650,7 @@ struct HubV6SendMenu: View {
                         .accessibilityAddTraits(.isHeader)
                     ForEach(HubV6Send.items, id: \.id) { item in row(item) }
                   }
-                  .padding(.vertical, 8)
+                  .padding(.vertical, CGFloat(HubV6Send.verticalPad))
                 }
                 .scrollIndicators(.hidden)
                 .scrollBounceBehavior(.basedOnSize)

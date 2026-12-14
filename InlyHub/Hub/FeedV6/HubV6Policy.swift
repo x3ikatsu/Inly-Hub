@@ -259,14 +259,15 @@ nonisolated enum HubV6Send {
     /// Mind is a send target only: it never opens a chat.
     static func opensChat(_ id: String) -> Bool { false }
     // Panel (frames 23-24): wide frosted panel, icon on the left, a big label beside it.
-    static let rowHeight: Double = 60
-    static let iconSize: Double = 44
+    static let rowHeight: Double = 48
+    static let iconSize: Double = 40
     static let labelSize: Double = 22
     static let headerHeight: Double = 30
     static let corner: Double = 30
     static let margin: Double = 13
     static func panelWidth(screenWidth: Double) -> Double { min(330, screenWidth * 0.81) }
-    static var panelHeight: Double { headerHeight + Double(items.count) * rowHeight + 16 }
+    static var panelHeight: Double { headerHeight + Double(items.count) * rowHeight + 2 * verticalPad }
+    static let verticalPad: Double = 4
     /// Above the send button when it fits under the logo; otherwise beside it (the SE).
     static func fitsAbove(sendTop: Double, safeTop: Double) -> Bool { sendTop - 10 - panelHeight >= safeTop + HubV6Feed.logoBlock }
 }
