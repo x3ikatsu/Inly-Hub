@@ -5186,8 +5186,10 @@ nonisolated final class HubSuiteFeedV6Tests: XCTestCase {
         XCTAssertTrue(row.contains("if mode.showsLabels"))
         XCTAssertTrue(row.contains(".accessibilityLabel(item.title)"))   // outside the label switch: always named
         XCTAssertTrue(row.contains("VStack(spacing: 6)"))                 // icon centred over its label
-        let settings = try source("InlyHub/Hub/Panes.swift")
-        XCTAssertTrue(settings.contains("row(\"Hold menus\""))
+        let settings = try source("InlyHub/Hub/InlySettingsView.swift")
+        XCTAssertTrue(settings.contains("SettingsNavRow(title: String(localized: \"Hold menus\")"))
+        XCTAssertTrue(settings.contains("case .holdMenus:\n            #if !INLY_ADMIN\n            HubV6HoldMenusPage()"))
+        XCTAssertTrue(v.contains("struct HubV6HoldMenusPage"))
     }
 
     func testFeedNeverOpensFirstAndSettles() {
@@ -5234,5 +5236,30 @@ nonisolated final class HubSuiteFeedV6Tests: XCTestCase {
             XCTAssertFalse(try source(f).contains("HubV6"), f)
         }
     }
-}
 
+    func testFeedPostShareSheetHasMindAndZoeyThenSystemShareAndCopy() throws {
+        XCTAssertEqual(HubV6Share.targets.map(\.id), ["mind", "zoey"])
+        XCTAssertEqual(HubV6Share.targets.map(\.title), ["Mind", "Zoey"])
+        XCTAssertEqual(HubV6Share.targets, HubV6Send.items.filter { $0.kind == .target })   // same targets as the send menu
+        XCTAssertGreaterThanOrEqual(HubV6Share.buttonSize, 44)
+        XCTAssertGreaterThanOrEqual(HubV6Share.rowHeight, 44)
+        XCTAssertEqual(HubV6Share.copyRowTitle(hasLink: true), "Copy link")
+        XCTAssertEqual(HubV6Share.copyRowTitle(hasLink: false), "Copy text")   // no link is ever invented
+        XCTAssertEqual(HubV6Share.shareText(title: "Inly · Ada", caption: "A mathematician."), "Inly · Ada\nA mathematician.")
+        XCTAssertEqual(HubV6Share.shareText(title: "Inly · Ada", caption: ""), "Inly · Ada")
+        let v = try source("InlyHub/Hub/FeedV6/HubV6Views.swift")
+        guard let s = v.range(of: "struct HubV6ShareSheet"), let e = v.range(of: "struct HubV6PostShareButton") else { return XCTFail("share") }
+        let sheet = String(v[s.lowerBound..<e.lowerBound])
+        XCTAssertTrue(sheet.contains("InlyAppLogo()"))                       // Zoey: the existing logo asset
+        XCTAssertTrue(sheet.contains("HubV6MindDots()"))                     // Mind: #690008 dot cluster
+        XCTAssertTrue(sheet.contains("HubV6SendRouter.share(to: t.id, text: text)"))   // the send menu's in-app hand-off
+        XCTAssertTrue(sheet.contains("InlyActivitySheet("))                  // the standard iOS share sheet
+        XCTAssertTrue(sheet.contains("item.link?.absoluteString ?? text"))   // only a real link is copied as a link
+        for banned in ["URLSession", "URLRequest", "Color.red"] { XCTAssertFalse(sheet.contains(banned), banned) }
+        // The post's share button exists on public Hub only and Admin never passes a share closure.
+        let daily = try source("InlyHub/Daily/DailyViews.swift")
+        XCTAssertTrue(daily.contains("#if !INLY_ADMIN\n            .overlay(alignment: .topTrailing) {\n                if let onShare { HubV6PostShareButton(action: onShare)"))
+        let root = try source("InlyHub/Hub/HubRootView.swift")
+        XCTAssertTrue(root.contains("onShareDaily: { shareDaily($0) }"))
+    }
+}

@@ -65,6 +65,7 @@ struct HomeFeed: View {
     var onOpen: (FigureID) -> Void
     var onOpenDaily: (DailyKind) -> Void = { _ in }
     var onForYou: (ForYouCard) -> Void = { _ in }
+    var onShareDaily: ((DailyKind) -> Void)? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = true
     @State private var updated = false
@@ -76,7 +77,7 @@ struct HomeFeed: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ForYouSection(date: date, onOpen: onForYou)
-            DailyFeedCards(date: date, onOpen: onOpenDaily)
+            DailyFeedCards(date: date, onOpen: onOpenDaily, onShare: onShareDaily)
         }
             .opacity(shown ? 1 : 0)
             .offset(y: shown || reduceMotion ? 0 : 10)
@@ -261,10 +262,7 @@ struct SettingsView: View {
     @State private var bedtimeReminder = FutureSelfReminder.isEnabled
     @Environment(\.scenePhase) private var scenePhase
 
-    private enum Pane { case list, privacy, storage, policy, lessons, accessLog, holdMenus }
-    #if !INLY_ADMIN
-    @AppStorage(HubHoldLabelMode.settingsKey) private var holdModeRaw = HubHoldLabelMode.defaultMode.rawValue
-    #endif
+    private enum Pane { case list, privacy, storage, policy, lessons, accessLog }
 
     var body: some View {
         Group {
@@ -289,12 +287,7 @@ struct SettingsView: View {
                     backRow { pane = .privacy }
                     AccessLogView()
                 }
-            case .holdMenus:
-                #if !INLY_ADMIN
-                HubV6HoldMenusSetting { pane = .list }
-                #else
-                EmptyView()
-                #endif
+
             }
         }
         .onAppear {
@@ -368,9 +361,6 @@ struct SettingsView: View {
             row("Notifications", notifications ? "On" : "Off") { notifications.toggle() }
             staticRow(String(localized: "Appearance"), String(localized: "Black"))
             row("Sounds", sounds ? "On" : "Off") { sounds.toggle() }
-            #if !INLY_ADMIN
-            row("Hold menus", HubHoldLabelMode.from(holdModeRaw).title, discloses: true) { pane = .holdMenus }
-            #endif
             row("Privacy", ledger ? "Open" : "Strict", discloses: true) { pane = .privacy }
             row("Storage", storage.map { HubStorage.display($0.total) } ?? "Measuring…", discloses: true) { pane = .storage }
             staticRow(String(localized: "Companion"), companionBackend.label, last: companionReadiness.isReady)

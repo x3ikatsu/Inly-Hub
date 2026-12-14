@@ -130,7 +130,7 @@ nonisolated struct CardSealRecord: Equatable, Sendable {
 
 }
 
-extension CardSealRecord {
+nonisolated extension CardSealRecord {
     // MARK: Signed JSON (the wire form above)
 
     private struct Envelope: Codable {

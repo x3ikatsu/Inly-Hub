@@ -59,7 +59,7 @@ struct InlySettingsView: View {
     #endif
 
     private enum Dest: Hashable {
-        case privacy, storage, security, policy, acknowledgements, acknowledgement(String), memories, futureSelf, lessons, accessLog, diagnostics, music, places, forYou, voice, whatLeft, access(InlyCapability)
+        case privacy, storage, security, policy, acknowledgements, acknowledgement(String), memories, futureSelf, lessons, accessLog, diagnostics, music, places, forYou, voice, whatLeft, access(InlyCapability), holdMenus
     }
 
     @ToolbarContentBuilder
@@ -116,6 +116,12 @@ struct InlySettingsView: View {
             MusicSettingsView()
         case .access(let cap):
             AccessChoiceView(capability: cap, tick: $accessTick)
+        case .holdMenus:
+            #if !INLY_ADMIN
+            HubV6HoldMenusPage()
+            #else
+            EmptyView()
+            #endif
         }
     }
 
@@ -175,6 +181,7 @@ struct InlySettingsView: View {
             case "settingsFutureSelf": path.append(Dest.futureSelf)
             case "security": path.append(Dest.security)
             #if !INLY_ADMIN
+            case "holdMenus": go(.holdMenus)
             case "privacy": go(.privacy)
             case "privacyMore": privacyMore = true; go(.privacy)
             case "policy": path.append(Dest.policy)
@@ -341,6 +348,7 @@ struct InlySettingsView: View {
         ("Music", "songs apple music"), ("Appearance", "black dark theme"),
         ("Security", "face id lock passcode unlock mfa passkey security key"),
         ("Bedtime reminder", "future self night"),
+        ("Hold menus", "long press tabs menu icons text labels"),
     ]
     private static let siRows: [(String, String)] = [
         ("Inly SI", "engine replies status"), (MemoryName.pick("What I remember"), "memory notes learned what inly remembers"),
@@ -376,6 +384,13 @@ struct InlySettingsView: View {
                     if shows(String(localized: "Appearance"), Self.generalRows[3].1) {
                         SettingsValueRow(title: String(localized: "Appearance"), symbol: "circle.lefthalf.filled", tint: Self.tintDark, value: String(localized: "Always dark"))
                     }
+                    #if !INLY_ADMIN
+                    if shows(String(localized: "Hold menus"), Self.generalRows[6].1) {
+                        SettingsNavRow(title: String(localized: "Hold menus"), symbol: "hand.tap.fill", tint: Self.tintSlate,
+                                       value: HubHoldLabelMode.from(UserDefaults.standard.string(forKey: HubHoldLabelMode.settingsKey)).title) { go(.holdMenus) }
+                            .accessibilityIdentifier("settings.holdMenus")
+                    }
+                    #endif
                     if shows(String(localized: "Security"), Self.generalRows[4].1) {
                         SettingsNavRow(title: String(localized: "Security"), symbol: "lock.fill", tint: Self.tintInk) { go(.security) }
                             .accessibilityIdentifier("settings.security")

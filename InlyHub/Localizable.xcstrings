@@ -1237,6 +1237,9 @@
     "Open Bloodbook" : {
       "comment" : "BloodbookOfferCard in CompanionCards.swift"
     },
+    "Hold menus" : {
+      "comment" : "InlySettingsView.swift, public Hub hold menu labels setting"
+    },
     "Open Settings" : {
       "comment" : "HealthPermissionCard in CompanionCards.swift"
     },

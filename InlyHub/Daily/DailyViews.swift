@@ -470,6 +470,8 @@ struct DailyFeedCards: View {
     var date: Date = .now
     var calendar: Calendar = .current
     var onOpen: (DailyKind) -> Void
+    /// Hub v6: the share button on a post. nil hides it (Admin never passes it).
+    var onShare: ((DailyKind) -> Void)? = nil
 
     private var resolvedStore: DailyStore { store ?? DailyStore.shared }
 
@@ -486,7 +488,8 @@ struct DailyFeedCards: View {
                     title: word.word,
                     detail: word.definition,
                     serif: true,
-                    action: { onOpen(.word) }
+                    action: { onOpen(.word) },
+                    onShare: onShare.map { f in { f(.word) } }
                 )
             }
             if let person = resolvedStore.person(on: date, calendar: calendar) {
@@ -495,7 +498,8 @@ struct DailyFeedCards: View {
                     title: person.name,
                     detail: person.who,
                     serif: true,
-                    action: { onOpen(.person) }
+                    action: { onOpen(.person) },
+                    onShare: onShare.map { f in { f(.person) } }
                 )
             }
             if calendar.component(.weekday, from: date) == 2 {
@@ -524,8 +528,19 @@ struct DailyFeedCard: View {
     var detail: String
     var serif: Bool
     var action: () -> Void
+    /// Hub v6 share button (top right of the post). nil hides it.
+    var onShare: (() -> Void)? = nil
 
     var body: some View {
+        card
+            #if !INLY_ADMIN
+            .overlay(alignment: .topTrailing) {
+                if let onShare { HubV6PostShareButton(action: onShare).padding(.top, 6).padding(.trailing, 6) }
+            }
+            #endif
+    }
+
+    private var card: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 8) {
                 Text(kicker)

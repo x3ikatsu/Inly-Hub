@@ -225,6 +225,27 @@ nonisolated struct HubSendItem: Equatable, Sendable {
     var symbol: String?
 }
 
+/// The share sheet on Feed posts (Ry, 13 Dec 2026, 7:17 PM: "like other social media apps, but you can also share to
+/// Mind or Zoey directly"). Mind and Zoey sit at the top as direct targets; then the system share sheet and a copy row.
+/// Sharing to Mind or Zoey is the same in-app hand-off as the send menu; nothing leaves the phone.
+nonisolated enum HubV6Share {
+    static let header = "Share"
+    /// Same ids, titles and hand-off as the send menu's targets.
+    static let targets: [HubSendItem] = HubV6Send.items.filter { $0.kind == .target }
+    static let systemRowTitle = "Share via…"
+    /// "Copy link" only when a REAL link exists (InlyShareItem.link; no link is ever invented). Otherwise the row copies
+    /// the card's words, so the row is never a dead button.
+    static func copyRowTitle(hasLink: Bool) -> String { hasLink ? "Copy link" : "Copy text" }
+    /// The shared words: the title, then the caption. Plain, no tracking.
+    static func shareText(title: String, caption: String) -> String { caption.isEmpty ? title : title + "\n" + caption }
+    static let buttonSize: Double = 44
+    static let targetIcon: Double = 56
+    static let rowHeight: Double = 56
+    static let corner: Double = 30
+    static let sideEdge: Double = 6
+    static func panelHeight() -> Double { 28 + 24 + targetIcon + 34 + 2 * rowHeight + 18 }
+}
+
 nonisolated enum HubV6Send {
     static let header = "Send to"
     static let items: [HubSendItem] = [

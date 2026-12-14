@@ -342,6 +342,10 @@ enum WeeklyCheckInScheduler {
         }
         // Next fire only (not a repeating daily trigger).
         guard rec.completedAt == nil, rec.dismissedAt == nil else { return }
+        #if DEBUG
+        // Simulator screenshots only (-inlyNoNotifPrompt YES): never raise the system permission prompt over a capture.
+        if UserDefaults.standard.bool(forKey: "inlyNoNotifPrompt") { return }
+        #endif
         let granted: Bool = await withCheckedContinuation { cont in
             center.requestAuthorization(options: [.alert, .sound]) { @Sendable ok, _ in
                 cont.resume(returning: ok)

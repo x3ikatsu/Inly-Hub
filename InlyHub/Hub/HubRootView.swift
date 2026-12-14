@@ -483,8 +483,31 @@ struct HubRootView: View {
     @ViewBuilder private var feedLayer: some View {
         if model.tab == .home, !HubV6Switch.legacyNav {
             HubV6FeedLayer(model: model) {
-                HomeFeed(onOpen: { model.figure = $0 }, onOpenDaily: { dailyKind = $0 }, onForYou: openForYou)
+                HomeFeed(onOpen: { model.figure = $0 }, onOpenDaily: { dailyKind = $0 }, onForYou: openForYou,
+                         onShareDaily: { shareDaily($0) })
             }
+            #if DEBUG
+            .onAppear {
+                if UserDefaults.standard.string(forKey: "inlyFeedV6") == "share" {
+                    HubV6FeedState.shared.detent = .full
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { shareDaily(.person) }
+                }
+            }
+            #endif
+        }
+    }
+
+    /// Share a Feed post (the same cards Word/Person of the Day already share): Mind, Zoey, system share, copy.
+    private func shareDaily(_ kind: DailyKind) {
+        let store = DailyStore.shared
+        let feed = HubV6FeedState.shared
+        switch kind {
+        case .word:
+            guard let w = store.word(on: .now) else { return }
+            feed.shareItem = InlyShareItem(kind: .wordOfTheDay, publicID: w.word, title: "Inly · \(w.word)", caption: w.definition)
+        case .person:
+            guard let p = store.person(on: .now) else { return }
+            feed.shareItem = InlyShareItem(kind: .personOfTheDay, publicID: p.name, title: "Inly · \(p.name)", caption: p.who)
         }
     }
     #endif
@@ -771,7 +794,7 @@ struct HubRootView: View {
             } else if d.bool(forKey: InlySettingsKey.morningFollowUp.rawValue) {
                 companion.debugPresentMorningFollowUp(in: context)
             }
-        case "settings", "security", "storage", "music", "foryou", "voice", "whatleft", "network", "settingsMemories", "settingsFutureSelf":
+        case "settings", "holdMenus", "security", "storage", "music", "foryou", "voice", "whatleft", "network", "settingsMemories", "settingsFutureSelf":
             model.showSettings()
         #if !INLY_ADMIN
         case "privacy", "privacyMore", "policy", "acknowledgements", "acknowledgementsDetail":

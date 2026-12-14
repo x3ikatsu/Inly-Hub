@@ -50,6 +50,21 @@ final class HubV6FeedState {
     /// A playing video docks at the bottom of the Feed in a liquid glass window.
     var docked: HubV6Docked?
     var sendMenu = false
+    #if DEBUG
+    /// Simulator screenshot hook (DEBUG only; release never reads it): -inlyFeedV6 full|half|typing|send|dock.
+    init() {
+        switch UserDefaults.standard.string(forKey: "inlyFeedV6") {
+        case "full": detent = .full
+        case "half": detent = .half
+        case "typing": detent = .full; typing = true
+        case "send": detent = .full; typing = true; sendMenu = true
+        default: break
+        }
+    }
+    #endif
+    /// A Feed post being shared (the share sheet), and whether the system share sheet is up over it.
+    var shareItem: InlyShareItem?
+    var systemShare = false
     var sendAnchor: CGRect = .zero
     var lastOffset: CGFloat = 0
 }
@@ -135,7 +150,7 @@ struct HubNavV6: View {
         let size = CGFloat(HubV6Nav.iconSize)
         switch s {
         case .luv:
-            Image("LuvTab").renderingMode(.template).resizable().interpolation(.high).scaledToFit()
+            Image("LogoLUVv2").renderingMode(.template).resizable().interpolation(.high).scaledToFit()
                 .frame(width: size, height: size)
                 .foregroundStyle(Color.hubWhiteToRed(red))
         case .inly:
@@ -144,7 +159,7 @@ struct HubNavV6: View {
                 .frame(width: size, height: size)
                 .opacity(0.55 + 0.45 * red)
         case .h3r:
-            Image("HerTab").renderingMode(.template).resizable().interpolation(.high).scaledToFit()
+            Image("LogoH3rv2").renderingMode(.template).resizable().interpolation(.high).scaledToFit()
                 .frame(width: size, height: size)
                 .foregroundStyle(Color.hubWhiteToRed(red))
         }
@@ -337,7 +352,7 @@ struct HubV6FeedLayer<FeedContent: View>: View {
                         .position(x: W / 2, y: navTop - 12)
                 }
                 if feed.detent != .hidden || drag != 0 {
-                    sheet(width: W - 2 * CGFloat(HubV6Feed.sideEdge), height: H - y - CGFloat(HubV6Feed.sideEdge), navTop: navTop - y)
+                    sheet(width: max(0, W - 2 * CGFloat(HubV6Feed.sideEdge)), height: max(0, H - y - CGFloat(HubV6Feed.sideEdge)), navTop: navTop - y)
                         .offset(x: CGFloat(HubV6Feed.sideEdge), y: y)
                         .transition(.move(edge: .bottom))
                 }
@@ -347,6 +362,9 @@ struct HubV6FeedLayer<FeedContent: View>: View {
         .ignoresSafeArea(.container)
         .overlay {
             if feed.sendMenu { HubV6SendMenu(feed: feed) }
+        }
+        .overlay {
+            if let item = feed.shareItem { HubV6ShareSheet(feed: feed, item: item) }
         }
         // Typing: the Feed keeps its top under the logo and shrinks above the composer on the keyboard.
         .onChange(of: feed.typing) { _, now in
@@ -547,6 +565,13 @@ enum HubV6SendRouter {
     }
 }
 
+extension HubV6SendRouter {
+    /// A post shared to Mind or Zoey: the same notification as the send menu, marked as a share. Stays on the phone.
+    @MainActor static func share(to target: String, text: String) {
+        NotificationCenter.default.post(name: .inlyHubSend, object: nil, userInfo: ["item": target, "text": text, "source": "share"])
+    }
+}
+
 extension Notification.Name {
     static let inlyHubSend = Notification.Name("inly.hub.send")
 }
@@ -644,6 +669,136 @@ struct HubV6SendMenu: View {
     }
 }
 
+/// The share sheet for a Feed post: Mind and Zoey as direct targets at the top, then the standard iOS share sheet and Copy.
+struct HubV6ShareSheet: View {
+    @Bindable var feed: HubV6FeedState
+    var item: InlyShareItem
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown = false
+    @State private var copied = false
+
+    private var text: String { HubV6Share.shareText(title: item.title, caption: item.caption) }
+
+    var body: some View {
+        GeometryReader { geo in
+            let W = geo.size.width
+            let ph = CGFloat(HubV6Share.panelHeight())
+            let bottom = HubV6Screen.navTop - 10
+            ZStack(alignment: .topLeading) {
+                ZStack { Rectangle().fill(.ultraThinMaterial); Color.black.opacity(0.4) }
+                    .environment(\.colorScheme, .dark)
+                    .opacity(shown ? 1 : 0)
+                    .onTapGesture { close() }
+                    .accessibilityLabel("Dismiss")
+                    .accessibilityAddTraits(.isButton)
+                VStack(spacing: 0) {
+                    Text(HubV6Share.header)
+                        .font(.inly(14, weight: .medium))
+                        .foregroundStyle(Color.white.opacity(0.6))
+                        .frame(height: 28)
+                        .accessibilityAddTraits(.isHeader)
+                    HStack(spacing: 28) {
+                        ForEach(HubV6Share.targets, id: \.id) { t in target(t) }
+                    }
+                    .padding(.top, 24)
+                    Divider().overlay(Color.white.opacity(0.12)).padding(.top, 14).padding(.horizontal, 18)
+                    actionRow(HubV6Share.systemRowTitle, symbol: "square.and.arrow.up") { feed.systemShare = true }
+                    actionRow(copied ? "Copied" : HubV6Share.copyRowTitle(hasLink: item.canCopyLink), symbol: "doc.on.doc") { copy() }
+                    Spacer(minLength: 0)
+                }
+                .padding(.top, 8)
+                .frame(width: W - 2 * CGFloat(HubV6Share.sideEdge), height: ph)
+                .background {
+                    RoundedRectangle(cornerRadius: CGFloat(HubV6Share.corner), style: .continuous)
+                        .fill(.ultraThinMaterial)
+                        .overlay(RoundedRectangle(cornerRadius: CGFloat(HubV6Share.corner), style: .continuous).fill(Color.white.opacity(0.06)))
+                        .overlay(RoundedRectangle(cornerRadius: CGFloat(HubV6Share.corner), style: .continuous).strokeBorder(Color.white.opacity(0.10), lineWidth: 0.5))
+                        .environment(\.colorScheme, .dark)
+                }
+                .scaleEffect(shown ? 1 : 0.9, anchor: .bottom)
+                .opacity(shown ? 1 : 0)
+                .offset(x: CGFloat(HubV6Share.sideEdge), y: bottom - ph)
+            }
+        }
+        .ignoresSafeArea()
+        .onAppear { withAnimation(reduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.34, dampingFraction: 0.84)) { shown = true } }
+        .sheet(isPresented: $feed.systemShare, onDismiss: { close() }) {
+            InlyActivitySheet(items: [text] + (item.link.map { [$0] as [Any] } ?? []))
+                .presentationDetents([.medium, .large])
+        }
+    }
+
+    private func target(_ t: HubSendItem) -> some View {
+        Button { pick(t) } label: {
+            VStack(spacing: 8) {
+                ZStack {
+                    Circle().fill(Color.white.opacity(0.12))
+                    if t.id == "mind" { HubV6MindDots().frame(width: 28, height: 28) }
+                    else { InlyAppLogo().frame(width: 32, height: 32) }   // the existing high-res asset, never redrawn
+                }
+                .frame(width: CGFloat(HubV6Share.targetIcon), height: CGFloat(HubV6Share.targetIcon))
+                Text(t.title).font(.inly(14, weight: .medium)).foregroundStyle(Color.white)
+            }
+            .frame(minWidth: 72, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Share to \(t.title)")
+    }
+
+    private func actionRow(_ title: String, symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Image(systemName: symbol).font(.inly(18)).foregroundStyle(Color.white).frame(width: 28)
+                Text(title).font(.inly(17)).foregroundStyle(Color.white)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 24)
+            .frame(height: CGFloat(HubV6Share.rowHeight))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func pick(_ t: HubSendItem) {
+        HubHaptics.play(.pickCommit)
+        HubV6SendRouter.share(to: t.id, text: text)   // in-app only; nothing leaves the phone
+        close()
+    }
+
+    private func copy() {
+        UIPasteboard.general.string = item.link?.absoluteString ?? text
+        HubHaptics.play(.pickCommit)
+        copied = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { close() }
+    }
+
+    private func close() {
+        withAnimation(reduceMotion ? .easeOut(duration: 0.12) : .spring(response: 0.26, dampingFraction: 0.9)) {
+            shown = false
+        } completion: {
+            feed.shareItem = nil
+            feed.systemShare = false
+        }
+    }
+}
+
+/// The share button on a Feed post: at least 44 x 44 pt.
+struct HubV6PostShareButton: View {
+    var action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "square.and.arrow.up")
+                .font(.inly(16, weight: .regular))
+                .foregroundStyle(Color.white.opacity(0.75))
+                .frame(width: CGFloat(HubV6Share.buttonSize), height: CGFloat(HubV6Share.buttonSize))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Share")
+    }
+}
+
 /// Mind as a send target: a small cluster of #690008 dots (Mind's dots are Inly Red only).
 struct HubV6MindDots: View {
     var body: some View {
@@ -663,36 +818,34 @@ struct HubV6MindDots: View {
 
 // MARK: - Settings > Hold menus
 
-struct HubV6HoldMenusSetting: View {
+/// Settings > Hold menus: "Icons and text" (default) or "Icons only". VoiceOver names stay either way.
+struct HubV6HoldMenusPage: View {
     @AppStorage(HubHoldLabelMode.settingsKey) private var modeRaw = HubHoldLabelMode.defaultMode.rawValue
-    var onBack: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            FeedDate(text: String(localized: "Hold menus"))
-            Button(action: onBack) {
-                Label(String(localized: "Settings"), systemImage: "chevron.left")
-                    .font(.inly(15, weight: .medium)).foregroundStyle(Color.white.opacity(0.7))
-                    .frame(minHeight: 44)
-            }
-            ForEach(HubHoldLabelMode.allCases, id: \.self) { m in
-                Button { modeRaw = m.rawValue } label: {
-                    HStack {
-                        Text(m.title).font(.inly(17)).foregroundStyle(Color.white)
-                        Spacer()
-                        if HubHoldLabelMode.from(modeRaw) == m {
-                            Image(systemName: "checkmark").font(.inly(16, weight: .semibold)).foregroundStyle(Color.hubInlyRed)
+        Form {
+            Section {
+                ForEach(HubHoldLabelMode.allCases, id: \.self) { m in
+                    Button { modeRaw = m.rawValue } label: {
+                        HStack {
+                            Text(m.title).foregroundStyle(Color(uiColor: .label))
+                            Spacer()
+                            if HubHoldLabelMode.from(modeRaw) == m {
+                                Image(systemName: "checkmark").font(.inly(16, weight: .semibold)).foregroundStyle(Color.hubInlyRed)
+                            }
                         }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                     }
-                    .frame(minHeight: 52)
-                    .contentShape(Rectangle())
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(HubHoldLabelMode.from(modeRaw) == m ? [.isButton, .isSelected] : .isButton)
                 }
-                .accessibilityAddTraits(HubHoldLabelMode.from(modeRaw) == m ? .isSelected : [])
+            } footer: {
+                Text("Labels are hidden in hold menus. VoiceOver still reads each name.")
             }
-            Text("Labels are hidden in hold menus. VoiceOver still reads each name.")
-                .font(.inly(13)).foregroundStyle(Color.white.opacity(0.5))
-                .padding(.top, 8)
         }
+        .navigationTitle("Hold menus")
+        .navigationBarTitleDisplayMode(.large)
     }
 }
 #endif
