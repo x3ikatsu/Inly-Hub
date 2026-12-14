@@ -98,6 +98,8 @@ nonisolated final class InlyMindFluidSim {
     private var field: Field
     private var accumulator: Double = 0
     private var densityTick = 0
+    /// How many dots (the first N) are simulated right now. The rest are dormant. Defaults to all of them.
+    private(set) var activeCount: Int = 0
     private var scratchX: [Float] = [], scratchY: [Float] = []
 
     // Neighbour grid (counting sort, rebuilt each step).
@@ -133,6 +135,7 @@ nonisolated final class InlyMindFluidSim {
         sorted = .init(repeating: 0, count: count)
         cellOf = .init(repeating: 0, count: count)
         field = InlyMindFluidSim.makeField(seed: s)
+        activeCount = count
         seedCloud(seed: s)
         for i in 0..<count { rx[i] = bx[i] - cenX; ry[i] = by[i] - cenY }
         updateDensity(alpha: 1)
@@ -226,6 +229,23 @@ nonisolated final class InlyMindFluidSim {
 
     var isSettled: Bool { !wasActive && energy < 0.004 }
 
+    // MARK: - Dynamic dot count (Ry, 14 Dec 2026)
+
+    /// Simulate only the first k dots (dots are in a random order, so any prefix is an even sample of the cloud).
+    func setActiveCount(_ k: Int) { activeCount = min(max(k, 0), count) }
+
+    /// Wake dormant dot i at a small random offset from live dot j, so it grows in place instead of popping in elsewhere.
+    func respawn(_ i: Int, near j: Int, jitterLH: Float, entropy e: UInt64) {
+        var st = e &+ UInt64(i) &* 0x9E3779B97F4A7C15
+        let a = Float(splitmix(&st) >> 40) / Float(1 << 24) * 2 * .pi
+        let m = Float(splitmix(&st) >> 40) / Float(1 << 24) * jitterLH
+        let dx = cos(a) * m, dy = sin(a) * m
+        bx[i] = bx[j] + dx; by[i] = by[j] + dy
+        wx[i] = 0; wy[i] = 0
+        rx[i] = rx[j] + dx; ry[i] = ry[j] + dy
+        density[i] = density[j]
+    }
+
     // MARK: - Fluid
 
     private func integrateFluid(dt: Float, drive: Float) {
@@ -248,7 +268,7 @@ nonisolated final class InlyMindFluidSim {
         let tw: Float = touchActivity
         let rf2: Float = 2 * 0.047 * 0.047
         let rConf: Float = 0.92
-        for i in 0..<count {
+        for i in 0..<activeCount {
             let x = bx[i], y = by[i]
             var u: Float = 0, v: Float = 0
             // Core vortex (Lamb–Oseen): u_theta = G/(2 pi r) (1 - exp(-r^2/s^2)).
@@ -290,7 +310,7 @@ nonisolated final class InlyMindFluidSim {
         // Parting around the fingertip goes into the wake offset (it relaxes back, closing the wake).
         if let t = tp {
             let rp: Float = 0.077, vp: Float = 0.62 * tw
-            for i in 0..<count {
+            for i in 0..<activeCount {
                 let px = bx[i] + wx[i] - t.x, py = by[i] + wy[i] - t.y
                 let d = sqrt(px * px + py * py) + 1e-6
                 if d < rp {
@@ -305,14 +325,14 @@ nonisolated final class InlyMindFluidSim {
     private func relaxWake(dt: Float) {
         let k = exp(-dt / config.wakeTau)
         var m: Float = 0
-        for i in 0..<count { wx[i] *= k; wy[i] *= k; m = max(m, wx[i] * wx[i] + wy[i] * wy[i]) }
+        for i in 0..<activeCount { wx[i] *= k; wy[i] *= k; m = max(m, wx[i] * wx[i] + wy[i] * wy[i]) }
         wakeMax = sqrt(m)
     }
 
     private func followCentre(dt: Float) {
         var mx: Float = 0, my: Float = 0
-        for i in 0..<count { mx += bx[i]; my += by[i] }
-        mx /= Float(count); my /= Float(count)
+        for i in 0..<activeCount { mx += bx[i]; my += by[i] }
+        mx /= Float(max(activeCount, 1)); my /= Float(max(activeCount, 1))
         let a = dt / 1.5
         cenX += (mx - cenX) * a; cenY += (my - cenY) * a
     }
@@ -321,7 +341,7 @@ nonisolated final class InlyMindFluidSim {
 
     private func buildGrid(xs: [Float], ys: [Float]) {
         for c in cellCount.indices { cellCount[c] = 0 }
-        for i in 0..<count {
+        for i in 0..<activeCount {
             let c = cellIndex(xs[i] - cenX, ys[i] - cenY)
             cellOf[i] = Int32(c); cellCount[c] += 1
         }
@@ -329,7 +349,7 @@ nonisolated final class InlyMindFluidSim {
         for c in 0..<cellCount.count { cellStart[c] = acc; acc += cellCount[c] }
         cellStart[cellCount.count] = acc
         var fill = Array(cellStart.dropLast())
-        for i in 0..<count { let c = Int(cellOf[i]); sorted[Int(fill[c])] = Int32(i); fill[c] += 1 }
+        for i in 0..<activeCount { let c = Int(cellOf[i]); sorted[Int(fill[c])] = Int32(i); fill[c] += 1 }
     }
 
     @inline(__always) private func cellIndex(_ x: Float, _ y: Float) -> Int {
@@ -343,12 +363,12 @@ nonisolated final class InlyMindFluidSim {
     private func spacingPass(drive: Float) {
         buildGrid(xs: bx, ys: by)
         if dispX.count != count { dispX = .init(repeating: 0, count: count); dispY = dispX }
-        for i in 0..<count { dispX[i] = 0; dispY[i] = 0 }
+        for i in 0..<activeCount { dispX[i] = 0; dispY[i] = 0 }
         let s0Core: Float = 0.0045, s0Out: Float = 0.0105
         let kRep: Float = 0.22 * (0.35 + 0.65 * drive)
         let strayA: Float = 0.0105, strayB: Float = 0.0100, kStray: Float = 0.06
         let hStray: Float = 0.040
-        for i in 0..<count {
+        for i in 0..<activeCount {
             let x = bx[i], y = by[i]
             let r = sqrt((x - cenX) * (x - cenX) + (y - cenY) * (y - cenY))
             let s0 = s0Core + (s0Out - s0Core) * smooth((r - 0.15) / 0.55)
@@ -398,7 +418,7 @@ nonisolated final class InlyMindFluidSim {
                 if sw > 0 { dispX[i] += g * ax / sw; dispY[i] += g * ay / sw }
             }
         }
-        for i in 0..<count { bx[i] += dispX[i]; by[i] += dispY[i] }
+        for i in 0..<activeCount { bx[i] += dispX[i]; by[i] += dispY[i] }
     }
 
     // MARK: - Render composition (wake + breathing + ripple), then the move limiter
@@ -409,7 +429,7 @@ nonisolated final class InlyMindFluidSim {
         let c: Float = 0.65                   // breathing wave speed (LH/s)
         let hist = voiceHistory, n = hist.count, head = voiceHead, hz = config.stepHz
         var maxMove: Float = 0
-        for i in 0..<count {
+        for i in 0..<activeCount {
             var tx = bx[i] + wx[i], ty = by[i] + wy[i]
             let dx = bx[i] - cenX, dy = by[i] - cenY
             let r = sqrt(dx * dx + dy * dy) + 1e-6
@@ -447,10 +467,10 @@ nonisolated final class InlyMindFluidSim {
 
     private func updateDensity(alpha: Float) {
         if scratchX.count != count { scratchX = .init(repeating: 0, count: count); scratchY = scratchX }
-        for i in 0..<count { scratchX[i] = rx[i] + cenX; scratchY[i] = ry[i] + cenY }
+        for i in 0..<activeCount { scratchX[i] = rx[i] + cenX; scratchY[i] = ry[i] + cenY }
         buildGrid(xs: scratchX, ys: scratchY)
         let h: Float = 0.016
-        for i in 0..<count {
+        for i in 0..<activeCount {
             let x = rx[i], y = ry[i]
             let c = Int(cellOf[i]); let cx = c % gridN, cy = c / gridN
             var s: Float = 0

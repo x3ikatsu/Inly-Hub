@@ -340,6 +340,9 @@ struct HubV6FeedLayer<FeedContent: View>: View {
     @ViewBuilder var content: () -> FeedContent
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @GestureState private var drag: CGFloat = 0
+    /// True for a moment after a release, while the sheet springs to its resting place: a new drag waits, so it
+    /// always starts from where the window actually is, never from where it is heading.
+    @State private var settling = false
     @State private var keyboardTop: CGFloat = .greatestFiniteMagnitude
 
     private var spring: Animation { reduceMotion ? .easeOut(duration: 0.18) : .spring(response: 0.42, dampingFraction: 0.86) }
@@ -353,7 +356,8 @@ struct HubV6FeedLayer<FeedContent: View>: View {
             let navTop = HubV6Screen.navTop
             let fullTop = CGFloat(HubV6Feed.top(.full, screenHeight: Double(H), safeTop: Double(safeTop)))
             // The Feed is never dragged above the bottom of the Inly logo.
-            let y = max(fullTop, top + drag)
+            // ...and never below the screen's bottom edge, so a fling down can't strand it off screen.
+            let y = CGFloat(HubV6Feed.clampedTop(Double(top + drag), screenHeight: Double(H), safeTop: Double(safeTop)))
             // Keyboard: the layer ignores the container safe area, so lift the sheet by hand so the composer
             // rides directly on top of the keyboard while typing.
             let kb = max(0, H - keyboardTop + geo.frame(in: .global).minY)
@@ -387,6 +391,13 @@ struct HubV6FeedLayer<FeedContent: View>: View {
             if let item = feed.shareItem { HubV6ShareSheet(feed: feed, item: item) }
         }
         // Typing: the Feed keeps its top under the logo and shrinks above the composer on the keyboard.
+        // Closed means closed: the nav comes back, whatever hid it while the Feed list was scrolled.
+        .onChange(of: feed.detent) { _, now in
+            if now == .hidden {
+                feed.lastOffset = 0
+                if model.barHidden { withAnimation(spring) { model.barHidden = false } }
+            }
+        }
         .onChange(of: feed.typing) { _, now in
             if now, feed.detent != .full { withAnimation(spring) { feed.detent = .full } }
         }
@@ -399,7 +410,7 @@ struct HubV6FeedLayer<FeedContent: View>: View {
             .frame(width: 88, height: 44)
             .contentShape(Rectangle())
             .onTapGesture { withAnimation(spring) { feed.detent = HubV6Feed.tap(.hidden) } }
-            .gesture(dragDown)   // follows the finger and settles like the sheet itself (the same gesture)
+            .gesture(dragDown, including: settling ? .subviews : .all)   // follows the finger and settles like the sheet itself (the same gesture)
             .accessibilityLabel("Feed")
             .accessibilityHint("Opens the Feed")
             .accessibilityAddTraits(.isButton)
@@ -451,7 +462,7 @@ struct HubV6FeedLayer<FeedContent: View>: View {
             .contentShape(Rectangle())
             .onTapGesture { withAnimation(spring) { feed.detent = HubV6Feed.tap(feed.detent) } }
             // Drag down from the top of the Feed: half screen or hidden (the list itself keeps its own scroll).
-            .gesture(dragDown)
+            .gesture(dragDown, including: settling ? .subviews : .all)
             .accessibilityLabel(feed.detent == .full ? "Half screen" : "Hide Feed")
             .accessibilityAddTraits(.isButton)
     }
@@ -463,7 +474,11 @@ struct HubV6FeedLayer<FeedContent: View>: View {
                 let H = Double(HubV6Screen.size.height)
                 let next = HubV6Feed.settle(from: feed.detent, translation: Double(v.translation.height),
                                             velocity: Double(v.velocity.height), screenHeight: H, safeTop: Double(HubV6Screen.safeTop))
+                // Both ends resolve here (a cancelled drag resets the @GestureState and the detent simply stays put).
+                settling = true
                 withAnimation(spring) { feed.detent = next }
+                if next == .hidden, model.barHidden { withAnimation(spring) { model.barHidden = false } }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { settling = false }
             }
     }
 }

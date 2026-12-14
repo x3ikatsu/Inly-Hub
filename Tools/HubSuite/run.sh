@@ -55,6 +55,10 @@ cp "$root/InlyHub/Hub/InlyMindMemory/InlyMindMemoryStore.swift" "$root/InlyHub/H
 if [ -f "$root/InlyHub/Hub/Mind/InlyMindFluidSim.swift" ]; then
   cp "$root/InlyHub/Hub/Mind/InlyMindFluidSim.swift" "$OUT/Sources/HubSuiteCore/"
 fi
+# Mind cloud's dynamic dot count (pure Foundation).
+if [ -f "$root/InlyHub/Hub/Mind/InlyMindDotBudget.swift" ]; then
+  cp "$root/InlyHub/Hub/Mind/InlyMindDotBudget.swift" "$OUT/Sources/HubSuiteCore/"
+fi
 
 # Opt-in sharing is optional here. When its two sources exist (merged, or on cursor/hub-opt-in-sharing) the opt-in
 # tests run too (HUBSUITE_OPTIN); on a branch without them the suite still builds and runs on its own, and those

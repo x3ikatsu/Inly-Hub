@@ -178,7 +178,9 @@ nonisolated enum HubV6Feed {
     static let launchDetent: HubFeedDetent = .hidden
     /// The full-size Inly logo block under the status bar; the Feed's top sits just below it, so nothing tappable
     /// ever goes above the top of the logo.
-    static let logoBlock: Double = 49
+    /// Under the status bar the logo sits with its centre 34 pt down and about 38 pt tall, and its frame ends 74 pt down (HomeField).
+    /// The open Feed's top edge stays below that, so the logo is always fully visible and nothing goes above it (Ry, 14 Dec 2026).
+    static let logoBlock: Double = 74
     static let sideEdge: Double = 6
     static let topCorner: Double = 34
     static let halfFraction: Double = 0.5
@@ -189,6 +191,12 @@ nonisolated enum HubV6Feed {
         case .half: return screenHeight * halfFraction
         case .hidden: return screenHeight
         }
+    }
+
+    /// Where the Feed's top edge is while a finger drags it: never above the open spot (under the logo) and never below
+    /// the screen's bottom edge, so the window can't be dragged off screen and stranded.
+    static func clampedTop(_ raw: Double, screenHeight: Double, safeTop: Double) -> Double {
+        min(screenHeight, max(top(.full, screenHeight: screenHeight, safeTop: safeTop), raw))
     }
 
     /// Tap the pill or the grabber: hidden -> full, full -> half, half -> hidden.
@@ -203,7 +211,7 @@ nonisolated enum HubV6Feed {
     /// Where a drag lands: project 0.15 s of the release velocity and take the nearest resting place.
     static func settle(from d: HubFeedDetent, translation: Double, velocity: Double, screenHeight: Double, safeTop: Double) -> HubFeedDetent {
         let start = top(d, screenHeight: screenHeight, safeTop: safeTop)
-        let projected = start + translation + velocity * 0.15
+        let projected = clampedTop(start + translation + velocity * 0.15, screenHeight: screenHeight, safeTop: safeTop)
         return HubFeedDetent.allCases.min { a, b in
             abs(top(a, screenHeight: screenHeight, safeTop: safeTop) - projected) < abs(top(b, screenHeight: screenHeight, safeTop: safeTop) - projected)
         } ?? d

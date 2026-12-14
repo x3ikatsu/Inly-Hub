@@ -139,4 +139,54 @@ final class HubV6MenuShotsUITests: XCTestCase {
         sleep(6); snap("f2-02-mind-cloud-drift")
         sleep(6); snap("f2-03-mind-cloud-drift-later")
     }
+
+    @MainActor func mindShot(_ extra: [String], _ names: [String]) {
+        let app = launch(["-inlyOpen", "home"] + extra)
+        let w = app.windows.firstMatch
+        let from = w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.80))
+        let to = w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.10))
+        from.press(forDuration: 0.2, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.5)
+        sleep(7)
+        for (k, n) in names.enumerated() { snap(n); if k < names.count - 1 { usleep(260_000) } }
+        app.terminate()
+    }
+
+    @MainActor func testMindDotsShots() {
+        mindShot(["-inlyMindDots", "5120"], ["f4-01-full-cloud"])
+        mindShot(["-inlyMindDots", "300"], ["f4-02-reduced-300"])
+        mindShot(["-inlyMindDots", "1"], ["f4-03-single-dot"])
+        mindShot(["-inlyMindDots", "1", "-inlyMindSpeak", "YES"], ["f4-04-dot-pulse-a", "f4-05-dot-pulse-b", "f4-06-dot-pulse-c"])
+    }
+
+    @MainActor func testFeedFlingDownEndsClosedWithNavVisible() {
+        let app = launch(["-inlyOpen", "home"])
+        let w = app.windows.firstMatch
+        // Past the ad, so the logo sits at the top.
+        w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.80))
+            .press(forDuration: 0.2, thenDragTo: w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.10)), withVelocity: .slow, thenHoldForDuration: 0.5)
+        sleep(3)
+        let pill = app.buttons["Feed"].firstMatch
+        XCTAssertTrue(pill.waitForExistence(timeout: 6), app.debugDescription)
+        pill.tap(); sleep(2)
+        snap("f4-10-feed-open-logo-visible")
+        // Scroll the Feed list so the nav hides, as in Ry's video.
+        w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.65))
+            .press(forDuration: 0.1, thenDragTo: w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)))
+        sleep(1)
+        // Reverse fling: grab the top of the window and drag it all the way past the bottom edge.
+        let grabber = app.buttons["Half screen"].firstMatch
+        XCTAssertTrue(grabber.waitForExistence(timeout: 4))
+        nonisolated(unsafe) let me = self
+        Timer.scheduledTimer(withTimeInterval: 2.0, repeats: false) { _ in MainActor.assumeIsolated { me.snap("f4-11-feed-mid-drag") } }
+        grabber.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.1, thenDragTo: w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.995)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        sleep(2)
+        snap("f4-12-after-fling-closed")
+        XCTAssertTrue(app.buttons["Feed"].firstMatch.waitForExistence(timeout: 4), "closed: the Feed pill is back")
+        XCTAssertTrue(app.buttons["Inly"].firstMatch.isHittable, "the nav is visible and usable after the fling")
+        // And the window still opens from the pill afterwards, from its own place.
+        app.buttons["Feed"].firstMatch.tap(); sleep(2)
+        XCTAssertTrue(app.buttons["Half screen"].firstMatch.waitForExistence(timeout: 4), "the Feed reopens")
+        snap("f4-13-reopened")
+    }
 }

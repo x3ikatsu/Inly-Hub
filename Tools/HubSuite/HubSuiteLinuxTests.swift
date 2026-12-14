@@ -5164,15 +5164,103 @@ nonisolated final class HubSuiteFeedV6Tests: XCTestCase {
         XCTAssertTrue(root.contains("#if INLY_ADMIN\n                    TabHoldMenuOverlay(model: model)"))
     }
 
+    func testFeedDragIsClampedAndAlwaysSettlesToADetentWithTheLogoClear() {
+        let H = 874.0, safe = 62.0
+        let full = HubV6Feed.top(.full, screenHeight: H, safeTop: safe)
+        XCTAssertGreaterThanOrEqual(full, safe + 74, "the open Feed stays below the whole logo")
+        // Dragging far past either end is clamped to the open spot and the bottom edge.
+        XCTAssertEqual(HubV6Feed.clampedTop(-500, screenHeight: H, safeTop: safe), full)
+        XCTAssertEqual(HubV6Feed.clampedTop(5000, screenHeight: H, safeTop: safe), H)
+        // A fling all the way down from open lands closed, never anywhere else; a fling up lands open.
+        XCTAssertEqual(HubV6Feed.settle(from: .full, translation: 5000, velocity: 4000, screenHeight: H, safeTop: safe), .hidden)
+        XCTAssertEqual(HubV6Feed.settle(from: .half, translation: 900, velocity: 0, screenHeight: H, safeTop: safe), .hidden)
+        XCTAssertEqual(HubV6Feed.settle(from: .hidden, translation: -5000, velocity: -4000, screenHeight: H, safeTop: safe), .full)
+        for t in stride(from: -2000.0, through: 2000.0, by: 137) {
+            for v in [-3000.0, 0, 3000] {
+                for d in HubFeedDetent.allCases {
+                    XCTAssertTrue(HubFeedDetent.allCases.contains(HubV6Feed.settle(from: d, translation: t, velocity: v, screenHeight: H, safeTop: safe)))
+                }
+            }
+        }
+        let views = (try? source("InlyHub/Hub/FeedV6/HubV6Views.swift")) ?? ""
+        XCTAssertTrue(views.contains("model.barHidden = false"), "closing the Feed always brings the nav back")
+        XCTAssertTrue(views.contains("settling ? .subviews : .all"), "a new drag waits for the settle, so it starts from the real offset")
+    }
+
+    func testMindDotBudgetStepsDownOnSlowStepsAndThermalAndNeverBelowOne() {
+        func input(step: Double = 5, draw: Double = 1, thermal: InlyMindDotBudget.Thermal = .nominal, low: Bool = false, idle: Double = 0) -> InlyMindDotBudget.Input {
+            .init(stepMs: step, stepBudgetMs: 33, mainDrawMaxMs: draw, thermal: thermal, lowPower: low, idleSeconds: idle)
+        }
+        // Slow steps: down, fast, and never below 1.
+        var b = InlyMindDotBudget()
+        var last = InlyMindDotBudget.startDots
+        for _ in 0..<80 {
+            let n = b.update(input(step: 40))
+            XCTAssertLessThanOrEqual(n, last)
+            XCTAssertGreaterThanOrEqual(n, 1)
+            last = n
+        }
+        XCTAssertEqual(last, 1)
+        // A slipping main thread alone also steps down.
+        b = InlyMindDotBudget()
+        XCTAssertLessThan(b.update(input(draw: 12)), InlyMindDotBudget.startDots)
+        // Headroom: ramps up gently (at most ~6% + 8 per tick) and never past 5,120.
+        b = InlyMindDotBudget()
+        var prev = Double(InlyMindDotBudget.startDots)
+        for _ in 0..<200 {
+            let n = Double(b.update(input()))
+            XCTAssertLessThanOrEqual(n, prev * 1.06 + 8 + 1)
+            XCTAssertLessThanOrEqual(n, 5120)
+            prev = n
+        }
+        XCTAssertEqual(Int(prev), 5120)
+        // Critical thermal: shrinks all the way to the single Mind dot, smoothly. Serious and fair cap lower.
+        b = InlyMindDotBudget()
+        var steps = 0
+        while b.update(input(thermal: .critical)) > 1 { steps += 1; XCTAssertLessThan(steps, 200) }
+        XCTAssertEqual(InlyMindDotBudget.ceiling(thermal: .critical, lowPower: false, idleSeconds: 0), 1)
+        XCTAssertLessThan(InlyMindDotBudget.ceiling(thermal: .serious, lowPower: false, idleSeconds: 0), InlyMindDotBudget.ceiling(thermal: .fair, lowPower: false, idleSeconds: 0))
+        XCTAssertLessThan(InlyMindDotBudget.ceiling(thermal: .fair, lowPower: false, idleSeconds: 0), 5120)
+        // Low Power: capped; Low Power while idle: the single dot. Idle alone steps down in stages.
+        XCTAssertLessThanOrEqual(InlyMindDotBudget.ceiling(thermal: .nominal, lowPower: true, idleSeconds: 0), 1280)
+        XCTAssertEqual(InlyMindDotBudget.ceiling(thermal: .nominal, lowPower: true, idleSeconds: 25), 1)
+        XCTAssertEqual(InlyMindDotBudget.ceiling(thermal: .nominal, lowPower: false, idleSeconds: 0), 5120)
+        XCTAssertLessThanOrEqual(InlyMindDotBudget.ceiling(thermal: .nominal, lowPower: false, idleSeconds: 40), 1280)
+        XCTAssertLessThanOrEqual(InlyMindDotBudget.ceiling(thermal: .nominal, lowPower: false, idleSeconds: 200), 256)
+        // After a cooldown it ramps back up.
+        b = InlyMindDotBudget()
+        for _ in 0..<60 { _ = b.update(input(thermal: .critical)) }
+        var up = 0
+        for _ in 0..<40 { up = b.update(input()) }
+        XCTAssertGreaterThan(up, 100)
+    }
+
+    func testMindSimCanRunAPrefixOfItsDotsAndWakeDormantDotsBesideLiveOnes() {
+        let sim = InlyMindFluidSim(seed: 606)
+        XCTAssertEqual(sim.activeCount, 5120)
+        sim.setActiveCount(300)
+        sim.input.mindEnergy = 0.5
+        for _ in 0..<30 { sim.step() }
+        XCTAssertEqual(sim.activeCount, 300)
+        sim.respawn(400, near: 5, jitterLH: 0.012, entropy: 9)
+        XCTAssertLessThan(abs(sim.rx[400] - sim.rx[5]), 0.0121)
+        XCTAssertLessThan(abs(sim.ry[400] - sim.ry[5]), 0.0121)
+        sim.setActiveCount(0)
+        sim.step()
+        XCTAssertFalse(sim.isWhite.contains(true))
+    }
+
     func testHomeMindCloudIsInlyRedOnlyAndPausesOffScreen() throws {
         let v = try source("InlyHub/Hub/Mind/InlyMindCloudView.swift")
         XCTAssertTrue(v.contains("Color(red: 105.0 / 255, green: 0, blue: 8.0 / 255)"), "#690008 only")
-        XCTAssertFalse(v.contains("opacity"), "no alpha dimming")
+        XCTAssertFalse(v.contains("opacity") || v.contains("Opacity"), "no alpha dimming")
         XCTAssertFalse(v.contains(".white") || v.contains("Color.white") || v.contains("stroke(") || v.contains("shadow(") || v.contains("blur("))
         XCTAssertTrue(v.contains("HubNavPolicy.pointFieldAnimates("), "pauses off screen, backgrounded, low power, reduce motion")
         XCTAssertTrue(v.contains("InlyMindFluidSim"), "reuses the existing Mind sim")
         let f = try source("InlyHub/Hub/HomeField.swift")
         XCTAssertTrue(f.contains("InlyMindCloudView(visible: travel > 0.02)"))
+        XCTAssertTrue(v.contains("InlyMindDotBudget") && v.contains("ZoeyVoiceMeter.box.read()"), "dynamic dots, and Mind's dot follows Zoey's playback level")
+        XCTAssertTrue(v.contains("paths[4].addEllipse"), "Mind's single dot is always drawn")
     }
 
     func testHoldMenuLayoutIsANativeStackedOrSideBySideChoiceForHomeAndLuvOnly() throws {
