@@ -5187,6 +5187,13 @@ nonisolated final class HubSuiteFeedV6Tests: XCTestCase {
         XCTAssertTrue(views.contains("settling ? .subviews : .all"), "a new drag waits for the settle, so it starts from the real offset")
     }
 
+    func testFeedPillAndSheetLeaveTheNavTappable() throws {
+        let v = try source("InlyHub/Hub/FeedV6/HubV6Views.swift")
+        XCTAssertFalse(v.contains(".position(x: W / 2, y: navTop - 12)"), "the pill is not placed with .position, which filled the layer")
+        XCTAssertTrue(v.contains(".offset(x: (W - 88) / 2, y: navTop - 12 - 22)"))
+        XCTAssertTrue(v.contains(".contentShape(FeedAboveNav("), "the sheet takes no touches where the nav floats over it")
+    }
+
     func testMindDotBudgetStepsDownOnSlowStepsAndThermalAndNeverBelowOne() {
         func input(step: Double = 5, draw: Double = 1, thermal: InlyMindDotBudget.Thermal = .nominal, low: Bool = false, idle: Double = 0) -> InlyMindDotBudget.Input {
             .init(stepMs: step, stepBudgetMs: 33, mainDrawMaxMs: draw, thermal: thermal, lowPower: low, idleSeconds: idle)

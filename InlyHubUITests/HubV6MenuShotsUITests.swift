@@ -227,4 +227,46 @@ final class HubV6MenuShotsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["H3r"].firstMatch.isSelected || app.buttons["H3r"].firstMatch.exists)
         snap("f5-05-h3r-tap-switches")
     }
+
+    /// Ry, 14 Dec 2026, 4:41 PM: with the Feed fully open, the nav buttons must still switch island and never focus the composer.
+    @MainActor func testFeedOpenNavButtonsSwitchIslandWithoutKeyboard() {
+        let app = launch(["-inlyOpen", "home"])
+        let w = app.windows.firstMatch
+        w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.80))
+            .press(forDuration: 0.2, thenDragTo: w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.10)), withVelocity: .slow, thenHoldForDuration: 0.5)
+        sleep(3)
+        for name in ["LUV", "H3r", "Inly"] {
+            let pill = app.buttons["Feed"].firstMatch
+            if pill.waitForExistence(timeout: 4) { pill.tap(); sleep(2) }
+            XCTAssertTrue(app.buttons["Add a comment"].firstMatch.waitForExistence(timeout: 4), "the Feed is open")
+            let button = app.buttons[name].firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 4), name)
+            button.tap(); sleep(2)
+            XCTAssertEqual(app.keyboards.count, 0, "tapping \(name) must not focus the composer")
+            XCTAssertTrue(button.isSelected, "tapping \(name) switches to it")
+            snap("f6-nav-\(name)-after-feed-open")
+            if name != "Inly" { app.buttons["Inly"].firstMatch.tap(); sleep(2) }
+        }
+        // The composer itself still opens on a tap inside its field.
+        let pill = app.buttons["Feed"].firstMatch
+        if pill.waitForExistence(timeout: 4) { pill.tap(); sleep(2) }
+        app.buttons["Add a comment"].firstMatch.tap(); sleep(2)
+        XCTAssertGreaterThan(app.keyboards.count, 0, "the composer still focuses")
+        snap("f6-composer-focused")
+    }
+
+    /// Closed Feed: tapping LUV (left) switches to LUV and does not open the Feed.
+    @MainActor func testClosedFeedLeftNavTapSwitchesIsland() {
+        let app = launch(["-inlyOpen", "home"])
+        let w = app.windows.firstMatch
+        w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.80))
+            .press(forDuration: 0.2, thenDragTo: w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.10)), withVelocity: .slow, thenHoldForDuration: 0.5)
+        sleep(3)
+        let luv = app.buttons["LUV"].firstMatch
+        XCTAssertTrue(luv.waitForExistence(timeout: 6))
+        luv.tap(); sleep(2)
+        XCTAssertTrue(luv.isSelected, "a tap on LUV switches to LUV")
+        XCTAssertFalse(app.buttons["Add a comment"].firstMatch.exists, "a tap on LUV does not open the Feed")
+        snap("f6-closed-luv-tap")
+    }
 }

@@ -365,7 +365,9 @@ struct HubV6FeedLayer<FeedContent: View>: View {
                 if feed.detent == .hidden {
                     pill
                         .opacity(drag == 0 ? 1 : 0)
-                        .position(x: W / 2, y: navTop - 12)
+                        // Placed with offset, not .position: a positioned pill fills the whole layer, and its tap and drag
+                        // then covered the nav, so tapping a nav button opened the Feed (Ry, 14 Dec 2026, 4:41 PM).
+                        .offset(x: (W - 88) / 2, y: navTop - 12 - 22)
                 }
                 if feed.detent != .hidden || drag != 0 {
                     sheet(width: max(0, W - 2 * CGFloat(HubV6Feed.sideEdge)), height: max(0, H - y - CGFloat(HubV6Feed.sideEdge) - kb), navTop: navTop - y)
@@ -374,6 +376,7 @@ struct HubV6FeedLayer<FeedContent: View>: View {
                 }
             }
             .animation(spring, value: feed.detent)
+        .animation(.spring(response: 0.35, dampingFraction: 0.9), value: feed.typing)
         }
         .ignoresSafeArea(.container)
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { n in
@@ -438,9 +441,9 @@ struct HubV6FeedLayer<FeedContent: View>: View {
             HubV6ComposerBar(feed: feed)
                 .padding(.vertical, CGFloat(HubV6Composer.gap))
             // Room for the nav, which floats over the bottom of the sheet (hidden by the keyboard while typing).
-            if !feed.typing {
-                Color.clear.frame(height: max(0, height - navTop + CGFloat(HubV6Feed.sideEdge)))
-            }
+            // Always laid out (zero height while typing), so the composer glides back above the nav as the keyboard
+            // leaves instead of jumping when the room for the nav comes back.
+            Color.clear.frame(height: feed.typing ? 0 : max(0, height - navTop + CGFloat(HubV6Feed.sideEdge)))
         }
         .frame(width: width, height: height)
         .background {
@@ -452,6 +455,9 @@ struct HubV6FeedLayer<FeedContent: View>: View {
             }
         }
         .clipShape(shape)
+        // The nav floats over the bottom of the sheet: the sheet takes no touches from the nav's top down, so every
+        // nav tap reaches the nav even if the sheet is drawn above it.
+        .contentShape(FeedAboveNav(cut: feed.typing ? 0 : max(0, height - navTop + CGFloat(HubV6Feed.sideEdge))), eoFill: false)
     }
 
     private var grabber: some View {
@@ -480,6 +486,14 @@ struct HubV6FeedLayer<FeedContent: View>: View {
                 if next == .hidden, model.barHidden { withAnimation(spring) { model.barHidden = false } }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { settling = false }
             }
+    }
+}
+
+/// The Feed sheet's touch area: the whole sheet except the bottom strip where the nav floats over it.
+nonisolated struct FeedAboveNav: Shape {
+    var cut: CGFloat
+    func path(in rect: CGRect) -> Path {
+        Path(CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: max(0, rect.height - cut)))
     }
 }
 
@@ -557,6 +571,8 @@ struct HubV6ComposerBar: View {
                     .frame(width: CGFloat(HubV6Composer.captionWidth), height: CGFloat(HubV6Composer.captionHeight))
                 }
                 .glassEffect(.regular.interactive(), in: Capsule())
+                // Only the visible field takes the tap (and starts typing).
+                .contentShape(Capsule())
                 .accessibilityLabel("Add a comment")
             }
         }
