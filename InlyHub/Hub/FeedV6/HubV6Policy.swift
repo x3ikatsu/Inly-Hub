@@ -266,7 +266,8 @@ nonisolated enum HubV6Send {
     static let corner: Double = 30
     static let margin: Double = 13
     static func panelWidth(screenWidth: Double) -> Double { min(330, screenWidth * 0.81) }
-    static var panelHeight: Double { headerHeight + Double(items.count) * rowHeight + 2 * verticalPad }
+    static let dividerBlock: Double = 9
+    static var panelHeight: Double { headerHeight + Double(items.count) * rowHeight + 2 * verticalPad + dividerBlock }
     static let verticalPad: Double = 4
     /// Above the send button when it fits under the logo; otherwise beside it (the SE).
     static func fitsAbove(sendTop: Double, safeTop: Double) -> Bool { sendTop - 10 - panelHeight >= safeTop + HubV6Feed.logoBlock }

@@ -437,8 +437,12 @@ struct HubV6FeedLayer<FeedContent: View>: View {
         }
         .frame(width: width, height: height)
         .background {
-            shape.fill(Color(hubHex: HubV6Color.black).opacity(0.55))
-                .glassEffect(.regular.tint(Color.black.opacity(0.4)), in: shape)
+            // Ry, 13 Dec 2026, 10:36 PM: no backing tray behind the composer while typing. The +, caption and
+            // red send button float on the dimmed page, which runs to the bottom edge.
+            if !feed.typing {
+                shape.fill(Color(hubHex: HubV6Color.black).opacity(0.55))
+                    .glassEffect(.regular.tint(Color.black.opacity(0.4)), in: shape)
+            }
         }
         .clipShape(shape)
     }
@@ -648,7 +652,15 @@ struct HubV6SendMenu: View {
                         .frame(height: CGFloat(HubV6Send.headerHeight))
                         .padding(.horizontal, 18)
                         .accessibilityAddTraits(.isHeader)
-                    ForEach(HubV6Send.items, id: \.id) { item in row(item) }
+                    // "Send to" heads only Mind and Zoey (Ry, 13 Dec 2026, 10:36 PM).
+                    ForEach(HubV6Send.items.filter { $0.kind == .target }, id: \.id) { item in row(item) }
+                    // Thin hairline divider, like an iOS context menu, before the attach rows (no label).
+                    Rectangle()
+                        .fill(Color.white.opacity(0.12))
+                        .frame(height: 1 / 3)
+                        .padding(.vertical, CGFloat((HubV6Send.dividerBlock - 1.0 / 3.0) / 2))
+                        .accessibilityHidden(true)
+                    ForEach(HubV6Send.items.filter { $0.kind != .target }, id: \.id) { item in row(item) }
                   }
                   .padding(.vertical, CGFloat(HubV6Send.verticalPad))
                 }
