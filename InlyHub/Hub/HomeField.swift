@@ -121,7 +121,7 @@ struct InlyHomeFieldPage: View {
                     firstLook(pageWidth: geo.size.width, pageHeight: pageH, heroH: heroH, safeTop: safeTop, safeBottom: safeBottom)
                         .accessibilityIdentifier("home.feedAd")
                     if adOn {
-                        quieterHome(safeBottom: safeBottom)
+                        quieterHome(pageWidth: geo.size.width, pageHeight: pageH, safeTop: safeTop, safeBottom: safeBottom)
                             .frame(width: geo.size.width, height: pageH)
                             .accessibilityIdentifier("home.field")
                     }
@@ -207,8 +207,16 @@ struct InlyHomeFieldPage: View {
     }
 
     /// After you scroll past the ad: Home, no photograph. The logo arrives here from the ad (see travellingMark).
-    private func quieterHome(safeBottom: CGFloat) -> some View {
-        Inly.Color.pfpBlack
+    private func quieterHome(pageWidth: CGFloat, pageHeight: CGFloat, safeTop: CGFloat, safeBottom: CGFloat) -> some View {
+        // Mind's Inly Red point-dot cloud sits below the travelling logo, above the nav (Ry, 14 Dec 2026).
+        let top = markTopY(safeTop: safeTop) + InlyLogoTrace.restSize / 2 + 8
+        let bottom = pageHeight - safeBottom - HubTheme.dockClearance
+        return ZStack(alignment: .top) {
+            Inly.Color.pfpBlack
+            InlyMindCloudView(visible: travel > 0.02)
+                .frame(width: pageWidth, height: max(bottom - top, 0))
+                .offset(y: top)
+        }
     }
 
     /// The ad's caption, and an empty slot where the logo rests while the ad is showing.

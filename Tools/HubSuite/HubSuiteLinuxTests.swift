@@ -5164,6 +5164,17 @@ nonisolated final class HubSuiteFeedV6Tests: XCTestCase {
         XCTAssertTrue(root.contains("#if INLY_ADMIN\n                    TabHoldMenuOverlay(model: model)"))
     }
 
+    func testHomeMindCloudIsInlyRedOnlyAndPausesOffScreen() throws {
+        let v = try source("InlyHub/Hub/Mind/InlyMindCloudView.swift")
+        XCTAssertTrue(v.contains("Color(red: 105.0 / 255, green: 0, blue: 8.0 / 255)"), "#690008 only")
+        XCTAssertFalse(v.contains("opacity"), "no alpha dimming")
+        XCTAssertFalse(v.contains(".white") || v.contains("Color.white") || v.contains("stroke(") || v.contains("shadow(") || v.contains("blur("))
+        XCTAssertTrue(v.contains("HubNavPolicy.pointFieldAnimates("), "pauses off screen, backgrounded, low power, reduce motion")
+        XCTAssertTrue(v.contains("InlyMindFluidSim"), "reuses the existing Mind sim")
+        let f = try source("InlyHub/Hub/HomeField.swift")
+        XCTAssertTrue(f.contains("InlyMindCloudView(visible: travel > 0.02)"))
+    }
+
     func testHoldMenuLayoutIsANativeStackedOrSideBySideChoiceForHomeAndLuvOnly() throws {
         XCTAssertEqual(HubHoldMenuLayout.defaultLayout, .sideBySide)
         XCTAssertEqual(HubHoldMenuLayout.from(nil), .sideBySide)

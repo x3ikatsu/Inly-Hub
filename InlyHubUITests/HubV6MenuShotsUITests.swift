@@ -128,4 +128,15 @@ final class HubV6MenuShotsUITests: XCTestCase {
         sleep(3)
         snap("f1-22-home-end")
     }
+
+    @MainActor func testMindCloudPage() {
+        let app = launch(["-inlyOpen", "home"])
+        let w = app.windows.firstMatch
+        let from = w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.80))
+        let to = w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.10))
+        from.press(forDuration: 0.2, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.5)
+        sleep(4); snap("f2-01-mind-cloud-rest")
+        sleep(6); snap("f2-02-mind-cloud-drift")
+        sleep(6); snap("f2-03-mind-cloud-drift-later")
+    }
 }
