@@ -5217,7 +5217,7 @@ nonisolated final class HubSuiteFeedV6Tests: XCTestCase {
         let v = try source("InlyHub/Hub/FeedV6/HubV6Views.swift")
         XCTAssertTrue(v.contains("case \"zoey\": InlyAppLogo()") || v.contains("case \"zoey\": Image(\"InlyLogo\").renderingMode(.original)"))          // the existing asset, never redrawn
         XCTAssertTrue(v.contains("Circle().fill(Color(hubHex: HubV6Composer.sendHex))"))
-        XCTAssertTrue(v.contains(".onLongPressGesture(minimumDuration: HubV6Composer.sendHold) { openMenu() }"))
+        XCTAssertTrue(v.contains(".contextMenu { HubV6NativeSendItems(feed: feed) }"))   // native iOS menu (Ry, 14 Dec 2026)
         guard let c = v.range(of: "struct HubV6ComposerBar"), let e = v.range(of: "enum HubV6SendRouter") else { return XCTFail("composer") }
         let composer = String(v[c.lowerBound..<e.lowerBound])
         XCTAssertFalse(composer.contains("showProfile") || composer.contains("Avatar") || composer.contains("systemName: \"person"))   // no profile button

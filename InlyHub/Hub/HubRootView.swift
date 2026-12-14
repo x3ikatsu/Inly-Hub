@@ -156,8 +156,11 @@ struct HubRootView: View {
                         TabHoldMenuOverlay(model: model)
                             .zIndex(21)
                     } else {
-                        HubV6HoldPanel(model: model)
-                            .zIndex(21)
+                        // Home and LUV hold menus are native context menus now; only H3r's hold menu is drawn here.
+                        if HubNavV6.slot(model.holdMenu ?? .home) == .h3r {
+                            HubV6HoldPanel(model: model)
+                                .zIndex(21)
+                        }
                     }
                     #endif
                 }

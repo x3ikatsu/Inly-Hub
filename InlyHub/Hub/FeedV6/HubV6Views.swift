@@ -140,7 +140,8 @@ struct HubNavV6: View {
             .contentShape(Rectangle())
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frames[s] = $0 }
             .onTapGesture { tap(s) }
-            .onLongPressGesture(minimumDuration: 0.35) { hold(s) }
+            // Ry, 14 Dec 2026: Home and LUV hold menus are the native iOS context menu. H3r keeps its hold menu as is.
+            .modifier(HubV6SlotHold(slot: s, model: model, legacyHold: { hold(s) }))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(s.spokenName)
             .accessibilityAddTraits(Self.slot(model.tab) == s ? [.isButton, .isSelected] : .isButton)
@@ -382,9 +383,7 @@ struct HubV6FeedLayer<FeedContent: View>: View {
             withAnimation(.easeOut(duration: 0.25)) { keyboardTop = .greatestFiniteMagnitude }
             feed.keyboardHeight = 0
         }
-        .overlay {
-            if feed.sendMenu { HubV6SendMenu(feed: feed) }
-        }
+        // The custom send panel is retired: the send / + menu is the native iOS menu (Ry, 14 Dec 2026).
         .overlay {
             if let item = feed.shareItem { HubV6ShareSheet(feed: feed, item: item) }
         }
@@ -513,7 +512,9 @@ struct HubV6ComposerBar: View {
     var body: some View {
         HStack(spacing: 8) {
             if feed.typing {
-                Button { feed.sendAnchor = .zero; openMenu() } label: {
+                Menu {
+                    HubV6NativeSendItems(feed: feed)
+                } label: {
                     Image(systemName: "plus").font(.inly(18, weight: .medium)).foregroundStyle(Color.white)
                         .frame(width: 42, height: 42)
                 }
@@ -573,7 +574,7 @@ struct HubV6ComposerBar: View {
             .contentShape(Circle())
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { feed.sendAnchor = $0 }
             .onTapGesture { send(to: nil) }
-            .onLongPressGesture(minimumDuration: HubV6Composer.sendHold) { openMenu() }
+            .contextMenu { HubV6NativeSendItems(feed: feed) }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Send")
             .accessibilityAddTraits(.isButton)
@@ -909,3 +910,73 @@ struct HubV6HoldMenusPage: View {
     }
 }
 #endif
+
+// MARK: - Native iOS menus (Ry, 14 Dec 2026: use what Apple provides)
+
+/// Send / + menu contents as a stock system menu: a "Send to" section (Mind, Zoey), then Photos, Videos, Files, Text.
+struct HubV6NativeSendItems: View {
+    @Bindable var feed: HubV6FeedState
+    var body: some View {
+        Section(HubV6Send.header) {
+            ForEach(HubV6Send.items.filter { $0.kind == .target }, id: \.id) { item in
+                Button { pick(item) } label: { sendLabel(item) }
+                    .accessibilityLabel("Send to \(item.title)")
+            }
+        }
+        Section {
+            ForEach(HubV6Send.items.filter { $0.kind != .target }, id: \.id) { item in
+                Button { pick(item) } label: { Label(item.title, systemImage: item.symbol ?? "circle") }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func sendLabel(_ item: HubSendItem) -> some View {
+        if item.id == "zoey" {
+            Label { Text(item.title) } icon: { Image("InlyLogo").renderingMode(.original) }
+        } else {
+            Label(item.title, systemImage: "circle.grid.3x3.fill")
+        }
+    }
+
+    private func pick(_ item: HubSendItem) {
+        HubHaptics.play(.pickCommit)
+        HubV6SendRouter.send(itemID: item.id, text: feed.draft)
+        if item.kind == .target { feed.draft = "" }
+    }
+}
+
+/// Home and LUV nav icons get the native context menu with the same items and routes. H3r keeps the existing long-press hold.
+struct HubV6SlotHold: ViewModifier {
+    let slot: HubV6Slot
+    @Bindable var model: HubModel
+    let legacyHold: () -> Void
+
+    func body(content: Content) -> some View {
+        if slot == .h3r {
+            content.onLongPressGesture(minimumDuration: 0.35) { legacyHold() }
+        } else {
+            content.contextMenu {
+                ForEach(HubV6Hold.items(slot), id: \.id) { item in
+                    Button { pick(item) } label: {
+                        if let sym = item.symbol { Label(item.title, systemImage: sym) } else { Text(item.title) }
+                    }
+                }
+            }
+        }
+    }
+
+    private func pick(_ item: HubHoldItem) {
+        HubHaptics.play(.pickCommit)
+        switch item.id {
+        case "home.profile": model.showProfile()
+        case "home.sessions": model.showSessions()
+        case "home.memory": model.memoriesToken += 1
+        case "home.settings": model.showSettings()
+        case "luv.collections": model.switchLuvWorld(.collections)
+        case "luv.lookbook": model.switchLuvWorld(.lookbook)
+        case "luv.drops": model.switchLuvWorld(.drops)
+        default: break
+        }
+    }
+}
