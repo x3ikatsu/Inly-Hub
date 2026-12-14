@@ -253,6 +253,16 @@ final class HubV6MenuShotsUITests: XCTestCase {
         app.buttons["Add a comment"].firstMatch.tap(); sleep(2)
         XCTAssertGreaterThan(app.keyboards.count, 0, "the composer still focuses")
         snap("f6-composer-focused")
+        // Close the keyboard: drag the Feed list down interactively, then check the composer is back above the nav.
+        w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.30))
+            .press(forDuration: 0.05, thenDragTo: w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62)), withVelocity: .slow, thenHoldForDuration: 0.1)
+        sleep(2)
+        if app.keyboards.count > 0 {
+            app.typeText("\n"); sleep(2)
+        }
+        snap("f6-composer-after-keyboard-closed")
+        XCTAssertEqual(app.keyboards.count, 0, "the keyboard closed")
+        XCTAssertTrue(app.buttons["Inly"].firstMatch.isHittable, "the nav is back after the keyboard closes")
     }
 
     /// Closed Feed: tapping LUV (left) switches to LUV and does not open the Feed.
