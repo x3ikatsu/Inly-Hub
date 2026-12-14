@@ -935,7 +935,8 @@ struct HubV6NativeSendItems: View {
         if item.id == "zoey" {
             Label { Text(item.title) } icon: { Image("InlyLogo").renderingMode(.original) }
         } else {
-            Label(item.title, systemImage: "circle.grid.3x3.fill")
+            // Mind keeps its #690008 dot mark, rendered as-is (never tinted by the menu).
+            Label { Text(item.title) } icon: { Image(uiImage: HubV6MenuIcon.mind) }
         }
     }
 
@@ -959,7 +960,9 @@ struct HubV6SlotHold: ViewModifier {
             content.contextMenu {
                 ForEach(HubV6Hold.items(slot), id: \.id) { item in
                     Button { pick(item) } label: {
-                        if let sym = item.symbol { Label(item.title, systemImage: sym) } else { Text(item.title) }
+                        if let sym = item.symbol { Label(item.title, systemImage: sym) }
+                        else if let img = HubV6MenuIcon.luv(item.id) { Label { Text(item.title) } icon: { Image(uiImage: img) } }
+                        else { Text(item.title) }
                     }
                 }
             }
@@ -978,5 +981,26 @@ struct HubV6SlotHold: ViewModifier {
         case "luv.drops": model.switchLuvWorld(.drops)
         default: break
         }
+    }
+}
+
+/// Menu icons rendered from the existing marks into images that keep their own colours (alwaysOriginal).
+@MainActor
+enum HubV6MenuIcon {
+    static let mind: UIImage = render(HubV6MindDots().frame(width: 22, height: 22))
+    static func luv(_ id: String) -> UIImage? {
+        let world: LuvWorld
+        switch id {
+        case "luv.collections": world = .collections
+        case "luv.lookbook": world = .lookbook
+        case "luv.drops": world = .drops
+        default: return nil
+        }
+        return render(LuvWorldMark(world: world, size: 18).frame(width: 22, height: 22))
+    }
+    private static func render<V: View>(_ v: V) -> UIImage {
+        let r = ImageRenderer(content: v.environment(\.colorScheme, .dark))
+        r.scale = 3
+        return (r.uiImage ?? UIImage()).withRenderingMode(.alwaysOriginal)
     }
 }
