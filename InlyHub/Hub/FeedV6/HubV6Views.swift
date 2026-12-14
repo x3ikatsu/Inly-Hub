@@ -158,8 +158,13 @@ struct HubNavV6: View {
         case .inly:
             // The Inly logo is never recoloured or redrawn: it shows as the asset, dimmed when another tab is active.
             // Original asset, unaltered: no template, no tint, full opacity (looks like the logo on Home).
-            Image("InlyLogo").renderingMode(.original).resizable().interpolation(.high).scaledToFit().blendMode(.plusLighter)
+            Image("InlyLogo").renderingMode(.original).resizable().interpolation(.high).scaledToFit()
                 .frame(width: size, height: size)
+                .background {
+                    // Solid #000000 disc behind the logo only, so it sits on black like on Home.
+                    Circle().fill(Color(hubHex: HubV6Color.black))
+                        .frame(width: CGFloat(HubV6Nav.bubbleHeight) - 4, height: CGFloat(HubV6Nav.bubbleHeight) - 4)
+                }
         case .h3r:
             Image("LogoH3rv2").renderingMode(.template).resizable().interpolation(.high).scaledToFit()
                 .frame(width: size, height: size)
@@ -515,6 +520,7 @@ struct HubV6ComposerBar: View {
                     .font(.inly(16))
                     .foregroundStyle(Color.white)
                     .submitLabel(.return)   // no system-blue send key
+                    .tint(Color(hubHex: HubV6Composer.sendHex))   // caret in Inly Red, never blue
                     .onSubmit { send(to: nil) }
                     .padding(.horizontal, 16)
                     .frame(height: CGFloat(HubV6Composer.captionHeight))
@@ -608,7 +614,10 @@ struct HubV6SendMenu: View {
     var body: some View {
         GeometryReader { geo in
             let W = geo.size.width, H = geo.size.height
-            let anchor = feed.sendAnchor == .zero ? CGRect(x: W - 60, y: H * 0.55, width: 42, height: 42) : feed.sendAnchor
+            let kbTop0 = feed.keyboardHeight > 0 ? H - feed.keyboardHeight : H
+            // No measured send button (opened by the screenshot hook): the composer sits on the keyboard.
+            let composerTop = kbTop0 - CGFloat(HubV6Composer.captionHeight) - 2 * CGFloat(HubV6Composer.gap)
+            let anchor = feed.sendAnchor == .zero ? CGRect(x: W - 60, y: composerTop, width: 42, height: 42) : feed.sendAnchor
             let pw = min(CGFloat(HubV6Send.panelWidth(screenWidth: Double(W))), anchor.minX - 8 - CGFloat(HubV6Send.margin))
             let ph = CGFloat(HubV6Send.panelHeight)
             let minY = HubV6Screen.safeTop + CGFloat(HubV6Feed.logoBlock)
@@ -622,6 +631,12 @@ struct HubV6SendMenu: View {
                 ZStack { Rectangle().fill(.ultraThinMaterial); Color.black.opacity(0.4) }
                     .environment(\.colorScheme, .dark)
                     .opacity(shown ? 1 : 0)
+                    .mask(alignment: .top) {
+                        VStack(spacing: 0) {
+                            Rectangle()
+                            Color.clear.frame(height: max(0, H - composerTop + 4))
+                        }
+                    }
                     .onTapGesture { close() }
                     .accessibilityLabel("Dismiss")
                     .accessibilityAddTraits(.isButton)
@@ -658,7 +673,7 @@ struct HubV6SendMenu: View {
     private func row(_ item: HubSendItem) -> some View {
         HStack(spacing: 16) {
             ZStack {
-                Circle().fill(Color.white.opacity(0.12))
+                Circle().fill(item.id == "zoey" ? Color(hubHex: HubV6Color.black) : Color.white.opacity(0.12))
                 icon(item)
             }
             .frame(width: CGFloat(HubV6Send.iconSize), height: CGFloat(HubV6Send.iconSize))
@@ -680,7 +695,7 @@ struct HubV6SendMenu: View {
     private func icon(_ item: HubSendItem) -> some View {
         switch item.id {
         case "mind": HubV6MindDots().frame(width: 22, height: 22)
-        case "zoey": Image("InlyLogo").renderingMode(.original).resizable().interpolation(.high).scaledToFit().blendMode(.plusLighter).frame(width: 26, height: 26)   // the existing high-res asset, never redrawn
+        case "zoey": Image("InlyLogo").renderingMode(.original).resizable().interpolation(.high).scaledToFit().frame(width: 26, height: 26)   // the existing high-res asset, never redrawn
         default:
             Image(systemName: item.symbol ?? "circle").font(.inly(19)).foregroundStyle(Color.white)
         }
@@ -765,9 +780,9 @@ struct HubV6ShareSheet: View {
         Button { pick(t) } label: {
             VStack(spacing: 8) {
                 ZStack {
-                    Circle().fill(Color.white.opacity(0.12))
+                    Circle().fill(t.id == "zoey" ? Color(hubHex: HubV6Color.black) : Color.white.opacity(0.12))
                     if t.id == "mind" { HubV6MindDots().frame(width: 28, height: 28) }
-                    else { Image("InlyLogo").renderingMode(.original).resizable().interpolation(.high).scaledToFit().blendMode(.plusLighter).frame(width: 32, height: 32) }   // the existing high-res asset, never redrawn
+                    else { Image("InlyLogo").renderingMode(.original).resizable().interpolation(.high).scaledToFit().frame(width: 32, height: 32) }   // the existing high-res asset, never redrawn
                 }
                 .frame(width: CGFloat(HubV6Share.targetIcon), height: CGFloat(HubV6Share.targetIcon))
                 Text(t.title).font(.inly(14, weight: .medium)).foregroundStyle(Color.white)

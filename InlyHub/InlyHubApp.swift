@@ -90,6 +90,9 @@ struct InlyHubApp: App {
         .animation(.easeOut(duration: 0.25), value: lock.unlocked)
         .preferredColorScheme(.dark)
         #if !INLY_ADMIN
+        .tint(Color(hubHex: 0x690008))   // carets and controls in Inly Red, never system blue
+        #endif
+        #if !INLY_ADMIN
         .inlyPrivacyCurtain(enabled: lock.unlocked)
         .modifier(InlyBackupSheets(allowed: lock.unlocked))
         #endif
