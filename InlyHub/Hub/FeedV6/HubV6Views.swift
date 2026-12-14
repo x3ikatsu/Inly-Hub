@@ -66,6 +66,8 @@ final class HubV6FeedState {
     var shareItem: InlyShareItem?
     var systemShare = false
     var sendAnchor: CGRect = .zero
+    /// Height of the keyboard over the bottom of the screen (0 when hidden).
+    var keyboardHeight: CGFloat = 0
     var lastOffset: CGFloat = 0
 }
 
@@ -156,7 +158,7 @@ struct HubNavV6: View {
         case .inly:
             // The Inly logo is never recoloured or redrawn: it shows as the asset, dimmed when another tab is active.
             // Original asset, unaltered: no template, no tint, full opacity (looks like the logo on Home).
-            Image("InlyLogo").renderingMode(.original).resizable().interpolation(.high).scaledToFit()
+            Image("InlyLogo").renderingMode(.original).resizable().interpolation(.high).scaledToFit().blendMode(.plusLighter)
                 .frame(width: size, height: size)
         case .h3r:
             Image("LogoH3rv2").renderingMode(.template).resizable().interpolation(.high).scaledToFit()
@@ -218,13 +220,14 @@ struct HubV6HoldPanel: View {
             let x = CGFloat(HubV6Hold.panelX(iconCentreX: Double(anchor.midX), mode: mode, screenWidth: Double(geo.size.width)))
             let y = navTop - CGFloat(HubV6Hold.gap) - ph
             ZStack(alignment: .topLeading) {
-                // The page behind dims and blurs heavily; the nav below it stays clear.
+                // The page behind dims and blurs heavily, edge to edge through the bottom safe area and under the nav.
                 ZStack {
                     Rectangle().fill(.ultraThinMaterial)
                     Color.black.opacity(0.45)
                 }
                 .environment(\.colorScheme, .dark)
-                .frame(width: geo.size.width, height: navTop)
+                .frame(width: geo.size.width, height: geo.size.height)
+                .ignoresSafeArea(edges: .bottom)
                 .opacity(shown ? 1 : 0)
                 .contentShape(Rectangle())
                 .onTapGesture { close() }
@@ -333,6 +336,7 @@ struct HubV6FeedLayer<FeedContent: View>: View {
     @ViewBuilder var content: () -> FeedContent
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @GestureState private var drag: CGFloat = 0
+    @State private var keyboardTop: CGFloat = .greatestFiniteMagnitude
 
     private var spring: Animation { reduceMotion ? .easeOut(duration: 0.18) : .spring(response: 0.42, dampingFraction: 0.86) }
 
@@ -346,13 +350,16 @@ struct HubV6FeedLayer<FeedContent: View>: View {
             let fullTop = CGFloat(HubV6Feed.top(.full, screenHeight: Double(H), safeTop: Double(safeTop)))
             // The Feed is never dragged above the bottom of the Inly logo.
             let y = max(fullTop, top + drag)
+            // Keyboard: the layer ignores the container safe area, so lift the sheet by hand so the composer
+            // rides directly on top of the keyboard while typing.
+            let kb = max(0, H - keyboardTop + geo.frame(in: .global).minY)
             ZStack(alignment: .topLeading) {
                 if feed.detent == .hidden && drag == 0 {
                     pill
                         .position(x: W / 2, y: navTop - 12)
                 }
                 if feed.detent != .hidden || drag != 0 {
-                    sheet(width: max(0, W - 2 * CGFloat(HubV6Feed.sideEdge)), height: max(0, H - y - CGFloat(HubV6Feed.sideEdge)), navTop: navTop - y)
+                    sheet(width: max(0, W - 2 * CGFloat(HubV6Feed.sideEdge)), height: max(0, H - y - CGFloat(HubV6Feed.sideEdge) - kb), navTop: navTop - y)
                         .offset(x: CGFloat(HubV6Feed.sideEdge), y: y)
                         .transition(.move(edge: .bottom))
                 }
@@ -360,6 +367,16 @@ struct HubV6FeedLayer<FeedContent: View>: View {
             .animation(spring, value: feed.detent)
         }
         .ignoresSafeArea(.container)
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillChangeFrameNotification)) { n in
+            if let f = (n.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue {
+                withAnimation(.easeOut(duration: 0.25)) { keyboardTop = f.minY >= HubV6Screen.size.height ? .greatestFiniteMagnitude : f.minY }
+                feed.keyboardHeight = f.minY >= HubV6Screen.size.height ? 0 : max(0, HubV6Screen.size.height - f.minY)
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            withAnimation(.easeOut(duration: 0.25)) { keyboardTop = .greatestFiniteMagnitude }
+            feed.keyboardHeight = 0
+        }
         .overlay {
             if feed.sendMenu { HubV6SendMenu(feed: feed) }
         }
@@ -497,7 +514,7 @@ struct HubV6ComposerBar: View {
                     .focused($focused)
                     .font(.inly(16))
                     .foregroundStyle(Color.white)
-                    .submitLabel(.send)
+                    .submitLabel(.return)   // no system-blue send key
                     .onSubmit { send(to: nil) }
                     .padding(.horizontal, 16)
                     .frame(height: CGFloat(HubV6Composer.captionHeight))
@@ -528,7 +545,12 @@ struct HubV6ComposerBar: View {
         }
         .onChange(of: feed.typing) { _, now in if now { focused = true } }
         // The screenshot hook sets typing before this view exists, so onChange never fires: focus on appear too.
-        .onAppear { if feed.typing { focused = true } }
+        .task {
+            // The screenshot hook sets typing before this view exists; focus once the field is on screen.
+            guard feed.typing else { return }
+            try? await Task.sleep(for: .milliseconds(600))
+            focused = true
+        }
     }
 
     /// Solid Inly Red. Tap sends; long-press opens "Send to".
@@ -590,7 +612,12 @@ struct HubV6SendMenu: View {
             let pw = min(CGFloat(HubV6Send.panelWidth(screenWidth: Double(W))), anchor.minX - 8 - CGFloat(HubV6Send.margin))
             let ph = CGFloat(HubV6Send.panelHeight)
             let minY = HubV6Screen.safeTop + CGFloat(HubV6Feed.logoBlock)
-            let py = min(max(minY, anchor.midY - ph * 0.75), H - 20 - ph)
+            // Fully above the keyboard and the composer: bottom clamped to the send button's top, top below the logo.
+            let kbTop = feed.keyboardHeight > 0 ? H - feed.keyboardHeight : H
+            let bottomLimit = min(anchor.minY - 8, kbTop - 8)
+            let avail = max(120, bottomLimit - minY)
+            let shownH = min(ph, avail)
+            let py = max(minY, bottomLimit - shownH)
             ZStack(alignment: .topLeading) {
                 ZStack { Rectangle().fill(.ultraThinMaterial); Color.black.opacity(0.4) }
                     .environment(\.colorScheme, .dark)
@@ -598,7 +625,8 @@ struct HubV6SendMenu: View {
                     .onTapGesture { close() }
                     .accessibilityLabel("Dismiss")
                     .accessibilityAddTraits(.isButton)
-                VStack(alignment: .leading, spacing: 0) {
+                ScrollView {
+                  VStack(alignment: .leading, spacing: 0) {
                     Text(HubV6Send.header)
                         .font(.inly(14, weight: .medium))
                         .foregroundStyle(Color.white.opacity(0.6))
@@ -606,9 +634,12 @@ struct HubV6SendMenu: View {
                         .padding(.horizontal, 18)
                         .accessibilityAddTraits(.isHeader)
                     ForEach(HubV6Send.items, id: \.id) { item in row(item) }
+                  }
+                  .padding(.vertical, 8)
                 }
-                .padding(.vertical, 8)
-                .frame(width: pw, height: ph, alignment: .top)
+                .scrollIndicators(.hidden)
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(width: pw, height: shownH, alignment: .top)
                 .background {
                     RoundedRectangle(cornerRadius: CGFloat(HubV6Send.corner), style: .continuous)
                         .fill(.ultraThinMaterial)
@@ -649,7 +680,7 @@ struct HubV6SendMenu: View {
     private func icon(_ item: HubSendItem) -> some View {
         switch item.id {
         case "mind": HubV6MindDots().frame(width: 22, height: 22)
-        case "zoey": Image("InlyLogo").renderingMode(.original).resizable().interpolation(.high).scaledToFit().frame(width: 26, height: 26)   // the existing high-res asset, never redrawn
+        case "zoey": Image("InlyLogo").renderingMode(.original).resizable().interpolation(.high).scaledToFit().blendMode(.plusLighter).frame(width: 26, height: 26)   // the existing high-res asset, never redrawn
         default:
             Image(systemName: item.symbol ?? "circle").font(.inly(19)).foregroundStyle(Color.white)
         }
@@ -736,7 +767,7 @@ struct HubV6ShareSheet: View {
                 ZStack {
                     Circle().fill(Color.white.opacity(0.12))
                     if t.id == "mind" { HubV6MindDots().frame(width: 28, height: 28) }
-                    else { Image("InlyLogo").renderingMode(.original).resizable().interpolation(.high).scaledToFit().frame(width: 32, height: 32) }   // the existing high-res asset, never redrawn
+                    else { Image("InlyLogo").renderingMode(.original).resizable().interpolation(.high).scaledToFit().blendMode(.plusLighter).frame(width: 32, height: 32) }   // the existing high-res asset, never redrawn
                 }
                 .frame(width: CGFloat(HubV6Share.targetIcon), height: CGFloat(HubV6Share.targetIcon))
                 Text(t.title).font(.inly(14, weight: .medium)).foregroundStyle(Color.white)
