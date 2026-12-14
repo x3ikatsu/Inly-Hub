@@ -673,7 +673,7 @@ struct HubV6SendMenu: View {
     private func row(_ item: HubSendItem) -> some View {
         HStack(spacing: 16) {
             ZStack {
-                Circle().fill(item.id == "zoey" ? Color(hubHex: HubV6Color.black) : Color.white.opacity(0.12))
+                Circle().fill(Color.white.opacity(0.12))
                 icon(item)
             }
             .frame(width: CGFloat(HubV6Send.iconSize), height: CGFloat(HubV6Send.iconSize))
@@ -695,7 +695,7 @@ struct HubV6SendMenu: View {
     private func icon(_ item: HubSendItem) -> some View {
         switch item.id {
         case "mind": HubV6MindDots().frame(width: 22, height: 22)
-        case "zoey": Image("InlyLogo").renderingMode(.original).resizable().interpolation(.high).scaledToFit().frame(width: 26, height: 26)   // the existing high-res asset, never redrawn
+        case "zoey": Image("InlyLogo").renderingMode(.original).resizable().interpolation(.high).scaledToFit().frame(width: 30, height: 30)   // the existing high-res asset, never redrawn
         default:
             Image(systemName: item.symbol ?? "circle").font(.inly(19)).foregroundStyle(Color.white)
         }
@@ -780,9 +780,9 @@ struct HubV6ShareSheet: View {
         Button { pick(t) } label: {
             VStack(spacing: 8) {
                 ZStack {
-                    Circle().fill(t.id == "zoey" ? Color(hubHex: HubV6Color.black) : Color.white.opacity(0.12))
+                    Circle().fill(Color.white.opacity(0.12))
                     if t.id == "mind" { HubV6MindDots().frame(width: 28, height: 28) }
-                    else { Image("InlyLogo").renderingMode(.original).resizable().interpolation(.high).scaledToFit().frame(width: 32, height: 32) }   // the existing high-res asset, never redrawn
+                    else { Image("InlyLogo").renderingMode(.original).resizable().interpolation(.high).scaledToFit().frame(width: 41, height: 41) }   // the existing high-res asset, never redrawn
                 }
                 .frame(width: CGFloat(HubV6Share.targetIcon), height: CGFloat(HubV6Share.targetIcon))
                 Text(t.title).font(.inly(14, weight: .medium)).foregroundStyle(Color.white)
