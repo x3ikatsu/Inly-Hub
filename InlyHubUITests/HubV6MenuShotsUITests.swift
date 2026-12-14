@@ -12,6 +12,18 @@ final class HubV6MenuShotsUITests: XCTestCase {
         return app
     }
 
+    /// Swipe up past the daily ad onto the page with the logo at the top, and check we really got there (retry if the swipe was dropped).
+    @MainActor func pastAd(_ app: XCUIApplication) {
+        let w = app.windows.firstMatch
+        for _ in 0..<3 {
+            w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.80))
+                .press(forDuration: 0.2, thenDragTo: w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.10)), withVelocity: .slow, thenHoldForDuration: 0.5)
+            sleep(3)
+            let ad = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'first look'")).firstMatch
+            if !ad.exists { return }
+        }
+    }
+
     @MainActor func snap(_ name: String) {
         let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         a.name = name
@@ -140,14 +152,11 @@ final class HubV6MenuShotsUITests: XCTestCase {
         sleep(6); snap("f2-03-mind-cloud-drift-later")
     }
 
-    @MainActor func mindShot(_ extra: [String], _ names: [String]) {
+    @MainActor func mindShot(_ extra: [String], _ names: [String], gap: UInt32 = 260_000) {
         let app = launch(["-inlyOpen", "home"] + extra)
-        let w = app.windows.firstMatch
-        let from = w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.80))
-        let to = w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.10))
-        from.press(forDuration: 0.2, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.5)
-        sleep(7)
-        for (k, n) in names.enumerated() { snap(n); if k < names.count - 1 { usleep(260_000) } }
+        pastAd(app)
+        sleep(5)
+        for (k, n) in names.enumerated() { snap(n); if k < names.count - 1 { usleep(gap) } }
         app.terminate()
     }
 
@@ -155,16 +164,13 @@ final class HubV6MenuShotsUITests: XCTestCase {
         mindShot(["-inlyMindDots", "5120"], ["f4-01-full-cloud"])
         mindShot(["-inlyMindDots", "300"], ["f4-02-reduced-300"])
         mindShot(["-inlyMindDots", "1"], ["f4-03-single-dot"])
-        mindShot(["-inlyMindDots", "1", "-inlyMindSpeak", "YES"], ["f4-04-dot-pulse-a", "f4-05-dot-pulse-b", "f4-06-dot-pulse-c"])
+        mindShot(["-inlyMindDots", "1", "-inlyMindSpeak", "YES"], (1...10).map { "f4-pulse-\($0)" }, gap: 90_000)
     }
 
     @MainActor func testFeedFlingDownEndsClosedWithNavVisible() {
         let app = launch(["-inlyOpen", "home"])
         let w = app.windows.firstMatch
-        // Past the ad, so the logo sits at the top.
-        w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.80))
-            .press(forDuration: 0.2, thenDragTo: w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.10)), withVelocity: .slow, thenHoldForDuration: 0.5)
-        sleep(3)
+        pastAd(app)
         let pill = app.buttons["Feed"].firstMatch
         XCTAssertTrue(pill.waitForExistence(timeout: 6), app.debugDescription)
         pill.tap(); sleep(2)
@@ -177,14 +183,15 @@ final class HubV6MenuShotsUITests: XCTestCase {
         let grabber = app.buttons["Half screen"].firstMatch
         XCTAssertTrue(grabber.waitForExistence(timeout: 4))
         nonisolated(unsafe) let me = self
-        Timer.scheduledTimer(withTimeInterval: 2.0, repeats: false) { _ in MainActor.assumeIsolated { me.snap("f4-11-feed-mid-drag") } }
+        for (i, t) in [1.5, 3.0, 4.5, 6.0].enumerated() {
+            Timer.scheduledTimer(withTimeInterval: t, repeats: false) { _ in MainActor.assumeIsolated { me.snap("f4-mid-drag-\(i + 1)") } }
+        }
         grabber.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             .press(forDuration: 0.1, thenDragTo: w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.995)), withVelocity: .slow, thenHoldForDuration: 0.3)
         sleep(2)
         snap("f4-12-after-fling-closed")
         XCTAssertTrue(app.buttons["Feed"].firstMatch.waitForExistence(timeout: 4), "closed: the Feed pill is back")
         XCTAssertTrue(app.buttons["Inly"].firstMatch.isHittable, "the nav is visible and usable after the fling")
-        // And the window still opens from the pill afterwards, from its own place.
         app.buttons["Feed"].firstMatch.tap(); sleep(2)
         XCTAssertTrue(app.buttons["Half screen"].firstMatch.waitForExistence(timeout: 4), "the Feed reopens")
         snap("f4-13-reopened")
@@ -232,9 +239,7 @@ final class HubV6MenuShotsUITests: XCTestCase {
     @MainActor func testFeedOpenNavButtonsSwitchIslandWithoutKeyboard() {
         let app = launch(["-inlyOpen", "home"])
         let w = app.windows.firstMatch
-        w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.80))
-            .press(forDuration: 0.2, thenDragTo: w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.10)), withVelocity: .slow, thenHoldForDuration: 0.5)
-        sleep(3)
+        pastAd(app)
         for name in ["LUV", "H3r", "Inly"] {
             let pill = app.buttons["Feed"].firstMatch
             if pill.waitForExistence(timeout: 4) { pill.tap(); sleep(2) }
@@ -269,9 +274,7 @@ final class HubV6MenuShotsUITests: XCTestCase {
     @MainActor func testClosedFeedLeftNavTapSwitchesIsland() {
         let app = launch(["-inlyOpen", "home"])
         let w = app.windows.firstMatch
-        w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.80))
-            .press(forDuration: 0.2, thenDragTo: w.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.10)), withVelocity: .slow, thenHoldForDuration: 0.5)
-        sleep(3)
+        pastAd(app)
         let luv = app.buttons["LUV"].firstMatch
         XCTAssertTrue(luv.waitForExistence(timeout: 6))
         luv.tap(); sleep(2)
