@@ -263,6 +263,9 @@ public struct BBSIFeedView: View {
                             else if step == "face" { Self.faceNearestPin(engine) }
                             else if step == "unface" { engine.look360?.scripted = nil }
                             else if step == "huntreset" { engine.hunt.store.reset(); Self.applyHuntDebug(engine) }
+                            else if step.hasPrefix("flora:") {
+                                engine.debugFloraMode = BBSIFloraDebugMode(rawValue: String(step.dropFirst(6)).lowercased()) ?? .auto
+                            }
                             else if step.hasPrefix("look:") {
                                 let v = step.dropFirst(5).split(separator: ":").compactMap { Float($0) }
                                 if v.count == 2, let look = engine.look360 { look.recenter(); look.turn(by: v[0]); look.tilt(by: v[1]) }

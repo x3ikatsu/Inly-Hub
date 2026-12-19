@@ -72,7 +72,9 @@ enum InlyRelayProxy {
         if let direct { return direct }
         let cfg = URLSessionConfiguration.ephemeral
         configure(cfg)
-        let s = URLSession(configuration: cfg)
+        // WebPipe everywhere: cookie-free, generic browser User-Agent; redirect hops re-validated by the Firewall.
+        InlyHubWebPipeGate.harden(cfg)
+        let s = URLSession(configuration: cfg, delegate: InlyHubFirewallRedirectGuard.shared, delegateQueue: nil)
         direct = s
         return s
     }
@@ -94,8 +96,9 @@ enum InlyRelayProxy {
         relayed?.session.finishTasksAndInvalidate()
         let c = URLSessionConfiguration.ephemeral
         configure(c)
+        InlyHubWebPipeGate.harden(c)
         c.proxyConfigurations = [proxy(for: pick.exit)]
-        let s = URLSession(configuration: c)
+        let s = URLSession(configuration: c, delegate: InlyHubFirewallRedirectGuard.shared, delegateQueue: nil)
         relayed = (key, s)
         lastRoute = "relay"
         return s

@@ -167,7 +167,16 @@ struct CameraPicker: UIViewControllerRepresentable {
         func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { onCancel() }
         func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
             if let image = (info[.originalImage] ?? info[.editedImage]) as? UIImage {
-                onImage(image)
+                // Default privacy rule: strip GPS/camera EXIF/IPTC and seal per-file encrypted copy before handoff.
+                let sanitized: UIImage
+                if let stripped = InlyCaptureMetadataStripper.stripPhotoMetadata(from: image),
+                   let cleanImage = UIImage(data: stripped) {
+                    _ = try? InlyCaptureVault.sealCapturedPhoto(stripped, kind: .photo)
+                    sanitized = cleanImage
+                } else {
+                    sanitized = image
+                }
+                onImage(sanitized)
             } else {
                 onCancel()
             }
@@ -205,7 +214,16 @@ struct DocumentScanner: UIViewControllerRepresentable {
         func documentCameraViewController(_ controller: VNDocumentCameraViewController, didFinishWith scan: VNDocumentCameraScan) {
             var pages: [UIImage] = []
             pages.reserveCapacity(scan.pageCount)
-            for i in 0..<scan.pageCount { pages.append(scan.imageOfPage(at: i)) }
+            for i in 0..<scan.pageCount {
+                let raw = scan.imageOfPage(at: i)
+                if let stripped = InlyCaptureMetadataStripper.stripPhotoMetadata(from: raw),
+                   let clean = UIImage(data: stripped) {
+                    _ = try? InlyCaptureVault.sealCapturedPhoto(stripped, kind: .scanSnapshot)
+                    pages.append(clean)
+                } else {
+                    pages.append(raw)
+                }
+            }
             onPages(pages)
         }
     }

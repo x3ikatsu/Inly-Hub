@@ -134,7 +134,13 @@ struct InlyHomeFieldPage: View {
             .scrollTargetBehavior(.paging)
             .onScrollGeometryChange(for: CGFloat.self) { g in
                 pageH > 0 ? min(max((g.contentOffset.y + g.contentInsets.top) / pageH, 0), 1) : 0
-            } action: { _, t in travel = t }
+            } action: { _, t in
+                travel = t
+                let onAd = adOn && t < 0.85
+                if HubV6FeedState.shared.onDailyAd != onAd {
+                    HubV6FeedState.shared.onDailyAd = onAd
+                }
+            }
             // The Inly logo is one view that travels from its low spot under the ad's caption to its place at the
             // top of Home as you swipe up: it is never faded out and in, and Zoey's voice animation lives on it.
             .overlay(alignment: .topLeading) {
@@ -160,6 +166,10 @@ struct InlyHomeFieldPage: View {
         // field still bleed to the edges inside firstLook.
         .onAppear {
             LaunchClock.mark("home field appeared")
+            let onAd = adOn && travel < 0.85
+            if HubV6FeedState.shared.onDailyAd != onAd {
+                HubV6FeedState.shared.onDailyAd = onAd
+            }
             withAnimation(reduceMotion ? nil : HubTheme.ease) { shown = true }
             syncBob()
             #if DEBUG
@@ -280,32 +290,14 @@ struct InlyHomeFieldPage: View {
 
 // MARK: - LUV
 
-/// LUV (no room picked): the large LogoLUVv2 on top, the stair-train hero edge to edge and whole, the line.
+/// LUV (no room picked): unified Feed-v6 liquid glass house flow with LogoLUVv2 (never redrawn) and all 8 concept plates.
 struct InlyLuvFieldPage: View {
-    private let hero = LuvLookbook.hero
     var body: some View {
-        ZStack {
-            Inly.Color.pfpBlack.ignoresSafeArea()
-            InlyPointField().ignoresSafeArea()
-            VStack(spacing: 0) {
-                Image("LogoLUVv2")
-                    .resizable()
-                    .interpolation(.high)
-                    .scaledToFit()
-                    .frame(width: 150)
-                    .padding(.top, 36)
-                    .accessibilityLabel("LUV")
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 24)
-                // Full-bleed width, never cropped (the photograph carries the #690008).
-                LuvConceptFrame(look: hero)
-                Text(LuvLookbook.lookbookLine)
-                    .font(.inly(15))
-                    .foregroundStyle(HubTheme.fg.opacity(0.75))
-                    .padding(.top, 16)
-                Spacer(minLength: 0)
-                Color.clear.frame(height: HubTheme.dockClearance)
-            }
+        LuvHouseRootView(initialChapter: .all, roomBanner: nil) {
+            Image("LogoLUVv2")
+                .resizable()
+                .interpolation(.high)
+                .scaledToFit()
         }
     }
 }

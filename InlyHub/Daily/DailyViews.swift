@@ -391,7 +391,8 @@ struct PersonOfTheDayView: View {
 
     private func sourceRow(_ entry: PersonOfTheDayEntry) -> some View {
         Button {
-            openURL(entry.sourceURL)
+            // WebPipe everywhere: only https sources the Firewall egress policy allows are opened.
+            openURL.callFirewallChecked(entry.sourceURL)
         } label: {
             HStack(spacing: 8) {
                 Text("Source")
@@ -453,9 +454,18 @@ struct DailyFeedCards: View {
                     title: word.word,
                     detail: word.definition,
                     serif: true,
-                    action: { onOpen(.word) },
+                    action: {
+                        #if INLY_ADMIN
+                        onOpen(.word)
+                        #else
+                        InlyFeedMarkStore.shared.openFromPost("word")
+                        #endif
+                    },
                     onShare: onShare.map { f in { f(.word) } }
                 )
+                #if !INLY_ADMIN
+                InlyFeedMarkSection(post: "word")
+                #endif
             }
             if let person = resolvedStore.person(on: date, calendar: calendar) {
                 DailyFeedCard(
@@ -463,9 +473,23 @@ struct DailyFeedCards: View {
                     title: person.name,
                     detail: person.who,
                     serif: true,
-                    action: { onOpen(.person) },
-                    onShare: onShare.map { f in { f(.person) } }
+                    action: {
+                        #if INLY_ADMIN
+                        onOpen(.person)
+                        #else
+                        InlyFeedMarkStore.shared.openFromPost("person")
+                        #endif
+                    },
+                    onShare: onShare.map { f in { f(.person) } },
+                    onProfile: {
+                        #if !INLY_ADMIN
+                        HubV6FeedState.shared.activeProfile = InlyFeedAuthorProfile.from(person: person)
+                        #endif
+                    }
                 )
+                #if !INLY_ADMIN
+                InlyFeedMarkSection(post: "person")
+                #endif
             }
             if calendar.component(.weekday, from: date) == 2 {
                 DailyFeedCard(
@@ -495,12 +519,31 @@ struct DailyFeedCard: View {
     var action: () -> Void
     /// Hub v6 share button (top right of the post). nil hides it.
     var onShare: (() -> Void)? = nil
+    /// Hub v6 profile button (opens the author's native iOS Contact profile in the Feed).
+    var onProfile: (() -> Void)? = nil
 
     var body: some View {
         card
             #if !INLY_ADMIN
             .overlay(alignment: .topTrailing) {
-                if let onShare { HubV6PostShareButton(action: onShare).padding(.top, 6).padding(.trailing, 6) }
+                HStack(spacing: 4) {
+                    if let onProfile {
+                        Button(action: onProfile) {
+                            Image(systemName: "person.crop.circle")
+                                .font(.inly(14, weight: .medium))
+                                .foregroundStyle(Color.white.opacity(0.85))
+                                .frame(width: 32, height: 32)
+                                .contentShape(Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .glassEffect(.regular.interactive(), in: Circle())
+                        .accessibilityLabel("Open profile")
+                        .accessibilityIdentifier("feed.card.openProfile")
+                    }
+                    if let onShare { HubV6PostShareButton(action: onShare) }
+                }
+                .padding(.top, 6)
+                .padding(.trailing, 6)
             }
             #endif
     }
@@ -536,18 +579,27 @@ struct DailyFeedCard: View {
             }
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
+            #if INLY_ADMIN
             // home-black: #000000 card, separated only by the 0.5 pt hairline below (no grey glass).
             .background(Inly.Color.pfpBlack, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .stroke(Color.white.opacity(0.10), lineWidth: 0.5)
             )
+            #else
+            // Ry, Dec 18 2026, 1:10 AM: "fix all harsh borders". Public Hub cards use soft glass, no outline.
+            .glassEffect(.regular.tint(Color.black.opacity(0.35)), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            #endif
             .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(kicker). \(title). \(detail)")
+        #if INLY_ADMIN
         .accessibilityHint("Opens the full entry")
+        #else
+        .accessibilityHint("Shows this post's comments")
+        #endif
         .accessibilityAddTraits(.isButton)
     }
 }

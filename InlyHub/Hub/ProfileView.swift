@@ -12,6 +12,10 @@ struct ProfileView: View {
     var handle: String
     var onNotes: () -> Void = {}
     var onClose: () -> Void = {}
+    #if !INLY_ADMIN
+    /// Shows the native back arrow when Profile was opened from Settings, so it returns to Settings.
+    var showsBackToSettings = false
+    #endif
 
     @Environment(\.modelContext) private var context
     @Query(sort: \JournalEntry.date, order: .reverse) private var entries: [JournalEntry]
@@ -22,6 +26,21 @@ struct ProfileView: View {
     @State private var bio = IntroMemory.bio
     @State private var photo = IntroMemory.loadPhoto()
     @State private var showSessions = false
+    #if !INLY_ADMIN
+    /// Ry, Dec 17 2026: search the posts on a profile (journal entries + Feed marks).
+    @State private var profileSearch = ""
+    private var shownEntries: [JournalEntry] {
+        let q = profileSearch.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty else { return entries }
+        return entries.filter { $0.text.localizedCaseInsensitiveContains(q) }
+    }
+    private var shownMarks: [InlyFeedMark] {
+        let all = InlyFeedMarkStore.shared.marks.sorted { $0.date > $1.date }
+        let q = profileSearch.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty else { return all }
+        return all.filter { $0.text.localizedCaseInsensitiveContains(q) }
+    }
+    #endif
     #if !INLY_ADMIN
     /// hub-si-header-fix: the public Profile presents every sheet from this one route (see `nativeBody`).
     @State private var nativeSheet: ProfileNativeSheet?
@@ -251,61 +270,124 @@ struct ProfileView: View {
     }
 
     #if !INLY_ADMIN
-    // MARK: - Public profile (pub-nav-back-header, Ry t922u): Nov 19 theme, Apple Settings style.
+    // MARK: - Public profile (native iOS Contact profile, Ry Dec 18 2026): #690008 accents, Inly branding, contact cards.
 
-    /// Apple Account-style header, inset grouped rows with SF Symbol tiles, a real Journal section, the shared
-    /// native close button and a readable native Edit button. #690008 is the only red.
+    private var profileHandleLine: String {
+        let raw = handle.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !raw.isEmpty { return raw }
+        let n = displayName.lowercased().replacingOccurrences(of: " ", with: "")
+        return n.isEmpty ? "@inly" : "@\(n)"
+    }
+
     private var nativeBody: some View {
         NavigationStack {
             List {
+                // Native iOS Contact Poster header with #690008 Inly Red background accent & Inly branding.
                 Section {
-                    nativeHeader
-                        .frame(maxWidth: .infinity)
-                        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 12, trailing: 16))
-                        .listRowBackground(Color.clear)
+                    VStack(spacing: 16) {
+                        nativeHeader
+                        nativeQuickActions
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 8)
+                    .padding(.bottom, 10)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 8, trailing: 16))
+                    .listRowBackground(Color.clear)
                 }
 
+                // Native iOS Contact Cards section.
                 Section {
-                    // hub-si-header-fix (Ry 29 Nov, "the other two dont"): Memory called `onNotes`, which HubRootView
-                    // never passes to ProfileView, so the default `{}` ran and the tap went nowhere. It now opens the
-                    // same Memory screen Settings and the profile card open (MemoryNotesView), from this sheet.
-                    SettingsNavRow(title: MemoryName.pick("What Inly SI remembers"), symbol: "brain.head.profile", tint: InlySettingsView.tintSlate) { nativeSheet = .memory }
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("inly")
+                            .font(.inlyText(12, weight: .semibold, admin: .caption))
+                            .foregroundStyle(InlyCrimson.brand)
+                        Text(empty ? "Inly Hub member" : displayName)
+                            .font(.inlyText(17, admin: .body))
+                            .foregroundStyle(Color(uiColor: .label))
+                    }
+                    .padding(.vertical, 4)
+
+                    if !bio.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("notes")
+                                .font(.inlyText(12, weight: .semibold, admin: .caption))
+                                .foregroundStyle(InlyCrimson.brand)
+                            Text(bio)
+                                .font(.inlyText(15, admin: .subheadline))
+                                .foregroundStyle(Color(uiColor: .label))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding(.vertical, 4)
+                    }
+
+                    SettingsNavRow(
+                        title: MemoryName.pick("What Inly SI remembers"),
+                        symbol: "brain.head.profile",
+                        tint: InlySettingsView.tintRed
+                    ) { nativeSheet = .memory }
                         .accessibilityIdentifier("profile.memories")
+                } header: {
+                    Text("Contact Card")
                 }
                 .listRowBackground(InlySettingsView.card)
                 .listRowSeparatorTint(InlySettingsView.divider)
 
+                // Posts & Journal section (searchable via "Search posts").
                 Section {
-                    if entries.isEmpty {
+                    if !shownMarks.isEmpty {
+                        ForEach(shownMarks) { mark in
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(mark.text)
+                                    .font(.inlyText(16, admin: .body))
+                                    .foregroundStyle(Color(uiColor: .label))
+                                    .fixedSize(horizontal: false, vertical: true)
+                                HStack(spacing: 6) {
+                                    Text(JournalDate.string(mark.date))
+                                    Text("·")
+                                    Text("Feed Mark")
+                                }
+                                .font(.inlyText(13, admin: .footnote))
+                                .foregroundStyle(Color(uiColor: .secondaryLabel))
+                            }
+                            .padding(.vertical, 4)
+                        }
+                    }
+
+                    if entries.isEmpty && shownMarks.isEmpty {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("No journal entries yet")
+                            Text("No posts or journal entries yet")
                                 .font(.inlyText(17, weight: .medium, admin: .body.weight(.medium)))
                                 .foregroundStyle(Color(uiColor: .label))
-                            Text("Start a new entry.")
+                            Text("Start a new entry or make a Mark in the Feed.")
                                 .font(.inlyText(15, admin: .subheadline))
                                 .foregroundStyle(Color(uiColor: .secondaryLabel))
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                         .padding(.vertical, 6)
                         .accessibilityElement(children: .combine)
+                    } else if shownEntries.isEmpty && shownMarks.isEmpty {
+                        Text("No results for “\(profileSearch)”")
+                            .font(.inlyText(15, admin: .subheadline))
+                            .foregroundStyle(Color(uiColor: .secondaryLabel))
                     } else {
-                        ForEach(entries) { entry in
+                        ForEach(shownEntries) { entry in
                             nativeRow(entry)
                         }
                         .onDelete { offsets in
-                            for i in offsets { delete(entries[i]) }
+                            for i in offsets { delete(shownEntries[i]) }
                         }
                     }
+
                     Button { nativeSheet = .compose } label: {
-                        SettingsLabel(title: String(localized: "New entry"), symbol: "square.and.pencil", tint: InlySettingsView.tintGray)
+                        SettingsLabel(title: String(localized: "New entry"), symbol: "square.and.pencil", tint: InlySettingsView.tintRed)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("New entry")
                     .accessibilityIdentifier("profile.journal.new")
                 } header: {
-                    Text("Journal")
+                    Text("Posts & Journal")
                 } footer: {
-                    Text("Your journal stays on this iPhone.")
+                    Text("Your posts and journal stay on this iPhone.")
                 }
                 .listRowBackground(InlySettingsView.card)
                 .listRowSeparatorTint(InlySettingsView.divider)
@@ -314,16 +396,45 @@ struct ProfileView: View {
             .inlyDefaultFont()
             .environment(\.defaultMinListRowHeight, 52)
             .scrollContentBackground(.hidden)
-            .background(InlySettingsView.page.ignoresSafeArea())
-            .navigationTitle("Profile")
-            .navigationBarTitleDisplayMode(.large)
+            .background {
+                ZStack(alignment: .top) {
+                    InlySettingsView.page.ignoresSafeArea()
+                    // #690008 Inly Red top contact-poster accent wash (only red used).
+                    LinearGradient(
+                        colors: [
+                            InlyCrimson.brand.opacity(0.82),
+                            InlyCrimson.brand.opacity(0.32),
+                            InlySettingsView.page.opacity(0)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .frame(height: 360)
+                    .ignoresSafeArea(edges: .top)
+                }
+            }
+            .navigationTitle("")
+            .navigationBarTitleDisplayMode(.inline)
+            .searchable(text: $profileSearch, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search posts")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    InlyCloseButton(action: onClose)
+                    if showsBackToSettings {
+                        // Ry, Dec 18 2026: back arrow returns to the first page of Settings instead of closing Settings.
+                        Button(action: onClose) {
+                            HStack(spacing: 4) {
+                                Image(systemName: "chevron.left")
+                                    .font(.system(size: 16, weight: .semibold))
+                                Text("Settings")
+                            }
+                            .foregroundStyle(Color(uiColor: .label))
+                        }
+                        .accessibilityLabel("Back to Settings")
+                        .accessibilityIdentifier("profile.backToSettings")
+                    } else {
+                        InlyCloseButton(action: onClose)
+                    }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    // Native text bar button in the system glass, in the label colour (white on black) so it reads.
-                    // It was #690008 on glass (1.6:1), nearly invisible (Ry t922u).
                     Button("Edit") { nativeSheet = .profile }
                         .foregroundStyle(Color(uiColor: .label))
                         .dynamicTypeSize(DynamicTypeSize.xSmall ... DynamicTypeSize.accessibility5)
@@ -332,9 +443,6 @@ struct ProfileView: View {
             }
         }
         .preferredColorScheme(.dark)
-        // hub-si-header-fix (Ry 29 Nov, New entry closing itself): four sibling .sheet modifiers on one view inside a
-        // sheet. Any re-render of Profile (the keyboard coming up, the first keystroke) re-evaluated all four, and the
-        // presenter could drop the editor. One item-driven sheet means one presentation owner with a stable identity.
         .sheet(item: $nativeSheet) { sheet in
             switch sheet {
             case .compose:
@@ -355,25 +463,42 @@ struct ProfileView: View {
         }
     }
 
-    /// Apple Account header: centred photo, name, then the bio as a secondary line.
+    /// Native iOS Contact Poster header: centered photo, bold display name, handle/bio.
     private var nativeHeader: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 12) {
             nativeAvatar
-            VStack(spacing: 3) {
+            VStack(spacing: 4) {
                 Text(empty ? "Add your name" : displayName)
-                    .font(.inlyText(24, weight: .semibold, admin: .system(size: 24, weight: .semibold)))
-                    .foregroundStyle(Color(uiColor: .label))
+                    .font(.inlyText(28, weight: .bold, admin: .system(size: 28, weight: .bold)))
+                    .foregroundStyle(Color.white)
                     .multilineTextAlignment(.center)
-                if !bio.isEmpty {
-                    Text(bio)
-                        .font(.inlyText(15, admin: .subheadline))
-                        .foregroundStyle(Color(uiColor: .secondaryLabel))
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                Text(bio.isEmpty ? profileHandleLine : bio)
+                    .font(.inlyText(15, admin: .subheadline))
+                    .foregroundStyle(Color.white.opacity(0.75))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    /// Native iOS Contacts quick-action tile row (glass cards).
+    private var nativeQuickActions: some View {
+        HStack(spacing: 10) {
+            InlyContactActionTile(title: "New", symbol: "square.and.pencil") {
+                nativeSheet = .compose
+            }
+            InlyContactActionTile(title: "Memory", symbol: "brain.head.profile") {
+                nativeSheet = .memory
+            }
+            InlyContactActionTile(title: "Edit", symbol: "person.crop.circle") {
+                nativeSheet = .profile
+            }
+            ShareLink(item: empty ? "Inly Hub" : "\(displayName) on Inly") {
+                InlyContactActionTileLabel(title: "Share", symbol: "square.and.arrow.up")
+            }
+            .buttonStyle(.plain)
+        }
     }
 
     private var nativeAvatar: some View {
@@ -385,21 +510,26 @@ struct ProfileView: View {
                     .scaledToFill()
             } else {
                 ZStack {
-                    Color(uiColor: .systemGray2)
+                    LinearGradient(
+                        colors: [InlyCrimson.brand, Color.black.opacity(0.85)],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
                     if empty {
                         Image(systemName: "person.fill")
-                            .font(.inlyText(40, weight: .regular, admin: .system(size: 40, weight: .regular)))
+                            .font(.inlyText(42, weight: .regular, admin: .system(size: 42, weight: .regular)))
                             .foregroundStyle(.white)
                     } else {
                         Text(IntroMemory.initials(from: displayName))
-                            .font(.inlyText(36, weight: .semibold, admin: .system(size: 36, weight: .semibold)))
+                            .font(.inlyText(38, weight: .semibold, admin: .system(size: 38, weight: .semibold)))
                             .foregroundStyle(.white)
                     }
                 }
             }
         }
-        .frame(width: 96, height: 96)
+        .frame(width: 104, height: 104)
         .clipShape(Circle())
+        .shadow(color: Color.black.opacity(0.45), radius: 14, y: 6)
         .accessibilityLabel(photo != nil ? "Profile photo" : (empty ? "Profile photo, none yet" : "Profile initials"))
         .accessibilityIdentifier("profile.avatar")
     }
@@ -434,7 +564,6 @@ struct ProfileView: View {
         }
     }
     #endif
-
     private func delete(_ entry: JournalEntry) {
         withAnimation(HubTheme.ease) {
             context.delete(entry)
@@ -614,6 +743,7 @@ struct JournalEditor: View {
         let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty else { return }
         if let entry {
+            InlyNoteHistory.recordJournal(entryID: entry.id, previousText: entry.text, newText: clean)
             entry.text = clean
         } else {
             context.insert(JournalEntry(text: clean, source: .manual))
@@ -644,6 +774,255 @@ enum ProfileNativeSheet: Identifiable {
         case .profile: "profile"
         case .memory: "memory"
         }
+    }
+}
+#endif
+
+#if !INLY_ADMIN
+// MARK: - Native iOS Contact Profile Components & Feed Author Profile
+
+struct InlyContactActionTileLabel: View {
+    var title: String
+    var symbol: String
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Image(systemName: symbol)
+                .font(.system(size: 18, weight: .medium))
+                .foregroundStyle(Color.white)
+            Text(title)
+                .font(.inlyText(11, weight: .medium, admin: .caption2))
+                .foregroundStyle(Color.white.opacity(0.9))
+                .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 62)
+        .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+    }
+}
+
+struct InlyContactActionTile: View {
+    var title: String
+    var symbol: String
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            InlyContactActionTileLabel(title: title, symbol: symbol)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+    }
+}
+
+struct InlyFeedProfilePost: Identifiable, Hashable {
+    var id: String
+    var title: String
+    var body: String
+    var meta: String
+}
+
+struct InlyFeedAuthorProfile: Identifiable, Hashable {
+    var id: String
+    var name: String
+    var handle: String
+    var bio: String
+    var label: String
+    var posts: [InlyFeedProfilePost]
+
+    static func from(person: PersonOfTheDayEntry) -> InlyFeedAuthorProfile {
+        let slug = person.name.lowercased().components(separatedBy: CharacterSet.alphanumerics.inverted).joined()
+        var items: [InlyFeedProfilePost] = [
+            InlyFeedProfilePost(id: "\(person.id)-who", title: person.name, body: person.who, meta: person.years),
+            InlyFeedProfilePost(id: "\(person.id)-story", title: "Story", body: person.story, meta: "Person of the Day")
+        ]
+        if let quote = person.quote, !quote.isEmpty {
+            items.append(InlyFeedProfilePost(id: "\(person.id)-quote", title: "Quote", body: "“\(quote)”", meta: "Attributed"))
+        }
+        return InlyFeedAuthorProfile(
+            id: person.id,
+            name: person.name,
+            handle: "@\(slug)",
+            bio: person.who,
+            label: person.years,
+            posts: items
+        )
+    }
+
+    static var sampleInlyEditor: InlyFeedAuthorProfile {
+        InlyFeedAuthorProfile(
+            id: "inly-daily-profile",
+            name: "Katherine Johnson",
+            handle: "@katherinejohnson",
+            bio: "NASA mathematician whose orbital mechanics calculations made human spaceflight possible.",
+            label: "1918–2020",
+            posts: [
+                InlyFeedProfilePost(id: "kj-1", title: "Orbital Trajectories", body: "Calculated the trajectory for Alan Shepard's flight and verified John Glenn's Friendship 7 orbit.", meta: "Person of the Day"),
+                InlyFeedProfilePost(id: "kj-2", title: "Apollo Navigation", body: "Synchronized Project Apollo's Lunar Module with the lunar-orbiting Command and Service Module.", meta: "Archive")
+            ]
+        )
+    }
+}
+
+/// Another user's profile opened in the Feed: native iOS Contact profile layout with #690008 accents,
+/// Inly branding, contact cards, and native "Search posts" field.
+struct InlyFeedProfileView: View {
+    var profile: InlyFeedAuthorProfile
+    var onClose: () -> Void
+    @State private var profileSearch = ""
+
+    private var shownPosts: [InlyFeedProfilePost] {
+        let q = profileSearch.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty else { return profile.posts }
+        return profile.posts.filter {
+            $0.title.localizedCaseInsensitiveContains(q) || $0.body.localizedCaseInsensitiveContains(q)
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    VStack(spacing: 16) {
+                        VStack(spacing: 12) {
+                            ZStack {
+                                LinearGradient(
+                                    colors: [InlyCrimson.brand, Color.black.opacity(0.85)],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing
+                                )
+                                Text(IntroMemory.initials(from: profile.name))
+                                    .font(.inlyText(38, weight: .semibold, admin: .system(size: 38, weight: .semibold)))
+                                    .foregroundStyle(.white)
+                            }
+                            .frame(width: 104, height: 104)
+                            .clipShape(Circle())
+                            .shadow(color: Color.black.opacity(0.45), radius: 14, y: 6)
+
+                            VStack(spacing: 4) {
+                                Text(profile.name)
+                                    .font(.inlyText(28, weight: .bold, admin: .system(size: 28, weight: .bold)))
+                                    .foregroundStyle(Color.white)
+                                    .multilineTextAlignment(.center)
+                                Text(profile.handle)
+                                    .font(.inlyText(15, admin: .subheadline))
+                                    .foregroundStyle(Color.white.opacity(0.75))
+                            }
+                        }
+
+                        HStack(spacing: 10) {
+                            InlyContactActionTile(title: "Mark", symbol: "bubble.left") {
+                                onClose()
+                                HubV6FeedState.shared.typing = true
+                            }
+                            InlyContactActionTile(title: "Pin", symbol: "pin") {
+                                if let first = profile.posts.first {
+                                    HubV6FeedState.shared.pinnedBottom = HubV6PinnedItem(
+                                        title: first.body,
+                                        subtitle: "\(profile.name) · Pinned to Feed",
+                                        kind: .text
+                                    )
+                                }
+                                onClose()
+                            }
+                            ShareLink(item: "\(profile.name) (\(profile.handle)) on Inly") {
+                                InlyContactActionTileLabel(title: "Share", symbol: "square.and.arrow.up")
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 8)
+                    .padding(.bottom, 10)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 8, trailing: 16))
+                    .listRowBackground(Color.clear)
+                }
+
+                Section {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("inly")
+                            .font(.inlyText(12, weight: .semibold, admin: .caption))
+                            .foregroundStyle(InlyCrimson.brand)
+                        Text(profile.handle)
+                            .font(.inlyText(17, admin: .body))
+                            .foregroundStyle(Color(uiColor: .label))
+                    }
+                    .padding(.vertical, 4)
+
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("about")
+                            .font(.inlyText(12, weight: .semibold, admin: .caption))
+                            .foregroundStyle(InlyCrimson.brand)
+                        Text(profile.bio)
+                            .font(.inlyText(15, admin: .subheadline))
+                            .foregroundStyle(Color(uiColor: .label))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.vertical, 4)
+                } header: {
+                    Text("Contact Card")
+                }
+                .listRowBackground(InlySettingsView.card)
+                .listRowSeparatorTint(InlySettingsView.divider)
+
+                Section {
+                    if shownPosts.isEmpty {
+                        Text("No results for “\(profileSearch)”")
+                            .font(.inlyText(15, admin: .subheadline))
+                            .foregroundStyle(Color(uiColor: .secondaryLabel))
+                    } else {
+                        ForEach(shownPosts) { post in
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(post.title)
+                                    .font(.inlyText(16, weight: .semibold, admin: .headline))
+                                    .foregroundStyle(Color(uiColor: .label))
+                                Text(post.body)
+                                    .font(.inlyText(15, admin: .subheadline))
+                                    .foregroundStyle(Color(uiColor: .secondaryLabel))
+                                    .fixedSize(horizontal: false, vertical: true)
+                                Text(post.meta)
+                                    .font(.inlyText(12, admin: .caption))
+                                    .foregroundStyle(Color(uiColor: .tertiaryLabel))
+                            }
+                            .padding(.vertical, 4)
+                        }
+                    }
+                } header: {
+                    Text("Posts")
+                }
+                .listRowBackground(InlySettingsView.card)
+                .listRowSeparatorTint(InlySettingsView.divider)
+            }
+            .listStyle(.insetGrouped)
+            .inlyDefaultFont()
+            .environment(\.defaultMinListRowHeight, 52)
+            .scrollContentBackground(.hidden)
+            .background {
+                ZStack(alignment: .top) {
+                    InlySettingsView.page.ignoresSafeArea()
+                    LinearGradient(
+                        colors: [
+                            InlyCrimson.brand.opacity(0.82),
+                            InlyCrimson.brand.opacity(0.32),
+                            InlySettingsView.page.opacity(0)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .frame(height: 360)
+                    .ignoresSafeArea(edges: .top)
+                }
+            }
+            .navigationBarTitleDisplayMode(.inline)
+            .searchable(text: $profileSearch, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search posts")
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    InlyCloseButton(action: onClose)
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+        .accessibilityIdentifier("feed.authorProfile")
     }
 }
 #endif

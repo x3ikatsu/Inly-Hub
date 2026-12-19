@@ -84,7 +84,7 @@ struct InlyLogoMorphStage: View, Animatable {
         let rest = InlyLogoTrace.restMix(e)
         let atRest = e.magnitude < 0.0005 && lift.magnitude < 0.0005 && !pulsing
         ZStack {
-            if !atRest && rest < 0.999 {
+            if !atRest && rest < 0.999 && InlyHardwareAcceleration.shared.isEnabled {
                 let g = InlyLogoTrace.morph(e)
                 let lineBreath: Float = pulsing ? Float(0.72 + 0.28 * breath) : 1
                 Rectangle()
@@ -97,11 +97,11 @@ struct InlyLogoMorphStage: View, Animatable {
                     .frame(width: size, height: size)
                     .allowsHitTesting(false)
             }
-            if rest > 0.001 {
+            if rest > 0.001 || !InlyHardwareAcceleration.shared.isEnabled {
                 InlyAppLogo()                       // the official asset, untouched
                     .blendMode(.plusLighter)            // its own light on black; no glow added, nothing redrawn
                     .frame(width: size, height: size)
-                    .opacity(rest)
+                    .opacity(InlyHardwareAcceleration.shared.isEnabled ? rest : 1)
             }
         }
         .frame(width: size, height: size)

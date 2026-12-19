@@ -33,6 +33,9 @@ struct InlyMemoryView: View {
     @State private var draft = ""
     @State private var learning = !NoteKeeper.isPaused
     @State private var confirmClear = false
+    @State private var historyItems: [InlyHistoryItem] = []
+    @State private var historyPDF: URL?
+    @State private var historyImage: URL?
 
     var body: some View {
         if embedded {
@@ -58,6 +61,44 @@ struct InlyMemoryView: View {
 
     private var content: some View {
         List {
+            if !historyItems.isEmpty {
+                Section {
+                    ForEach(historyItems) { item in
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(item.kind.title)
+                                .font(.inly(12, weight: .medium))
+                                .foregroundStyle(HubTheme.muted)
+                            Text(item.text)
+                                .font(.inly(16))
+                                .foregroundStyle(HubTheme.fg)
+                            Text(item.date.formatted(date: .abbreviated, time: .shortened))
+                                .font(.inly(12))
+                                .foregroundStyle(HubTheme.muted)
+                            Button("Restore") { restoreHistory(item) }
+                                .font(.inly(14, weight: .medium))
+                        }
+                        .padding(.vertical, 4)
+                        .listRowBackground(InlySettingsView.card)
+                    }
+                } header: {
+                    HStack {
+                        Text("History")
+                        Spacer()
+                        Menu {
+                            if let historyPDF {
+                                ShareLink(item: historyPDF) { Label("PDF", systemImage: "doc") }
+                            }
+                            if let historyImage {
+                                ShareLink(item: historyImage) { Label("Image", systemImage: "photo") }
+                            }
+                        } label: {
+                            Text("Export")
+                        }
+                        .accessibilityIdentifier("history.export")
+                    }
+                }
+            }
+
             Section {
                 if saved.isEmpty {
                     Text("Nothing saved yet. When something is worth keeping, Inly SI asks before it remembers it.")
@@ -116,14 +157,14 @@ struct InlyMemoryView: View {
         .scrollContentBackground(.hidden)
         .background(InlySettingsView.page.ignoresSafeArea())
         .accessibilityIdentifier("memory.list")
-        .onAppear { reload(); learning = !NoteKeeper.isPaused }
+        .onAppear { reload(); learning = !NoteKeeper.isPaused; reloadHistory() }
         .alert("Edit note", isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } })) {
             TextField("Note", text: $draft)
                         #if !INLY_ADMIN
                         .inlySensitiveInput()
                         #endif
             Button("Save") {
-                if let note = editing { MemoryNoteStore.update(note, text: draft, in: context); reload() }
+                if let note = editing { MemoryNoteStore.update(note, text: draft, in: context); reload(); reloadHistory() }
                 editing = nil
             }
             Button("Cancel", role: .cancel) { editing = nil }
@@ -139,6 +180,20 @@ struct InlyMemoryView: View {
         } message: {
             Text("Saved notes and your chats in History stay.")
         }
+    }
+
+
+    private func reloadHistory() {
+        historyItems = InlyNoteHistory.timeline(in: context)
+        let text = historyItems.map { "\($0.kind.title)\n\($0.text)" }.joined(separator: "\n\n")
+        historyPDF = InlyNoteExport.pdfURL(text: text.isEmpty ? "History" : text)
+        historyImage = InlyNoteExport.imageURL(text: text.isEmpty ? "History" : text)
+    }
+
+    private func restoreHistory(_ item: InlyHistoryItem) {
+        InlyHistoryRestore.apply(item, in: context)
+        reload()
+        reloadHistory()
     }
 
     private func savedRow(_ note: MemoryNote) -> some View {
@@ -157,7 +212,7 @@ struct InlyMemoryView: View {
             HStack(spacing: 18) {
                 Button("Edit") { draft = note.text; editing = note }
                 Button("Still true") { MemoryNoteStore.confirm(note, in: context); reload() }
-                Button("Delete") { MemoryNoteStore.delete(note, in: context); reload() }
+                Button("Delete") { MemoryNoteStore.delete(note, in: context); reload(); reloadHistory() }
                     .foregroundStyle(HubTheme.mark)
                     .accessibilityHint(InlyDataErase.forgetHint)
                 Text(InlyDataErase.forgetHint)

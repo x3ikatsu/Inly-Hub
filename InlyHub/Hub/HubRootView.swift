@@ -386,6 +386,10 @@ struct HubRootView: View {
                 }
             }
         }
+        #if !INLY_ADMIN
+        // Feed pill long press: "Ask Mind" and "Ask Zoey" open the conversation (Ry, 17 Dec 2026).
+        .modifier(InlyFeedAskHost(session: companion))
+        #endif
         .fullScreenCover(isPresented: $companion.showBreathing) {
             CalmBreathingView { companion.showBreathing = false }
         }
@@ -521,7 +525,7 @@ struct HubRootView: View {
         #if INLY_ADMIN
         false
         #else
-        tab == .home || (tab == .luv && room == nil)
+        tab == .home || tab == .luv
         #endif
     }
 
@@ -533,19 +537,24 @@ struct HubRootView: View {
             #else
             InlyHomeFieldPage(pull: pull)
             #endif
+        } else if let split = model.luvSplit {
+            LuvSlotView(kind: split)
+                .id(split)
+                .transition(.opacity)
         } else {
             InlyLuvFieldPage()
+                .transition(.opacity)
         }
         #endif
     }
 
-    /// Public LUV's own page has no top title line (the large LogoLUVv2 is in the page). Rooms show
-    /// LogoLUVv2 at the Bloodbook H3r-logo size and offset, not the grey "LUV" letters.
+    /// Public LUV uses its own floating liquid glass header (LogoLUVv2 inside LuvHouseRootView), so no
+    /// separate top title overlay is drawn over it.
     static func luvTitleShown(room: LuvPick?) -> Bool {
         #if INLY_ADMIN
         true
         #else
-        room != nil
+        false
         #endif
     }
 
@@ -908,7 +917,13 @@ private extension HubRootView {
             }
             .preferredColorScheme(.dark)
         case .profile:
+            #if INLY_ADMIN
             ProfileView(username: IntroMemory.savedName, handle: IntroMemory.bio, onClose: { model.dismissPane() })
+            #else
+            // Ry, Dec 17 2026: closing the profile opened from Settings goes back to the first page of Settings.
+            ProfileView(username: IntroMemory.savedName, handle: IntroMemory.bio, onClose: { model.closeProfile() },
+                        showsBackToSettings: model.profileReturnsToSettings)
+            #endif
         case .settings:
             InlySettingsView(
                 companionReadiness: companion.readiness,
@@ -923,7 +938,13 @@ private extension HubRootView {
                 startInStorage: Self.debugOpensStorage,
                 startInWhatLeft: false, // read once in InlySettingsView.onAppear via NetworkLedgerRoute
                 onClose: { model.dismissPane() },
-                onProfile: { model.showProfile() },
+                onProfile: {
+                    #if INLY_ADMIN
+                    model.showProfile()
+                    #else
+                    model.showProfileFromSettings()
+                    #endif
+                },
                 onWindDown: { companion.openWindDown() }
             )
         }

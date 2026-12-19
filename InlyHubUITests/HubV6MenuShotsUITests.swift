@@ -45,7 +45,7 @@ final class HubV6MenuShotsUITests: XCTestCase {
 
     @MainActor func testSendMenuKeyboardDown() {
         let app = launch(["-inlyOpen", "home", "-inlyFeedV6", "full"])
-        let caption = app.buttons["Add a comment"].firstMatch
+        let caption = app.buttons["Make a Mark"].firstMatch
         if caption.exists { caption.tap(); sleep(2) }
         let send = app.buttons["Send"].firstMatch
         XCTAssertTrue(send.waitForExistence(timeout: 5))
@@ -243,7 +243,7 @@ final class HubV6MenuShotsUITests: XCTestCase {
         for name in ["LUV", "H3r", "Inly"] {
             let pill = app.buttons["Feed"].firstMatch
             if pill.waitForExistence(timeout: 4) { pill.tap(); sleep(2) }
-            XCTAssertTrue(app.buttons["Add a comment"].firstMatch.waitForExistence(timeout: 4), "the Feed is open")
+            XCTAssertTrue(app.buttons["Make a Mark"].firstMatch.waitForExistence(timeout: 4), "the Feed is open")
             let button = app.buttons[name].firstMatch
             XCTAssertTrue(button.waitForExistence(timeout: 4), name)
             button.tap(); sleep(2)
@@ -255,7 +255,7 @@ final class HubV6MenuShotsUITests: XCTestCase {
         // The composer itself still opens on a tap inside its field.
         let pill = app.buttons["Feed"].firstMatch
         if pill.waitForExistence(timeout: 4) { pill.tap(); sleep(2) }
-        app.buttons["Add a comment"].firstMatch.tap(); sleep(2)
+        app.buttons["Make a Mark"].firstMatch.tap(); sleep(2)
         XCTAssertGreaterThan(app.keyboards.count, 0, "the composer still focuses")
         snap("f6-composer-focused")
         // Close the keyboard: drag the Feed list down interactively, then check the composer is back above the nav.
@@ -279,7 +279,80 @@ final class HubV6MenuShotsUITests: XCTestCase {
         XCTAssertTrue(luv.waitForExistence(timeout: 6))
         luv.tap(); sleep(2)
         XCTAssertTrue(luv.isSelected, "a tap on LUV switches to LUV")
-        XCTAssertFalse(app.buttons["Add a comment"].firstMatch.exists, "a tap on LUV does not open the Feed")
+        XCTAssertFalse(app.buttons["Make a Mark"].firstMatch.exists, "a tap on LUV does not open the Feed")
         snap("f6-closed-luv-tap")
+    }
+
+    /// Dec 18 2026: Verify Pin to Feed (Apple Music-style mini player inside Feed, NEVER over daily ad),
+    /// native iOS Contact profile from Settings (back arrow -> first page of Settings + Search posts),
+    /// and another user's profile opened from the Feed (+ Search posts).
+    @MainActor func testDec18ProfilesAndPinToFeed() {
+        // 1) Daily ad screen must NEVER show the pinned bar over "The first look."
+        var app = launch(["-inlyOpen", "home"])
+        sleep(2)
+        XCTAssertFalse(app.otherElements["feed.pinnedMiniPlayer"].exists, "Pinned mini player must not appear on daily ad")
+        snap("dec18-01-daily-ad-clean")
+        app.terminate()
+
+        // 2) Feed open with pinned text post (Apple Music-style mini player inside Feed, above nav)
+        app = launch(["-inlyOpen", "home", "-inlyFeedV6", "pinned"])
+        sleep(2)
+        XCTAssertTrue(app.otherElements["feed.pinnedMiniPlayer"].waitForExistence(timeout: 5), "Pinned mini player visible in Feed")
+        snap("dec18-02-feed-pinned-text")
+        app.terminate()
+
+        // 3) Feed open with pinned audio item (Apple Music-style mini player with play/pause inside Feed)
+        app = launch(["-inlyOpen", "home", "-inlyFeedV6", "pinnedAudio"])
+        sleep(2)
+        XCTAssertTrue(app.otherElements["feed.pinnedMiniPlayer"].waitForExistence(timeout: 5), "Pinned audio mini player visible in Feed")
+        snap("dec18-03-feed-pinned-audio")
+        app.terminate()
+
+        // 4) Settings -> Profile (native iOS Contact layout, red #690008 accents, Inly branding, contact cards, Search posts)
+        //    -> Back arrow returns to first page of Settings!
+        app = launch(["-inlyOpen", "settings"])
+        sleep(2)
+        let profileCard = app.buttons["settings.profile"].firstMatch
+        XCTAssertTrue(profileCard.waitForExistence(timeout: 6), "Settings profile card exists")
+        profileCard.tap()
+        sleep(2)
+        let backBtn = app.buttons["profile.backToSettings"].firstMatch
+        XCTAssertTrue(backBtn.waitForExistence(timeout: 6), "Back to Settings arrow exists")
+        snap("dec18-04-profile-from-settings")
+
+        // Test "Search posts" on own profile
+        let searchField = app.searchFields.firstMatch
+        if searchField.waitForExistence(timeout: 4) {
+            searchField.tap()
+            searchField.typeText("test")
+            sleep(1)
+            snap("dec18-05-profile-search")
+            let cancel = app.buttons["Cancel"].firstMatch
+            if cancel.exists { cancel.tap(); sleep(1) }
+        }
+
+        // Tap Back to Settings -> must return to first page of Settings (settings.profile visible again!)
+        backBtn.tap()
+        sleep(2)
+        XCTAssertTrue(app.buttons["settings.profile"].waitForExistence(timeout: 6), "Returned to first page of Settings")
+        snap("dec18-06-back-to-settings")
+        app.terminate()
+
+        // 5) Another user's profile opened in the Feed + Search posts
+        app = launch(["-inlyOpen", "home", "-inlyFeedV6", "full"])
+        sleep(2)
+        let openProfileBtn = app.buttons["feed.card.openProfile"].firstMatch
+        XCTAssertTrue(openProfileBtn.waitForExistence(timeout: 6), "Feed card profile button exists")
+        openProfileBtn.tap()
+        sleep(2)
+        snap("dec18-07-feed-other-profile")
+        let otherSearch = app.searchFields.firstMatch
+        if otherSearch.waitForExistence(timeout: 4) {
+            otherSearch.tap()
+            otherSearch.typeText("Story")
+            sleep(1)
+            snap("dec18-08-feed-other-profile-search")
+        }
+        app.terminate()
     }
 }

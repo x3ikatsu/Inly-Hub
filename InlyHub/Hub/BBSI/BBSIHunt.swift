@@ -67,9 +67,10 @@ public nonisolated enum BBSIHuntRules {
         return x * x * (3 - 2 * x)
     }
 
-    /// Zoey's distance from proximity and depth. Depth alone brings her only as far as "far".
+    /// Zoey's distance from how close the player is to a pin. Session depth alone no longer brings her in
+    /// (Ry, Dec 18 2026: "i noticed that Zoey shows up way to much in BB").
     public static func zoeyTier(proximity p: Double, depth: Int) -> BBSIZoeyTier {
-        let z = max(p, min(Double(depth), 40) / 40 * 0.3)
+        let z = p
         switch z {
         case 0.9...: return .inYourEar
         case 0.7..<0.9: return .superClose

@@ -109,13 +109,16 @@ struct ForYouCardView: View {
                 #if INLY_ADMIN
                 .hubGlass(.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous), interactive: true)
                 #else
-                // home-black: #000000 card, separated only by the 0.5 pt hairline below (no grey glass). Admin unchanged.
-                .background(Inly.Color.pfpBlack, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                // Ry, Dec 18 2026, 1:10 AM: "fix all harsh borders". Public Hub For You cards use soft glass,
+                // with no #000000 fill and no hairline outline. Admin unchanged.
+                .glassEffect(.regular.tint(Color.black.opacity(0.35)), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 #endif
+                #if INLY_ADMIN
                 .overlay(
                     RoundedRectangle(cornerRadius: 18, style: .continuous)
                         .stroke(Color.white.opacity(0.10), lineWidth: 0.5)
                 )
+                #endif
                 .contentShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             }
             .buttonStyle(.plain)

@@ -98,6 +98,8 @@ protocol InlyPasskeyTransport: Sendable {
     func send(payload: Data, to endpoint: URL) async throws -> Data
 }
 
+/// Firewall-gated transport: ephemeral, cookie-free, generic browser User-Agent, HTTPS-only with SSRF
+/// protection through InlyFirewallEgressPolicy, redirect hops re-validated (WebPipe everywhere, Dec 18 2026).
 struct InlyPasskeyURLSessionTransport: InlyPasskeyTransport {
     var timeout: TimeInterval = InlyPasskeyConfig.timeout
 
@@ -106,7 +108,13 @@ struct InlyPasskeyURLSessionTransport: InlyPasskeyTransport {
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = payload
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await InlyHubWebPipeGate.data(for: request)
+        } catch is InlyWebPipeError {
+            throw InlyPasskeyError.transport
+        }
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             throw InlyPasskeyError.transport
         }

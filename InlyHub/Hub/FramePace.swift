@@ -19,11 +19,23 @@ final class FramePace: NSObject {
         CACurrentMediaTime() - lastTouch >= seconds
     }
 
-    /// High rate for interaction and animation. The device clamps this to
-    /// 60 on non-ProMotion hardware (iPhone 14) and 120 on ProMotion.
-    private static let interactive = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
-    /// Idle panes can drop a little to save power, but 30 fps feels sticky.
-    private static let resting = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 80)
+    /// Hardware-accelerated ranges (ProMotion 120/80 Hz; clamped to 60 Hz on iPhone 14).
+    private static let hwInteractive = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 120)
+    private static let hwResting = CAFrameRateRange(minimum: 60, maximum: 120, preferred: 80)
+    /// Software fallback ranges when hardware acceleration is OFF (60 Hz interactive, 30 Hz resting).
+    private static let swInteractive = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+    private static let swResting = CAFrameRateRange(minimum: 24, maximum: 60, preferred: 30)
+
+    private static var interactive: CAFrameRateRange {
+        InlyHardwareAcceleration.isEnabledOnDevice ? hwInteractive : swInteractive
+    }
+    private static var resting: CAFrameRateRange {
+        InlyHardwareAcceleration.isEnabledOnDevice ? hwResting : swResting
+    }
+
+    func applyHardwareAccelerationProfile() {
+        link?.preferredFrameRateRange = Self.interactive
+    }
 
     func attach(_ window: UIWindow) {
         guard !hooked else { return }

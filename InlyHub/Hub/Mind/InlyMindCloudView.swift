@@ -310,10 +310,12 @@ struct InlyMindCloudView: View {
 
     var body: some View {
         // The display clock only redraws while running; the engine itself is paused with a flag.
-        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !running)) { _ in
+        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: !running)) { timeline in
             Canvas(rendersAsynchronously: false) { ctx, size in
                 let t0 = CACurrentMediaTime()
                 guard let engine else { return }
+                // Read the clock so each tick redraws. Otherwise the canvas can keep the last frame and Mind's dot never changes size.
+                _ = timeline.date
                 let frame = engine.latestFrame()
                 let lh = min(size.width * 0.46, size.height * 0.46)
                 ctx.translateBy(x: size.width / 2, y: size.height / 2)

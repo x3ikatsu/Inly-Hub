@@ -167,6 +167,7 @@ nonisolated enum InlySettingsKey: String, CaseIterable, Sendable {
     case voiceID = "inlyVoiceID"
     case walkNudgeDay = "inlyWalkNudgeDay"
     case weeklyCheckInNow = "inlyWeeklyCheckInNow"
+    case hardwareAcceleration = "inlyHardwareAcceleration"
     case workFocus = "inlyWorkFocus"
 
     /// Left in place by delete-all. A stopped age gate stays so a wipe cannot try the gate again.

@@ -38,7 +38,8 @@ struct CrisisResourceCard: View {
 
     private func action(_ title: String, url: String, hint: String) -> some View {
         Button {
-            if let link = URL(string: url) { openURL(link) }
+            // WebPipe everywhere: Firewall-gated link check (crisis lines 911/988 only on tel:/sms:).
+            if let link = URL(string: url) { openURL.callFirewallChecked(link) }
         } label: {
             Text(title)
                 .font(.inly(15, weight: .medium))

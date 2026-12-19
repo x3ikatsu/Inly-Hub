@@ -24,6 +24,7 @@ nonisolated enum MetalWarmup {
     private static let box = OSAllocatedUnfairLock(initialState: Cache())
 
     static func prewarm() {
+        guard InlyHardwareAcceleration.isEnabledOnDevice else { return }
         let already = box.withLock { state -> Bool in
             let already = state.started
             state.started = true
@@ -58,6 +59,7 @@ nonisolated enum MetalWarmup {
     }
 
     static func bloodbookPipeline() -> Warm? {
+        guard InlyHardwareAcceleration.isEnabledOnDevice else { return nil }
         if let existing = box.withLock({ $0.bloodbook }) { return existing }
         let made = compile(resource: "BloodbookShaders", vertex: "bloodbook_vertex", fragment: "bloodbook_fragment")
         return box.withLock { state in

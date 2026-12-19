@@ -168,6 +168,7 @@ zBr9oTcPl1QLr8NwqD547lAeu10VUjwndkWouSqgyXVDwus19r6VdMPSE2w3zg==
     \(BBSIArch.msl)
     \(BBSIAtmos.commonMSL)
     \(BBSIFigures.msl)
+    \(BBSIFlora.msl)
     // Realism pass: the one-red grade is BBSIFilm.filmGrade (hard clamp at #690008). Kept for any older caller.
     static float bbsiGradeCapped(float3 c) { return saturate(max(c.r, max(c.g, c.b))); }
     #define bbsiGrade(c) filmGrade(bbsiGradeCapped(c), 0.0)
@@ -188,6 +189,8 @@ struct VU {
     float4 x13; // House of H3r: Zoey's affection, head tilt, head turn, wrongness (BBSIZoeyMind)
     float4 x14; // exposure bias (stops), fog wander x, z (km), rain gust
     float4 x15; // lamps: dark-hold amount, flicker pulse, pulse index; ground reflections (0 full, 0.5 cheap, 1 off)
+    float4 x16; // Bloodbook flora: open book direction xyz, bloom 0..1 (BBSIFlora)
+    float4 x17; // Bloodbook flora: zoeyLilyBloom, zoeyLilyScale, bookLilyScale, grassEnabled
 };
 
 constant float VC_ALT = 1.2;     // Ry: the clouds sit 1.2x higher (base, top and thickness); the noise keeps its shape
@@ -607,6 +610,7 @@ fragment float4 bbsi_scene_vol(VOut in [[stage_in]], constant U& u [[buffer(0)]]
         }
     }
     float col = skyL * T + L;
+    float3 colRGB = float3(col);
 
     // Realism step 2: the forms (exact, through the grid) and the wet plain.
     uint aseed = archSeedA(v.d.z, v.x13.x);
@@ -627,9 +631,29 @@ fragment float4 bbsi_scene_vol(VOut in [[stage_in]], constant U& u [[buffer(0)]]
         float3 cp = gp + sd * ((VC_BASE + 0.5 - gp.y) / max(sd.y, 0.05));
         float sh = exp(-vCloud(cp, u.cover.x, top, wind, evo, shape, detail, rs, false, cscale) * VC_SIG * 0.6);
         float wet = saturate(u.air.x * 1.2 + haze * 0.4);
-        // Far hills (the silhouette above the plane's horizon): near-black stone against the horizon glow.
+        // Far hills (the silhouette above the plane's horizon): dark meadow-moss silhouette when grass is active.
         col = 0.002 + sunI * 0.012 * sh + skyL * 0.04 * wet;
-        if (!sea && rd.y < -0.002) {
+        colRGB = (v.x17.w > 0.5 && !sea) ? col * float3(0.56, 1.0, 0.42) : float3(col);
+        if (!sea && rd.y < -0.002 && v.x17.w > 0.5) {
+            // Bloodbook world flora (BBSIFlora): realistic green meadow grass + #690008 red spider lilies
+            // blooming organically around books and more prevalently whenever Zoey is around.
+            float gdx = min(tPlane, 60.0);
+            float3 wp = ro + rd * gdx;
+            float grl = v.x15.w;
+            float lampG;
+            float ao = archGroundLit(wp, aseed, ro, v.x15, lampG);
+            float3 cp2 = wp + sd * ((VC_BASE + 0.5 - wp.y) / max(sd.y, 0.05));
+            float sh2 = exp(-vCloud(cp2, u.cover.x, top, wind, evo, shape, detail, rs, false, cscale) * VC_SIG * 0.6);
+            float3 grassRGB = floraGrassGround(wp, ro, rd, gdx, t, u.windv.z, u.air.w, u.air.x, u.windv.w,
+                                               aseed, grl, sd, sunI, sh2, skyL, ao, lampG,
+                                               boltL, flash, haze, v360, envC, irrC, ibl);
+            float3 floraRGB = floraMeadowLilies(grassRGB, wp, ro, rd, gdx, t, u.windv.z, u.air.w, u.windv.w,
+                                                aseed, v.x16, v.x11, v.x17, sd, sunI, sh2, skyL, flash, irrC, ibl);
+            float gf = exp(-gdx * fogK);
+            colRGB = floraRGB * gf + float3(skyL) * (1.0 - gf);
+            gd = gdx;
+            tEnd = min(tHit, min(gdx, 26.0));
+        } else if (!sea && rd.y < -0.002) {
             // Realism step 2: the wet plain. Dark stone with sheets of standing water; the water mirrors the real
             // forms (traced) and the actual clouds and flash (last frame, re-projected); wind ruffles it.
             float gdx = min(tPlane, 60.0);
@@ -704,6 +728,7 @@ fragment float4 bbsi_scene_vol(VOut in [[stage_in]], constant U& u [[buffer(0)]]
             gl += lampG * mix(0.35, 1.0, pm) * (grl > 0.75 ? 0.0 : 1.0);   // the lamps' light pooled on wet stone
             float gf = exp(-gdx * fogK);
             col = gl * gf + skyL * (1.0 - gf);
+            colRGB = float3(col);
             gd = gdx;
             tEnd = min(tHit, min(gdx, 26.0));
         }
@@ -724,8 +749,9 @@ fragment float4 bbsi_scene_vol(VOut in [[stage_in]], constant U& u [[buffer(0)]]
                 col = skyL * (0.30 + 0.45 * fr) * sh;
             }
             col += sunI * 0.9 * pow(saturate(dot(rr, sd)), 60.0) * sh;
+            colRGB = float3(col);
         }
-        if (sea || rd.y >= -0.002) col += flash * 0.05 * wet;
+        if (sea || rd.y >= -0.002) colRGB += float3(flash * 0.05 * wet);
     }
     if (archHit) {
         // A form: wet concrete. Rain streaks run down the faces (wetter, darker, glossier), the base sits in AO.
@@ -768,6 +794,7 @@ fragment float4 bbsi_scene_vol(VOut in [[stage_in]], constant U& u [[buffer(0)]]
         float af = exp(-ah.t * fogK);
         al = al * af + skyL * (1.0 - af);
         col = tHit < ah.t ? L + T * al : al;
+        colRGB = float3(col);
         tEnd = min(tEnd, ah.t);
     }
 
@@ -802,9 +829,9 @@ fragment float4 bbsi_scene_vol(VOut in [[stage_in]], constant U& u [[buffer(0)]]
         Tair *= exp(-dens * ds);
         tt2 += ds;
     }
-    col = col * Tair + shaftL;
-    col *= 0.88 + 0.12 * u.look.w;
-    if (v360) col = col * 1.3 + 0.012 * (0.4 + 0.6 * T);   // brighter, clearer deep worlds
+    colRGB = colRGB * Tair + float3(shaftL);
+    colRGB *= 0.88 + 0.12 * u.look.w;
+    if (v360) colRGB = colRGB * 1.3 + float3(0.012 * (0.4 + 0.6 * T));   // brighter, clearer deep worlds
     // Rays and glow are bright at golden hour and dim at night (the moon gets a faint trace).
     // Over an opaque cloud the exception fades, so cloud bodies stay capped and rays read in gaps and below.
     float E = (glowE * T * Tair + shaftE * (0.40 + 0.60 * T)) * mix(0.15, 1.0, dayness) * (0.88 + 0.12 * u.look.w);
@@ -818,16 +845,16 @@ fragment float4 bbsi_scene_vol(VOut in [[stage_in]], constant U& u [[buffer(0)]]
         float2 fq = dq / max(rq, 1e-3) * (1.0 / (rq + 0.25)) * 1.6 - normalize(dq + 1e-4) * v.c.w * 9.0;
         float bill = fbm(fq + float2(3.1, 7.3) + t * 0.05, 3);
         float fogL = (0.30 + 0.18 * dayness) * (0.75 + 0.5 * bill);
-        col = mix(col, fogL, jw);
+        colRGB = mix(colRGB, float3(fogL), jw);
         E *= 1.0 - jw;
     }
 
     // Realism pass: scene-referred linear HDR (BBSIFilm tone-maps it in the composite). The rays and sun glow that
     // used to ride in alpha as the GB-27 exception are folded into the light here, so the grade caps them too.
     // Alpha is the view depth in km (sky: 100), for the fog and the rain's occlusion.
-    col += (1.0 - exp(-pow(E, 1.5) * BBSI_RAY_GAIN)) * BBSI_RAY_LIGHT;
+    colRGB += float3((1.0 - exp(-pow(E, 1.5) * BBSI_RAY_GAIN)) * BBSI_RAY_LIGHT);
     float viewDepth = archHit ? ah.t : (ground ? tEnd : (tHit < 1e4 ? min(tHit, 100.0) : 100.0));
-    float4 cur = float4(float3(max(col, 0.0) * 0.8), viewDepth);
+    float4 cur = float4(max(colRGB, float3(0.0)) * 0.8, viewDepth);
     float w = max(v.a.y, saturate(flash * 1.5) * 0.5);
     // A new history texture holds garbage (NaN in the simulator), and mix(NaN, cur, 1) is still NaN,
     // so the first frame takes `cur` outright and any non-finite history is dropped.

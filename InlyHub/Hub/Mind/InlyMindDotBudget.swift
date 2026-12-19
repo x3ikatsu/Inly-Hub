@@ -11,7 +11,7 @@ import Foundation
 
 nonisolated struct InlyMindDotBudget: Sendable {
     static let maxDots = 5120
-    static let startDots = 1600
+    static let startDots = 960
     static let minDots = 1
 
     nonisolated enum Thermal: Int, Sendable { case nominal = 0, fair, serious, critical }
@@ -55,8 +55,8 @@ nonisolated struct InlyMindDotBudget: Sendable {
     /// Call about twice a second. Returns the dot count to aim for (Mind dot included).
     mutating func update(_ i: Input) -> Int {
         let cap = Double(Self.ceiling(thermal: i.thermal, lowPower: i.lowPower, idleSeconds: i.idleSeconds))
-        let slow = i.stepMs > 0.6 * i.stepBudgetMs || i.mainDrawMaxMs > 8
-        let fast = i.stepMs < 0.35 * i.stepBudgetMs && i.mainDrawMaxMs < 4
+        let slow = i.stepMs > 0.55 * i.stepBudgetMs || i.mainDrawMaxMs > 6
+        let fast = i.stepMs < 0.35 * i.stepBudgetMs && i.mainDrawMaxMs < 3
         if target > cap {
             target = max(cap, target * 0.85)          // toward the ceiling, smoothly
         } else if slow {

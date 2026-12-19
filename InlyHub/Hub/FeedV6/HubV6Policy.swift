@@ -50,7 +50,8 @@ nonisolated enum HubV6Nav {
     static var pitch: Double { (width - 2 * sidePad) / Double(HubV6Slot.allCases.count) }
     static let bubbleWidth: Double = 62
     static let bubbleHeight: Double = 40
-    static let iconSize: Double = 28
+    /// Ry, Dec 18 2026, 4:36 AM: main nav icons a little bigger (~16%).
+    static let iconSize: Double = 32.5
     /// How far the bubble's centre can be from an icon's centre and still tint it at all.
     static var tintReach: Double { pitch * 0.75 }
     /// Scroll distance (pt) that counts as a deliberate scroll, so tiny jitters never hide the bar.
@@ -105,7 +106,7 @@ nonisolated enum HubHoldLabelMode: String, CaseIterable, Sendable {
 
 /// Settings > Hold menus > Layout (Ry, 14 Dec 2026): how the native Home and LUV hold menus lay out each item.
 /// Side-by-side is the standard iOS menu row (icon beside text). Stacked is one native ControlGroup per item: a single
-/// vertical column, each icon centered above its text. Home, LUV and H3r all honor it.
+/// vertical column, each icon centered above its text. H3r's menu is untouched.
 nonisolated enum HubHoldMenuLayout: String, CaseIterable, Sendable {
     case sideBySide, stacked
     static let settingsKey = "inly.holdMenus.layout"
@@ -223,11 +224,14 @@ nonisolated enum HubV6Feed {
 
 nonisolated enum HubV6Composer {
     /// The caption line Ry set: 183 x 42 pt. No profile button.
-    static let captionWidth: Double = 183
-    static let captionHeight: Double = 42
-    static let rowHeight: Double = 42
-    static let gap: Double = 8
-    static let sendDiameter: Double = 42
+    /// Ry, Dec 18 2026, 1:09 AM: smaller Make a Mark bar (was 183 x 42), tighter gaps (was 8).
+    static let captionWidth: Double = 156
+    static let captionHeight: Double = 34
+    static let rowHeight: Double = 34
+    static let gap: Double = 3
+    static let sendDiameter: Double = 34
+    /// Ry, Dec 18 2026, 1:09 AM: Make a Mark sits closer to the main nav (pt taken off the room above the nav).
+    static let closerToNav: Double = 4
     /// The send button is solid Inly Red.
     static let sendHex: UInt32 = HubV6Color.inlyRed
     /// Long-press time for the send menu (a tap still sends).

@@ -115,9 +115,20 @@ nonisolated enum InlyNetwork {
 
     /// URLSession path used by any future HTTP work. Records host and byte counts, never the body.
     @MainActor
-    static func data(for request: URLRequest, feature: InlyNetworkFeature, capability: String, purpose: String,
+    static func data(for originalRequest: URLRequest, feature: InlyNetworkFeature, capability: String, purpose: String,
                      optedIn: Bool) async throws -> (Data, URLResponse) {
-        let host = request.url?.host ?? request.url?.absoluteString ?? "unknown"
+        let host = originalRequest.url?.host ?? originalRequest.url?.absoluteString ?? "unknown"
+        // WebPipe everywhere (Dec 18 2026): the Firewall egress policy checks the URL before anything is sent
+        // (HTTPS only, no userinfo, SSRF / private / loopback hosts blocked), and identifying headers are stripped.
+        let request: URLRequest
+        do {
+            request = try InlyHubWebPipeGate.sanitizedRequest(originalRequest)
+        } catch {
+            let id = begin(host: host, feature: feature, capability: capability, purpose: purpose,
+                           optedIn: optedIn, expectedBytes: nil)
+            end(id, status: .failed, host: host)
+            throw error
+        }
         // Inly hosts go only through Security's hybrid X25519 + ML-KEM-768 channel (not wired yet, so refuse).
         #if !INLY_ADMIN
         if InlyPQRoute.requiresPQ(host: host) { throw URLError(.secureConnectionFailed) }
@@ -127,19 +138,24 @@ nonisolated enum InlyNetwork {
                        optedIn: optedIn, expectedBytes: sent > 0 ? sent : nil)
         do {
             #if INLY_ADMIN
-            let (data, resp) = try await auditSession.data(for: request)
+            let (data, resp) = try await auditSession.data(for: request, delegate: InlyHubFirewallRedirectGuard.shared)
+            // Re-check the final URL after any redirects.
+            if let final = resp.url { try InlyFirewallEgressPolicy.validate(url: final) }
             #else
             // GB-48: through Inly's privacy relay when it's on and up; otherwise (or if it can't be reached) direct.
             let session = InlyRelayProxy.session(Self.configureSession)
             let relayed = InlyRelayProxy.lastRoute == "relay"
             let result: (Data, URLResponse)
             do {
-                result = try await session.data(for: request)
+                result = try await session.data(for: request, delegate: InlyHubFirewallRedirectGuard.shared)
             } catch where relayed && InlyRelayProxy.isRelayUnreachable(error, method: request.httpMethod ?? "GET") {
                 InlyRelayProxy.markDown()
-                result = try await InlyRelayProxy.directSession(Self.configureSession).data(for: request)
+                result = try await InlyRelayProxy.directSession(Self.configureSession)
+                    .data(for: request, delegate: InlyHubFirewallRedirectGuard.shared)
             }
             let (data, resp) = result
+            // Re-check the final URL after any redirects.
+            if let final = resp.url { try InlyFirewallEgressPolicy.validate(url: final) }
             #endif
             let expected: Int?
             if let http = resp as? HTTPURLResponse, let raw = http.value(forHTTPHeaderField: "Content-Length"), let n = Int(raw) {
@@ -161,13 +177,15 @@ nonisolated enum InlyNetwork {
     private static let auditSession: URLSession = {
         let cfg = URLSessionConfiguration.ephemeral
         configureSession(cfg)
-        return URLSession(configuration: cfg)
+        return URLSession(configuration: cfg, delegate: InlyHubFirewallRedirectGuard.shared, delegateQueue: nil)
     }()
     #endif
 
     /// Settings shared by the direct and the relayed session (no cache; DEBUG network probe).
     static func configureSession(_ cfg: URLSessionConfiguration) {
         cfg.urlCache = nil
+        // WebPipe everywhere: ephemeral, cookie-free, generic Safari/WebKit User-Agent, no identifying headers.
+        InlyHubWebPipeGate.harden(cfg)
         #if DEBUG
         var proto = cfg.protocolClasses ?? []
         proto.insert(InlyNetworkURLProbe.self, at: 0)

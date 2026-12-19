@@ -219,7 +219,8 @@ struct InlySIAboutSheet: View {
 
     private func call(_ string: String) {
         HubHaptics.press()
-        if let url = URL(string: string) { openURL(url) }
+        // WebPipe everywhere: Firewall-gated link check (crisis lines 911/988 only on tel:/sms:).
+        if let url = URL(string: string) { openURL.callFirewallChecked(url) }
     }
     #endif
 

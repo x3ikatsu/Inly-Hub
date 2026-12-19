@@ -4,11 +4,10 @@
 import XCTest
 @testable import InlyHub
 
-@MainActor
-final class BBSIPinTests: XCTestCase {
+nonisolated final class BBSIPinTests: XCTestCase {
     private let at = Date(timeIntervalSince1970: 0)
 
-    private func run(_ e: BBSIFeedEngine, seconds: Double, from start: Double = 0, dt: Double = 1.0 / 60) -> Double {
+    @MainActor private func run(_ e: BBSIFeedEngine, seconds: Double, from start: Double = 0, dt: Double = 1.0 / 60) -> Double {
         var now = start
         let end = start + seconds
         while now < end {
@@ -18,7 +17,7 @@ final class BBSIPinTests: XCTestCase {
         return now
     }
 
-    private func finish(_ e: BBSIFeedEngine, until mode: BBSIFeedEngine.Mode, from start: Double) -> Double {
+    @MainActor private func finish(_ e: BBSIFeedEngine, until mode: BBSIFeedEngine.Mode, from start: Double) -> Double {
         e.enough()
         e.demoSpeed = 50
         var now = start
@@ -31,11 +30,11 @@ final class BBSIPinTests: XCTestCase {
         return now
     }
 
-    private func tempStore() -> BBSIStore {
+    @MainActor private func tempStore() -> BBSIStore {
         BBSIStore(directory: URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("bbsi-pin-\(UUID().uuidString)"))
     }
 
-    func testSameSeedSamePinsAndCountChangesAcrossSeeds() {
+    @MainActor func testSameSeedSamePinsAndCountChangesAcrossSeeds() {
         let a = BBSIPinWorld.build(seed: 271_058, at: at)
         let b = BBSIPinWorld.build(seed: 271_058, at: at)
         XCTAssertEqual(a.pins.map(\.position), b.pins.map(\.position))
@@ -45,7 +44,7 @@ final class BBSIPinTests: XCTestCase {
         XCTAssertTrue(counts.isSubset(of: Set(4...6)))
     }
 
-    func testPublicEnoughReshufflesPinsFromNewSessionSeed() {
+    @MainActor func testPublicEnoughReshufflesPinsFromNewSessionSeed() {
         let e = BBSIFeedEngine(store: tempStore(), seed: 4242, audio: false)
         XCTAssertTrue(e.playsOnAfterEnough)
         let before = e.pinWorld.pins.map(\.position)
@@ -59,7 +58,7 @@ final class BBSIPinTests: XCTestCase {
         XCTAssertTrue(e.foundPins.isEmpty)
     }
 
-    func testAdminEnoughLeavesPinsUnchanged() {
+    @MainActor func testAdminEnoughLeavesPinsUnchanged() {
         let e = BBSIFeedEngine(store: tempStore(), seed: 4242, audio: false)
         e.playsOnAfterEnough = false
         let before = e.pinWorld.pins.map(\.position)

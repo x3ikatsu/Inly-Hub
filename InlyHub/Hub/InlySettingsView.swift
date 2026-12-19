@@ -355,6 +355,7 @@ struct InlySettingsView: View {
         ("Future Self", "becoming step wind down"), ("Apple Maps travel times and places", "location eta maps"),
         ("Places and travel", "places home work"), ("For you", "feed picks"), ("Voice", "speech speak"),
     ]
+    private static let performanceRows: [(String, String)] = [("Use hardware acceleration", "performance gpu metal graphics shaders battery power")]
     private static let aboutRows: [(String, String)] = [("Build", "version"), ("Inly SI version", "version"), ("Acknowledgements", "license legal credits fonts apache ofl")]
 
     private func any(_ rows: [(String, String)]) -> Bool { rows.contains { shows($0.0, $0.1) } }
@@ -381,9 +382,11 @@ struct InlySettingsView: View {
                     if shows(String(localized: "Music"), Self.generalRows[2].1) {
                         SettingsNavRow(title: String(localized: "Music"), symbol: "music.note", tint: Self.tintSlate) { go(.music) }
                     }
+                    #if INLY_ADMIN
                     if shows(String(localized: "Appearance"), Self.generalRows[3].1) {
                         SettingsValueRow(title: String(localized: "Appearance"), symbol: "circle.lefthalf.filled", tint: Self.tintDark, value: String(localized: "Always dark"))
                     }
+                    #endif
                     #if !INLY_ADMIN
                     if shows(String(localized: "Hold menus"), Self.generalRows[6].1) {
                         SettingsNavRow(title: String(localized: "Hold menus"), symbol: "hand.tap.fill", tint: Self.tintSlate,
@@ -461,6 +464,26 @@ struct InlySettingsView: View {
                 .listRowBackground(Self.card)
                 .listRowSeparatorTint(Self.divider)
             }
+            if any(Self.performanceRows) {
+                Section {
+                    if shows(String(localized: "Use hardware acceleration"), Self.performanceRows[0].1) {
+                        Toggle(isOn: Binding(
+                            get: { InlyHardwareAcceleration.shared.isEnabled },
+                            set: { InlyHardwareAcceleration.shared.isEnabled = $0 }
+                        )) {
+                            SettingsLabel(title: String(localized: "Use hardware acceleration"), symbol: "cpu.fill", tint: Self.tintSlate)
+                        }
+                        .tint(Self.tintRed)
+                        .accessibilityIdentifier("settings.performance.hardwareAcceleration")
+                    }
+                } header: {
+                    Text("Performance")
+                } footer: {
+                    Text("Uses Metal GPU acceleration for shaders, point clouds, and smooth motion. Turn off to fall back to low-power CPU rendering.")
+                }
+                .listRowBackground(Self.card)
+                .listRowSeparatorTint(Self.divider)
+            }
             if any(Self.aboutRows) {
                 Section {
                     if shows(String(localized: "Build"), "version") {
@@ -486,7 +509,7 @@ struct InlySettingsView: View {
                 .listRowBackground(Self.card)
                 .listRowSeparatorTint(Self.divider)
             }
-            if !query.isEmpty && !any(Self.generalRows) && !any(Self.siRows) && !any(Self.aboutRows) {
+            if !query.isEmpty && !any(Self.generalRows) && !any(Self.siRows) && !any(Self.performanceRows) && !any(Self.aboutRows) {
                 Section {
                     Text("No settings match \u{201C}\(query)\u{201D}")
                         .foregroundStyle(Self.value)
@@ -981,6 +1004,18 @@ struct InlySettingsView: View {
                 LabeledContent("Journal & chats", value: storage.map { HubStorage.display($0.data) } ?? "—")
                 LabeledContent("Cache", value: storage.map { HubStorage.display($0.cache) } ?? "—")
             }
+            #if !INLY_ADMIN
+            Section {
+                NavigationLink {
+                    InlyDeviceStorageView()
+                } label: {
+                    Label("On-Device Storage", systemImage: "internaldrive")
+                }
+                .accessibilityIdentifier("settings.storage.manager")
+            } footer: {
+                Text("See what's safe to clear, set your own rules, and approve the exact list before anything is deleted.")
+            }
+            #endif
         }
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)

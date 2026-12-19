@@ -38,10 +38,15 @@ public nonisolated struct BBSIStore: Sendable {
         let enc = PropertyListEncoder()
         enc.outputFormat = .binary
         let data = try enc.encode(s)
-        try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        try data.write(to: url, options: [.atomic, .completeFileProtection])
     }
 
     public func load() -> BBSISaved? {
+        // A save written before the switch to the strongest file lock keeps its old lock
+        // until it is written again, so raise it to .complete as soon as it is read.
+        if FileManager.default.fileExists(atPath: url.path) {
+            try? FileManager.default.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: url.path)
+        }
         guard let data = try? Data(contentsOf: url),
               let s = try? PropertyListDecoder().decode(BBSISaved.self, from: data),
               s.version == BBSISaved.currentVersion

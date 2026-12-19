@@ -93,6 +93,12 @@ public final class BBSIFeedEngine {
     @ObservationIgnored private var zoeyMind = BBSIZoeyMind()
     @ObservationIgnored private var unease = BBSIUnease()
     @ObservationIgnored private var lagForward: SIMD3<Float>?
+    /// Bloodbook world flora & Zoey rare-appearance gate (BBSIFlora).
+    @ObservationIgnored public private(set) var zoeyRarity = BBSIZoeyRarity(seed: 1)
+    @ObservationIgnored private var bookFlora = BBSIBookFlora()
+    #if DEBUG
+    @ObservationIgnored public var debugFloraMode: BBSIFloraDebugMode = BBSIFloraDebugMode.fromLaunchArguments()
+    #endif
     #endif
     @ObservationIgnored private var lastBassStep = -1_000_000
     @ObservationIgnored private var lastMoodStep = -1_000_000
@@ -150,6 +156,8 @@ public final class BBSIFeedEngine {
         }
         #if !INLY_ADMIN
         hunt = BBSIHunt(store: .standard, sessionSeed: timeline.params.seed)
+        zoeyRarity.reset(seed: timeline.params.seed)
+        bookFlora.reset()
         // Returning players see Stay from the first frame (no fade); new players never see it before the first pin.
         stayUnlocked = hunt.stayVisible
         bodyPresence = hunt.bodyVisible ? 1 : 0   // a body given in an earlier session is simply there
@@ -210,18 +218,44 @@ public final class BBSIFeedEngine {
         figureNow = now
         bodyPresence = BBSIFigures.bodyPresence(current: bodyPresence, unlocked: hunt.bodyVisible, dt: dt, reduceMotion: reduceMotion)
         fr.body = BBSIFigures.bodyUniform(presence: bodyPresence, time: now, lookSpeed: look360?.speed ?? 0, reduceMotion: reduceMotion)
-        fr.zoey = BBSIFigures.zoeyUniform(tier: hunt.zoey, direction: hunt.zoeyDirection, forward: mode == .forward)
+        let forward = mode == .forward
+        let lookFwd = look360?.basis.forward ?? SIMD3<Float>(0, 0, 1)
+        #if DEBUG
+        let dbgFlora = debugFloraMode
+        #else
+        let dbgFlora = BBSIFloraDebugMode.auto
+        #endif
+        let gatedZoeyTier = forward
+            ? zoeyRarity.tick(dt: Double(dt), huntTier: hunt.zoey, bookOpen: hunt.bookOpen,
+                              reduceMotion: reduceMotion, debugMode: dbgFlora)
+            : .none
+        let zoeyDir: SIMD3<Float>
+        #if DEBUG
+        if dbgFlora == .zoey || dbgFlora == .both {
+            zoeyDir = simd_normalize(SIMD3<Float>(lookFwd.x, max(lookFwd.y - 0.10, -0.14), lookFwd.z))
+        } else {
+            zoeyDir = hunt.zoeyDirection
+        }
+        #else
+        zoeyDir = hunt.zoeyDirection
+        #endif
+        fr.zoey = BBSIFigures.zoeyUniform(tier: gatedZoeyTier, direction: zoeyDir, forward: forward)
         if fr.zoey.w > 0 {
             // Her distance follows how much she likes you, and sometimes she is closer than the last frame allowed.
             fr.zoey.w *= zoeyMind.distance
             // At the far tier a cold Zoey stands off to the side, at the edge of where you look.
-            if hunt.zoey == .far {
+            if gatedZoeyTier == .far {
                 let side: Float = (timeline.params.seed & 1) == 0 ? 1 : -1
                 let ang = side * 0.32 * (1 - affection)
                 let c = cos(ang), s = sin(ang)
                 fr.zoey = SIMD4(c * fr.zoey.x + s * fr.zoey.z, fr.zoey.y, -s * fr.zoey.x + c * fr.zoey.z, fr.zoey.w)
             }
         }
+        fr.book = forward
+            ? bookFlora.tick(dt: Double(dt), bookOpen: hunt.bookOpen, bookDirection: hunt.bookDirection,
+                             forward: lookFwd, reduceMotion: reduceMotion, debugMode: dbgFlora)
+            : .zero
+        fr.flora = SIMD4(forward ? zoeyRarity.lilyBloom : 0, 1, 1, 1)
     }
 
     /// House of H3r, one forward frame: the storm she makes (darker, hazier, wetter when cold), the lightning she
@@ -555,6 +589,8 @@ public final class BBSIFeedEngine {
         prev = timeline.head
         #if !INLY_ADMIN
         hunt.newSession(seed: s)
+        zoeyRarity.reset(seed: s)
+        bookFlora.reset()
         #endif
         currentStep = timeline.head.step
         lastBoltStep = timeline.head.boltStep

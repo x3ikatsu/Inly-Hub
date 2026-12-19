@@ -70,13 +70,24 @@ struct HomeFeed: View {
     @State private var shown = true
     @State private var updated = false
     @State private var hideTask: Task<Void, Never>?
+    #if !INLY_ADMIN
+    /// Ry, Dec 18 2026, 2:57 AM: the space at the top of the Feed sheet is where Instagram-like stories go.
+    @Environment(\.inlyInsideFeedSheet) private var inFeedSheet
+    #endif
 
     /// Today's Daily cards (Daily/), starting below the home mark.
     /// A pull-to-refresh re-enters the cards and shows a quiet "Updated just now",
     /// so a refresh is visible even when today's pair hasn't changed.
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            #if !INLY_ADMIN
+            if inFeedSheet { InlyFeedStoriesRow() }
+            #endif
             ForYouSection(date: date, onOpen: onForYou)
+            #if !INLY_ADMIN
+            // Ry, Dec 18 2026: posted videos and YouTube link posts play inside the post.
+            InlyFeedVideoPostsSection()
+            #endif
             DailyFeedCards(date: date, onOpen: onOpenDaily, onShare: onShareDaily)
         }
             .opacity(shown ? 1 : 0)
@@ -92,8 +103,17 @@ struct HomeFeed: View {
                     .accessibilityHidden(!updated)
                     .allowsHitTesting(false)
             }
-            .padding(.top, 44)
+            // Inside the Feed sheet the stories row takes the top space, so the old 44 pt gap above the first post goes.
+            .padding(.top, feedTopPadding)
             .onChange(of: date) { _, _ in replay() }
+    }
+
+    private var feedTopPadding: CGFloat {
+        #if !INLY_ADMIN
+        return inFeedSheet ? 0 : 44
+        #else
+        return 44
+        #endif
     }
 
     private func replay() {
@@ -134,7 +154,7 @@ struct LuvSlotView: View {
         // hub-restore-nav-luv: Lookbook and Drops show Marketing's concept images (LuvLookbookCatalog.swift).
         // Collections keeps the 271074 calm room (LUV mark, unlit glyph, the room name): no collection is out.
         switch kind {
-        case .a: CalmLuvRoom(kind: kind, sentence: copy)
+        case .a: LuvCollectionsPage()
         case .b: LuvLookbookPage()
         case .c: LuvDropsPage()
         }

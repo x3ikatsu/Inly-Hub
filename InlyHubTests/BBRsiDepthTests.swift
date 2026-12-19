@@ -11,7 +11,7 @@ nonisolated final class BBRsiDepthTests: XCTestCase {
         BBTurn(depth: 3, action: .deeper), BBTurn(depth: 4, action: .stay), BBTurn(depth: 4, action: .enough),
     ]
 
-    func testEnoughPastDepthTwoDoesNotTrapInEveryStage() {
+    @MainActor func testEnoughPastDepthTwoDoesNotTrapInEveryStage() {
         for stage in [BBStage.base, .rsr1, .rpr1, .rsr2, .rpr2] {
             var book = BBBook.fresh()
             book.stage = stage
@@ -23,7 +23,7 @@ nonisolated final class BBRsiDepthTests: XCTestCase {
         }
     }
 
-    func testDeepTurnsTrainTheDeepestRow() {
+    @MainActor func testDeepTurnsTrainTheDeepestRow() {
         var book = BBBook.fresh()
         book.stage = .rsr1
         let next = BBRsi.finish(book, turns: deepTurns, verified: true)
@@ -31,7 +31,7 @@ nonisolated final class BBRsiDepthTests: XCTestCase {
         XCTAssertEqual(next.stage, .rpr1)
     }
 
-    func testStayThenEnoughAtSurfaceStillLearns() {
+    @MainActor func testStayThenEnoughAtSurfaceStillLearns() {
         let next = BBRsi.finish(.fresh(), turns: [BBTurn(depth: 0, action: .stay), BBTurn(depth: 0, action: .enough)], verified: true)
         XCTAssertEqual(next.stage, .rsr1)
     }

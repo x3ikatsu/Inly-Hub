@@ -20,6 +20,7 @@ struct BBSIMetalView: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: MTKView, context: Context) {
+        if context.coordinator.engine !== engine { context.coordinator.governorNeedsBegin = true }
         context.coordinator.engine = engine
         context.coordinator.isActive = isActive
         let lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
@@ -39,6 +40,8 @@ final class BBSIMTKView: MTKView {
 }
 
 final class BBSIRenderer: NSObject, MTKViewDelegate {
+    private weak var attachedView: MTKView?
+    nonisolated(unsafe) private var hwObserver: NSObjectProtocol?
     #if DEBUG && !INLY_ADMIN
     static let dbgNoAtmos = UserDefaults.standard.bool(forKey: "inlyBBNoAtmos")
     static let dbgNoIBL = UserDefaults.standard.bool(forKey: "inlyBBNoIBL")
@@ -58,13 +61,37 @@ final class BBSIRenderer: NSObject, MTKViewDelegate {
     private var thermal: ProcessInfo.ThermalState = .nominal
     private let gpuMs = OSAllocatedUnfairLock(initialState: 0.0)
     #if !INLY_ADMIN
-    /// Volumetric sky tier (0 best). Two slow seconds step down; six fast ones step back up.
-    private var volTier = 0
-    private var slowSeconds = 0
-    private var fastSeconds = 0
+    /// Volumetric sky tier (0 best), per visit only (BBSIQualityGovernor): every open, return from the background
+    /// and new world starts at full quality; pauses are never counted as slow; a lowered tier probes back up.
+    /// Never stored on disk.
+    private var governor = BBSIQualityGovernor(maxTier: BBSIVolumetric.maxTier)
+    private var volTier: Int { governor.tier }
+    var governorNeedsBegin = true
+    private var wasDrawing = false
+    nonisolated(unsafe) private var observers: [NSObjectProtocol] = []
     #endif
 
-    init(engine: BBSIFeedEngine) { self.engine = engine }
+    init(engine: BBSIFeedEngine) {
+        self.engine = engine
+        super.init()
+        #if !INLY_ADMIN
+        let nc = NotificationCenter.default
+        // Leaving the app ends the visit's measurements; coming back is a new visit at full quality.
+        observers.append(nc.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.governor.pause(); self?.governorNeedsBegin = true }
+        })
+        observers.append(nc.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.governorNeedsBegin = true }
+        })
+        #endif
+    }
+
+    deinit {
+        if let hwObserver { NotificationCenter.default.removeObserver(hwObserver) }
+        #if !INLY_ADMIN
+        observers.forEach { NotificationCenter.default.removeObserver($0) }
+        #endif
+    }
 
     func attach(_ v: MTKView) {
         guard let device = gpu?.device ?? MTLCreateSystemDefaultDevice() else { return }
@@ -73,7 +100,7 @@ final class BBSIRenderer: NSObject, MTKViewDelegate {
         v.delegate = self
         v.clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
         (v as? BBSIMTKView)?.onLayout = { [weak self] view in self?.apply(view) }
-        if gpu == nil {
+        if gpu == nil && InlyHardwareAcceleration.isEnabledOnDevice {
             blankQueue = device.makeCommandQueue()
             Task { [weak self] in
                 await BBSIGPU.warm()
@@ -87,7 +114,37 @@ final class BBSIRenderer: NSObject, MTKViewDelegate {
         v.isOpaque = true
         v.backgroundColor = .black
         v.autoResizeDrawable = false
-        v.enableSetNeedsDisplay = false
+        self.attachedView = v
+        let hwOn = InlyHardwareAcceleration.isEnabledOnDevice
+        v.isPaused = !hwOn
+        v.enableSetNeedsDisplay = !hwOn
+        if hwObserver == nil {
+            hwObserver = NotificationCenter.default.addObserver(
+                forName: .inlyHardwareAccelerationChanged,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                guard let self, let view = self.attachedView else { return }
+                let enabled = InlyHardwareAcceleration.isEnabledOnDevice
+                view.isPaused = !enabled
+                view.enableSetNeedsDisplay = !enabled
+                if enabled {
+                    self.governor.begin(now: CACurrentMediaTime())
+                    self.apply(view)
+                    if self.gpu == nil {
+                        Task { [weak self, weak view] in
+                            await BBSIGPU.warm()
+                            let warmed = await MainActor.run { BBSIGPU.ready }
+                            guard let self, let g = warmed else { return }
+                            self.gpu = g
+                            view?.device = g.device
+                        }
+                    }
+                } else {
+                    self.engine.pauseClock()
+                }
+            }
+        }
         apply(v)
     }
 
@@ -101,6 +158,12 @@ final class BBSIRenderer: NSObject, MTKViewDelegate {
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
 
     func draw(in view: MTKView) {
+        guard InlyHardwareAcceleration.isEnabledOnDevice else {
+            engine.pauseClock()
+            view.isPaused = true
+            view.enableSetNeedsDisplay = true
+            return
+        }
         guard let gpu else {
             // Shaders still compiling: present black and keep the clock still.
             engine.pauseClock()
@@ -122,8 +185,26 @@ final class BBSIRenderer: NSObject, MTKViewDelegate {
         if !isActive || view.window == nil || view.bounds.width < 2 {
             engine.pauseClock()
             view.isPaused = true
+            #if !INLY_ADMIN
+            if wasDrawing { governor.pause(); governorNeedsBegin = true }
+            wasDrawing = false
+            #endif
             return
         }
+        #if !INLY_ADMIN
+        if governorNeedsBegin || !wasDrawing {
+            governor.begin(now: now)
+            governorNeedsBegin = false
+            gpuMs.withLock { $0 = 0 }
+            frames = 0
+            windowStart = 0
+            gpu.resetHistory()
+            #if DEBUG
+            print(String(format: "BBQ begin tier %d", governor.tier))
+            #endif
+        }
+        wasDrawing = true
+        #endif
         let enhanced = engine.mode != .forward
         var q = BBSIQuality.pick(pro: pro, enhanced: enhanced, thermal: thermal)
         #if !INLY_ADMIN
@@ -145,7 +226,12 @@ final class BBSIRenderer: NSObject, MTKViewDelegate {
         #endif
         #endif
         if lowPower { q.fps = min(q.fps, 24) }
-        if q != quality || view.drawableSize.width < 2 { quality = q; apply(view) }
+        if q != quality || view.drawableSize.width < 2 {
+            #if DEBUG && !INLY_ADMIN
+            print(String(format: "BBQ quality tier %d scene %.3f drawable %.1f fps %d", volTier, q.sceneScale, q.drawableScale, q.fps))
+            #endif
+            quality = q; apply(view)
+        }
 
         let frame = engine.frame(now: now)
         guard let drawable = view.currentDrawable, let cmd = gpu.queue.makeCommandBuffer() else { return }
@@ -159,25 +245,19 @@ final class BBSIRenderer: NSObject, MTKViewDelegate {
         cmd.commit()
 
         frames += 1
-        if windowStart == 0 { windowStart = now }
+        if windowStart == 0 || now - windowStart > BBSIQualityGovernor.maxWindow { windowStart = now; frames = 1 }
         if now - windowStart >= 1 {
             let fps = Double(frames) / (now - windowStart)
             frames = 0
             windowStart = now
             engine.record(fps: fps, gpuMs: gpuMs.withLock { $0 }, quality: quality)
-            #if !INLY_ADMIN
-            let ms = gpuMs.withLock { $0 }
-            let budget = 1000.0 / Double(max(quality.fps, 1)) * 0.8
-            if ms > budget || fps < Double(quality.fps) * 0.85 {
-                slowSeconds += 1; fastSeconds = 0
-            } else if ms < budget * 0.45 {
-                fastSeconds += 1; slowSeconds = 0
-            } else {
-                slowSeconds = 0; fastSeconds = 0
-            }
-            if slowSeconds >= 2, volTier < BBSIVolumetric.maxTier { volTier += 1; slowSeconds = 0 }
-            if fastSeconds >= 6, volTier > 0 { volTier -= 1; fastSeconds = 0 }
-            #endif
         }
+        #if !INLY_ADMIN
+        let before = governor.tier
+        governor.frame(now: now, gpuMs: gpuMs.withLock { $0 }, targetFPS: quality.fps)
+        #if DEBUG
+        if governor.tier != before { print("BBQ tier \(before) -> \(governor.tier)") }
+        #endif
+        #endif
     }
 }

@@ -543,8 +543,8 @@ static float4 figRender(float2 uv, float sceneD, constant U& u, constant float4*
                         texturecube<float> envC, texturecube<float> irrC) {
     bool iblF = dv[1].y > 0.5;   // the sky IBL cubes (BBSIIBL) were baked this frame
     float4 outF = float4(0.0);
-    bool wantBody = dv[10].x > 0.001, wantZoey = dv[11].w > 0.0;
-    if (!wantBody && !wantZoey) return outF;
+    bool wantBody = dv[10].x > 0.001, wantZoey = dv[11].w > 0.0, wantBook = dv[16].w > 0.001;
+    if (!wantBody && !wantZoey && !wantBook) return outF;
     float aspF = u.resTime.x / max(u.resTime.y, 1.0);
     float lensF = max(u.living.x, 1.0);
     float3 E = float3(1, 0, 0), F = float3(0, 1, 0), G = float3(0, 0, 1);
@@ -643,41 +643,53 @@ static float4 figRender(float2 uv, float sceneD, constant U& u, constant float4*
                 // The one red on her: the inset panel (#690008 satin) and a little on the lips.
                 redZ = (mat > 2.5 && mat < 3.5) ? 1.0 : (mat > 4.5 ? 0.22 : 0.0);
             } else {
-                // Wet stone: dark, a puddle sheen, her mirror image, her contact shadow and the strike's shadow.
+                // Bloodbook world flora (BBSIFlora): realistic green grass around Zoey's feet with denser,
+                // wider clusters of #690008 Inly Red spider lilies blooming around her.
                 float3 p = gpL;
-                float3 nW = float3(0.0, 1.0, 0.0);
-                float ripple = vnoise(p.xz * 14.0 + float2(u.resTime.z * 0.7, 0.0) * (1.0 - u.windv.w)) - 0.5;
-                float3 n = normalize(float3(ripple * 0.06 * wetF, 1.0, ripple * 0.04 * wetF));
-                float3 rr = reflect(rdL, n);
-                float refl = skyF * 0.7 + flashF * 0.25;
-                float tR = 0.002;
-                bool rh = false;
-                for (int i = 0; i < 48; i++) {
-                    float d = figZoey(p + rr * tR, m2, zhp);
-                    if (d < 0.002) { rh = true; break; }
-                    tR += d;
-                    if (tR > 3.0) break;
-                }
-                if (rh) {
-                    float3 q = p + rr * tR;
-                    float mr;
-                    figZoey(q, mr, zhp);
-                    refl = mix(FIG_CLOTH_ALBEDO, FIG_HAIR_ALBEDO, saturate(mr - 1.0)) * (skyF + flashF * 0.4);   // her reflection, dark
-                }
-                float NdV = saturate(-rdL.y);
-                float Fr = 0.02 + 0.98 * pow(1.0 - NdV, 5.0);
-                float wetSheet = mix(0.35, 1.0, wetF);
-                float ao = 0.35 + 0.65 * smoothstep(0.05, 0.55, length(p.xz * float2(1.0, 1.3)));
+                float ao = 0.38 + 0.62 * smoothstep(0.05, 0.55, length(p.xz * float2(1.0, 1.3)));
                 float I = I0;
                 if (I > 1e-4) I *= figZoeyShadow(p + float3(0.0, 0.003, 0.0), lL, zhp);
-                float diff = 0.045 * (skyF * 0.8 + flashF * 0.3) * ao + 0.045 * I * saturate(lL.y);
-                float3 h = normalize(lL - rdL);
-                float spec = I * pow(saturate(dot(n, h)), 120.0) * 0.6 * wetSheet;
-                Lz = diff + Fr * refl * wetSheet * ao + spec;
+                float zBloom = saturate(dv[17].x) * dv[17].y;
+                float2 patch = floraClosePatch(p, rdL, gR, 2.75, 0.28, 0.86, zBloom, u.resTime.z,
+                                               u.windv.z, u.air.w, u.windv.w, skyF, flashF, I, lL.y, wetF, ao);
+                Lz = patch.x;
+                redZ = patch.y;   // signed: >0 #690008 spider lily petals/stamens, <0 green grass/stems
                 aZ = gA;
             }
             float dK = tHitZ / 1000.0;
             outF = float4(Lz * aZ, dK * aZ, aZ, redZ * aZ);
+        }
+    }
+
+    if (wantBook) {
+        // Organic #690008 red spider lily cluster on the grass beneath an open Bloodbook (tighter & sparser than Zoey).
+        float Db = 3.6;
+        float3 db = normalize(dv[16].xyz);
+        float3 baseB = db * Db - float3(0.0, 0.92, 0.0);
+        float3 fwdB = normalize(float3(db.x, 0.0, db.z) + float3(0.0, 0.0, 1e-5));
+        float3 rgtB = normalize(cross(float3(0.0, 1.0, 0.0), fwdB));
+        float3 roB = float3(dot(-baseB, rgtB), -baseB.y, dot(-baseB, fwdB));
+        float3 rdB = float3(dot(rw, rgtB), rw.y, dot(rw, fwdB));
+        float tGndB = rdB.y < -1e-4 ? -roB.y / rdB.y : 1e5;
+        if (tGndB < 1e4 && tGndB / 1000.0 < sceneD) {
+            float3 gpB = roB + rdB * tGndB;
+            float gRB = length(gpB.xz);
+            float gAB = 1.0 - smoothstep(0.65, 1.35, gRB);
+            if (gAB > 0.005) {
+                float3 hitKmB = roF + rw * tGndB / 1000.0;
+                float3 lWB = boltW - hitKmB;
+                float dlB = length(lWB);
+                lWB /= max(dlB, 1e-4);
+                float IB = flashF * 70.0 / (dlB * dlB + 0.8);
+                if (IB > 1e-4 && archOK && archOccluded(hitKmB, lWB, dlB, seedF, roF)) IB = 0.0;
+                float bBloom = saturate(dv[16].w) * dv[17].z;
+                float2 patchB = floraClosePatch(gpB, rdB, gRB, 1.30, 0.06, 0.46, bBloom, u.resTime.z,
+                                                u.windv.z, u.air.w, u.windv.w, skyF, flashF, IB, lWB.y, wetF, 1.0);
+                float dKB = tGndB / 1000.0;
+                // Only composite book lilies where Zoey's closer figure hasn't already filled the pixel.
+                float keepB = gAB * (1.0 - saturate(outF.b));
+                outF += float4(patchB.x * keepB, dKB * keepB, keepB, patchB.y * keepB);
+            }
         }
     }
 
@@ -838,13 +850,24 @@ fragment float4 bbsi_composite(VOut in [[stage_in]],
     }
 #ifdef BBSI_FIGURES
     if (dv[12].x > 0.5) {
-        // Step 4: your hands and Zoey (figure pass), premultiplied, then through the fog and rain at their depth.
+        // Step 4: your hands, Zoey, and close-up grass/spider lilies (figure pass), premultiplied.
+        // Signed fg.a: >0 = #690008 Inly Red accent (Zoey panel/lips, spider lily petals/stamens),
+        // <0 = natural green grass/stem chroma, 0 = neutral monochrome.
         float4 fg = figT.sample(smp, uv);
         if (all(isfinite(fg)) && fg.b > 0.001) {
-            c = c * (1.0 - saturate(fg.b)) + max(fg.r, 0.0);
-            accF = saturate(fg.a);
-            detailF *= 1.0 - saturate(fg.b);
-            if (fg.b > 0.5) sceneD = fg.g / fg.b;
+            float aFg = saturate(fg.b);
+            float lumFg = max(fg.r, 0.0);
+            float chromaFg = fg.a / max(aFg, 1e-4);
+            float3 fgCol = float3(lumFg);
+            if (chromaFg < -0.001) {
+                float gAmt = saturate(-chromaFg);
+                fgCol = lumFg * mix(float3(1.0), float3(0.44, 1.0, 0.28), gAmt);
+            }
+            c = c * (1.0 - aFg) + fgCol;
+            if (chromaFg > 0.001) accF = max(accF * (1.0 - aFg), saturate(fg.a));
+            else accF *= (1.0 - aFg);
+            detailF *= 1.0 - aFg;
+            if (aFg > 0.5) sceneD = fg.g / aFg;
         }
     }
 #endif
@@ -919,8 +942,14 @@ fragment float4 bbsi_composite(VOut in [[stage_in]],
         bl /= float(taps);
         c += max(bl * expo - 0.9, 0.0) / expo * 0.30;
     }
+    float3 cLin = max(c, 0.0);
+    float cMax = filmLum(cLin);
+    float3 cNorm = cMax > 1e-6 ? cLin / cMax : float3(1.0);
+    float floraGreenMask = saturate((cNorm.g - max(cNorm.r, cNorm.b)) * 2.2);
+    float floraRedMask = saturate((cNorm.r - max(cNorm.g, cNorm.b)) * 2.2);
+    accF = max(accF, floraRedMask);
     float2 vg = (uv - 0.5) * float2(1.0, 0.8);
-    float lin = filmLum(max(c, 0.0)) * expo * (1.0 - dot(vg, vg) * 0.55) * exp2(detailF * FILM_DETAIL);
+    float lin = cMax * expo * (1.0 - dot(vg, vg) * 0.55) * exp2(detailF * FILM_DETAIL);
     c = float3(filmTone(lin));
 #else
 
@@ -1116,8 +1145,13 @@ fragment float4 bbsi_composite(VOut in [[stage_in]],
         float d1 = fract(52.9829189 * fract(dot(float2(dq), float2(0.06711056, 0.00583715))));
         float d2 = fract(52.9829189 * fract(dot(float2(dq) + 17.0, float2(0.00583715, 0.06711056))));
         float dith = (d1 + d2 - 1.0) * step(1e-6, L);
-#ifdef BBSI_TAPE_RAIN
         float3 graded = filmGradeBW(L, washW, accF, dith);
+        if (floraGreenMask > 0.001) {
+            float3 grassOut = cNorm * (L * FILM_PAPER + dith / 255.0);
+            grassOut *= 0.75 + 0.25 * smoothstep(0.0, 0.04, L);
+            graded = mix(graded, saturate(grassOut), floraGreenMask * (1.0 - saturate(accF)));
+        }
+#ifdef BBSI_TAPE_RAIN
         {
             // Bloodbook rain v2 (BBSITapeRain): Inly Red only, over the graded picture, caught by the worn tape.
             // The old white rain above stays switched off by BBSI_TAPE (recoverable). 'uv' is the picture position after
@@ -1142,7 +1176,7 @@ fragment float4 bbsi_composite(VOut in [[stage_in]],
         }
         return float4(graded, 1.0);
 #else
-        return float4(filmGradeBW(L, washW, accF, dith), 1.0);
+        return float4(graded, 1.0);
 #endif
     }
 #else

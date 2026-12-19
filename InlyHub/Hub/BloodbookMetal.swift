@@ -149,6 +149,12 @@ struct BloodbookMetalView: UIViewRepresentable {
 }
 
 final class BloodbookRenderer: NSObject, MTKViewDelegate {
+    private weak var attachedView: MTKView?
+    nonisolated(unsafe) private var hwObserver: NSObjectProtocol?
+
+    deinit {
+        if let hwObserver { NotificationCenter.default.removeObserver(hwObserver) }
+    }
     var clock: DreamClock
     private var device: MTLDevice?
     private var queue: MTLCommandQueue?
@@ -177,8 +183,28 @@ final class BloodbookRenderer: NSObject, MTKViewDelegate {
         view.isOpaque = true
         view.layer.isOpaque = true
         view.backgroundColor = .black
-        view.isPaused = false
-        view.enableSetNeedsDisplay = false
+        self.attachedView = view
+        let hwOn = InlyHardwareAcceleration.isEnabledOnDevice
+        view.isPaused = !hwOn
+        view.enableSetNeedsDisplay = !hwOn
+        if hwObserver == nil {
+            hwObserver = NotificationCenter.default.addObserver(
+                forName: .inlyHardwareAccelerationChanged,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                guard let self, let v = self.attachedView else { return }
+                let enabled = InlyHardwareAcceleration.isEnabledOnDevice
+                v.isPaused = !enabled
+                v.enableSetNeedsDisplay = !enabled
+                if enabled && self.pipeline == nil, let warm = MetalWarmup.bloodbookPipeline() {
+                    self.device = warm.device
+                    self.queue = self.queue ?? warm.queue
+                    self.pipeline = warm.pipeline
+                    v.device = warm.device
+                }
+            }
+        }
         view.preferredFramesPerSecond = 30
         view.framebufferOnly = true
         if let field = view as? BloodbookMTKView { field.applyScale() }
@@ -226,6 +252,11 @@ final class BloodbookRenderer: NSObject, MTKViewDelegate {
     func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
 
     func draw(in view: MTKView) {
+        guard InlyHardwareAcceleration.isEnabledOnDevice else {
+            view.isPaused = true
+            view.enableSetNeedsDisplay = true
+            return
+        }
         let t0 = CACurrentMediaTime()
         let next = Int(t0 / (1.0 / 30.0))
         if next == lastSlot { return }

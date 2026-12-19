@@ -31,6 +31,10 @@ public nonisolated struct BBSIFrame: Sendable {
     public var lamps: SIMD4<Float> = SIMD4(0, 1, 0, 0)
     /// Camera unease: scales the film drift (0 under Reduce Motion, where the engine passes 0 anyway).
     public var driftScale: Float = 1
+    /// Bloodbook world flora (BBSIFlora): open book direction + bloom (dir.xyz, bloom 0...1), and
+    /// flora controls (zoeyLilyBloom 0...1, zoeyLilyScale, bookLilyScale, grassEnabled).
+    public var book: SIMD4<Float> = .zero
+    public var flora: SIMD4<Float> = SIMD4(0, 1, 1, 1)
 
     public init(state: BBSIState, time: Double, params: BBSIParams, enhanced: Bool = false, unravel: Float = 0, reduceMotion: Bool = false, reduceFlashing: Bool = false, living: LivingArtLook.Uniforms = .idle) {
         self.state = state
@@ -369,7 +373,7 @@ public final class BBSIGPU {
     /// premultiplied (light, depth, alpha) target the composite lays over the frame. Nil when there is nothing to draw.
     static let figureScale = 2
     private func figurePass(u: inout [SIMD4<Float>], vu: inout [SIMD4<Float>], depth: MTLTexture, meter: MTLTexture?, cmd: MTLCommandBuffer) -> MTLTexture? {
-        guard vu.count >= 15, vu[10].x > 0.001 || vu[11].w > 0, let pipe = figPipe, let meter else { return nil }
+        guard vu.count >= 18, vu[10].x > 0.001 || vu[11].w > 0 || vu[16].w > 0.001, let pipe = figPipe, let meter else { return nil }
         // Photoreal B&W pass: the figures (Zoey's face, your hands) render at twice the scene field, so their edges
         // and her face are not blocky; the raymarch is bounded to her and your hands, so the cost stays small.
         let fw = depth.width * Self.figureScale, fh = depth.height * Self.figureScale
@@ -579,6 +583,8 @@ public final class BBSIGPU {
             frame.h3r,
             frame.h3r2,
             SIMD4(frame.lamps.x, frame.lamps.y, frame.lamps.z, groundReflLevel),   // [15]
+            frame.book,                                                             // [16] book dir + bloom
+            frame.flora,                                                            // [17] zoeyBloom, zoeyScale, bookScale, grassOn
         ]
     }
 
@@ -713,7 +719,7 @@ public final class BBSIGPU {
             enc.setRenderPipelineState(comp)
             u.withUnsafeMutableBytes { enc.setFragmentBytes($0.baseAddress!, length: bytes, index: 0) }
             #if !INLY_ADMIN
-            var vb = vu.count >= 15 ? vu : [SIMD4<Float>](repeating: .zero, count: 2) + BBSIDimension.vu(nil) + [SIMD4(0, 0, 0, 0), SIMD4(0, 0, 0, 1), .zero, .zero, .zero, SIMD4(0.5, 0, 0, 0), .zero]
+            var vb = vu.count >= 18 ? vu : [SIMD4<Float>](repeating: .zero, count: 2) + BBSIDimension.vu(nil) + [SIMD4(0, 0, 0, 0), SIMD4(0, 0, 0, 1), .zero, .zero, .zero, SIMD4(0.5, 0, 0, 0), .zero, .zero, .zero, SIMD4(0, 1, 1, 1)]
             vb.withUnsafeMutableBytes { enc.setFragmentBytes($0.baseAddress!, length: $0.count, index: 1) }
             // No meter yet (first frame of a fallback path): the composite uses the base exposure.
             enc.setFragmentTexture(meterTex ?? sceneT, index: 1)

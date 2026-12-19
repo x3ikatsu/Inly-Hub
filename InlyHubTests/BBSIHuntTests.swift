@@ -5,30 +5,29 @@
 import XCTest
 @testable import InlyHub
 
-@MainActor
-final class BBSIHuntTests: XCTestCase {
-    private func huntStore(_ name: String = #function) -> BBSIHuntStore {
+nonisolated final class BBSIHuntTests: XCTestCase {
+    @MainActor private func huntStore(_ name: String = #function) -> BBSIHuntStore {
         let suite = "inlyhub.bbhunt." + name
         let d = UserDefaults(suiteName: suite)!
         d.removePersistentDomain(forName: suite)
         return BBSIHuntStore(defaults: d)
     }
 
-    private func skyStore() -> BBSIStore {
+    @MainActor private func skyStore() -> BBSIStore {
         BBSIStore(directory: URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("bbsi-hunt-\(UUID().uuidString)"))
     }
 
-    private func engine(_ hs: BBSIHuntStore, seed: UInt64 = 4242) -> BBSIFeedEngine {
+    @MainActor private func engine(_ hs: BBSIHuntStore, seed: UInt64 = 4242) -> BBSIFeedEngine {
         BBSIFeedEngine(store: skyStore(), huntStore: hs, seed: seed, audio: false)
     }
 
-    private func run(_ e: BBSIFeedEngine, frames: Int, from start: Double = 0) -> Double {
+    @MainActor private func run(_ e: BBSIFeedEngine, frames: Int, from start: Double = 0) -> Double {
         var now = start
         for _ in 0..<frames { now += 1.0 / 60; _ = e.frame(now: now) }
         return now
     }
 
-    func testThresholdRange() {
+    @MainActor func testThresholdRange() {
         for s in 1...3000 {
             XCTAssertTrue((67...186).contains(BBSIHuntRules.firstPinThreshold(playerSeed: UInt64(s) &* 0x9E37_79B9)))
         }
@@ -37,7 +36,7 @@ final class BBSIHuntTests: XCTestCase {
         XCTAssertTrue((67...186).contains(hs.firstPinThreshold))
     }
 
-    func testFirstPinComesAtThresholdThroughDeeper() {
+    @MainActor func testFirstPinComesAtThresholdThroughDeeper() {
         let hs = huntStore()
         let t = hs.firstPinThreshold
         let e = engine(hs)
@@ -52,7 +51,7 @@ final class BBSIHuntTests: XCTestCase {
         XCTAssertEqual(hs.lifetimeDeepers, t)
     }
 
-    func testStaySavesThenResumes() {
+    @MainActor func testStaySavesThenResumes() {
         let hs = huntStore()
         hs.lifetimeDeepers = hs.firstPinThreshold - 3
         let e = engine(hs)
@@ -66,7 +65,7 @@ final class BBSIHuntTests: XCTestCase {
         XCTAssertGreaterThan(e.hunt.carry, 0)
     }
 
-    func testBodyPersistsAcrossEnginesAndEnough() {
+    @MainActor func testBodyPersistsAcrossEnginesAndEnough() {
         let hs = huntStore()
         hs.thresholdOverride = 1
         let e = engine(hs)
@@ -79,7 +78,7 @@ final class BBSIHuntTests: XCTestCase {
         XCTAssertTrue(engine(hs, seed: 99).hunt.bodyVisible)
     }
 
-    func testProximityCurveAndTiers() {
+    @MainActor func testProximityCurveAndTiers() {
         XCTAssertEqual(BBSIHunt.liveProximity(align: 1, lifetimeDeepers: 0, threshold: 100, bodyUnlocked: false, depth: 0), 0)
         XCTAssertLessThanOrEqual(BBSIHunt.liveProximity(align: 1, lifetimeDeepers: 99, threshold: 100, bodyUnlocked: false, depth: 9),
                                  BBSIHuntRules.preFirstCap)
@@ -91,7 +90,7 @@ final class BBSIHuntTests: XCTestCase {
         for i in 0...100 { XCTAssertLessThan(BBSIHuntRules.flashHz(proximity: Double(i) / 100, reduce: false), 3) }
     }
 
-    func testOnlineIsOffAndSendsOnlyASquare() throws {
+    @MainActor func testOnlineIsOffAndSendsOnlyASquare() throws {
         XCTAssertFalse(BloodbookOnline.enabled)
         let a = BBOnlineSquare.from(latitude: 40.7128, longitude: -74.0060)
         let b = BBOnlineSquare.from(latitude: 40.7129, longitude: -74.0061)   // ~15 m away

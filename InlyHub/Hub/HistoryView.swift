@@ -25,7 +25,7 @@ struct HistoryView: View {
     private var nativeBody: some View {
         VStack(spacing: 0) {
             nativeHeader
-            if chats.isEmpty {
+            if chats.isEmpty && InlyMindHistory.shared.entries.isEmpty {
                 Text("No past chats yet.")
                     .font(.inly(17))
                     .foregroundStyle(InlySettingsView.value)
@@ -37,6 +37,26 @@ struct HistoryView: View {
                             ForEach(group.chats) { chat in
                                 nativeRow(chat)
                             }
+                        }
+                    }
+                    // Ry, Dec 17 2026: "Mind history in the same place where users see Zoeys".
+                    if !InlyMindHistory.shared.entries.isEmpty {
+                        Section {
+                            ForEach(InlyMindHistory.shared.entries) { entry in
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(entry.text)
+                                        .font(.inly(17))
+                                        .foregroundStyle(.white)
+                                    Text(entry.sentAt.formatted(date: .abbreviated, time: .shortened))
+                                        .font(.inly(13))
+                                        .foregroundStyle(InlySettingsView.value)
+                                }
+                                .padding(.vertical, 4)
+                                .listRowBackground(InlySettingsView.card)
+                                .listRowSeparatorTint(InlySettingsView.divider)
+                            }
+                        } header: {
+                            Text("Mind History")
                         }
                     }
                 }

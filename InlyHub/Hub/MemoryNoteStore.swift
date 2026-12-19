@@ -84,7 +84,9 @@ enum MemoryNoteStore {
     }
 
     static func update(_ note: MemoryNote, text: String, in context: ModelContext) {
-        note.text = MemoryNoteRules.cleanText(text)
+        let cleaned = MemoryNoteRules.cleanText(text)
+        InlyNoteHistory.record(noteID: note.id, previousText: note.text, newText: cleaned)
+        note.text = cleaned
         note.lastConfirmedAt = .now
         try? context.save()
     }

@@ -177,8 +177,32 @@ final class HubModel {
     }
 
     func dismissPane() {
+        #if !INLY_ADMIN
+        profileReturnsToSettings = false
+        #endif
         apply(.none)
     }
+
+    #if !INLY_ADMIN
+    /// Ry, Dec 17 2026: in the Settings profile, the back arrow or the X exited Settings completely
+    /// instead of going back to the first page of Settings. Set while Profile was opened from Settings.
+    var profileReturnsToSettings = false
+
+    func showProfileFromSettings() {
+        apply(.profile)
+        profileReturnsToSettings = true
+    }
+
+    /// Closes Profile. Returns to the first page of Settings when Profile was opened from Settings.
+    func closeProfile() {
+        if profileReturnsToSettings {
+            profileReturnsToSettings = false
+            showSettings()
+        } else {
+            dismissPane()
+        }
+    }
+    #endif
 
     func showAbout() { apply(.about) }
     func showSessions() { sessionsToken += 1 }
@@ -187,7 +211,12 @@ final class HubModel {
         apply(.settings)
         DispatchQueue.main.async { ResponseClock.shown("settings") }
     }
-    func showProfile() { apply(.profile) }
+    func showProfile() {
+        #if !INLY_ADMIN
+        profileReturnsToSettings = false
+        #endif
+        apply(.profile)
+    }
 
     /// Tap on the profile entry: the card grows out of it (light haptic). Tapping again closes it.
     func toggleProfileMenu() {
@@ -415,3 +444,20 @@ final class HubModel {
         }
     }
 }
+
+#if !INLY_ADMIN
+// MARK: - Zoey web queries (WebPipe everywhere, Dec 18 2026)
+
+extension HubModel {
+    /// Hub-wide web lookup hook. Every web search goes through Zoey (Zoey <-> Mind <-> ISS <-> Firewall <-> (Web));
+    /// Hub never opens a web connection of its own. Nil when the pipe refuses or fails.
+    func zoeyWebSearch(_ query: String, maxFacts: Int = 5) async -> ZoeySearchResult? {
+        await InlyHubZoeyWebQueries.search(query, maxFacts: maxFacts)
+    }
+
+    /// Data-only update pushed by Zoey through ZoeyUpdateDispatcher (Admin apps via Mind -> ISS -> Admin, or Feed).
+    func zoeyPushUpdate(_ payload: ZoeyUpdatePayload) async -> ZoeyUpdateReceipt? {
+        await InlyHubZoeyWebQueries.pushUpdate(payload)
+    }
+}
+#endif

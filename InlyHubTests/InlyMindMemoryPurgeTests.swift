@@ -9,24 +9,23 @@ import SwiftData
 import XCTest
 @testable import InlyHub
 
-@MainActor
-final class InlyMindMemoryPurgeTests: XCTestCase {
+nonisolated final class InlyMindMemoryPurgeTests: XCTestCase {
     private var temp: URL!
 
-    override func setUp() async throws {
+    @MainActor override func setUp() async throws {
         temp = FileManager.default.temporaryDirectory.appendingPathComponent("mind-memory-ios-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: temp, withIntermediateDirectories: true)
     }
 
-    override func tearDown() async throws {
+    @MainActor override func tearDown() async throws {
         try? FileManager.default.removeItem(at: temp)
     }
 
-    private func memoryContainer() throws -> ModelContainer {
+    @MainActor private func memoryContainer() throws -> ModelContainer {
         try ModelContainer(for: InlyStore.schema, configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
     }
 
-    func testRealPurgeDeletesLinesTitlesSummariesAndNotesWithWhitespaceAndPrefixMatching() throws {
+    @MainActor func testRealPurgeDeletesLinesTitlesSummariesAndNotesWithWhitespaceAndPrefixMatching() throws {
         let container = try memoryContainer()
         let ctx = container.mainContext
         let words = "I have been lying awake every night this week worrying about my brother and the money we owe him"
@@ -60,7 +59,7 @@ final class InlyMindMemoryPurgeTests: XCTestCase {
         XCTAssertEqual(try ctx.fetch(FetchDescriptor<MemoryNote>()).map(\.text), ["I like jazz"], "hard delete: no forgottenAt row left")
     }
 
-    func testTheMemoryLineCanBeDeletedWhileTheSessionStillHoldsItsIdAndDate() throws {
+    @MainActor func testTheMemoryLineCanBeDeletedWhileTheSessionStillHoldsItsIdAndDate() throws {
         // The session reads id and date BEFORE the hook for exactly this reason.
         let container = try memoryContainer()
         let ctx = container.mainContext
@@ -76,7 +75,7 @@ final class InlyMindMemoryPurgeTests: XCTestCase {
         XCTAssertLessThanOrEqual(date, Date())
     }
 
-    func testRealFileProtectionAndBackupExclusionOnTheSealedFile() throws {
+    @MainActor func testRealFileProtectionAndBackupExclusionOnTheSealedFile() throws {
         let dir = temp.appendingPathComponent("InlySealed")
         let backend = InlyMindMemoryFileBackend(directory: dir, sealer: IdentitySealer())
         let store = InlyMindMemoryStore(backend: backend)
@@ -89,7 +88,7 @@ final class InlyMindMemoryPurgeTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: backend.fileURL.path))
     }
 
-    func testRealSealedStoreRoundTripAndForgetThroughTheVault() throws {
+    @MainActor func testRealSealedStoreRoundTripAndForgetThroughTheVault() throws {
         let backend = InlyMindMemorySealedBackend()
         defer { _ = backend.remove() }
         let store = InlyMindMemoryStore(backend: backend)
@@ -104,7 +103,7 @@ final class InlyMindMemoryPurgeTests: XCTestCase {
         XCTAssertFalse(exported.contains { $0.name == InlySealedStore.Name.mindMemory.rawValue }, "never exported to the iCloud backup")
     }
 
-    func testRealSQLiteScrubTruncatesTheWALAndVacuums() throws {
+    @MainActor func testRealSQLiteScrubTruncatesTheWALAndVacuums() throws {
         let url = temp.appendingPathComponent("chat.store")
         let config = ModelConfiguration(url: url, cloudKitDatabase: .none)
         let container = try ModelContainer(for: InlyStore.schema, configurations: config)

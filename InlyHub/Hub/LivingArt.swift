@@ -103,9 +103,19 @@ struct LivingArtField: View {
     var body: some View {
         GeometryReader { geo in
             let size = geo.size
-            Rectangle()
-                .fill(Color.black)
-                .colorEffect(Self.shader(uniforms: uniforms, reduceMotion: reduceMotion, size: size))
+            if InlyHardwareAcceleration.shared.isEnabled {
+                Rectangle()
+                    .fill(Color.black)
+                    .colorEffect(Self.shader(uniforms: uniforms, reduceMotion: reduceMotion, size: size))
+            } else {
+                // Lightweight CPU/SwiftUI ink wash fallback when hardware acceleration is disabled.
+                RadialGradient(
+                    colors: [Color(red: 0.412, green: 0.0, blue: 0.031).opacity(0.18 * Double(uniforms.intensity)), Color.black],
+                    center: UnitPoint(x: Double(uniforms.focusX), y: Double(uniforms.focusY)),
+                    startRadius: 12,
+                    endRadius: max(size.width, size.height) * 0.72
+                )
+            }
         }
         .background(Color.black)
         .clipped()

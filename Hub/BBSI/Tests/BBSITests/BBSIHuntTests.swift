@@ -110,7 +110,7 @@ struct HuntTests {
         #expect(BBSIHuntRules.zoeyTier(proximity: 0.5, depth: 0) == .close)
         #expect(BBSIHuntRules.zoeyTier(proximity: 0.8, depth: 0) == .superClose)
         #expect(BBSIHuntRules.zoeyTier(proximity: 0.95, depth: 0) == .inYourEar)
-        #expect(BBSIHuntRules.zoeyTier(proximity: 0, depth: 40) == .far)
+        #expect(BBSIHuntRules.zoeyTier(proximity: 0, depth: 40) == .none)
     }
 
     @Test func flashIsPhotosensitivitySafe() {
